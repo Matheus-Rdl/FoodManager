@@ -1,121 +1,43 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { Box, Flex, Heading, SimpleGrid, Stack, Text } from '@chakra-ui/react'
+
+const palette = [
+  { label: 'Terracota', token: 'brand.600', hex: '#A83F28' },
+  { label: 'Destaque', token: 'brand.400', hex: '#DD7449' },
+  { label: 'Bege', token: 'surface.sidebar', hex: '#EAD8C5' },
+  { label: 'Fundo', token: 'surface.canvas', hex: '#FAF7F2' },
+]
 
 function App() {
-  const [count, setCount] = useState(0)
-
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+    <Flex as="main" minH="100dvh" align="center" justify="center" px={{ base: '4', md: '10' }} py="10">
+      <Stack w="full" maxW="760px" gap="6">
+        <Flex align="center" gap="3">
+          <Box as="img" src="/foodmanager.svg" alt="" boxSize="48px" />
+          <Text fontSize="2xl" fontWeight="bold" letterSpacing="tight">
+            Food<Box as="span" color="brand.600">Manager</Box>
+          </Text>
+        </Flex>
+        <Box bg="surface.card" border="1px solid" borderColor="surface.border" borderRadius="2xl" p={{ base: '6', md: '10' }}>
+          <Stack gap="4">
+            <Text color="brand.700" fontSize="sm" fontWeight="semibold">FUNDAÇÃO DO FRONTEND · ETAPA 02</Text>
+            <Heading as="h1" fontSize={{ base: '3xl', md: '4xl' }} lineHeight="1.15" letterSpacing="tight">Bem-vindo ao FoodManager</Heading>
+            <Text color="ink.secondary" maxW="520px">Gestão empresarial para o setor alimentício. Esta tela temporária confirma a base visual do sistema antes da construção da navegação e dos módulos.</Text>
+            <Box h="1px" bg="surface.border" my="2" />
+            <Heading as="h2" fontSize="lg">Identidade visual</Heading>
+            <SimpleGrid columns={{ base: 2, sm: 4 }} gap="3">
+              {palette.map(({ label, token, hex }) => (
+                <Stack key={token} gap="1">
+                  <Box bg={token} h="64px" borderRadius="lg" border="1px solid" borderColor="surface.border" />
+                  <Text fontSize="sm" fontWeight="medium">{label}</Text>
+                  <Text color="ink.secondary" fontSize="xs">{hex}</Text>
+                </Stack>
+              ))}
+            </SimpleGrid>
+          </Stack>
+        </Box>
+        <Text color="ink.secondary" fontSize="sm">ERP Company · Ambiente de desenvolvimento · Sem dados financeiros reais</Text>
+      </Stack>
+    </Flex>
   )
 }
 
