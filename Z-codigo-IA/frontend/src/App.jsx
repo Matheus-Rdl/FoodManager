@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from 'react'
 import { Box, Heading, Stack, Text } from '@chakra-ui/react'
-import { FiMenu } from 'react-icons/fi'
+import Header from './layouts/components/Header.jsx'
 import NavBar from './layouts/components/Sidebar.jsx'
 import { financeItems, navigation } from './layouts/components/navigation.js'
 import './App.css'
@@ -27,11 +27,11 @@ function App() {
     <div className="fm-shell">
       <NavBar active={active} onNavigate={setActive} isMobileOpen={isMobileNavOpen} onMobileClose={closeMobileNav} />
       <div className="fm-workspace" inert={isMobileNavOpen}>
-        {/* Cabeçalho mínimo para o acionamento mobile; Header definitivo no próximo commit. */}
-        <header className="fm-header">
-          <button ref={menuTrigger} type="button" className="fm-mobile-trigger" aria-label="Abrir menu" aria-expanded={isMobileNavOpen} aria-controls="foodmanager-navbar" onClick={() => setIsMobileNavOpen(true)}><FiMenu aria-hidden="true" /></button>
-          <span className="fm-header-brand">Food<span>Manager</span></span>
-        </header>
+        <Header
+          menuTriggerRef={menuTrigger}
+          isMobileNavOpen={isMobileNavOpen}
+          onOpenMobileNav={() => setIsMobileNavOpen(true)}
+        />
         <main className="fm-content" id="main-content">
           <Stack gap="5" maxW="1200px" mx="auto" w="full">
             <Box>
@@ -48,7 +48,7 @@ function App() {
             )}
             <Box bg="surface.card" border="1px solid" borderColor="surface.border" borderRadius="xl" p={{ base: '5', md: '8' }}>
               <Stack gap="3">
-                <Text color="brand.700" fontSize="xs" fontWeight="semibold" textTransform="uppercase">Em desenvolvimento · Etapa 03</Text>
+                <Text color="brand.700" fontSize="xs" fontWeight="semibold" textTransform="uppercase">Em desenvolvimento · Etapa 04</Text>
                 <Heading as="h2" size="lg">{active === 'overview' ? 'Bem-vindo ao FoodManager' : titles[active]}</Heading>
                 <Text color="ink.secondary" maxW="640px">{active === 'overview' ? 'A estrutura de navegação está pronta para receber os indicadores do seu estabelecimento nos próximos commits.' : 'Esta área está prevista no roadmap. As funcionalidades e os dados serão implementados em etapas posteriores.'}</Text>
               </Stack>
