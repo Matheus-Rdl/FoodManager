@@ -1,23 +1,22 @@
-import { Stack, Text } from '@chakra-ui/react'
+import { Box, Stack, Text } from '@chakra-ui/react'
 import PageHeader from '../../../components/global/layout/PageHeader.jsx'
-import { NavLink, Outlet, useMatches } from 'react-router-dom'
-import { financeItems, routePaths } from '../../../layouts/components/navigation.js'
+import { Outlet, useMatches } from 'react-router-dom'
+import FinancialTabs from '../components/FinancialTabs.jsx'
+import { getFinancialSection } from '../config/financialSections.js'
 
 export default function FinancialGeneral() {
   const matches = useMatches()
   const active = matches.at(-1)?.handle?.active
-  const title = financeItems.find(([id]) => id === active)?.[1] ?? 'Visão Geral'
+  const section = getFinancialSection(active)
 
   return (
     <Stack gap="5" maxW="1200px" mx="auto" w="full">
-      <PageHeader breadcrumb={`Financeiro / ${title}`} title="Financeiro Geral" description="Organização e controle do seu negócio." />
-      <nav className="fm-finance-tabs" aria-label="Áreas do financeiro">
-        {financeItems.map(([id, label]) => (
-          <NavLink key={id} end to={routePaths[id]} className={({ isActive }) => `fm-finance-tab${isActive ? ' is-active' : ''}`}>
-            {label}
-          </NavLink>
-        ))}
-      </nav>
+      <PageHeader breadcrumb={`Financeiro / ${section?.label ?? 'Visão Geral'}`} title="Financeiro Geral" description="Organização e controle do seu negócio." />
+      <FinancialTabs />
+      <Box role="note" bg="brand.50" border="1px solid" borderColor="brand.200" borderRadius="lg" p="3">
+        <Text fontSize="sm" fontWeight="semibold" color="brand.700">Ambiente de desenvolvimento</Text>
+        <Text fontSize="xs" color="ink.secondary">O módulo ainda não está conectado ao backend financeiro. Não há registro nem movimentação de valores reais.</Text>
+      </Box>
       <Outlet />
       <Text color="ink.secondary" fontSize="xs">ERP Company · Sem dados financeiros reais</Text>
     </Stack>
