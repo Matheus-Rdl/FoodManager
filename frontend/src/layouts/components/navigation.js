@@ -22,3 +22,16 @@ export const navigation = [
   { id: 'finance', label: 'Financeiro', icon: 'wallet', target: 'financial-overview' },
   { id: 'settings', label: 'Configurações', icon: 'settings' },
 ]
+
+// URLs estáveis, independentes dos rótulos apresentados ao usuário.
+export const routePaths = Object.freeze({
+  overview: '/',
+  'financial-overview': '/financeiro/visao-geral',
+  launches: '/financeiro/lancamentos',
+  payables: '/financeiro/contas-a-pagar',
+  receivables: '/financeiro/contas-a-receber',
+  accounts: '/financeiro/contas-e-caixas',
+  movements: '/financeiro/movimentacoes',
+  evolution: '/financeiro/evolucao-financeira',
+  settings: '/configuracoes',
+})

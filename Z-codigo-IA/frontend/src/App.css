@@ -28,7 +28,7 @@
 
 .fm-content { flex: 1; min-width: 0; overflow: auto; padding: 28px clamp(18px, 3vw, 48px); }
 .fm-finance-tabs { display: flex; align-items: center; gap: 4px; overflow-x: auto; border: 1px solid var(--chakra-colors-surface-border, #e5dad0); border-radius: 9px; background: var(--chakra-colors-surface-card, #fff); padding: 4px; }
-.fm-finance-tab { flex-shrink: 0; padding: 0 12px; height: 36px; border-radius: 6px; border: 0; background: transparent; color: var(--chakra-colors-brand-700, #86321f); font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.fm-finance-tab { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; flex-shrink: 0; padding: 0 12px; height: 36px; border-radius: 6px; border: 0; background: transparent; color: var(--chakra-colors-brand-700, #86321f); font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
 .fm-finance-tab:hover { background: var(--chakra-colors-brand-50, #fff4ee); }
 .fm-finance-tab.is-active { background: var(--chakra-colors-brand-600, #a83f28); color: #fff; }
 .fm-finance-tab:focus-visible { outline-offset: -2px; }
