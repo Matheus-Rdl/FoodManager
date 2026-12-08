@@ -1,76 +1,37 @@
-import { getDashboardDemo } from '../../home/data/dashboardDemo.js'
+import { getDashboardDemo, getDashboardDemoDays } from '../../home/data/dashboardDemo.js'
+import { demoAccounts, getFinancialLaunchesDemo, getOpeningBalances, getCategoryBreakdown, summarizeLaunches } from './financialLaunchesDemo.js'
 
-// Cenário sintético compartilhado com a Visão Geral; valores em centavos.
-// Não é um extrato, não há persistência, nem integração com contas reais.
-const accounts = Object.freeze([
-  Object.freeze({ id: 'bank', label: 'Conta bancária', incomeShare: 55, expenseShare: 60, opening: 500000, payable: 285000, receivable: 120000 }),
-  Object.freeze({ id: 'card', label: 'Conta de pagamentos', incomeShare: 35, expenseShare: 25, opening: 300000, payable: 95000, receivable: 236000 }),
-  Object.freeze({ id: 'cash', label: 'Caixa físico', incomeShare: 10, expenseShare: 15, opening: 150000, payable: 48000, receivable: 0 }),
-])
+export { demoAccounts }
 
-export const demoAccounts = Object.freeze(accounts.map(({ id, label }) => Object.freeze({ id, label })))
-
-const incomeCategories = [
-  { label: 'Balcão', share: 58, color: '#A83F28' },
-  { label: 'Delivery', share: 30, color: '#D98763' },
-  { label: 'Retirada', share: 12, color: '#A18B75' },
-]
-const expenseCategories = [
-  { label: 'Ingredientes', share: 45, color: '#A83F28' },
-  { label: 'Pessoal', share: 25, color: '#D98763' },
-  { label: 'Despesas fixas', share: 20, color: '#A18B75' },
-  { label: 'Outras despesas', share: 10, color: '#C9B59F' },
-]
-
-function allocate(total, entries, key) {
-  let remaining = total
-  return entries.map((entry, index) => {
-    const amount = index === entries.length - 1 ? remaining : Math.floor(total * entry[key] / 100)
-    remaining -= amount
-    return amount
-  })
-}
-
-function accountAmounts(received, paid) {
-  const incomes = allocate(received, accounts, 'incomeShare')
-  const expenses = allocate(paid, accounts, 'expenseShare')
-  return accounts.map((account, index) => ({ ...account, received: incomes[index], paid: expenses[index] }))
-}
-
-function sum(rows, key) {
-  return rows.reduce((total, row) => total + row[key], 0)
-}
-
-function breakdown(rows, key, categories) {
-  const amounts = categories.map(() => 0)
-  for (const row of rows) {
-    allocate(row[key], categories, 'share').forEach((amount, index) => { amounts[index] += amount })
-  }
-  return categories.map(({ label, color }, index) => ({ label, color, amount: amounts[index] }))
-}
-
+// A mesma base fictícia alimenta a listagem e os indicadores financeiros.
 export function getFinancialOverviewDemo(period = 30, accountId = 'all') {
-  if (accountId !== 'all' && !accounts.some(({ id }) => id === accountId)) throw new RangeError('Conta demonstrativa inválida')
   const selected = getDashboardDemo(period)
-  const full = getDashboardDemo(30)
-  const previous = accountAmounts(full.received - selected.received, full.paid - selected.paid)
-  const include = (row) => accountId === 'all' || row.id === accountId
-  const rows = accountAmounts(selected.received, selected.paid).map((row, index) => {
-    const opening = row.opening + previous[index].received - previous[index].paid
-    return { ...row, opening, balance: opening + row.received - row.paid }
-  }).filter(include)
-  const received = sum(rows, 'received')
-  const paid = sum(rows, 'paid')
-  const bars = selected.bars.map((bar) => {
-    const subset = accountAmounts(bar.received, bar.paid).filter(include)
-    return { label: bar.label, received: sum(subset, 'received'), paid: sum(subset, 'paid') }
+  const days = getDashboardDemoDays(period)
+  const rows = getFinancialLaunchesDemo({ period, accountId })
+  const full = getFinancialLaunchesDemo({ period: 30, accountId })
+  const { received, paid, result } = summarizeLaunches(rows)
+  const { payable, receivable } = summarizeLaunches(full)
+  const firstDate = `2026-11-${String(days[0].day).padStart(2, '0')}`
+  const prior = full.filter((row) => row.date < firstDate)
+  const accounts = getOpeningBalances().filter(({ id }) => accountId === 'all' || id === accountId).map(({ id, label, opening }) => {
+    const previous = summarizeLaunches(prior.filter((row) => row.accountId === id))
+    const current = summarizeLaunches(rows.filter((row) => row.accountId === id))
+    const initial = opening + previous.result
+    return { id, label, opening: initial, balance: initial + current.result }
+  })
+  const opening = accounts.reduce((sum, row) => sum + row.opening, 0)
+  const bars = selected.bars.map((bar, index) => {
+    const groupSize = period === 7 ? 1 : 6
+    const group = days.slice(index * groupSize, (index + 1) * groupSize)
+    const dateFor = (day) => `2026-11-${String(day).padStart(2, '0')}`
+    const subset = rows.filter((row) => row.date >= dateFor(group[0].day) && row.date <= dateFor(group.at(-1).day))
+    const totals = summarizeLaunches(subset)
+    return { label: bar.label, received: totals.received, paid: totals.paid }
   })
   return {
     period, accountId, rangeLabel: selected.rangeLabel, snapshotLabel: '30/11/2026',
-    received, paid, result: received - paid, opening: sum(rows, 'opening'), balance: sum(rows, 'balance'),
-    payable: sum(rows, 'payable'), receivable: sum(rows, 'receivable'),
-    bars, accounts: rows.map(({ id, label, balance }) => ({ id, label, balance })),
-    incomeCategories: breakdown(rows, 'received', incomeCategories),
-    expenseCategories: breakdown(rows, 'paid', expenseCategories),
+    received, paid, result, opening, balance: opening + result, payable, receivable, bars,
+    accounts: accounts.map(({ id, label, balance }) => ({ id, label, balance })),
+    incomeCategories: getCategoryBreakdown(rows, 'income'), expenseCategories: getCategoryBreakdown(rows, 'expense'),
   }
 }

@@ -1,0 +1,108 @@
+import { useState } from 'react'
+import { Box, Button, Flex, SimpleGrid, Stack, Text } from '@chakra-ui/react'
+import { FiArrowDownLeft, FiArrowUpRight, FiClock, FiPlus, FiTrendingUp } from 'react-icons/fi'
+import SectionCard from '../../../components/global/layout/SectionCard.jsx'
+import StatCard from '../../../components/global/indicators/StatCard.jsx'
+import FilterBar from '../../../components/global/filters/FilterBar.jsx'
+import { formatIndicatorValue } from '../../../components/global/indicators/indicatorFormat.js'
+import { demoAccounts, getFinancialLaunchesDemo, launchStatusLabels, launchTypeLabels, paginateLaunches, summarizeLaunches } from '../data/financialLaunchesDemo.js'
+
+const money = (cents) => formatIndicatorValue(cents / 100, 'currency')
+const displayDate = (value) => value ? value.split('-').reverse().join('/') : '—'
+const fieldStyle = { bg: 'surface.card', color: 'ink.primary', border: '1px solid', borderColor: 'surface.border', borderRadius: 'md', px: '3', py: '2', w: 'full', fontSize: 'sm' }
+const cell = { px: '3', py: '3', textAlign: 'left', borderBottom: '1px solid', borderColor: 'surface.border', fontSize: 'sm', verticalAlign: 'middle' }
+const statusColors = { settled: ['finance.income', '#EAF5ED'], pending: ['finance.pending', '#FFF3DE'], overdue: ['finance.expense', '#FCE8E6'] }
+
+function SelectField({ id, label, value, onChange, children }) {
+  return (
+    <Stack gap="1" minW={{ base: 'full', sm: '175px' }}>
+      <Box as="label" htmlFor={id} fontSize="sm" color="ink.secondary">{label}</Box>
+      <Box as="select" id={id} value={value} onChange={(event) => onChange(event.target.value)} {...fieldStyle}>{children}</Box>
+    </Stack>
+  )
+}
+
+export default function FinancialLaunches() {
+  const [period, setPeriod] = useState(30)
+  const [accountId, setAccountId] = useState('all')
+  const [type, setType] = useState('all')
+  const [page, setPage] = useState(1)
+  const rows = getFinancialLaunchesDemo({ period, accountId, type })
+  const totals = summarizeLaunches(rows)
+  const pagination = paginateLaunches(rows, page)
+  const cards = [
+    ['Receitas recebidas', totals.received, 'income', FiArrowUpRight],
+    ['Despesas pagas', totals.paid, 'expense', FiArrowDownLeft],
+    ['Contas a receber em aberto', totals.receivable, 'pending', FiClock],
+    ['Contas a pagar em aberto', totals.payable, 'pending', FiClock],
+    ['Resultado de caixa', totals.result, totals.result >= 0 ? 'income' : 'expense', FiTrendingUp],
+  ]
+  function changeFilter(setter, value) {
+    setter(value)
+    setPage(1)
+  }
+  return (
+    <Stack gap="5" minW="0">
+      <Flex align={{ base: 'stretch', sm: 'center' }} direction={{ base: 'column', sm: 'row' }} justify="space-between" gap="3">
+        <Box><Text as="h2" fontSize="xl" fontWeight="bold">Lançamentos financeiros</Text><Text color="ink.secondary" fontSize="sm">Receitas, despesas e obrigações do estabelecimento.</Text></Box>
+        <Stack align={{ base: 'start', sm: 'end' }} gap="1">
+          <Button type="button" colorPalette="brand" disabled><FiPlus aria-hidden="true" /> Novo lançamento</Button>
+          <Text fontSize="xs" color="ink.secondary">Cadastro previsto no próximo commit.</Text>
+        </Stack>
+      </Flex>
+      <FilterBar label="Filtros de lançamentos">
+        <SelectField id="launch-period" label="Período fictício" value={period} onChange={(value) => changeFilter(setPeriod, Number(value))}>
+          <option value={7}>Últimos 7 dias de novembro</option><option value={30}>Novembro de 2026</option>
+        </SelectField>
+        <SelectField id="launch-account" label="Conta / caixa" value={accountId} onChange={(value) => changeFilter(setAccountId, value)}>
+          <option value="all">Todas as contas</option>{demoAccounts.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
+        </SelectField>
+        <SelectField id="launch-type" label="Tipo" value={type} onChange={(value) => changeFilter(setType, value)}>
+          <option value="all">Todos</option><option value="income">Receitas</option><option value="expense">Despesas</option>
+        </SelectField>
+      </FilterBar>
+      <SimpleGrid columns={{ base: 1, sm: 2, xl: 5 }} gap="3">
+        {cards.map(([label, amount, tone, Icon]) => <StatCard key={label} label={label} value={amount / 100} format="currency" tone={tone} icon={<Icon size={20} />} />)}
+      </SimpleGrid>
+      <SectionCard title={`Lançamentos (${totals.count})`} description="Registros exclusivamente fictícios, consolidados por dia, conta e categoria. Os totais consideram todos os registros filtrados, não apenas a página visível.">
+        <Box overflowX="auto" tabIndex={0} role="region" aria-label="Tabela de lançamentos financeiros">
+          <Box as="table" w="full" minW="850px" borderCollapse="collapse">
+            <Box as="thead" bg="surface.canvas"><Box as="tr">
+              {['Data', 'Descrição / origem', 'Categoria', 'Conta / caixa', 'Vencimento', 'Valor', 'Status'].map((label) => <Box as="th" scope="col" key={label} {...cell} textAlign={label === 'Valor' ? 'right' : 'left'} fontWeight="semibold" color="ink.secondary">{label}</Box>)}
+            </Box></Box>
+            <Box as="tbody">
+              {pagination.rows.map((row) => {
+                const income = row.type === 'income'
+                const [color, background] = statusColors[row.status]
+                return (
+                  <Box as="tr" key={row.id} _hover={{ bg: 'brand.50' }}>
+                    <Box as="td" {...cell} whiteSpace="nowrap">{displayDate(row.date)}</Box>
+                    <Box as="td" {...cell}>
+                      <Flex align="center" gap="2">
+                        <Flex align="center" justify="center" boxSize="8" borderRadius="full" bg={income ? '#EAF5ED' : '#FCE8E6'} color={income ? 'finance.income' : 'finance.expense'} flexShrink="0">{income ? <FiArrowUpRight aria-hidden="true" /> : <FiArrowDownLeft aria-hidden="true" />}</Flex>
+                        <Box><Text fontWeight="medium">{row.description}</Text><Text fontSize="xs" color="ink.secondary">{launchTypeLabels[row.type]} · {row.origin}</Text></Box>
+                      </Flex>
+                    </Box>
+                    <Box as="td" {...cell}>{row.category}</Box><Box as="td" {...cell}>{row.accountLabel}</Box>
+                    <Box as="td" {...cell} whiteSpace="nowrap">{displayDate(row.dueDate)}</Box>
+                    <Box as="td" {...cell} textAlign="right" fontWeight="semibold" fontVariantNumeric="tabular-nums" whiteSpace="nowrap" color={income ? 'finance.income' : 'finance.expense'}>{money(income ? row.amount : -row.amount)}</Box>
+                    <Box as="td" {...cell}><Box as="span" display="inline-block" color={color} bg={background} borderRadius="full" px="2" py="1" fontSize="xs" fontWeight="medium" whiteSpace="nowrap">{launchStatusLabels[row.status]}</Box></Box>
+                  </Box>
+                )
+              })}
+              {!pagination.rows.length && <Box as="tr"><Box as="td" colSpan={7} {...cell} textAlign="center">Nenhum lançamento neste recorte.</Box></Box>}
+            </Box>
+          </Box>
+        </Box>
+        <Flex align="center" justify="space-between" gap="3" wrap="wrap">
+          <Text fontSize="sm" color="ink.secondary" role="status">Exibindo {pagination.first}–{pagination.last} de {totals.count}</Text>
+          <Flex align="center" gap="2">
+            <Button type="button" size="sm" variant="outline" colorPalette="brand" disabled={pagination.page <= 1} onClick={() => setPage(pagination.page - 1)}>Anterior</Button>
+            <Text fontSize="sm" whiteSpace="nowrap">{pagination.page} / {pagination.pageCount}</Text>
+            <Button type="button" size="sm" variant="outline" colorPalette="brand" disabled={pagination.page >= pagination.pageCount} onClick={() => setPage(pagination.page + 1)}>Próxima</Button>
+          </Flex>
+        </Flex>
+      </SectionCard>
+    </Stack>
+  )
+}

@@ -17,9 +17,13 @@ function sum(rows, key) {
   return rows.reduce((total, row) => total + row[key], 0)
 }
 
-export function getDashboardDemo(period = 30) {
+export function getDashboardDemoDays(period = 30) {
   if (period !== 7 && period !== 30) throw new RangeError('Período demonstrativo inválido')
-  const selected = days.slice(-period)
+  return days.slice(-period).map((day) => ({ ...day }))
+}
+
+export function getDashboardDemo(period = 30) {
+  const selected = getDashboardDemoDays(period)
   const received = sum(selected, 'received')
   const paid = sum(selected, 'paid')
   const result = received - paid
