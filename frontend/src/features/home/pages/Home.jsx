@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useLaunchSession } from '../../financial/hooks/useLaunchSession.js'
 import { Box, Flex, SimpleGrid, Stack, Text } from '@chakra-ui/react'
 import { Link } from 'react-router-dom'
 import { FiArrowDownLeft, FiArrowUpRight, FiBarChart2, FiCalendar, FiClipboard, FiPackage } from 'react-icons/fi'
@@ -16,7 +17,8 @@ const shortcutStyle = { color: '#86321F', fontWeight: 600, fontSize: '0.875rem',
 
 export default function Home() {
   const [period, setPeriod] = useState(30)
-  const demo = getDashboardDemo(period)
+  const extraRows = useLaunchSession()
+  const demo = getDashboardDemo(period, extraRows)
 
   return (
     <Stack gap="5" maxW="1200px" mx="auto" w="full">

@@ -4,11 +4,11 @@ import { demoAccounts, getFinancialLaunchesDemo, getOpeningBalances, getCategory
 export { demoAccounts }
 
 // A mesma base fictícia alimenta a listagem e os indicadores financeiros.
-export function getFinancialOverviewDemo(period = 30, accountId = 'all') {
+export function getFinancialOverviewDemo(period = 30, accountId = 'all', extraRows = []) {
   const selected = getDashboardDemo(period)
   const days = getDashboardDemoDays(period)
-  const rows = getFinancialLaunchesDemo({ period, accountId })
-  const full = getFinancialLaunchesDemo({ period: 30, accountId })
+  const rows = getFinancialLaunchesDemo({ period, accountId, extraRows })
+  const full = getFinancialLaunchesDemo({ period: 30, accountId, extraRows })
   const { received, paid, result } = summarizeLaunches(rows)
   const { payable, receivable } = summarizeLaunches(full)
   const firstDate = `2026-11-${String(days[0].day).padStart(2, '0')}`

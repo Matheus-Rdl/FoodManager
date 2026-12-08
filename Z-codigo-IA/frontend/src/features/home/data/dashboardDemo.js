@@ -7,6 +7,8 @@ const paymentMethods = [
   { label: 'Dinheiro', share: 10, color: '#EAD8C5' },
 ]
 
+export const demoPaymentMethods = Object.freeze(paymentMethods.map(({ label }) => label))
+
 const days = Array.from({ length: 30 }, (_, index) => ({
   day: index + 1,
   received: (650 + ((index * 137) % 820) + (index % 7 >= 4 ? 270 : 0)) * 100,
@@ -22,8 +24,15 @@ export function getDashboardDemoDays(period = 30) {
   return days.slice(-period).map((day) => ({ ...day }))
 }
 
-export function getDashboardDemo(period = 30) {
+export function getDashboardDemo(period = 30, extraRows = []) {
   const selected = getDashboardDemoDays(period)
+  const baseReceived = sum(selected, 'received')
+  const settled = extraRows.filter((row) => row.status === 'settled' && row.date >= `2026-11-${String(selected[0].day).padStart(2, '0')}` && row.date <= '2026-11-30')
+  for (const row of settled) {
+    const day = selected.find((entry) => entry.day === Number(row.date.slice(-2)))
+    if (row.type === 'income') day.received += row.amount
+    else if (row.type === 'expense') day.paid += row.amount
+  }
   const received = sum(selected, 'received')
   const paid = sum(selected, 'paid')
   const result = received - paid
@@ -37,10 +46,17 @@ export function getDashboardDemo(period = 30) {
   }
   let allocated = 0
   const payments = paymentMethods.map((method, index) => {
-    const amount = index === paymentMethods.length - 1 ? received - allocated : Math.floor(received * method.share / 100)
+    const amount = index === paymentMethods.length - 1 ? baseReceived - allocated : Math.floor(baseReceived * method.share / 100)
     allocated += amount
-    return { ...method, amount }
+    return { ...method, amount: amount + settled.filter((row) => row.type === 'income' && row.paymentMethod === method.label).reduce((total, row) => total + row.amount, 0) }
   })
+  if (settled.some((row) => row.type === 'income')) {
+    let shares = 0
+    for (const [index, method] of payments.entries()) {
+      method.share = index === payments.length - 1 ? 100 - shares : Math.floor(method.amount / received * 100)
+      shares += method.share
+    }
+  }
   const movements = selected.slice(-3).reverse().flatMap(({ day, received, paid }) => [
     { id: `${day}-r`, day, label: 'Recebimentos de vendas', type: 'income', amount: received },
     { id: `${day}-d`, day, label: 'Pagamentos de despesas', type: 'expense', amount: -paid },

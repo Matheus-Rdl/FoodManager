@@ -62,12 +62,17 @@ for (const account of accounts) {
 export const launchStatusLabels = Object.freeze({ settled: 'Liquidado', pending: 'Em aberto', overdue: 'Vencido' })
 export const launchTypeLabels = Object.freeze({ income: 'Receita', expense: 'Despesa' })
 
-export function getFinancialLaunchesDemo({ period = 30, accountId = 'all', type = 'all' } = {}) {
+export function getLaunchCategories(type) {
+  if (!Object.hasOwn(categories, type)) return []
+  return categories[type].map(({ label }) => label)
+}
+
+export function getFinancialLaunchesDemo({ period = 30, accountId = 'all', type = 'all', extraRows = [] } = {}) {
   const days = getDashboardDemoDays(period)
   if (accountId !== 'all' && !accounts.some(({ id }) => id === accountId)) throw new RangeError('Conta demonstrativa inválida')
   if (type !== 'all' && !Object.hasOwn(launchTypeLabels, type)) throw new RangeError('Tipo demonstrativo inválido')
   const start = dateFor(days[0].day)
-  return allRows.filter((row) => row.date >= start && row.date <= snapshotDate &&
+  return [...extraRows, ...allRows].filter((row) => row.date >= start && row.date <= snapshotDate &&
     (accountId === 'all' || row.accountId === accountId) && (type === 'all' || row.type === type))
     .sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id))
     .map((row) => ({ ...row }))

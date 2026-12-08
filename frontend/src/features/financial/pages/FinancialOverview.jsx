@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useLaunchSession } from '../hooks/useLaunchSession.js'
 import { Box, Flex, SimpleGrid, Stack, Text } from '@chakra-ui/react'
 import { FiArrowDownLeft, FiArrowUpRight, FiBarChart2, FiCalendar, FiClock, FiDollarSign, FiInbox } from 'react-icons/fi'
 import SectionCard from '../../../components/global/layout/SectionCard.jsx'
@@ -15,7 +16,8 @@ const fieldStyle = { bg: 'surface.card', color: 'ink.primary', border: '1px soli
 export default function FinancialOverview() {
   const [period, setPeriod] = useState(30)
   const [account, setAccount] = useState('all')
-  const demo = getFinancialOverviewDemo(period, account)
+  const extraRows = useLaunchSession()
+  const demo = getFinancialOverviewDemo(period, account, extraRows)
   const indicators = [
     ['Receitas recebidas', demo.received, 'income', FiArrowUpRight, 'Entradas efetivamente recebidas no período'],
     ['Despesas pagas', demo.paid, 'expense', FiArrowDownLeft, 'Saídas efetivamente pagas no período'],

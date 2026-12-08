@@ -1,4 +1,7 @@
 import { useState } from 'react'
+import FinancialLaunchDrawer from '../components/FinancialLaunchDrawer.jsx'
+import { launchSession } from '../data/launchSession.js'
+import { useLaunchSession } from '../hooks/useLaunchSession.js'
 import { Box, Button, Flex, SimpleGrid, Stack, Text } from '@chakra-ui/react'
 import { FiArrowDownLeft, FiArrowUpRight, FiClock, FiPlus, FiTrendingUp } from 'react-icons/fi'
 import SectionCard from '../../../components/global/layout/SectionCard.jsx'
@@ -27,7 +30,10 @@ export default function FinancialLaunches() {
   const [accountId, setAccountId] = useState('all')
   const [type, setType] = useState('all')
   const [page, setPage] = useState(1)
-  const rows = getFinancialLaunchesDemo({ period, accountId, type })
+  const [drawerOpen, setDrawerOpen] = useState(false)
+  const [notice, setNotice] = useState('')
+  const extraRows = useLaunchSession()
+  const rows = getFinancialLaunchesDemo({ period, accountId, type, extraRows })
   const totals = summarizeLaunches(rows)
   const pagination = paginateLaunches(rows, page)
   const cards = [
@@ -41,15 +47,29 @@ export default function FinancialLaunches() {
     setter(value)
     setPage(1)
   }
+  function saveLaunch(draft) {
+    const result = launchSession.add(draft)
+    if (result.row) {
+      setPeriod(30)
+      setAccountId('all')
+      setType('all')
+      const all = getFinancialLaunchesDemo({ extraRows: launchSession.getSnapshot() })
+      setPage(Math.floor(all.findIndex(({ id }) => id === result.row.id) / 10) + 1)
+      setNotice(`Lançamento demonstrativo salvo: ${result.row.description}.`)
+    }
+    return result
+  }
   return (
     <Stack gap="5" minW="0">
       <Flex align={{ base: 'stretch', sm: 'center' }} direction={{ base: 'column', sm: 'row' }} justify="space-between" gap="3">
         <Box><Text as="h2" fontSize="xl" fontWeight="bold">Lançamentos financeiros</Text><Text color="ink.secondary" fontSize="sm">Receitas, despesas e obrigações do estabelecimento.</Text></Box>
         <Stack align={{ base: 'start', sm: 'end' }} gap="1">
-          <Button type="button" colorPalette="brand" disabled><FiPlus aria-hidden="true" /> Novo lançamento</Button>
-          <Text fontSize="xs" color="ink.secondary">Cadastro previsto no próximo commit.</Text>
+          <Button type="button" colorPalette="brand" onClick={() => setDrawerOpen(true)}><FiPlus aria-hidden="true" /> Novo lançamento</Button>
+          <Text fontSize="xs" color="ink.secondary">Somente em memória, sem dados reais.</Text>
         </Stack>
       </Flex>
+      {notice && <Box role="status" bg="#EAF5ED" color="finance.income" borderRadius="md" p="3" fontSize="sm">{notice}</Box>}
+      {drawerOpen && <FinancialLaunchDrawer onSave={saveLaunch} onClose={() => setDrawerOpen(false)} />}
       <FilterBar label="Filtros de lançamentos">
         <SelectField id="launch-period" label="Período fictício" value={period} onChange={(value) => changeFilter(setPeriod, Number(value))}>
           <option value={7}>Últimos 7 dias de novembro</option><option value={30}>Novembro de 2026</option>
@@ -64,7 +84,7 @@ export default function FinancialLaunches() {
       <SimpleGrid columns={{ base: 1, sm: 2, xl: 5 }} gap="3">
         {cards.map(([label, amount, tone, Icon]) => <StatCard key={label} label={label} value={amount / 100} format="currency" tone={tone} icon={<Icon size={20} />} />)}
       </SimpleGrid>
-      <SectionCard title={`Lançamentos (${totals.count})`} description="Registros exclusivamente fictícios, consolidados por dia, conta e categoria. Os totais consideram todos os registros filtrados, não apenas a página visível.">
+      <SectionCard title={`Lançamentos (${totals.count})`} description="Registros exclusivamente fictícios: resumos diários e lançamentos manuais temporários. Os totais consideram todos os registros filtrados, não apenas a página visível.">
         <Box overflowX="auto" tabIndex={0} role="region" aria-label="Tabela de lançamentos financeiros">
           <Box as="table" w="full" minW="850px" borderCollapse="collapse">
             <Box as="thead" bg="surface.canvas"><Box as="tr">
@@ -83,7 +103,7 @@ export default function FinancialLaunches() {
                         <Box><Text fontWeight="medium">{row.description}</Text><Text fontSize="xs" color="ink.secondary">{launchTypeLabels[row.type]} · {row.origin}</Text></Box>
                       </Flex>
                     </Box>
-                    <Box as="td" {...cell}>{row.category}</Box><Box as="td" {...cell}>{row.accountLabel}</Box>
+                    <Box as="td" {...cell}>{row.category}</Box><Box as="td" {...cell}>{row.accountLabel}{row.paymentMethod && <Text fontSize="xs" color="ink.secondary">{row.paymentMethod}</Text>}</Box>
                     <Box as="td" {...cell} whiteSpace="nowrap">{displayDate(row.dueDate)}</Box>
                     <Box as="td" {...cell} textAlign="right" fontWeight="semibold" fontVariantNumeric="tabular-nums" whiteSpace="nowrap" color={income ? 'finance.income' : 'finance.expense'}>{money(income ? row.amount : -row.amount)}</Box>
                     <Box as="td" {...cell}><Box as="span" display="inline-block" color={color} bg={background} borderRadius="full" px="2" py="1" fontSize="xs" fontWeight="medium" whiteSpace="nowrap">{launchStatusLabels[row.status]}</Box></Box>
