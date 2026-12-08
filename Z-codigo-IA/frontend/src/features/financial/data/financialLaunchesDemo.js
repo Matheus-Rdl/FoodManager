@@ -1,3 +1,4 @@
+import { paginateRows } from '../../../utils/pagination.js'
 import { getDashboardDemoDays } from '../../home/data/dashboardDemo.js'
 
 // Cenário estável e fictício, sem persistência. Todos os valores são centavos.
@@ -102,9 +103,5 @@ export function getCategoryBreakdown(rows, type) {
 }
 
 export function paginateLaunches(rows, page = 1, pageSize = 10) {
-  if (!Number.isSafeInteger(page) || !Number.isSafeInteger(pageSize) || pageSize <= 0) throw new RangeError('Paginação inválida')
-  const pageCount = Math.max(1, Math.ceil(rows.length / pageSize))
-  const currentPage = Math.min(Math.max(1, page), pageCount)
-  const offset = (currentPage - 1) * pageSize
-  return { rows: rows.slice(offset, offset + pageSize), page: currentPage, pageCount, first: rows.length ? offset + 1 : 0, last: Math.min(offset + pageSize, rows.length) }
+  return paginateRows(rows, page, pageSize)
 }

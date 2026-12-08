@@ -7,6 +7,8 @@ import { FiArrowDownLeft, FiArrowUpRight, FiClock, FiPlus, FiTrendingUp } from '
 import SectionCard from '../../../components/global/layout/SectionCard.jsx'
 import StatCard from '../../../components/global/indicators/StatCard.jsx'
 import FilterBar from '../../../components/global/filters/FilterBar.jsx'
+import Pagination from '../../../components/global/tables/Pagination.jsx'
+import { categoriesForFilter, filterLaunchRows, launchSortOptions, newLaunchFilters } from '../data/launchFilters.js'
 import { formatIndicatorValue } from '../../../components/global/indicators/indicatorFormat.js'
 import { demoAccounts, getFinancialLaunchesDemo, launchStatusLabels, launchTypeLabels, paginateLaunches, summarizeLaunches } from '../data/financialLaunchesDemo.js'
 
@@ -30,12 +32,16 @@ export default function FinancialLaunches() {
   const [accountId, setAccountId] = useState('all')
   const [type, setType] = useState('all')
   const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(10)
+  const [filters, setFilters] = useState(newLaunchFilters)
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [notice, setNotice] = useState('')
   const extraRows = useLaunchSession()
-  const rows = getFinancialLaunchesDemo({ period, accountId, type, extraRows })
+  const baseRows = getFinancialLaunchesDemo({ period, accountId, type, extraRows })
+  const rows = filterLaunchRows(baseRows, filters)
+  const origins = [...new Set(getFinancialLaunchesDemo({ extraRows }).map(({ origin }) => origin))].sort((a, b) => a.localeCompare(b, 'pt-BR'))
   const totals = summarizeLaunches(rows)
-  const pagination = paginateLaunches(rows, page)
+  const pagination = paginateLaunches(rows, page, pageSize)
   const cards = [
     ['Receitas recebidas', totals.received, 'income', FiArrowUpRight],
     ['Despesas pagas', totals.paid, 'expense', FiArrowDownLeft],
@@ -47,14 +53,28 @@ export default function FinancialLaunches() {
     setter(value)
     setPage(1)
   }
+  function changeAdvanced(key, value) {
+    setFilters((previous) => ({ ...previous, [key]: value }))
+    setPage(1)
+  }
+  function changeType(value) {
+    setType(value)
+    setFilters((previous) => ({ ...previous, category: categoriesForFilter(value).includes(previous.category) ? previous.category : 'all' }))
+    setPage(1)
+  }
+  function clearFilters() {
+    setPeriod(30)
+    setAccountId('all')
+    setType('all')
+    setFilters(newLaunchFilters())
+    setPage(1)
+  }
   function saveLaunch(draft) {
     const result = launchSession.add(draft)
     if (result.row) {
-      setPeriod(30)
-      setAccountId('all')
-      setType('all')
-      const all = getFinancialLaunchesDemo({ extraRows: launchSession.getSnapshot() })
-      setPage(Math.floor(all.findIndex(({ id }) => id === result.row.id) / 10) + 1)
+      clearFilters()
+      const all = filterLaunchRows(getFinancialLaunchesDemo({ extraRows: launchSession.getSnapshot() }))
+      setPage(Math.floor(all.findIndex(({ id }) => id === result.row.id) / pageSize) + 1)
       setNotice(`Lançamento demonstrativo salvo: ${result.row.description}.`)
     }
     return result
@@ -70,15 +90,31 @@ export default function FinancialLaunches() {
       </Flex>
       {notice && <Box role="status" bg="#EAF5ED" color="finance.income" borderRadius="md" p="3" fontSize="sm">{notice}</Box>}
       {drawerOpen && <FinancialLaunchDrawer onSave={saveLaunch} onClose={() => setDrawerOpen(false)} />}
-      <FilterBar label="Filtros de lançamentos">
+      <FilterBar label="Filtros de lançamentos" actions={<Button type="button" variant="outline" colorPalette="brand" onClick={clearFilters}>Limpar filtros</Button>}>
+        <Stack gap="1" flex="1" minW={{ base: 'full', sm: '240px' }}>
+          <Box as="label" htmlFor="launch-search" fontSize="sm" color="ink.secondary">Pesquisar</Box>
+          <Box as="input" type="search" id="launch-search" placeholder="Descrição, categoria, conta..." value={filters.query} onChange={(event) => changeAdvanced('query', event.target.value)} {...fieldStyle} />
+        </Stack>
         <SelectField id="launch-period" label="Período fictício" value={period} onChange={(value) => changeFilter(setPeriod, Number(value))}>
           <option value={7}>Últimos 7 dias de novembro</option><option value={30}>Novembro de 2026</option>
         </SelectField>
         <SelectField id="launch-account" label="Conta / caixa" value={accountId} onChange={(value) => changeFilter(setAccountId, value)}>
           <option value="all">Todas as contas</option>{demoAccounts.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
         </SelectField>
-        <SelectField id="launch-type" label="Tipo" value={type} onChange={(value) => changeFilter(setType, value)}>
+        <SelectField id="launch-type" label="Tipo" value={type} onChange={changeType}>
           <option value="all">Todos</option><option value="income">Receitas</option><option value="expense">Despesas</option>
+        </SelectField>
+        <SelectField id="launch-status" label="Status" value={filters.status} onChange={(value) => changeAdvanced('status', value)}>
+          <option value="all">Todos</option>{Object.entries(launchStatusLabels).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+        </SelectField>
+        <SelectField id="launch-category" label="Categoria" value={filters.category} onChange={(value) => changeAdvanced('category', value)}>
+          <option value="all">Todas</option>{categoriesForFilter(type).map((category) => <option key={category} value={category}>{category}</option>)}
+        </SelectField>
+        <SelectField id="launch-origin" label="Origem" value={filters.origin} onChange={(value) => changeAdvanced('origin', value)}>
+          <option value="all">Todas</option>{origins.map((origin) => <option key={origin} value={origin}>{origin}</option>)}
+        </SelectField>
+        <SelectField id="launch-sort" label="Ordenar por" value={filters.sort} onChange={(value) => changeAdvanced('sort', value)}>
+          {launchSortOptions.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
         </SelectField>
       </FilterBar>
       <SimpleGrid columns={{ base: 1, sm: 2, xl: 5 }} gap="3">
@@ -114,14 +150,7 @@ export default function FinancialLaunches() {
             </Box>
           </Box>
         </Box>
-        <Flex align="center" justify="space-between" gap="3" wrap="wrap">
-          <Text fontSize="sm" color="ink.secondary" role="status">Exibindo {pagination.first}–{pagination.last} de {totals.count}</Text>
-          <Flex align="center" gap="2">
-            <Button type="button" size="sm" variant="outline" colorPalette="brand" disabled={pagination.page <= 1} onClick={() => setPage(pagination.page - 1)}>Anterior</Button>
-            <Text fontSize="sm" whiteSpace="nowrap">{pagination.page} / {pagination.pageCount}</Text>
-            <Button type="button" size="sm" variant="outline" colorPalette="brand" disabled={pagination.page >= pagination.pageCount} onClick={() => setPage(pagination.page + 1)}>Próxima</Button>
-          </Flex>
-        </Flex>
+        <Pagination total={totals.count} page={pagination.page} pageSize={pageSize} onPageChange={setPage} onPageSizeChange={(size) => { setPageSize(size); setPage(1) }} label="Paginação de lançamentos" />
       </SectionCard>
     </Stack>
   )
