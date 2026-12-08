@@ -1,0 +1,45 @@
+// Dados exclusivamente demonstrativos. Não representam o cliente nem são persistidos.
+// Todos os cálculos monetários usam centavos inteiros.
+const paymentMethods = [
+  { label: 'Pix', share: 42, color: '#A83F28' },
+  { label: 'Cartão de crédito', share: 30, color: '#D98763' },
+  { label: 'Cartão de débito', share: 18, color: '#A18B75' },
+  { label: 'Dinheiro', share: 10, color: '#EAD8C5' },
+]
+
+const days = Array.from({ length: 30 }, (_, index) => ({
+  day: index + 1,
+  received: (650 + ((index * 137) % 820) + (index % 7 >= 4 ? 270 : 0)) * 100,
+  paid: (290 + ((index * 83) % 510)) * 100,
+}))
+
+function sum(rows, key) {
+  return rows.reduce((total, row) => total + row[key], 0)
+}
+
+export function getDashboardDemo(period = 30) {
+  if (period !== 7 && period !== 30) throw new RangeError('Período demonstrativo inválido')
+  const selected = days.slice(-period)
+  const received = sum(selected, 'received')
+  const paid = sum(selected, 'paid')
+  const result = received - paid
+  const groupSize = period === 7 ? 1 : 6
+  const bars = []
+  for (let index = 0; index < selected.length; index += groupSize) {
+    const group = selected.slice(index, index + groupSize)
+    const first = String(group[0].day).padStart(2, '0')
+    const last = String(group.at(-1).day).padStart(2, '0')
+    bars.push({ label: group.length === 1 ? `${first}/11` : `${first}–${last}`, received: sum(group, 'received'), paid: sum(group, 'paid') })
+  }
+  let allocated = 0
+  const payments = paymentMethods.map((method, index) => {
+    const amount = index === paymentMethods.length - 1 ? received - allocated : Math.floor(received * method.share / 100)
+    allocated += amount
+    return { ...method, amount }
+  })
+  const movements = selected.slice(-3).reverse().flatMap(({ day, received, paid }) => [
+    { id: `${day}-r`, day, label: 'Recebimentos de vendas', type: 'income', amount: received },
+    { id: `${day}-d`, day, label: 'Pagamentos de despesas', type: 'expense', amount: -paid },
+  ])
+  return { received, paid, result, bars, payments, movements, period, rangeLabel: `${String(selected[0].day).padStart(2, '0')}/11/2026 a 30/11/2026` }
+}

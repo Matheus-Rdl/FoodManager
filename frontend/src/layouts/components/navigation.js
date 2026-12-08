@@ -9,16 +9,16 @@ export const financeItems = [
   ['evolution', 'Evolução financeira'],
 ]
 
-// Apenas as áreas previstas para a fundação são navegáveis nesta etapa.
+// Módulos futuros abrem uma página informativa; somente a pesquisa permanece desabilitada.
 export const navigation = [
   { id: 'search', label: 'Pesquisar', icon: 'search', disabled: true },
   { id: 'overview', label: 'Início', icon: 'home' },
-  { id: 'people', label: 'Cadastros', icon: 'people', disabled: true },
-  { id: 'sales', label: 'Vendas / PDV', icon: 'cart', disabled: true },
-  { id: 'orders', label: 'Pedidos', icon: 'orders', disabled: true },
-  { id: 'products', label: 'Produtos', icon: 'food', disabled: true },
-  { id: 'stock', label: 'Estoque', icon: 'stock', disabled: true },
-  { id: 'reports', label: 'Relatórios', icon: 'reports', disabled: true },
+  { id: 'people', label: 'Cadastros', icon: 'people', pending: true },
+  { id: 'sales', label: 'Vendas / PDV', icon: 'cart', pending: true },
+  { id: 'orders', label: 'Pedidos', icon: 'orders', pending: true },
+  { id: 'products', label: 'Produtos', icon: 'food', pending: true },
+  { id: 'stock', label: 'Estoque', icon: 'stock', pending: true },
+  { id: 'reports', label: 'Relatórios', icon: 'reports', pending: true },
   { id: 'finance', label: 'Financeiro', icon: 'wallet', target: 'financial-overview' },
   { id: 'settings', label: 'Configurações', icon: 'settings' },
 ]
@@ -33,5 +33,14 @@ export const routePaths = Object.freeze({
   accounts: '/financeiro/contas-e-caixas',
   movements: '/financeiro/movimentacoes',
   evolution: '/financeiro/evolucao-financeira',
+  people: '/cadastros',
+  sales: '/vendas',
+  orders: '/pedidos',
+  products: '/produtos',
+  stock: '/estoque',
+  reports: '/relatorios',
   settings: '/configuracoes',
 })
+
+// Fonte única para as páginas reservadas e navegáveis.
+export const pendingModules = navigation.filter((item) => item.pending && !item.disabled)

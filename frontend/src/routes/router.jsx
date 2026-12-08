@@ -4,8 +4,9 @@ import Home from '../features/home/pages/Home.jsx'
 import FinancialGeneral from '../features/financial/pages/FinancialGeneral.jsx'
 import SettingsPage from '../features/settings/pages/SettingsPage.jsx'
 import UnderConstruction from '../components/global/feedback/UnderConstruction.jsx'
+import PendingModulePage from '../components/global/feedback/PendingModulePage.jsx'
 import NotFound from '../components/global/feedback/NotFound.jsx'
-import { financeItems, routePaths } from '../layouts/components/navigation.js'
+import { financeItems, pendingModules, routePaths } from '../layouts/components/navigation.js'
 
 // Hash routing segue o DanceManager e permite recarregar URLs na Vercel
 // sem exigir regras de reescrita para as rotas internas do frontend.
@@ -27,6 +28,11 @@ export const router = createHashRouter([
           })),
         ],
       },
+      ...pendingModules.map(({ id, label }) => ({
+        path: routePaths[id],
+        element: <PendingModulePage title={label} />,
+        handle: { active: id },
+      })),
       { path: routePaths.settings, element: <SettingsPage />, handle: { active: 'settings' } },
       { path: '*', element: <NotFound /> },
     ],

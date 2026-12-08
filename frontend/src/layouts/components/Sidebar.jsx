@@ -78,7 +78,7 @@ export default function NavBar({ active, onNavigate, isMobileOpen, onMobileClose
             const MenuIcon = icons[item.icon]
             const isActive = item.id === 'finance' ? financeActive : active === item.id
             const button = (
-              <button type="button" className={`fm-nav-button${isActive ? ' is-active' : ''}`} disabled={item.disabled} aria-label={`${item.label}${item.disabled ? ' — em breve' : ''}`} aria-current={isActive ? 'page' : undefined} onClick={() => handleNavigate(item)}>
+              <button type="button" className={`fm-nav-button${isActive ? ' is-active' : ''}`} disabled={item.disabled} aria-label={`${item.label}${item.disabled ? ' — em breve' : item.pending ? ' — em desenvolvimento' : ''}`} aria-current={isActive ? 'page' : undefined} onClick={() => handleNavigate(item)}>
                 <MenuIcon className="fm-menu-icon" aria-hidden="true" />
                 <span className="fm-nav-label">{item.label}</span>
               </button>
@@ -90,7 +90,7 @@ export default function NavBar({ active, onNavigate, isMobileOpen, onMobileClose
                 </Tooltip.Trigger>
                 <Portal>
                   <Tooltip.Positioner>
-                    <Tooltip.Content>{item.label}{item.disabled ? ' — em breve' : ''}</Tooltip.Content>
+                    <Tooltip.Content>{item.label}{item.disabled ? ' — em breve' : item.pending ? ' — em desenvolvimento' : ''}</Tooltip.Content>
                   </Tooltip.Positioner>
                 </Portal>
               </Tooltip.Root>
