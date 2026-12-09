@@ -57,7 +57,7 @@ export default function FinancialOverview() {
         <CashFlowChart bars={demo.bars} />
       </SectionCard>
       <SimpleGrid columns={{ base: 1, lg: 2 }} gap="4">
-        <SectionCard title="Receitas por origem" description="Distribuição demonstrativa dos recebimentos.">
+        <SectionCard title="Receitas por categoria" description="Distribuição demonstrativa dos recebimentos.">
           <BreakdownDonut items={demo.incomeCategories} total={demo.received} totalLabel="Receitas" />
         </SectionCard>
         <SectionCard title="Despesas por categoria" description="Distribuição demonstrativa dos pagamentos.">
@@ -70,8 +70,8 @@ export default function FinancialOverview() {
           <Flex justify="space-between" gap="3" wrap="wrap"><Text fontWeight="medium">Total disponível</Text><Text fontWeight="bold">{money(demo.balance)}</Text></Flex>
         </SectionCard>
         <SectionCard title="Resumo de caixa" description="Conciliação do recorte selecionado; não representa lucro contábil.">
-          {[["Saldo inicial", demo.opening], ["Recebimentos", demo.received], ["Pagamentos", -demo.paid], ["Saldo final", demo.balance]].map(([label, value]) => <Flex key={label} justify="space-between" gap="3" borderBottom="1px solid" borderColor="surface.border" py="2"><Text fontSize="sm" color="ink.secondary">{label}</Text><Text fontWeight="medium" fontVariantNumeric="tabular-nums">{money(value)}</Text></Flex>)}
-          <Text fontSize="xs" color="ink.secondary">Obrigações em aberto não alteram o saldo até a liquidação. O período modifica os fluxos e o saldo inicial, não a posição final na data fixa da demonstração.</Text>
+          {[["Saldo inicial", demo.opening], ["Recebimentos", demo.received], ["Pagamentos", -demo.paid], ["Transferências recebidas", demo.transferIn], ["Transferências enviadas", -demo.transferOut], ["Saldo final", demo.balance]].map(([label, value]) => <Flex key={label} justify="space-between" gap="3" borderBottom="1px solid" borderColor="surface.border" py="2"><Text fontSize="sm" color="ink.secondary">{label}</Text><Text fontWeight="medium" fontVariantNumeric="tabular-nums">{money(value)}</Text></Flex>)}
+          <Text fontSize="xs" color="ink.secondary">Obrigações em aberto não alteram o saldo até a liquidação. Transferências não são receitas nem despesas. O período modifica os fluxos e o saldo inicial, não a posição final na data fixa da demonstração.</Text>
         </SectionCard>
       </SimpleGrid>
     </Stack>

@@ -1,3 +1,4 @@
+import { validateTransferDraft, validateTransferReversal } from './movements.js'
 import { validateSettlementDraft } from './obligations.js'
 import { categorySession } from './categorySession.js'
 import { getAccountCatalog } from './financialLaunchesDemo.js'
@@ -14,6 +15,22 @@ export function createLaunchSession(getExtraAccounts = () => [], getExtraCategor
     subscribe(listener) {
       listeners.add(listener)
       return () => listeners.delete(listener)
+    },
+    transfer(draft) {
+      const { errors, row } = validateTransferDraft(draft, getExtraAccounts(), rows)
+      if (!row) return { errors, row: null }
+      const saved = Object.freeze({ ...row, id: `transfer-${nextId++}` })
+      rows = Object.freeze([saved, ...rows])
+      for (const listener of listeners) listener()
+      return { errors, row: saved }
+    },
+    reverseTransfer(id) {
+      const { errors, row } = validateTransferReversal(id, getExtraAccounts(), rows)
+      if (!row) return { errors, row: null }
+      const saved = Object.freeze({ ...row, id: `transfer-${nextId++}` })
+      rows = Object.freeze([saved, ...rows])
+      for (const listener of listeners) listener()
+      return { errors, row: saved }
     },
     settle(obligationId, draft) {
       const { errors, row } = validateSettlementDraft(obligationId, draft, rows)

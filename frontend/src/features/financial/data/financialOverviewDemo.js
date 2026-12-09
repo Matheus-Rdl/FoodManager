@@ -1,3 +1,4 @@
+import { getTransferTotals } from './movements.js'
 import { getDashboardDemo, getDashboardDemoDays } from '../../home/data/dashboardDemo.js'
 import { demoAccounts, getFinancialLaunchesDemo, getOpeningBalances, getCategoryBreakdown, summarizeLaunches } from './financialLaunchesDemo.js'
 
@@ -16,9 +17,10 @@ export function getFinancialOverviewDemo(period = 30, accountId = 'all', extraRo
   const accounts = getOpeningBalances(extraAccounts).filter(({ id }) => accountId === 'all' || id === accountId).map(({ id, label, opening }) => {
     const previous = summarizeLaunches(prior.filter((row) => row.accountId === id))
     const current = summarizeLaunches(rows.filter((row) => row.accountId === id))
-    const initial = opening + previous.result
-    return { id, label, opening: initial, balance: initial + current.result }
+    const initial = opening + previous.result + getTransferTotals(extraRows, id, '2026-11-01', firstDate === '2026-11-01' ? '2026-10-31' : '2026-11-23').net
+    return { id, label, opening: initial, balance: initial + current.result + getTransferTotals(extraRows, id, firstDate).net }
   })
+  const transfers = getTransferTotals(extraRows, accountId, firstDate)
   const opening = accounts.reduce((sum, row) => sum + row.opening, 0)
   const bars = selected.bars.map((bar, index) => {
     const groupSize = period === 7 ? 1 : 6
@@ -30,7 +32,7 @@ export function getFinancialOverviewDemo(period = 30, accountId = 'all', extraRo
   })
   return {
     period, accountId, rangeLabel: selected.rangeLabel, snapshotLabel: '30/11/2026',
-    received, paid, result, opening, balance: opening + result, payable, receivable, bars,
+    received, paid, result, opening, balance: opening + result + transfers.net, transferIn: transfers.incoming, transferOut: transfers.outgoing, payable, receivable, bars,
     accounts: accounts.map(({ id, label, balance }) => ({ id, label, balance })),
     incomeCategories: getCategoryBreakdown(rows, 'income'), expenseCategories: getCategoryBreakdown(rows, 'expense'),
   }

@@ -33,9 +33,9 @@ export default function FinancialAccounts() {
         <StatCard label="Contas cadastradas" value={view.accounts.length} icon={<FiLayers size={22} />} description="Contas disponíveis na demonstração" />
         <StatCard label="Contas com saldo negativo" value={view.negativeCount} tone={view.negativeCount ? 'expense' : 'neutral'} icon={<FiAlertCircle size={22} />} description="Atenção ao saldo de cada conta" />
       </SimpleGrid>
-      <SectionCard title="Contas e caixas" description="Saldos calculados a partir do saldo inicial e dos lançamentos liquidados, sem incluir obrigações em aberto.">
+      <SectionCard title="Contas e caixas" description="Saldos calculados a partir do saldo inicial, dos lançamentos liquidados e das transferências, sem incluir obrigações em aberto.">
         <SimpleGrid columns={{ base: 1, md: 2, xl: 3 }} gap="3">{view.accounts.map((account) => <FinancialAccountCard key={account.id} account={account} />)}</SimpleGrid>
-        <Text fontSize="xs" color="ink.secondary">Cadastro demonstrativo em memória. Transferências, edição e inativação ainda não estão disponíveis. Os saldos não representam valores reais.</Text>
+        <Text fontSize="xs" color="ink.secondary">Cadastro demonstrativo em memória. Transferências estão disponíveis em Movimentações. Edição e inativação ainda não estão disponíveis. Os saldos não representam valores reais.</Text>
       </SectionCard>
     </Stack>
   )

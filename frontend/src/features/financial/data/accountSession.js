@@ -1,3 +1,4 @@
+import { getTransferTotals } from './movements.js'
 import { getAccountCatalog, getFinancialLaunchesDemo, summarizeLaunches } from './financialLaunchesDemo.js'
 
 export const accountTypes = Object.freeze({ bank: 'Conta bancária', payment: 'Conta de pagamentos', cash: 'Caixa físico' })
@@ -54,7 +55,8 @@ export function getAccountsView(extraAccounts = [], extraRows = []) {
   const rows = getFinancialLaunchesDemo({ extraAccounts, extraRows })
   const accounts = getAccountCatalog(extraAccounts).map((account) => {
     const totals = summarizeLaunches(rows.filter((row) => row.accountId === account.id))
-    return { ...account, ...totals, balance: account.opening + totals.result }
+    const transfers = getTransferTotals(extraRows, account.id)
+    return { ...account, ...totals, transferIn: transfers.incoming, transferOut: transfers.outgoing, balance: account.opening + totals.result + transfers.net }
   })
   return { accounts, balance: accounts.reduce((sum, account) => sum + account.balance, 0),
     opening: accounts.reduce((sum, account) => sum + account.opening, 0),

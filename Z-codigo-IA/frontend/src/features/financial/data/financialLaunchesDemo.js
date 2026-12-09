@@ -85,7 +85,7 @@ export function getFinancialLaunchesDemo({ period = 30, accountId = 'all', type 
   if (accountId !== 'all' && !getOpeningBalances(extraAccounts).some(({ id }) => id === accountId)) throw new RangeError('Conta demonstrativa inválida')
   if (type !== 'all' && !Object.hasOwn(launchTypeLabels, type)) throw new RangeError('Tipo demonstrativo inválido')
   const start = dateFor(days[0].day)
-  return projectOutstandingRows(extraRows).filter((row) => row.date >= start && row.date <= snapshotDate &&
+  return projectOutstandingRows(extraRows).filter((row) => row.type !== 'transfer' && row.date >= start && row.date <= snapshotDate &&
     (accountId === 'all' || row.accountId === accountId) && (type === 'all' || row.type === type))
     .sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id))
     .map((row) => ({ ...row }))
