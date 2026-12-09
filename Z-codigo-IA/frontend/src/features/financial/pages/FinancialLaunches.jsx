@@ -155,7 +155,7 @@ export default function FinancialLaunches() {
                     </Box>
                     <Box as="td" {...cell}>{row.category}{row.subcategory && <Text fontSize="xs" color="ink.secondary">{row.subcategory}</Text>}</Box><Box as="td" {...cell}>{row.accountLabel}{row.paymentMethod && <Text fontSize="xs" color="ink.secondary">{row.paymentMethod}</Text>}</Box>
                     <Box as="td" {...cell} whiteSpace="nowrap">{displayDate(row.dueDate)}</Box>
-                    <Box as="td" {...cell} textAlign="right" fontWeight="semibold" fontVariantNumeric="tabular-nums" whiteSpace="nowrap" color={income ? 'finance.income' : 'finance.expense'}>{money(income ? row.amount : -row.amount)}</Box>
+                    <Box as="td" {...cell} textAlign="right" fontWeight="semibold" fontVariantNumeric="tabular-nums" whiteSpace="nowrap" color={income ? 'finance.income' : 'finance.expense'}>{money(income ? row.amount : -row.amount)}{row.originalAmount != null && <Text fontSize="xs" fontWeight="normal" color="ink.secondary">Saldo em aberto</Text>}</Box>
                     <Box as="td" {...cell}><Box as="span" display="inline-block" color={color} bg={background} borderRadius="full" px="2" py="1" fontSize="xs" fontWeight="medium" whiteSpace="nowrap">{launchStatusLabels[row.status]}</Box></Box>
                   </Box>
                 )

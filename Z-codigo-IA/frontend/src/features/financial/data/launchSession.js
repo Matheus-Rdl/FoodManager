@@ -1,3 +1,4 @@
+import { validateSettlementDraft } from './obligations.js'
 import { categorySession } from './categorySession.js'
 import { getAccountCatalog } from './financialLaunchesDemo.js'
 import { accountSession } from './accountSession.js'
@@ -13,6 +14,14 @@ export function createLaunchSession(getExtraAccounts = () => [], getExtraCategor
     subscribe(listener) {
       listeners.add(listener)
       return () => listeners.delete(listener)
+    },
+    settle(obligationId, draft) {
+      const { errors, row } = validateSettlementDraft(obligationId, draft, rows)
+      if (!row) return { errors, row: null }
+      const saved = Object.freeze({ ...row, id: `settlement-${nextId++}` })
+      rows = Object.freeze([saved, ...rows])
+      for (const listener of listeners) listener()
+      return { errors, row: saved }
     },
     add(draft) {
       const { errors, row } = validateLaunchDraft(draft, getAccountCatalog(getExtraAccounts()), getExtraCategories())

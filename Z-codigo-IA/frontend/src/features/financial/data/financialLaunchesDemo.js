@@ -57,12 +57,35 @@ export function getLaunchCategories(type, extra = []) {
   return getRootCategories(type, extra).map(({ label }) => label)
 }
 
+// Registros originais e baixas vinculadas, sem reduzir o valor original da obrigação.
+export function getRawFinancialLaunchesDemo(extraRows = []) {
+  return [...extraRows, ...allRows].map((row) => ({ ...row }))
+}
+
+function projectOutstandingRows(extraRows) {
+  const raw = getRawFinancialLaunchesDemo(extraRows)
+  const settled = new Map()
+  for (const row of raw) {
+    if (row.obligationId && row.status === 'settled' && row.date <= snapshotDate) {
+      settled.set(row.obligationId, (settled.get(row.obligationId) || 0) + row.amount)
+    }
+  }
+  return raw.flatMap((row) => {
+    if (!['pending', 'overdue'].includes(row.status) || !settled.has(row.id)) return [row]
+    const paidAmount = settled.get(row.id)
+    const remaining = row.amount - paidAmount
+    // A listagem apresenta apenas o saldo pendente e as baixas efetivas.
+    // A obrigação integral continua disponível em Contas a pagar/receber.
+    return remaining > 0 ? [{ ...row, originalAmount: row.amount, paidAmount, amount: remaining }] : []
+  })
+}
+
 export function getFinancialLaunchesDemo({ period = 30, accountId = 'all', type = 'all', extraRows = [], extraAccounts = [] } = {}) {
   const days = getDashboardDemoDays(period)
   if (accountId !== 'all' && !getOpeningBalances(extraAccounts).some(({ id }) => id === accountId)) throw new RangeError('Conta demonstrativa inválida')
   if (type !== 'all' && !Object.hasOwn(launchTypeLabels, type)) throw new RangeError('Tipo demonstrativo inválido')
   const start = dateFor(days[0].day)
-  return [...extraRows, ...allRows].filter((row) => row.date >= start && row.date <= snapshotDate &&
+  return projectOutstandingRows(extraRows).filter((row) => row.date >= start && row.date <= snapshotDate &&
     (accountId === 'all' || row.accountId === accountId) && (type === 'all' || row.type === type))
     .sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id))
     .map((row) => ({ ...row }))
