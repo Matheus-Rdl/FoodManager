@@ -14,7 +14,7 @@ function Field({ name, label, error, children }) {
   )
 }
 
-export default function FinancialLaunchDrawer({ onClose, onSave }) {
+export default function FinancialLaunchDrawer({ onClose, onSave, accounts = demoAccounts }) {
   const dialog = useRef(null)
   const form = useRef(null)
   const submitted = useRef(false)
@@ -91,7 +91,7 @@ export default function FinancialLaunchDrawer({ onClose, onSave }) {
             <select {...props('category')} required><option value="">Selecione uma categoria</option>{getLaunchCategories(draft.type).map((label) => <option key={label}>{label}</option>)}</select>
           </Field>
           <Field name="accountId" label="Conta / caixa *" error={errors.accountId}>
-            <select {...props('accountId')} required><option value="">Selecione uma conta</option>{demoAccounts.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}</select>
+            <select {...props('accountId')} required><option value="">Selecione uma conta</option>{accounts.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}</select>
           </Field>
           <div className="fm-launch-grid">
             <Field name="status" label="Situação *" error={errors.status}>

@@ -1,7 +1,9 @@
+import { getAccountCatalog } from './financialLaunchesDemo.js'
+import { accountSession } from './accountSession.js'
 import { validateLaunchDraft } from './launchValidation.js'
 
 // Somente memória da aba. Nenhum dado é enviado ou persistido.
-export function createLaunchSession() {
+export function createLaunchSession(getExtraAccounts = () => []) {
   let rows = Object.freeze([])
   let nextId = 1
   const listeners = new Set()
@@ -12,7 +14,7 @@ export function createLaunchSession() {
       return () => listeners.delete(listener)
     },
     add(draft) {
-      const { errors, row } = validateLaunchDraft(draft)
+      const { errors, row } = validateLaunchDraft(draft, getAccountCatalog(getExtraAccounts()))
       if (!row) return { errors, row: null }
       const saved = Object.freeze({ ...row, id: `manual-${nextId++}` })
       rows = Object.freeze([saved, ...rows])
@@ -22,4 +24,4 @@ export function createLaunchSession() {
   }
 }
 
-export const launchSession = createLaunchSession()
+export const launchSession = createLaunchSession(accountSession.getSnapshot)

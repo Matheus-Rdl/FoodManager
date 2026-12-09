@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { useAccountSession } from '../hooks/useAccountSession.js'
+import { getAccountCatalog } from '../data/financialLaunchesDemo.js'
 import { useLaunchSession } from '../hooks/useLaunchSession.js'
 import { Box, Flex, SimpleGrid, Stack, Text } from '@chakra-ui/react'
 import { FiArrowDownLeft, FiArrowUpRight, FiBarChart2, FiCalendar, FiClock, FiDollarSign, FiInbox } from 'react-icons/fi'
@@ -8,7 +10,7 @@ import FilterBar from '../../../components/global/filters/FilterBar.jsx'
 import { formatIndicatorValue } from '../../../components/global/indicators/indicatorFormat.js'
 import CashFlowChart from '../../../components/global/charts/CashFlowChart.jsx'
 import BreakdownDonut from '../../../components/global/charts/BreakdownDonut.jsx'
-import { demoAccounts, getFinancialOverviewDemo } from '../data/financialOverviewDemo.js'
+import { getFinancialOverviewDemo } from '../data/financialOverviewDemo.js'
 
 const money = (cents) => formatIndicatorValue(cents / 100, 'currency')
 const fieldStyle = { bg: 'surface.card', color: 'ink.primary', border: '1px solid', borderColor: 'surface.border', borderRadius: 'md', px: '3', py: '2', w: 'full', fontSize: 'sm' }
@@ -17,7 +19,9 @@ export default function FinancialOverview() {
   const [period, setPeriod] = useState(30)
   const [account, setAccount] = useState('all')
   const extraRows = useLaunchSession()
-  const demo = getFinancialOverviewDemo(period, account, extraRows)
+  const extraAccounts = useAccountSession()
+  const accounts = getAccountCatalog(extraAccounts)
+  const demo = getFinancialOverviewDemo(period, account, extraRows, extraAccounts)
   const indicators = [
     ['Receitas recebidas', demo.received, 'income', FiArrowUpRight, 'Entradas efetivamente recebidas no período'],
     ['Despesas pagas', demo.paid, 'expense', FiArrowDownLeft, 'Saídas efetivamente pagas no período'],
@@ -39,7 +43,7 @@ export default function FinancialOverview() {
           <Box as="label" htmlFor="financial-account" fontSize="sm" color="ink.secondary">Conta / caixa</Box>
           <Box as="select" id="financial-account" value={account} onChange={(event) => setAccount(event.target.value)} {...fieldStyle}>
             <option value="all">Todas as contas</option>
-            {demoAccounts.map(({ id, label }) => <option value={id} key={id}>{label}</option>)}
+            {accounts.map(({ id, label }) => <option value={id} key={id}>{label}</option>)}
           </Box>
         </Stack>
         <Text alignSelf="center" fontSize="xs" color="ink.secondary" role="status">Período fictício: {demo.rangeLabel}</Text>

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import FinancialLaunchDrawer from '../components/FinancialLaunchDrawer.jsx'
 import { launchSession } from '../data/launchSession.js'
+import { useAccountSession } from '../hooks/useAccountSession.js'
 import { useLaunchSession } from '../hooks/useLaunchSession.js'
 import { Box, Button, Flex, SimpleGrid, Stack, Text } from '@chakra-ui/react'
 import { FiArrowDownLeft, FiArrowUpRight, FiClock, FiPlus, FiTrendingUp } from 'react-icons/fi'
@@ -10,7 +11,7 @@ import FilterBar from '../../../components/global/filters/FilterBar.jsx'
 import Pagination from '../../../components/global/tables/Pagination.jsx'
 import { categoriesForFilter, filterLaunchRows, launchSortOptions, newLaunchFilters } from '../data/launchFilters.js'
 import { formatIndicatorValue } from '../../../components/global/indicators/indicatorFormat.js'
-import { demoAccounts, getFinancialLaunchesDemo, launchStatusLabels, launchTypeLabels, paginateLaunches, summarizeLaunches } from '../data/financialLaunchesDemo.js'
+import { getAccountCatalog, getFinancialLaunchesDemo, launchStatusLabels, launchTypeLabels, paginateLaunches, summarizeLaunches } from '../data/financialLaunchesDemo.js'
 
 const money = (cents) => formatIndicatorValue(cents / 100, 'currency')
 const displayDate = (value) => value ? value.split('-').reverse().join('/') : '—'
@@ -37,9 +38,11 @@ export default function FinancialLaunches() {
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [notice, setNotice] = useState('')
   const extraRows = useLaunchSession()
-  const baseRows = getFinancialLaunchesDemo({ period, accountId, type, extraRows })
+  const extraAccounts = useAccountSession()
+  const accounts = getAccountCatalog(extraAccounts)
+  const baseRows = getFinancialLaunchesDemo({ period, accountId, type, extraRows, extraAccounts })
   const rows = filterLaunchRows(baseRows, filters)
-  const origins = [...new Set(getFinancialLaunchesDemo({ extraRows }).map(({ origin }) => origin))].sort((a, b) => a.localeCompare(b, 'pt-BR'))
+  const origins = [...new Set(getFinancialLaunchesDemo({ extraRows, extraAccounts }).map(({ origin }) => origin))].sort((a, b) => a.localeCompare(b, 'pt-BR'))
   const totals = summarizeLaunches(rows)
   const pagination = paginateLaunches(rows, page, pageSize)
   const cards = [
@@ -73,7 +76,7 @@ export default function FinancialLaunches() {
     const result = launchSession.add(draft)
     if (result.row) {
       clearFilters()
-      const all = filterLaunchRows(getFinancialLaunchesDemo({ extraRows: launchSession.getSnapshot() }))
+      const all = filterLaunchRows(getFinancialLaunchesDemo({ extraRows: launchSession.getSnapshot(), extraAccounts }))
       setPage(Math.floor(all.findIndex(({ id }) => id === result.row.id) / pageSize) + 1)
       setNotice(`Lançamento demonstrativo salvo: ${result.row.description}.`)
     }
@@ -89,7 +92,7 @@ export default function FinancialLaunches() {
         </Stack>
       </Flex>
       {notice && <Box role="status" bg="#EAF5ED" color="finance.income" borderRadius="md" p="3" fontSize="sm">{notice}</Box>}
-      {drawerOpen && <FinancialLaunchDrawer onSave={saveLaunch} onClose={() => setDrawerOpen(false)} />}
+      {drawerOpen && <FinancialLaunchDrawer accounts={accounts} onSave={saveLaunch} onClose={() => setDrawerOpen(false)} />}
       <FilterBar label="Filtros de lançamentos" actions={<Button type="button" variant="outline" colorPalette="brand" onClick={clearFilters}>Limpar filtros</Button>}>
         <Stack gap="1" flex="1" minW={{ base: 'full', sm: '240px' }}>
           <Box as="label" htmlFor="launch-search" fontSize="sm" color="ink.secondary">Pesquisar</Box>
@@ -99,7 +102,7 @@ export default function FinancialLaunches() {
           <option value={7}>Últimos 7 dias de novembro</option><option value={30}>Novembro de 2026</option>
         </SelectField>
         <SelectField id="launch-account" label="Conta / caixa" value={accountId} onChange={(value) => changeFilter(setAccountId, value)}>
-          <option value="all">Todas as contas</option>{demoAccounts.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
+          <option value="all">Todas as contas</option>{accounts.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
         </SelectField>
         <SelectField id="launch-type" label="Tipo" value={type} onChange={changeType}>
           <option value="all">Todos</option><option value="income">Receitas</option><option value="expense">Despesas</option>

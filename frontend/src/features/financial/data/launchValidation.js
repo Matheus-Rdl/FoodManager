@@ -25,12 +25,12 @@ export function newLaunchDraft() {
   return { type: 'income', description: '', amount: '', date: snapshotDate, dueDate: snapshotDate, category: '', accountId: '', paymentMethod: '', status: 'settled', notes: '' }
 }
 
-export function validateLaunchDraft(draft) {
+export function validateLaunchDraft(draft, availableAccounts = demoAccounts) {
   const errors = {}
   const description = typeof draft.description === 'string' ? draft.description.trim() : ''
   const notes = typeof draft.notes === 'string' ? draft.notes.trim() : ''
   const amount = parseAmountCents(draft.amount)
-  const account = demoAccounts.find(({ id }) => id === draft.accountId)
+  const account = availableAccounts.find(({ id }) => id === draft.accountId)
   const validType = ['income', 'expense'].includes(draft.type)
   if (!validType) errors.type = 'Selecione receita ou despesa.'
   if (!description || description.length > 120) errors.description = 'Informe uma descrição de até 120 caracteres.'

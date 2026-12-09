@@ -4,16 +4,16 @@ import { demoAccounts, getFinancialLaunchesDemo, getOpeningBalances, getCategory
 export { demoAccounts }
 
 // A mesma base fictícia alimenta a listagem e os indicadores financeiros.
-export function getFinancialOverviewDemo(period = 30, accountId = 'all', extraRows = []) {
+export function getFinancialOverviewDemo(period = 30, accountId = 'all', extraRows = [], extraAccounts = []) {
   const selected = getDashboardDemo(period)
   const days = getDashboardDemoDays(period)
-  const rows = getFinancialLaunchesDemo({ period, accountId, extraRows })
-  const full = getFinancialLaunchesDemo({ period: 30, accountId, extraRows })
+  const rows = getFinancialLaunchesDemo({ period, accountId, extraRows, extraAccounts })
+  const full = getFinancialLaunchesDemo({ period: 30, accountId, extraRows, extraAccounts })
   const { received, paid, result } = summarizeLaunches(rows)
   const { payable, receivable } = summarizeLaunches(full)
   const firstDate = `2026-11-${String(days[0].day).padStart(2, '0')}`
   const prior = full.filter((row) => row.date < firstDate)
-  const accounts = getOpeningBalances().filter(({ id }) => accountId === 'all' || id === accountId).map(({ id, label, opening }) => {
+  const accounts = getOpeningBalances(extraAccounts).filter(({ id }) => accountId === 'all' || id === accountId).map(({ id, label, opening }) => {
     const previous = summarizeLaunches(prior.filter((row) => row.accountId === id))
     const current = summarizeLaunches(rows.filter((row) => row.accountId === id))
     const initial = opening + previous.result

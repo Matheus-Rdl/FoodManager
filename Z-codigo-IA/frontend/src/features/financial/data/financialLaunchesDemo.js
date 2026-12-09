@@ -4,9 +4,9 @@ import { getDashboardDemoDays } from '../../home/data/dashboardDemo.js'
 // Cenário estável e fictício, sem persistência. Todos os valores são centavos.
 export const snapshotDate = '2026-11-30'
 const accounts = [
-  { id: 'bank', label: 'Conta bancária', incomeShare: 55, expenseShare: 60, opening: 500000, payable: 285000, receivable: 120000 },
-  { id: 'card', label: 'Conta de pagamentos', incomeShare: 35, expenseShare: 25, opening: 300000, payable: 95000, receivable: 236000 },
-  { id: 'cash', label: 'Caixa físico', incomeShare: 10, expenseShare: 15, opening: 150000, payable: 48000, receivable: 0 },
+  { id: 'bank', type: 'bank', label: 'Conta bancária', incomeShare: 55, expenseShare: 60, opening: 500000, payable: 285000, receivable: 120000 },
+  { id: 'card', type: 'payment', label: 'Conta de pagamentos', incomeShare: 35, expenseShare: 25, opening: 300000, payable: 95000, receivable: 236000 },
+  { id: 'cash', type: 'cash', label: 'Caixa físico', incomeShare: 10, expenseShare: 15, opening: 150000, payable: 48000, receivable: 0 },
 ]
 export const demoAccounts = Object.freeze(accounts.map(({ id, label }) => Object.freeze({ id, label })))
 const categories = {
@@ -68,9 +68,9 @@ export function getLaunchCategories(type) {
   return categories[type].map(({ label }) => label)
 }
 
-export function getFinancialLaunchesDemo({ period = 30, accountId = 'all', type = 'all', extraRows = [] } = {}) {
+export function getFinancialLaunchesDemo({ period = 30, accountId = 'all', type = 'all', extraRows = [], extraAccounts = [] } = {}) {
   const days = getDashboardDemoDays(period)
-  if (accountId !== 'all' && !accounts.some(({ id }) => id === accountId)) throw new RangeError('Conta demonstrativa inválida')
+  if (accountId !== 'all' && !getOpeningBalances(extraAccounts).some(({ id }) => id === accountId)) throw new RangeError('Conta demonstrativa inválida')
   if (type !== 'all' && !Object.hasOwn(launchTypeLabels, type)) throw new RangeError('Tipo demonstrativo inválido')
   const start = dateFor(days[0].day)
   return [...extraRows, ...allRows].filter((row) => row.date >= start && row.date <= snapshotDate &&
@@ -93,8 +93,12 @@ export function summarizeLaunches(rows) {
   return { received, paid, payable, receivable, result: received - paid, count: rows.length }
 }
 
-export function getOpeningBalances() {
-  return accounts.map(({ id, label, opening }) => ({ id, label, opening }))
+export function getOpeningBalances(extraAccounts = []) {
+  return [...accounts, ...extraAccounts].map(({ id, label, opening }) => ({ id, label, opening }))
+}
+
+export function getAccountCatalog(extraAccounts = []) {
+  return [...accounts, ...extraAccounts].map(({ id, label, type, opening }) => ({ id, label, type, opening }))
 }
 
 export function getCategoryBreakdown(rows, type) {
