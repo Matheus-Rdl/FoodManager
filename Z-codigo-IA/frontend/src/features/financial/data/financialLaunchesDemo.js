@@ -1,3 +1,4 @@
+import { getRootCategories, categoryColor } from './categoryCatalog.js'
 import { paginateRows } from '../../../utils/pagination.js'
 import { getDashboardDemoDays } from '../../home/data/dashboardDemo.js'
 
@@ -9,19 +10,7 @@ const accounts = [
   { id: 'cash', type: 'cash', label: 'Caixa físico', incomeShare: 10, expenseShare: 15, opening: 150000, payable: 48000, receivable: 0 },
 ]
 export const demoAccounts = Object.freeze(accounts.map(({ id, label }) => Object.freeze({ id, label })))
-const categories = {
-  income: [
-    { label: 'Balcão', share: 58, color: '#A83F28' },
-    { label: 'Delivery', share: 30, color: '#D98763' },
-    { label: 'Retirada', share: 12, color: '#A18B75' },
-  ],
-  expense: [
-    { label: 'Ingredientes', share: 45, color: '#A83F28' },
-    { label: 'Pessoal', share: 25, color: '#D98763' },
-    { label: 'Despesas fixas', share: 20, color: '#A18B75' },
-    { label: 'Outras despesas', share: 10, color: '#C9B59F' },
-  ],
-}
+const categories = { income: getRootCategories('income'), expense: getRootCategories('expense') }
 
 function allocate(total, entries, key) {
   let remaining = total
@@ -37,9 +26,9 @@ const allRows = getDashboardDemoDays(30).flatMap(({ day, received, paid }) =>
     const totals = allocate(type === 'income' ? received : paid, accounts, `${type}Share`)
     return accounts.flatMap((account, index) => {
       const amounts = allocate(totals[index], categories[type], 'share')
-      return categories[type].map(({ label }, categoryIndex) => ({
+      return categories[type].map(({ label, id: categoryId }, categoryIndex) => ({
         id: `${day}-${type}-${account.id}-${categoryIndex}`, date: dateFor(day), dueDate: dateFor(day), settledDate: dateFor(day),
-        type, accountId: account.id, accountLabel: account.label, category: label,
+        type, accountId: account.id, accountLabel: account.label, category: label, categoryId, subcategoryId: null, subcategory: null,
         description: `${type === 'income' ? 'Recebimentos' : 'Pagamentos'} · ${label}`,
         origin: 'Resumo diário fictício', amount: amounts[categoryIndex], status: 'settled',
       }))
@@ -53,7 +42,7 @@ for (const account of accounts) {
     const category = type === 'income' ? 'Balcão' : 'Despesas fixas'
     allRows.push({
       id: `open-${type}-${account.id}`, date: '2026-11-28', dueDate: account.id === 'bank' ? '2026-11-29' : '2026-12-05', settledDate: null,
-      type, accountId: account.id, accountLabel: account.label, category,
+      type, accountId: account.id, accountLabel: account.label, category, categoryId: categories[type].find(({ label }) => label === category).id, subcategoryId: null, subcategory: null,
       description: type === 'income' ? 'Recebimento previsto' : 'Obrigação prevista', origin: 'Previsão fictícia', amount,
       status: account.id === 'bank' ? 'overdue' : 'pending',
     })
@@ -63,9 +52,9 @@ for (const account of accounts) {
 export const launchStatusLabels = Object.freeze({ settled: 'Liquidado', pending: 'Em aberto', overdue: 'Vencido' })
 export const launchTypeLabels = Object.freeze({ income: 'Receita', expense: 'Despesa' })
 
-export function getLaunchCategories(type) {
+export function getLaunchCategories(type, extra = []) {
   if (!Object.hasOwn(categories, type)) return []
-  return categories[type].map(({ label }) => label)
+  return getRootCategories(type, extra).map(({ label }) => label)
 }
 
 export function getFinancialLaunchesDemo({ period = 30, accountId = 'all', type = 'all', extraRows = [], extraAccounts = [] } = {}) {
@@ -103,7 +92,13 @@ export function getAccountCatalog(extraAccounts = []) {
 
 export function getCategoryBreakdown(rows, type) {
   if (!Object.hasOwn(categories, type)) throw new RangeError('Tipo demonstrativo inválido')
-  return categories[type].map(({ label, color }) => ({ label, color, amount: rows.filter((row) => row.type === type && row.status === 'settled' && row.category === label).reduce((sum, row) => sum + row.amount, 0) }))
+  const totals = new Map(categories[type].map(({ label, color }) => [label, { label, color, amount: 0 }]))
+  for (const row of rows) {
+    if (row.type !== type || row.status !== 'settled') continue
+    if (!totals.has(row.category)) totals.set(row.category, { label: row.category, color: row.categoryColor || categoryColor(totals.size), amount: 0 })
+    totals.get(row.category).amount += row.amount
+  }
+  return [...totals.values()]
 }
 
 export function paginateLaunches(rows, page = 1, pageSize = 10) {

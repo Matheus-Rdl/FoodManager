@@ -57,7 +57,7 @@ export default function FinancialOverview() {
         <CashFlowChart bars={demo.bars} />
       </SectionCard>
       <SimpleGrid columns={{ base: 1, lg: 2 }} gap="4">
-        <SectionCard title="Receitas por origem" description="Distribuição demonstrativa dos recebimentos.">
+        <SectionCard title="Receitas por categoria" description="Distribuição demonstrativa dos recebimentos.">
           <BreakdownDonut items={demo.incomeCategories} total={demo.received} totalLabel="Receitas" />
         </SectionCard>
         <SectionCard title="Despesas por categoria" description="Distribuição demonstrativa dos pagamentos.">

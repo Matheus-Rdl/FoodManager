@@ -1,3 +1,6 @@
+import { Link } from 'react-router-dom'
+import { useCategorySession } from '../hooks/useCategorySession.js'
+import { getRootCategories, getSubcategories } from '../data/categoryCatalog.js'
 import { useState } from 'react'
 import FinancialLaunchDrawer from '../components/FinancialLaunchDrawer.jsx'
 import { launchSession } from '../data/launchSession.js'
@@ -39,6 +42,10 @@ export default function FinancialLaunches() {
   const [notice, setNotice] = useState('')
   const extraRows = useLaunchSession()
   const extraAccounts = useAccountSession()
+  const extraCategories = useCategorySession()
+  const filterSubcategories = getRootCategories(type, extraCategories)
+    .filter(({ label }) => filters.category === 'all' || label === filters.category)
+    .flatMap((parent) => getSubcategories(parent.id, extraCategories).map((entry) => ({ ...entry, parentLabel: parent.label })))
   const accounts = getAccountCatalog(extraAccounts)
   const baseRows = getFinancialLaunchesDemo({ period, accountId, type, extraRows, extraAccounts })
   const rows = filterLaunchRows(baseRows, filters)
@@ -57,12 +64,12 @@ export default function FinancialLaunches() {
     setPage(1)
   }
   function changeAdvanced(key, value) {
-    setFilters((previous) => ({ ...previous, [key]: value }))
+    setFilters((previous) => ({ ...previous, [key]: value, ...(key === 'category' ? { subcategoryId: 'all' } : {}) }))
     setPage(1)
   }
   function changeType(value) {
     setType(value)
-    setFilters((previous) => ({ ...previous, category: categoriesForFilter(value).includes(previous.category) ? previous.category : 'all' }))
+    setFilters((previous) => ({ ...previous, category: categoriesForFilter(value, extraCategories).includes(previous.category) ? previous.category : 'all', subcategoryId: 'all' }))
     setPage(1)
   }
   function clearFilters() {
@@ -89,10 +96,11 @@ export default function FinancialLaunches() {
         <Stack align={{ base: 'start', sm: 'end' }} gap="1">
           <Button type="button" colorPalette="brand" onClick={() => setDrawerOpen(true)}><FiPlus aria-hidden="true" /> Novo lançamento</Button>
           <Text fontSize="xs" color="ink.secondary">Somente em memória, sem dados reais.</Text>
+          <Box asChild color="brand.700" fontSize="sm" textDecoration="underline"><Link to="/configuracoes">Gerenciar categorias</Link></Box>
         </Stack>
       </Flex>
       {notice && <Box role="status" bg="#EAF5ED" color="finance.income" borderRadius="md" p="3" fontSize="sm">{notice}</Box>}
-      {drawerOpen && <FinancialLaunchDrawer accounts={accounts} onSave={saveLaunch} onClose={() => setDrawerOpen(false)} />}
+      {drawerOpen && <FinancialLaunchDrawer accounts={accounts} extraCategories={extraCategories} onSave={saveLaunch} onClose={() => setDrawerOpen(false)} />}
       <FilterBar label="Filtros de lançamentos" actions={<Button type="button" variant="outline" colorPalette="brand" onClick={clearFilters}>Limpar filtros</Button>}>
         <Stack gap="1" flex="1" minW={{ base: 'full', sm: '240px' }}>
           <Box as="label" htmlFor="launch-search" fontSize="sm" color="ink.secondary">Pesquisar</Box>
@@ -111,7 +119,10 @@ export default function FinancialLaunches() {
           <option value="all">Todos</option>{Object.entries(launchStatusLabels).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
         </SelectField>
         <SelectField id="launch-category" label="Categoria" value={filters.category} onChange={(value) => changeAdvanced('category', value)}>
-          <option value="all">Todas</option>{categoriesForFilter(type).map((category) => <option key={category} value={category}>{category}</option>)}
+          <option value="all">Todas</option>{categoriesForFilter(type, extraCategories).map((category) => <option key={category} value={category}>{category}</option>)}
+        </SelectField>
+        <SelectField id="launch-subcategory" label="Subcategoria" value={filters.subcategoryId} onChange={(value) => changeAdvanced('subcategoryId', value)}>
+          <option value="all">Todas</option>{filterSubcategories.map(({ id, label, parentLabel }) => <option key={id} value={id}>{filters.category === 'all' ? `${parentLabel} / ${label}` : label}</option>)}
         </SelectField>
         <SelectField id="launch-origin" label="Origem" value={filters.origin} onChange={(value) => changeAdvanced('origin', value)}>
           <option value="all">Todas</option>{origins.map((origin) => <option key={origin} value={origin}>{origin}</option>)}
@@ -142,7 +153,7 @@ export default function FinancialLaunches() {
                         <Box><Text fontWeight="medium">{row.description}</Text><Text fontSize="xs" color="ink.secondary">{launchTypeLabels[row.type]} · {row.origin}</Text></Box>
                       </Flex>
                     </Box>
-                    <Box as="td" {...cell}>{row.category}</Box><Box as="td" {...cell}>{row.accountLabel}{row.paymentMethod && <Text fontSize="xs" color="ink.secondary">{row.paymentMethod}</Text>}</Box>
+                    <Box as="td" {...cell}>{row.category}{row.subcategory && <Text fontSize="xs" color="ink.secondary">{row.subcategory}</Text>}</Box><Box as="td" {...cell}>{row.accountLabel}{row.paymentMethod && <Text fontSize="xs" color="ink.secondary">{row.paymentMethod}</Text>}</Box>
                     <Box as="td" {...cell} whiteSpace="nowrap">{displayDate(row.dueDate)}</Box>
                     <Box as="td" {...cell} textAlign="right" fontWeight="semibold" fontVariantNumeric="tabular-nums" whiteSpace="nowrap" color={income ? 'finance.income' : 'finance.expense'}>{money(income ? row.amount : -row.amount)}</Box>
                     <Box as="td" {...cell}><Box as="span" display="inline-block" color={color} bg={background} borderRadius="full" px="2" py="1" fontSize="xs" fontWeight="medium" whiteSpace="nowrap">{launchStatusLabels[row.status]}</Box></Box>

@@ -1,4 +1,5 @@
-import { demoAccounts, getLaunchCategories, snapshotDate } from './financialLaunchesDemo.js'
+import { getRootCategories, getSubcategories } from './categoryCatalog.js'
+import { demoAccounts, snapshotDate } from './financialLaunchesDemo.js'
 import { demoPaymentMethods } from '../../home/data/dashboardDemo.js'
 
 export const demoStartDate = '2026-11-01'
@@ -22,10 +23,10 @@ export function isValidDate(value) {
 }
 
 export function newLaunchDraft() {
-  return { type: 'income', description: '', amount: '', date: snapshotDate, dueDate: snapshotDate, category: '', accountId: '', paymentMethod: '', status: 'settled', notes: '' }
+  return { type: 'income', description: '', amount: '', date: snapshotDate, dueDate: snapshotDate, category: '', subcategoryId: '', accountId: '', paymentMethod: '', status: 'settled', notes: '' }
 }
 
-export function validateLaunchDraft(draft, availableAccounts = demoAccounts) {
+export function validateLaunchDraft(draft, availableAccounts = demoAccounts, extraCategories = []) {
   const errors = {}
   const description = typeof draft.description === 'string' ? draft.description.trim() : ''
   const notes = typeof draft.notes === 'string' ? draft.notes.trim() : ''
@@ -37,7 +38,10 @@ export function validateLaunchDraft(draft, availableAccounts = demoAccounts) {
   if (amount === null) errors.amount = 'Informe um valor positivo, sem separador de milhar, com até 2 casas decimais.'
   if (!isValidDate(draft.date) || draft.date < demoStartDate || draft.date > snapshotDate) errors.date = 'Informe uma data de novembro de 2026 (período fictício).'
   if (!isValidDate(draft.dueDate) || draft.dueDate < draft.date) errors.dueDate = 'Informe um vencimento válido, igual ou posterior ao lançamento.'
-  if (!validType || !getLaunchCategories(draft.type).includes(draft.category)) errors.category = 'Selecione uma categoria válida para o tipo.'
+  const category = validType && getRootCategories(draft.type, extraCategories).find(({ label }) => label === draft.category)
+  if (!category) errors.category = 'Selecione uma categoria válida para o tipo.'
+  const subcategory = category && getSubcategories(category.id, extraCategories).find(({ id }) => id === draft.subcategoryId)
+  if (draft.subcategoryId && !subcategory) errors.subcategoryId = 'Selecione uma subcategoria pertencente à categoria.'
   if (!account) errors.accountId = 'Selecione uma conta ou caixa.'
   if (!['settled', 'pending'].includes(draft.status)) errors.status = 'Selecione uma situação válida.'
   if ((draft.status === 'settled' || draft.paymentMethod) && !paymentMethods.includes(draft.paymentMethod)) errors.paymentMethod = 'Selecione uma forma de pagamento válida.'
@@ -47,7 +51,7 @@ export function validateLaunchDraft(draft, availableAccounts = demoAccounts) {
     type: draft.type, description, amount, date: draft.date, dueDate: draft.dueDate,
     settledDate: draft.status === 'settled' ? draft.date : null,
     status: draft.status === 'settled' ? 'settled' : draft.dueDate < snapshotDate ? 'overdue' : 'pending',
-    category: draft.category, accountId: account.id, accountLabel: account.label,
+    category: category.label, categoryId: category.id, categoryColor: category.color, subcategoryId: subcategory?.id || null, subcategory: subcategory?.label || null, accountId: account.id, accountLabel: account.label,
     paymentMethod: draft.paymentMethod || null, notes, origin: 'Manual · demonstração',
   } }
 }

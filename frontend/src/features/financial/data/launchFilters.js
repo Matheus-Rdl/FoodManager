@@ -10,11 +10,11 @@ export const launchSortOptions = Object.freeze([
 ])
 
 export function newLaunchFilters() {
-  return { query: '', status: 'all', category: 'all', origin: 'all', sort: 'date-desc' }
+  return { query: '', status: 'all', category: 'all', subcategoryId: 'all', origin: 'all', sort: 'date-desc' }
 }
 
-export function categoriesForFilter(type = 'all') {
-  return type === 'all' ? [...new Set([...getLaunchCategories('income'), ...getLaunchCategories('expense')])] : getLaunchCategories(type)
+export function categoriesForFilter(type = 'all', extraCategories = []) {
+  return type === 'all' ? [...new Set([...getLaunchCategories('income', extraCategories), ...getLaunchCategories('expense', extraCategories)])] : getLaunchCategories(type, extraCategories)
 }
 
 export function normalizeSearch(value) {
@@ -22,7 +22,7 @@ export function normalizeSearch(value) {
 }
 
 export function filterLaunchRows(rows, filters = {}) {
-  const { query, status, category, origin, sort } = { ...newLaunchFilters(), ...filters }
+  const { query, status, category, subcategoryId, origin, sort } = { ...newLaunchFilters(), ...filters }
   const terms = normalizeSearch(query).split(/\s+/).filter(Boolean)
   const comparators = {
     'date-desc': (a, b) => b.date.localeCompare(a.date),
@@ -36,9 +36,10 @@ export function filterLaunchRows(rows, filters = {}) {
   return rows.filter((row) => {
     if (status !== 'all' && row.status !== status) return false
     if (category !== 'all' && row.category !== category) return false
+    if (subcategoryId !== 'all' && row.subcategoryId !== subcategoryId) return false
     if (origin !== 'all' && row.origin !== origin) return false
     if (!terms.length) return true
-    const haystack = normalizeSearch([row.description, row.category, row.accountLabel, row.origin, row.paymentMethod, row.notes, launchTypeLabels[row.type], launchStatusLabels[row.status]].filter(Boolean).join(' '))
+    const haystack = normalizeSearch([row.description, row.category, row.subcategory, row.accountLabel, row.origin, row.paymentMethod, row.notes, launchTypeLabels[row.type], launchStatusLabels[row.status]].filter(Boolean).join(' '))
     return terms.every((term) => haystack.includes(term))
   }).sort((a, b) => comparators[sort](a, b) || b.date.localeCompare(a.date) || a.id.localeCompare(b.id))
 }

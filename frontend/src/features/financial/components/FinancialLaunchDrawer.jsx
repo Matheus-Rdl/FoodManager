@@ -1,6 +1,7 @@
+import { getRootCategories, getSubcategories } from '../data/categoryCatalog.js'
 import { useEffect, useRef, useState } from 'react'
 import { FiX } from 'react-icons/fi'
-import { demoAccounts, getLaunchCategories, snapshotDate } from '../data/financialLaunchesDemo.js'
+import { demoAccounts, snapshotDate } from '../data/financialLaunchesDemo.js'
 import { demoStartDate, newLaunchDraft, paymentMethods } from '../data/launchValidation.js'
 import './FinancialLaunchDrawer.css'
 
@@ -14,7 +15,7 @@ function Field({ name, label, error, children }) {
   )
 }
 
-export default function FinancialLaunchDrawer({ onClose, onSave, accounts = demoAccounts }) {
+export default function FinancialLaunchDrawer({ onClose, onSave, accounts = demoAccounts, extraCategories = [] }) {
   const dialog = useRef(null)
   const form = useRef(null)
   const submitted = useRef(false)
@@ -29,10 +30,11 @@ export default function FinancialLaunchDrawer({ onClose, onSave, accounts = demo
 
   function change(name, value) {
     setDraft((previous) => ({ ...previous, [name]: value,
-      ...(name === 'type' ? { category: '' } : {}),
+      ...(name === 'type' ? { category: '', subcategoryId: '' } : {}),
+      ...(name === 'category' ? { subcategoryId: '' } : {}),
       ...(name === 'date' && previous.dueDate < value ? { dueDate: value } : {}),
     }))
-    setErrors((previous) => ({ ...previous, [name]: undefined, ...(name === 'type' ? { category: undefined } : {}) }))
+    setErrors((previous) => ({ ...previous, [name]: undefined, ...(name === 'type' ? { category: undefined } : {}), ...(['type', 'category'].includes(name) ? { subcategoryId: undefined } : {}) }))
   }
 
   function props(name) {
@@ -58,6 +60,10 @@ export default function FinancialLaunchDrawer({ onClose, onSave, accounts = demo
     event?.preventDefault()
     onClose()
   }
+
+  const rootCategories = getRootCategories(draft.type, extraCategories)
+  const selectedCategory = rootCategories.find(({ label }) => label === draft.category)
+  const subcategories = selectedCategory ? getSubcategories(selectedCategory.id, extraCategories) : []
 
   return (
     <dialog ref={dialog} className="fm-launch-drawer" aria-labelledby="manual-launch-title" onCancel={requestClose}>
@@ -88,7 +94,10 @@ export default function FinancialLaunchDrawer({ onClose, onSave, accounts = demo
             </Field>
           </div>
           <Field name="category" label="Categoria *" error={errors.category}>
-            <select {...props('category')} required><option value="">Selecione uma categoria</option>{getLaunchCategories(draft.type).map((label) => <option key={label}>{label}</option>)}</select>
+            <select {...props('category')} required><option value="">Selecione uma categoria</option>{rootCategories.map(({ id, label }) => <option key={id} value={label}>{label}</option>)}</select>
+          </Field>
+          <Field name="subcategoryId" label="Subcategoria (opcional)" error={errors.subcategoryId}>
+            <select {...props('subcategoryId')} disabled={!subcategories.length}><option value="">{subcategories.length ? 'Sem subcategoria' : 'Nenhuma subcategoria cadastrada'}</option>{subcategories.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}</select>
           </Field>
           <Field name="accountId" label="Conta / caixa *" error={errors.accountId}>
             <select {...props('accountId')} required><option value="">Selecione uma conta</option>{accounts.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}</select>
