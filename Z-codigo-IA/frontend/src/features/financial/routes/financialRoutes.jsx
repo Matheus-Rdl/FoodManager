@@ -2,6 +2,7 @@ import { Navigate } from 'react-router-dom'
 import FinancialSectionPlaceholder from '../components/FinancialSectionPlaceholder.jsx'
 import FinancialGeneral from '../pages/FinancialGeneral.jsx'
 import FinancialOverview from '../pages/FinancialOverview.jsx'
+import FinancialEvolution from '../pages/FinancialEvolution.jsx'
 import FinancialLaunches from '../pages/FinancialLaunches.jsx'
 import FinancialObligations from '../pages/FinancialObligations.jsx'
 import FinancialMovements from '../pages/FinancialMovements.jsx'
@@ -14,6 +15,7 @@ const financialPages = {
   launches: FinancialLaunches,
   accounts: FinancialAccounts,
   movements: FinancialMovements,
+  evolution: FinancialEvolution,
   payables: () => <FinancialObligations key="payables" type="expense" />,
   receivables: () => <FinancialObligations key="receivables" type="income" />,
 }
