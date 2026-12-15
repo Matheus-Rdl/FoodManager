@@ -1,0 +1,68 @@
+/** ERP COMPANY — FOODMANAGER | PoC T08, uso local e temporário.
+ * @file FoodManager_T08_Assinador.cjs
+ * @description Local browser signing test / Teste local de impressão assinada.
+ * @scope Experimental; not for production. No dependencies beyond Node and QZ Tray.
+ */
+'use strict';
+const http = require('node:http');
+const fs = require('node:fs');
+const path = require('node:path');
+const os = require('node:os');
+const crypto = require('node:crypto');
+const host = '127.0.0.1', port = 8765, origin = `http://${host}:${port}`;
+const certDir = process.argv[2] || path.join(os.homedir(), 'Desktop', 'QZ Tray Demo Cert');
+const qzPath = process.argv[3] || path.join(process.env.ProgramFiles || 'C:\\Program Files', 'QZ Tray', 'demo', 'js', 'qz-tray.js');
+let cert, key, qz;
+try {
+  cert = fs.readFileSync(path.join(certDir, 'digital-certificate.txt'), 'utf8');
+  key = crypto.createPrivateKey(fs.readFileSync(path.join(certDir, 'private-key.pem')));
+  if (!new crypto.X509Certificate(cert).checkPrivateKey(key)) throw new Error('Certificado e chave nao correspondem.');
+  qz = fs.readFileSync(qzPath);
+} catch (e) { console.error('Preparacao:', e.message); console.error('Certificados:', certDir, '\nBiblioteca QZ:', qzPath); process.exit(1); }
+const token = crypto.randomBytes(32).toString('hex');
+const nonce = crypto.randomBytes(18).toString('base64');
+const printer = 'FoodManager-ESC-POS';
+const page = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>FoodManager — T08</title><style>body{font:16px system-ui,sans-serif;background:#faf7f2;color:#292524;max-width:680px;margin:48px auto;padding:20px}main{background:white;padding:24px;border:1px solid #ead8c5;border-radius:12px}button{background:#a83f28;color:white;border:0;padding:12px 20px;border-radius:6px;font:inherit;cursor:pointer}button:disabled{opacity:.5}pre{white-space:pre-wrap;background:#f5f5f4;padding:16px;min-height:70px}small{color:#57534e}</style></head><body><main><h1>FoodManager — T08</h1><p>Teste local de assinatura SHA-512. Destino exclusivo: <strong>${printer}</strong>.</p><p>Verifique se o QZ Tray está aberto. Observe se aparece algum aviso de autorização.</p><button id="run">Executar teste assinado</button><pre id="log">Aguardando...</pre><small>O envio ao spooler não comprova impressão física. Encerre o servidor com Ctrl+C após o teste.</small></main><script src="/qz.js"></script><script nonce="${nonce}">
+const log = document.getElementById('log');
+const btn = document.getElementById('run');
+async function textResponse(response) { if (!response.ok) throw new Error(await response.text()); return response.text(); }
+qz.security.setCertificatePromise((resolve,reject)=>fetch('/cert',{cache:'no-store'}).then(textResponse).then(resolve,reject));
+qz.security.setSignatureAlgorithm('SHA512');
+qz.security.setSignaturePromise(toSign => (resolve,reject) => fetch('/sign',{method:'POST',headers:{'Content-Type':'text/plain','X-Test-Token':'${token}'},body:toSign,cache:'no-store'}).then(textResponse).then(resolve,reject));
+btn.addEventListener('click', async()=>{
+ btn.disabled=true; log.textContent='Conectando ao QZ Tray...';
+ try {
+  if (!qz.websocket.isActive()) await qz.websocket.connect();
+  log.textContent+='\\nConexao ativa. Localizando impressora virtual...';
+  const found=await qz.printers.find('${printer}');
+  if(found!=='${printer}') throw new Error('Impressora virtual exata nao encontrada.');
+  log.textContent+='\\nImpressora encontrada. Enviando teste assinado...';
+  const config=qz.configs.create(found,{jobName:'FoodManager-T08-Assinado',copies:1});
+  await qz.print(config,[String.fromCharCode(27,64),'FOODMANAGER - T08\\nTESTE DE IMPRESSAO ASSINADA\\nSEM CONFIRMACAO MANUAL?\\n\\n']);
+  log.textContent+='\\nENVIO ACEITO PELO QZ TRAY. Confira o arquivo PRN e informe se houve algum aviso.';
+ } catch(e) {log.textContent+='\\nERRO: '+(e.message||e);}
+ finally {if(qz.websocket.isActive()) {try{await qz.websocket.disconnect();}catch{}} btn.disabled=false;}
+});
+</script></body></html>`;
+let signatures = 0;
+const server = http.createServer((req,res)=>{
+ res.setHeader('Cache-Control','no-store'); res.setHeader('X-Content-Type-Options','nosniff');
+ res.setHeader('Content-Security-Policy',`default-src 'none'; script-src 'self' 'nonce-${nonce}'; style-src 'unsafe-inline'; connect-src 'self' wss://localhost.qz.io:* wss://localhost:* wss://127.0.0.1:*; frame-ancestors 'none'; base-uri 'none'`);
+ function send(status,body,type='text/plain; charset=utf-8'){res.writeHead(status,{'Content-Type':type});res.end(body);}
+ if(req.headers.host!==`${host}:${port}`) return send(403,'Host recusado');
+ if(req.method==='GET' && req.url==='/') return send(200,page,'text/html; charset=utf-8');
+ if(req.method==='GET' && req.url==='/qz.js') return send(200,qz,'application/javascript; charset=utf-8');
+ if(req.method==='GET' && req.url==='/cert') return send(200,cert);
+ if(req.method==='POST' && req.url==='/sign'){
+  if(req.headers.origin!==origin || req.headers['x-test-token']!==token || req.headers['content-type']!=='text/plain') return send(403,'Solicitacao recusada');
+  if(signatures>=20) return send(429,'Limite do teste atingido.');
+  const chunks=[]; let len=0, rejected=false;
+  req.on('data',c=>{len+=c.length;if(len>16384){if(!rejected){rejected=true;send(413,'Mensagem muito grande');}}else if(!rejected)chunks.push(c);});
+  req.on('end',()=>{if(rejected)return;if(!len)return send(400,'Mensagem vazia');if(signatures>=20)return send(429,'Limite do teste atingido.');try{const sig=crypto.sign('RSA-SHA512',Buffer.concat(chunks),key).toString('base64');signatures++;console.log('Assinatura local #'+signatures);send(200,sig);}catch{send(500,'Falha ao assinar');}});
+  return;
+ }
+ send(404,'Nao encontrado');
+});
+server.on('error',e=>{console.error(e.message);process.exit(1);});
+server.listen(port,host,()=>console.log('T08: abra '+origin+' no Chrome.\nSomente acesso local. Ctrl+C para encerrar.'));
+setTimeout(()=>{console.log('Tempo de teste encerrado.');server.close();},15*60*1000).unref();

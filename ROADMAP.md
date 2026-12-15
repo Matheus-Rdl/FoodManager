@@ -1,0 +1,195 @@
+<!-- ERP COMPANY — FOODMANAGER
+@file ROADMAP.md
+@module Documentation
+@layer Documentation
+@description EN: Complete implementation and maintenance roadmap / PT: Roadmap permanente — FoodManager
+@author ERP Company (elaboração assistida; responsável pela aprovação: Cedeck Sylvain)
+@created 2026-12-15
+@lastModified 2026-12-15
+@modifiedBy ERP Company (elaboração assistida)
+@version 1.0.0
+@status Development
+@scope Documentação do produto / Product documentation
+@erpCore Adaptable
+@history 2026-12-15 | 1.0.0 | ERP Company | DOCS | Initial release / Primeira entrega documental
+-->
+# Roadmap permanente — FoodManager
+
+**ERP Company · FoodManager | Versão documental 1.0.0 | 15/12/2026**  
+**Marco:** Commit 18 autorizado para elaboração; entrega documental, aplicação e commit local ainda não confirmados. A versão documental não é a versão 1.0.0 do software.
+
+## 1. Roadmap geral permanente
+
+| Etapa | Estado em 15/12/2026 |
+|---|---|
+| 01 — Requisitos | Levantamento revisado; respostas e materiais pendentes |
+| 02 — Mapa de módulos | Consolidado; revisão posterior prevalece |
+| 03 — Wireframes | Planejamento inicial concluído; sem equivalência a implementação |
+| 04 — MVP | Aprovado; foco operacional e segurança |
+| 05 — Auditoria | Frontend/Commit 17 validado; backend e banco ainda não verificados |
+| 06 — Arquitetura | 11/12 capítulos completos no histórico; 06.11 parcial (provedor/plano) |
+| 07 — Impressão | PoC experimental validada; templates adiados e homologação pendente |
+| 08 — Roadmap | Consolidado nesta entrega; sequência 18–71 indicativa |
+| 09 — Desenvolvimento | Commit 18 documental autorizado, entregue, aguarda aplicação |
+| 10 — Homologação | Pendente |
+| 11 — Produção | Pendente, autorização própria |
+| 12 — Manutenção | Planejada, contínua após produção |
+
+Commits 01–17 preservados; referência confirmada `53b887e`. Planejamento de 54 novos commits (18–71) não é cronograma fixo, nem autorização automática. Prioridade P0: segurança, integridade, fluxo operacional, recuperação; P1: operação/gestão, compras e recorrências conforme escopo; P2: relatórios avançados, obrigações, personalização; P3: expansão. Classificação indicativa, não excluir requisitos aprovados.
+
+## 2. Próxima entrega e dependências críticas
+
+Commit 18 está autorizado e entregue nesta documentação, não aplicado. A sequência seguinte mantém a numeração proposta antes do alinhamento ERP. Em 21 definir contratos e planejar a persistência mínima de eventos financeiros e impressão. A regra de aprovação de caixa deve ter persistência financeira idempotente já disponível antes ou junto da integração 50, ainda que 51–57 completem o módulo. Não liberar 36 sem resolver intenção de impressão consistente: 39 pode exigir antecipação da persistência mínima/outbox. A ordem exata e eventual subdivisão serão apresentadas para aprovação; não renumerar automaticamente nem chamar telas de módulo funcional.
+
+## Capítulo 01 — Documentação e infraestrutura
+
+| Commit | Escopo | Dependência | Critério indicativo de aceite |
+|---|---|---|---|
+| 18 | Fundação documental | Baseline 17, aprovação | Documentos coerentes, ZIP incremental, testes de regressão |
+| 19 | Estrutura inicial do backend | 18 validado | Estrutura modular mínima e teste de saúde local; sem banco real |
+| 20 | MongoDB e isolamento empresarial | 19; infraestrutura de teste | Conexão por empresa, credenciais restritas, isolamento e falha segura |
+| 21 | API, segurança básica, logs e testes | 19–20 | Contratos de domínio, validação, erro, idempotência e testes; planejar persistência mínima |
+
+## Capítulo 02 — Autenticação e segurança
+
+| Commit | Escopo | Dependência | Critério indicativo de aceite |
+|---|---|---|---|
+| 22 | Login e sessões | 21 | Sessão segura, revogação, expiração e autorizações de contexto |
+| 23 | Senhas provisórias, alteração e redefinição | 22 | Uso único, expiração, hash, revogação e limites |
+| 24 | Perfis, funções e permissões | 22–23 | RBAC servidor; negar por padrão, múltiplos perfis |
+| 25 | Dispositivos e acessos | 24 | Autorização, revogação e auditoria, estação independente |
+| 26 | MFA técnico e auditoria | 24–25 | MFA obrigatório para técnico, logs seguros, acesso restrito |
+| 27 | Integração frontend/backend e rotas | 22–26 | Rotas protegidas, BrowserRouter, menus; avaliar lazy loading |
+
+## Capítulo 03 — Configurações e cadastros
+
+| Commit | Escopo | Dependência | Critério indicativo de aceite |
+|---|---|---|---|
+| 28 | Estabelecimento e preferências | 24–27 | Config por empresa/unidade, identidade e defaults seguros |
+| 29 | Categorias, funções, meios e maquininhas | 28 | IDs estáveis, catálogos ativos, permissões |
+| 30 | Pessoas e colaboradores | 28–29 | Pessoa distinta de usuário; vínculos e inativação com histórico |
+| 31 | Produtos, categorias, adicionais e cardápio | 29 | Cadastro, dados fictícios até cardápio real; não excluir vendidos |
+| 32 | Preços, disponibilidade e histórico | 31 | Preços históricos, permissões; definir política pedido aberto |
+
+## Capítulo 04 — Caixa, PDV e pedidos
+
+| Commit | Escopo | Dependência | Critério indicativo de aceite |
+|---|---|---|---|
+| 33 | Abertura e sessão do caixa | 24,28–30 | Uma sessão compartilhada, data operacional, bloqueios |
+| 34 | Interface PDV | 31–33 | Layout PC/tablet, três modalidades sem cadastro permanente |
+| 35 | Carrinho, adicionais, cálculo | 32–34 | Servidor calcula centavos e snapshots, sem dados inválidos |
+| 36 | Pedidos, numeração e modalidades | 33–35 | Número diário concorrente, idempotência, intenção de impressão consistente |
+| 37 | Pagamentos, alterações e cancelamentos | 36 | Pagamento dividido, estados separados, correção auditada; regras cliente |
+
+## Capítulo 05 — Impressão automática
+
+| Commit | Escopo | Dependência | Critério indicativo de aceite |
+|---|---|---|---|
+| 38 | Templates definitivos ESC/POS | 36–37 | Retomar 07.04; seis layouts, alterações/reimpressão; virtual e físico depois |
+| 39 | Fila persistente MongoDB | 20,36,38 | Tarefa por via, transação/intenção, retry, concorrência e estado incerto |
+| 40 | Estação QZ e assinador | 25,39 | Identidade independente, backend autoriza assinatura e replay; segurança |
+| 41 | Duas vias automáticas | 38–40 | Pedido sem duplicação, estação central, envio de cada via |
+| 42 | Falhas, recuperação e reimpressões | 41 | Retomar falhas parciais, confirmar estado incerto, registro de intervenção |
+
+## Capítulo 06 — Delivery
+
+| Commit | Escopo | Dependência | Critério indicativo de aceite |
+|---|---|---|---|
+| 43 | Regiões e taxas | 28–29,36 | Taxa por região, alteração autorizada, histórico; planilha real pendente |
+| 44 | Central de entregas | 37,43 | Aguardando/em entrega/entregue, mesmo pedido |
+| 45 | Atribuição de pedidos | 30,44 | Vários pedidos por motoboy, correção e histórico |
+| 46 | Custódia de troco e maquininhas | 33,37,45 | Troco/dinheiro separados de venda/remuneração; prestação parcial a definir |
+| 47 | Prestação e remuneração | 46 | Apuração semanal, aprovação, pagamento parcial, PDF; fórmula real pendente |
+
+## Capítulo 07 — Fechamento de caixa
+
+| Commit | Escopo | Dependência | Critério indicativo de aceite |
+|---|---|---|---|
+| 48 | Conferência por meio/maquininha | 33–37,46 | Bloqueio de vendas na conferência, resolver pendências ou tratar exceções aprovadas |
+| 49 | Divergências e aprovação | 48 | Esperado/conferido/diferença, justificativa, gestor aprova; histórico |
+| 50 | Histórico, PDF e integração financeira | 49; persistência financeira mínima | Fechamento aprovado integra uma vez, correção com origem; não depender de tela |
+
+## Capítulo 08 — Financeiro e compras
+
+| Commit | Escopo | Dependência | Critério indicativo de aceite |
+|---|---|---|---|
+| 51 | Estrutura financeira definitiva | 20–21; contrato mínimo anterior a 50 | Obrigações/liquidações, idempotência, conciliar efeitos |
+| 52 | Lançamentos, receitas e despesas | 51 | Origem, bruto/realizado/previsto, valores em centavos |
+| 53 | Contas a pagar/receber e liquidações | 52 | Parciais e quitação sem duplicidade/overpayment |
+| 54 | Despesas recorrentes | 53 | Geração mensal idempotente, variável desconhecida, vigência |
+| 55 | Compras e integração | 29–30,52–53 | Rateio, obrigação/pagamento separados; não duplicar despesa |
+| 56 | Contas, transferências e estornos | 51–53 | Preservar código e manter desabilitado no primeiro cliente; autorização backend |
+| 57 | Visão Geral e evolução | 50–56 | Seis indicadores, conciliação, comparações e adaptação frontend |
+
+## Capítulo 09 — Dashboard, relatórios e administração
+
+| Commit | Escopo | Dependência | Critério indicativo de aceite |
+|---|---|---|---|
+| 58 | Dashboard operacional | 37,42,47,50 | Indicadores autorizados e origem única |
+| 59 | Registro de widgets | 58 | Catálogo/configuração empresarial, permissões; sem editor avançado obrigatório |
+| 60 | Relatórios e exportações | 50–58 | PDF/Excel reconciliados; acesso e dados mínimos |
+| 61 | Novidades e versões | 58–60 | Histórico de versões sem expor dados técnicos sensíveis |
+| 62 | Administração técnica, monitoramento e backups | 20,26 | Monitoramento, recuperação testada, acesso técnico |
+| 63 | Certificados e estações | 40–42,62 | Validade, histórico, status, bloqueio/substituição verificáveis |
+
+## Capítulo 10 — Testes e homologação
+
+| Commit | Escopo | Dependência | Critério indicativo de aceite |
+|---|---|---|---|
+| 64 | Integração, concorrência, isolamento | 20–63 | Fluxos cruzados e concorrência PC/tablet, acesso entre empresas negado |
+| 65 | Segurança, permissões e certificação | 26,40,63 | Revalidar SEG, revogação, modo estrito, assinador e testes de acesso |
+| 66 | Elgin física e tablet | 38–42; equipamento | Bobina, corte, caracteres, dois dispositivos, PRN não basta |
+| 67 | Fluxos integrados e aceite operacional | 64–66, materiais | Atendimento até financeiro conciliado e contingência |
+| 68 | Correções e regressão | 67 | Defeitos críticos resolvidos, testes, desempenho, evidências |
+
+## Capítulo 11 — Implantação em produção
+
+| Commit | Escopo | Dependência | Critério indicativo de aceite |
+|---|---|---|---|
+| 69 | Ambiente, deploy e recuperação | 64–68; provedor aprovado | DEV/STG/PROD, TLS, backup restaurável, monitoramento e rollback |
+| 70 | Configuração cliente e treinamento | 69; dados e requisitos fiscais | Cardápio, regiões, equipe, teste de operação e aceite |
+| 71 | Correções finais e versão 1.0.0 | 70 | Aceite, segurança e recuperação; publicação autorizada separadamente |
+
+## 3. Impressão — pendências da etapa 07
+
+| Subetapa | Estado |
+|---|---|
+| 07.01–07.03 | Equipamento definido, ambiente preparado, QZ avaliado virtualmente |
+| 07.04 | Templates finais adiados pelo responsável; retomar 38 antes de produção |
+| 07.05–07.06 | Comunicação local e falhas experimentais validadas |
+| 07.07 | Tecnologia escolhida, condicionada à homologação |
+| 07.08.1–07.08.3 | Consolidação, CA e segurança experimental concluídas |
+| 07.08.4 | Documentação inicial v0.1.1 entregue |
+| 07.08.5 | Elgin física pendente |
+| 07.08.6 | PC/tablet pendente |
+| 07.08.7 | MongoDB + QZ pendente |
+| 07.08.8 | Documentação definitiva após homologação |
+
+INC-PRINT-001: comando `--block` não bloqueou no ambiente observado; bloqueio manual local funcionou. Revogação centralizada, strict mode, segurança do assinador e resposta a incidentes pendentes. Não transformar 7/7 experimental em homologação de produção.
+
+## 4. Pendências externas e gates
+
+| ID / área | Material / decisão | Efeito |
+|---|---|---|
+| MAT-01 | Cardápio, códigos e preços | Cadastro real e aceite de vendas |
+| MAT-02 | Regiões e taxas | Delivery real |
+| MAT-03 | Remuneração/prestação motoboys | Apuração real |
+| MAT-04 | Planilhas e fechamentos atuais | Conciliação e entendimento de processo |
+| MAT-05 | 69 respostas originais | Regras específicas; manter itens rastreáveis |
+| MAT-06/07 | Logo e dados empresariais | Marca, configuração e formalização |
+| 06.11.1/4 | Servidor e plano de banco | Teste de capacidade, custo e ambiente real |
+| Infraestrutura | RPO/RTO, retenção, recuperação individual | Gate de produção |
+| Hardware | Elgin i9 Full 2, tablet, conexão real | Homologação física/concorrência |
+| Fiscal/comercial | Contador, exigências aplicáveis, contrato cliente | Gate operacional/comercial, sem presumir formalização |
+
+Não há confirmação de novos materiais. Reminder de coleta já previsto no histórico; não criar duplicidade. Regras pendentes serão resolvidas por módulo; não interromper planejamento por material que só bloqueia configuração real. Não usar dados fictícios em produção.
+
+## 5. Evoluções após MVP
+
+Estoque, fornecedores, fichas técnicas, TV da cozinha, pedidos diretos/QR, gestão multiunidade completa, portal avançado de motoboys/contador, obrigações e pacote contábil avançados, integração fiscal e Open Finance, ERP Master, catálogo e identidade globais. Confirmar escopo de cada versão. Manter contas e transferências opcionais. A plataforma central não bloqueia o FoodManager. O DanceManager permanece independente.
+
+## 6. Controle de status e manutenção
+
+Estados: proposto → aprovado → entregue → aplicado → validado; adiado/bloqueado quando aplicável. Registrar hash, data, testes, riscos e dependências. A produção exige teste de recuperação, segurança, conciliação e aceite do cliente. Manutenção inclui prevenção, incidentes, correções e regressão; atualizar status/roadmap/changelog e fontes após cada entrega validada.
+
+**Próximo passo:** aplicar/validar Commit 18. Depois propor Commit 19 com arquivos, dependências e testes; aprovação independente.

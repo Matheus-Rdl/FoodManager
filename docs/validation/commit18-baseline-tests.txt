@@ -1,0 +1,1220 @@
+
+> frontend@0.0.0 test
+> node --test
+
+TAP version 13
+# Subtest: saldo inicial aceita zero, centavos e sinal negativo sem imprecisão
+ok 1 - saldo inicial aceita zero, centavos e sinal negativo sem imprecisão
+  ---
+  duration_ms: 1.227457
+  type: 'test'
+  ...
+# Subtest: saldo inicial inválido não é convertido silenciosamente
+ok 2 - saldo inicial inválido não é convertido silenciosamente
+  ---
+  duration_ms: 0.174864
+  type: 'test'
+  ...
+# Subtest: tipo inválido e nome vazio ou longo são rejeitados
+ok 3 - tipo inválido e nome vazio ou longo são rejeitados
+  ---
+  duration_ms: 1.40162
+  type: 'test'
+  ...
+# Subtest: nome duplicado é rejeitado inclusive com acento e espaços
+ok 4 - nome duplicado é rejeitado inclusive com acento e espaços
+  ---
+  duration_ms: 0.480727
+  type: 'test'
+  ...
+# Subtest: saldo inicial negativo é permitido para banco e pagamentos, não para caixa físico
+ok 5 - saldo inicial negativo é permitido para banco e pagamentos, não para caixa físico
+  ---
+  duration_ms: 0.659747
+  type: 'test'
+  ...
+# Subtest: sessão rejeita inválidos e notifica somente ao cadastrar; snapshots imutáveis
+ok 6 - sessão rejeita inválidos e notifica somente ao cadastrar; snapshots imutáveis
+  ---
+  duration_ms: 1.035917
+  type: 'test'
+  ...
+# Subtest: cadastro mantém contas originais e disponibiliza a nova por ID
+ok 7 - cadastro mantém contas originais e disponibiliza a nova por ID
+  ---
+  duration_ms: 1.553889
+  type: 'test'
+  ...
+# Subtest: saldo inicial altera posição consolidada sem gerar receita, despesa ou lançamento
+ok 8 - saldo inicial altera posição consolidada sem gerar receita, despesa ou lançamento
+  ---
+  duration_ms: 24.652729
+  type: 'test'
+  ...
+# Subtest: nova conta aceita lançamentos somente quando registrada na sessão correspondente
+ok 9 - nova conta aceita lançamentos somente quando registrada na sessão correspondente
+  ---
+  duration_ms: 1.426347
+  type: 'test'
+  ...
+# Subtest: receitas e despesas liquidadas alteram saldo da conta e consolidado; previsões não alteram caixa
+ok 10 - receitas e despesas liquidadas alteram saldo da conta e consolidado; previsões não alteram caixa
+  ---
+  duration_ms: 22.317628
+  type: 'test'
+  ...
+# Subtest: saldo negativo é identificado sem excluir a conta do consolidado
+ok 11 - saldo negativo é identificado sem excluir a conta do consolidado
+  ---
+  duration_ms: 2.176111
+  type: 'test'
+  ...
+# Subtest: soma dos saldos e valores em aberto de todas as contas concilia com a visão geral
+ok 12 - soma dos saldos e valores em aberto de todas as contas concilia com a visão geral
+  ---
+  duration_ms: 2.954668
+  type: 'test'
+  ...
+# Subtest: sete categorias originais têm IDs únicos e permanecem imutáveis
+ok 13 - sete categorias originais têm IDs únicos e permanecem imutáveis
+  ---
+  duration_ms: 1.03188
+  type: 'test'
+  ...
+# Subtest: linhas demonstrativas possuem categoria principal válida e não inventam subcategoria
+ok 14 - linhas demonstrativas possuem categoria principal válida e não inventam subcategoria
+  ---
+  duration_ms: 10.263731
+  type: 'test'
+  ...
+# Subtest: nomes vazios, longos, reservados e tipos inválidos são rejeitados
+ok 15 - nomes vazios, longos, reservados e tipos inválidos são rejeitados
+  ---
+  duration_ms: 0.956607
+  type: 'test'
+  ...
+# Subtest: nomes principais duplicados são rejeitados, independentemente do tipo e acentos
+ok 16 - nomes principais duplicados são rejeitados, independentemente do tipo e acentos
+  ---
+  duration_ms: 0.593317
+  type: 'test'
+  ...
+# Subtest: subcategorias só aceitam pais existentes, principais e do mesmo tipo
+ok 17 - subcategorias só aceitam pais existentes, principais e do mesmo tipo
+  ---
+  duration_ms: 0.300204
+  type: 'test'
+  ...
+# Subtest: duplicidade de subcategoria é restrita à mesma categoria principal
+ok 18 - duplicidade de subcategoria é restrita à mesma categoria principal
+  ---
+  duration_ms: 0.206972
+  type: 'test'
+  ...
+# Subtest: catálogo retorna novas classificações sem modificar a base
+ok 19 - catálogo retorna novas classificações sem modificar a base
+  ---
+  duration_ms: 1.062346
+  type: 'test'
+  ...
+# Subtest: sessão notifica apenas cadastros válidos, com IDs únicos e snapshots imutáveis
+ok 20 - sessão notifica apenas cadastros válidos, com IDs únicos e snapshots imutáveis
+  ---
+  duration_ms: 1.029056
+  type: 'test'
+  ...
+# Subtest: lançamento aceita nova categoria com subcategoria e preserva nomes e IDs
+ok 21 - lançamento aceita nova categoria com subcategoria e preserva nomes e IDs
+  ---
+  duration_ms: 1.275048
+  type: 'test'
+  ...
+# Subtest: subcategoria é opcional e não cria classificação fictícia
+ok 22 - subcategoria é opcional e não cria classificação fictícia
+  ---
+  duration_ms: 0.794762
+  type: 'test'
+  ...
+# Subtest: lançamento bloqueia categoria de outro tipo, subcategoria usada como raiz e pai incompatível
+ok 23 - lançamento bloqueia categoria de outro tipo, subcategoria usada como raiz e pai incompatível
+  ---
+  duration_ms: 0.469
+  type: 'test'
+  ...
+# Subtest: filtros incluem novas categorias e pesquisam subcategoria sem acentos
+ok 24 - filtros incluem novas categorias e pesquisam subcategoria sem acentos
+  ---
+  duration_ms: 2.180517
+  type: 'test'
+  ...
+# Subtest: 7 dias: nova categoria concilia gráficos, caixa e listagem sem somar subcategoria duas vezes
+ok 25 - 7 dias: nova categoria concilia gráficos, caixa e listagem sem somar subcategoria duas vezes
+  ---
+  duration_ms: 12.259719
+  type: 'test'
+  ...
+# Subtest: 30 dias: nova categoria concilia gráficos, caixa e listagem sem somar subcategoria duas vezes
+ok 26 - 30 dias: nova categoria concilia gráficos, caixa e listagem sem somar subcategoria duas vezes
+  ---
+  duration_ms: 6.062037
+  type: 'test'
+  ...
+# Subtest: nova categoria de receita entra no donut, sem incluir valores em aberto
+ok 27 - nova categoria de receita entra no donut, sem incluir valores em aberto
+  ---
+  duration_ms: 1.541481
+  type: 'test'
+  ...
+# Subtest: 7 dias: resultado de caixa é recebido menos pago
+ok 28 - 7 dias: resultado de caixa é recebido menos pago
+  ---
+  duration_ms: 1.989168
+  type: 'test'
+  ...
+# Subtest: 7 dias: grupos do gráfico conciliam com os indicadores
+ok 29 - 7 dias: grupos do gráfico conciliam com os indicadores
+  ---
+  duration_ms: 0.50922
+  type: 'test'
+  ...
+# Subtest: 7 dias: formas de pagamento totalizam 100% e conciliam centavos
+ok 30 - 7 dias: formas de pagamento totalizam 100% e conciliam centavos
+  ---
+  duration_ms: 0.236388
+  type: 'test'
+  ...
+# Subtest: 7 dias: movimentações possuem IDs únicos e sinais corretos
+ok 31 - 7 dias: movimentações possuem IDs únicos e sinais corretos
+  ---
+  duration_ms: 0.297019
+  type: 'test'
+  ...
+# Subtest: 30 dias: resultado de caixa é recebido menos pago
+ok 32 - 30 dias: resultado de caixa é recebido menos pago
+  ---
+  duration_ms: 0.088254
+  type: 'test'
+  ...
+# Subtest: 30 dias: grupos do gráfico conciliam com os indicadores
+ok 33 - 30 dias: grupos do gráfico conciliam com os indicadores
+  ---
+  duration_ms: 0.069986
+  type: 'test'
+  ...
+# Subtest: 30 dias: formas de pagamento totalizam 100% e conciliam centavos
+ok 34 - 30 dias: formas de pagamento totalizam 100% e conciliam centavos
+  ---
+  duration_ms: 0.103246
+  type: 'test'
+  ...
+# Subtest: 30 dias: movimentações possuem IDs únicos e sinais corretos
+ok 35 - 30 dias: movimentações possuem IDs únicos e sinais corretos
+  ---
+  duration_ms: 0.114443
+  type: 'test'
+  ...
+# Subtest: períodos possuem totais diferentes e intervalo correto
+ok 36 - períodos possuem totais diferentes e intervalo correto
+  ---
+  duration_ms: 0.386684
+  type: 'test'
+  ...
+# Subtest: período inválido não é tratado silenciosamente como válido
+ok 37 - período inválido não é tratado silenciosamente como válido
+  ---
+  duration_ms: 0.555711
+  type: 'test'
+  ...
+# Subtest: resultados são independentes entre chamadas
+ok 38 - resultados são independentes entre chamadas
+  ---
+  duration_ms: 0.990688
+  type: 'test'
+  ...
+# Subtest: 7 dias usa períodos consecutivos e sem sobreposição
+ok 39 - 7 dias usa períodos consecutivos e sem sobreposição
+  ---
+  duration_ms: 18.211073
+  type: 'test'
+  ...
+# Subtest: 15 dias divide todo o mês em duas metades
+ok 40 - 15 dias divide todo o mês em duas metades
+  ---
+  duration_ms: 11.208759
+  type: 'test'
+  ...
+# Subtest: mês completo não fabrica período anterior
+ok 41 - mês completo não fabrica período anterior
+  ---
+  duration_ms: 2.286327
+  type: 'test'
+  ...
+# Subtest: 7 dias concilia visão geral por conta
+ok 42 - 7 dias concilia visão geral por conta
+  ---
+  duration_ms: 13.839718
+  type: 'test'
+  ...
+# Subtest: 30 dias concilia visão geral por conta
+ok 43 - 30 dias concilia visão geral por conta
+  ---
+  duration_ms: 5.990809
+  type: 'test'
+  ...
+# Subtest: todos os gráficos e origens conciliam valores em centavos
+ok 44 - todos os gráficos e origens conciliam valores em centavos
+  ---
+  duration_ms: 5.24371
+  type: 'test'
+  ...
+# Subtest: variação percentual e diferença usam a base anterior positiva
+ok 45 - variação percentual e diferença usam a base anterior positiva
+  ---
+  duration_ms: 0.262467
+  type: 'test'
+  ...
+# Subtest: comparação com zero, prejuízo anterior ou falta de dados não produz percentual
+ok 46 - comparação com zero, prejuízo anterior ou falta de dados não produz percentual
+  ---
+  duration_ms: 0.39004
+  type: 'test'
+  ...
+# Subtest: categorias novas e ausentes permanecem no comparativo
+ok 47 - categorias novas e ausentes permanecem no comparativo
+  ---
+  duration_ms: 0.541909
+  type: 'test'
+  ...
+# Subtest: comparativos de categorias conciliam os totais dos dois períodos
+ok 48 - comparativos de categorias conciliam os totais dos dois períodos
+  ---
+  duration_ms: 0.944148
+  type: 'test'
+  ...
+# Subtest: indicadores de caixa usam recebimentos como denominador
+ok 49 - indicadores de caixa usam recebimentos como denominador
+  ---
+  duration_ms: 1.155367
+  type: 'test'
+  ...
+# Subtest: conta nova com saldo inicial não cria receita e não divide por zero
+ok 50 - conta nova com saldo inicial não cria receita e não divide por zero
+  ---
+  duration_ms: 2.277885
+  type: 'test'
+  ...
+# Subtest: lançamentos manuais atualizam somente o intervalo e conta corretos
+ok 51 - lançamentos manuais atualizam somente o intervalo e conta corretos
+  ---
+  duration_ms: 7.53963
+  type: 'test'
+  ...
+# Subtest: obrigação pendente não altera evolução; baixa parcial conta uma única vez
+ok 52 - obrigação pendente não altera evolução; baixa parcial conta uma única vez
+  ---
+  duration_ms: 7.212466
+  type: 'test'
+  ...
+# Subtest: transferências e estornos não alteram nenhum indicador de evolução
+ok 53 - transferências e estornos não alteram nenhum indicador de evolução
+  ---
+  duration_ms: 12.688638
+  type: 'test'
+  ...
+# Subtest: filtros inválidos não recaem silenciosamente na seleção padrão
+ok 54 - filtros inválidos não recaem silenciosamente na seleção padrão
+  ---
+  duration_ms: 0.635291
+  type: 'test'
+  ...
+# Subtest: consultas não modificam snapshots nem resultados anteriores
+ok 55 - consultas não modificam snapshots nem resultados anteriores
+  ---
+  duration_ms: 4.561112
+  type: 'test'
+  ...
+# Subtest: lançamentos possuem IDs únicos e valores positivos em centavos inteiros
+ok 56 - lançamentos possuem IDs únicos e valores positivos em centavos inteiros
+  ---
+  duration_ms: 2.171464
+  type: 'test'
+  ...
+# Subtest: registros são ordenados por data decrescente e não ultrapassam a data de referência
+ok 57 - registros são ordenados por data decrescente e não ultrapassam a data de referência
+  ---
+  duration_ms: 0.261836
+  type: 'test'
+  ...
+# Subtest: status em aberto e vencido correspondem às datas e não têm liquidação
+ok 58 - status em aberto e vencido correspondem às datas e não têm liquidação
+  ---
+  duration_ms: 0.322918
+  type: 'test'
+  ...
+# Subtest: filtrar por tipo mantém apenas receitas ou despesas
+ok 59 - filtrar por tipo mantém apenas receitas ou despesas
+  ---
+  duration_ms: 3.602057
+  type: 'test'
+  ...
+# Subtest: filtro de sete dias contém registros estáveis da listagem de trinta dias
+ok 60 - filtro de sete dias contém registros estáveis da listagem de trinta dias
+  ---
+  duration_ms: 2.897091
+  type: 'test'
+  ...
+# Subtest: alterar uma linha retornada não modifica a base demonstrativa
+ok 61 - alterar uma linha retornada não modifica a base demonstrativa
+  ---
+  duration_ms: 1.106283
+  type: 'test'
+  ...
+# Subtest: listagem concilia com dashboard: 7 dias / all
+ok 62 - listagem concilia com dashboard: 7 dias / all
+  ---
+  duration_ms: 3.833586
+  type: 'test'
+  ...
+# Subtest: listagem concilia com dashboard: 7 dias / bank
+ok 63 - listagem concilia com dashboard: 7 dias / bank
+  ---
+  duration_ms: 1.453458
+  type: 'test'
+  ...
+# Subtest: listagem concilia com dashboard: 7 dias / card
+ok 64 - listagem concilia com dashboard: 7 dias / card
+  ---
+  duration_ms: 1.859341
+  type: 'test'
+  ...
+# Subtest: listagem concilia com dashboard: 7 dias / cash
+ok 65 - listagem concilia com dashboard: 7 dias / cash
+  ---
+  duration_ms: 1.587871
+  type: 'test'
+  ...
+# Subtest: listagem concilia com dashboard: 30 dias / all
+ok 66 - listagem concilia com dashboard: 30 dias / all
+  ---
+  duration_ms: 3.083553
+  type: 'test'
+  ...
+# Subtest: listagem concilia com dashboard: 30 dias / bank
+ok 67 - listagem concilia com dashboard: 30 dias / bank
+  ---
+  duration_ms: 1.258303
+  type: 'test'
+  ...
+# Subtest: listagem concilia com dashboard: 30 dias / card
+ok 68 - listagem concilia com dashboard: 30 dias / card
+  ---
+  duration_ms: 1.473518
+  type: 'test'
+  ...
+# Subtest: listagem concilia com dashboard: 30 dias / cash
+ok 69 - listagem concilia com dashboard: 30 dias / cash
+  ---
+  duration_ms: 1.148486
+  type: 'test'
+  ...
+# Subtest: obrigações em aberto não integram o resultado de caixa
+ok 70 - obrigações em aberto não integram o resultado de caixa
+  ---
+  duration_ms: 0.173633
+  type: 'test'
+  ...
+# Subtest: paginação percorre todos os registros sem duplicidade ou perda
+ok 71 - paginação percorre todos os registros sem duplicidade ou perda
+  ---
+  duration_ms: 0.527468
+  type: 'test'
+  ...
+# Subtest: paginação limita páginas fora do intervalo e trata lista vazia
+ok 72 - paginação limita páginas fora do intervalo e trata lista vazia
+  ---
+  duration_ms: 0.167023
+  type: 'test'
+  ...
+# Subtest: filtros e paginação inválidos são rejeitados
+ok 73 - filtros e paginação inválidos são rejeitados
+  ---
+  duration_ms: 0.589541
+  type: 'test'
+  ...
+# Subtest: 7 dias: financeiro coincide com a visão geral
+ok 74 - 7 dias: financeiro coincide com a visão geral
+  ---
+  duration_ms: 21.950523
+  type: 'test'
+  ...
+# Subtest: 7 dias: soma das contas coincide com consolidado
+ok 75 - 7 dias: soma das contas coincide com consolidado
+  ---
+  duration_ms: 11.32173
+  type: 'test'
+  ...
+# Subtest: 7 dias / all: gráficos e saldo conciliados em centavos
+ok 76 - 7 dias / all: gráficos e saldo conciliados em centavos
+  ---
+  duration_ms: 3.311528
+  type: 'test'
+  ...
+# Subtest: 7 dias / bank: gráficos e saldo conciliados em centavos
+ok 77 - 7 dias / bank: gráficos e saldo conciliados em centavos
+  ---
+  duration_ms: 0.804527
+  type: 'test'
+  ...
+# Subtest: 7 dias / card: gráficos e saldo conciliados em centavos
+ok 78 - 7 dias / card: gráficos e saldo conciliados em centavos
+  ---
+  duration_ms: 0.558926
+  type: 'test'
+  ...
+# Subtest: 7 dias / cash: gráficos e saldo conciliados em centavos
+ok 79 - 7 dias / cash: gráficos e saldo conciliados em centavos
+  ---
+  duration_ms: 1.122818
+  type: 'test'
+  ...
+# Subtest: 30 dias: financeiro coincide com a visão geral
+ok 80 - 30 dias: financeiro coincide com a visão geral
+  ---
+  duration_ms: 1.960985
+  type: 'test'
+  ...
+# Subtest: 30 dias: soma das contas coincide com consolidado
+ok 81 - 30 dias: soma das contas coincide com consolidado
+  ---
+  duration_ms: 7.55868
+  type: 'test'
+  ...
+# Subtest: 30 dias / all: gráficos e saldo conciliados em centavos
+ok 82 - 30 dias / all: gráficos e saldo conciliados em centavos
+  ---
+  duration_ms: 1.098662
+  type: 'test'
+  ...
+# Subtest: 30 dias / bank: gráficos e saldo conciliados em centavos
+ok 83 - 30 dias / bank: gráficos e saldo conciliados em centavos
+  ---
+  duration_ms: 1.109167
+  type: 'test'
+  ...
+# Subtest: 30 dias / card: gráficos e saldo conciliados em centavos
+ok 84 - 30 dias / card: gráficos e saldo conciliados em centavos
+  ---
+  duration_ms: 0.483681
+  type: 'test'
+  ...
+# Subtest: 30 dias / cash: gráficos e saldo conciliados em centavos
+ok 85 - 30 dias / cash: gráficos e saldo conciliados em centavos
+  ---
+  duration_ms: 0.415108
+  type: 'test'
+  ...
+# Subtest: all: saldo final e obrigações independem do período com a mesma data final
+ok 86 - all: saldo final e obrigações independem do período com a mesma data final
+  ---
+  duration_ms: 1.502662
+  type: 'test'
+  ...
+# Subtest: bank: saldo final e obrigações independem do período com a mesma data final
+ok 87 - bank: saldo final e obrigações independem do período com a mesma data final
+  ---
+  duration_ms: 0.817225
+  type: 'test'
+  ...
+# Subtest: card: saldo final e obrigações independem do período com a mesma data final
+ok 88 - card: saldo final e obrigações independem do período com a mesma data final
+  ---
+  duration_ms: 0.589662
+  type: 'test'
+  ...
+# Subtest: cash: saldo final e obrigações independem do período com a mesma data final
+ok 89 - cash: saldo final e obrigações independem do período com a mesma data final
+  ---
+  duration_ms: 1.117701
+  type: 'test'
+  ...
+# Subtest: período inválido não produz indicadores
+ok 90 - período inválido não produz indicadores
+  ---
+  duration_ms: 1.455922
+  type: 'test'
+  ...
+# Subtest: conta inválida não cai silenciosamente em todas as contas
+ok 91 - conta inválida não cai silenciosamente em todas as contas
+  ---
+  duration_ms: 0.117047
+  type: 'test'
+  ...
+# Subtest: abas financeiras seguem a ordem e nomenclatura definidas no commit 05
+ok 92 - abas financeiras seguem a ordem e nomenclatura definidas no commit 05
+  ---
+  duration_ms: 3.454223
+  type: 'test'
+  ...
+# Subtest: URL financeira estável: Visão Geral
+ok 93 - URL financeira estável: Visão Geral
+  ---
+  duration_ms: 0.714981
+  type: 'test'
+  ...
+# Subtest: URL financeira estável: Lançamentos
+ok 94 - URL financeira estável: Lançamentos
+  ---
+  duration_ms: 0.139882
+  type: 'test'
+  ...
+# Subtest: URL financeira estável: Contas a pagar
+ok 95 - URL financeira estável: Contas a pagar
+  ---
+  duration_ms: 0.113372
+  type: 'test'
+  ...
+# Subtest: URL financeira estável: Contas a receber
+ok 96 - URL financeira estável: Contas a receber
+  ---
+  duration_ms: 0.128805
+  type: 'test'
+  ...
+# Subtest: URL financeira estável: Contas e caixas
+ok 97 - URL financeira estável: Contas e caixas
+  ---
+  duration_ms: 0.135315
+  type: 'test'
+  ...
+# Subtest: URL financeira estável: Movimentações
+ok 98 - URL financeira estável: Movimentações
+  ---
+  duration_ms: 0.090457
+  type: 'test'
+  ...
+# Subtest: URL financeira estável: Evolução financeira
+ok 99 - URL financeira estável: Evolução financeira
+  ---
+  duration_ms: 0.118809
+  type: 'test'
+  ...
+# Subtest: cada aba possui um caminho filho financeiro válido e único
+ok 100 - cada aba possui um caminho filho financeiro válido e único
+  ---
+  duration_ms: 0.836635
+  type: 'test'
+  ...
+# Subtest: não existem rotas financeiras órfãs sem aba correspondente
+ok 101 - não existem rotas financeiras órfãs sem aba correspondente
+  ---
+  duration_ms: 0.589191
+  type: 'test'
+  ...
+# Subtest: registro financeiro mantém todos os IDs e rótulos da navegação na mesma ordem
+ok 102 - registro financeiro mantém todos os IDs e rótulos da navegação na mesma ordem
+  ---
+  duration_ms: 2.276803
+  type: 'test'
+  ...
+# Subtest: seção financeira financial-overview tem URL, escopo e etapa previstos
+ok 103 - seção financeira financial-overview tem URL, escopo e etapa previstos
+  ---
+  duration_ms: 0.536351
+  type: 'test'
+  ...
+# Subtest: seção financeira launches tem URL, escopo e etapa previstos
+ok 104 - seção financeira launches tem URL, escopo e etapa previstos
+  ---
+  duration_ms: 0.265942
+  type: 'test'
+  ...
+# Subtest: seção financeira payables tem URL, escopo e etapa previstos
+ok 105 - seção financeira payables tem URL, escopo e etapa previstos
+  ---
+  duration_ms: 0.234895
+  type: 'test'
+  ...
+# Subtest: seção financeira receivables tem URL, escopo e etapa previstos
+ok 106 - seção financeira receivables tem URL, escopo e etapa previstos
+  ---
+  duration_ms: 0.23862
+  type: 'test'
+  ...
+# Subtest: seção financeira accounts tem URL, escopo e etapa previstos
+ok 107 - seção financeira accounts tem URL, escopo e etapa previstos
+  ---
+  duration_ms: 0.137017
+  type: 'test'
+  ...
+# Subtest: seção financeira movements tem URL, escopo e etapa previstos
+ok 108 - seção financeira movements tem URL, escopo e etapa previstos
+  ---
+  duration_ms: 0.242246
+  type: 'test'
+  ...
+# Subtest: seção financeira evolution tem URL, escopo e etapa previstos
+ok 109 - seção financeira evolution tem URL, escopo e etapa previstos
+  ---
+  duration_ms: 0.323099
+  type: 'test'
+  ...
+# Subtest: registro não contém caminhos filhos duplicados
+ok 110 - registro não contém caminhos filhos duplicados
+  ---
+  duration_ms: 0.554138
+  type: 'test'
+  ...
+# Subtest: seção inexistente não é confundida com visão geral
+ok 111 - seção inexistente não é confundida com visão geral
+  ---
+  duration_ms: 0.729373
+  type: 'test'
+  ...
+# Subtest: configuração e escopo são imutáveis
+ok 112 - configuração e escopo são imutáveis
+  ---
+  duration_ms: 0.250208
+  type: 'test'
+  ...
+# Subtest: moeda brasileira com separadores corretos
+ok 113 - moeda brasileira com separadores corretos
+  ---
+  duration_ms: 2.35454
+  type: 'test'
+  ...
+# Subtest: valores negativos preservam o sinal
+ok 114 - valores negativos preservam o sinal
+  ---
+  duration_ms: 0.208785
+  type: 'test'
+  ...
+# Subtest: zero é valor válido
+ok 115 - zero é valor válido
+  ---
+  duration_ms: 0.140653
+  type: 'test'
+  ...
+# Subtest: zero negativo não exibe sinal indevido
+ok 116 - zero negativo não exibe sinal indevido
+  ---
+  duration_ms: 0.097727
+  type: 'test'
+  ...
+# Subtest: valores ausentes não são confundidos com zero
+ok 117 - valores ausentes não são confundidos com zero
+  ---
+  duration_ms: 0.154083
+  type: 'test'
+  ...
+# Subtest: valores inválidos não produzem indicadores enganosos
+ok 118 - valores inválidos não produzem indicadores enganosos
+  ---
+  duration_ms: 0.115134
+  type: 'test'
+  ...
+# Subtest: percentuais recebem proporções
+ok 119 - percentuais recebem proporções
+  ---
+  duration_ms: 0.128123
+  type: 'test'
+  ...
+# Subtest: números usam localização brasileira
+ok 120 - números usam localização brasileira
+  ---
+  duration_ms: 0.116036
+  type: 'test'
+  ...
+# Subtest: texto só é aceito em formato textual
+ok 121 - texto só é aceito em formato textual
+  ---
+  duration_ms: 0.365793
+  type: 'test'
+  ...
+# Subtest: formato desconhecido não produz resultado enganoso
+ok 122 - formato desconhecido não produz resultado enganoso
+  ---
+  duration_ms: 0.300735
+  type: 'test'
+  ...
+# Subtest: tons financeiros correspondem aos tokens do tema
+ok 123 - tons financeiros correspondem aos tokens do tema
+  ---
+  duration_ms: 0.167013
+  type: 'test'
+  ...
+# Subtest: tom neutro e tons desconhecidos possuem fallback seguro
+ok 124 - tom neutro e tons desconhecidos possuem fallback seguro
+  ---
+  duration_ms: 0.093982
+  type: 'test'
+  ...
+# Subtest: pesquisa ignora acentos, maiúsculas e espaços nas extremidades
+ok 125 - pesquisa ignora acentos, maiúsculas e espaços nas extremidades
+  ---
+  duration_ms: 15.123268
+  type: 'test'
+  ...
+# Subtest: pesquisa combina palavras em campos diferentes
+ok 126 - pesquisa combina palavras em campos diferentes
+  ---
+  duration_ms: 5.689063
+  type: 'test'
+  ...
+# Subtest: pesquisa vazia e filtros padrão preservam a listagem
+ok 127 - pesquisa vazia e filtros padrão preservam a listagem
+  ---
+  duration_ms: 1.193095
+  type: 'test'
+  ...
+# Subtest: pesquisa sem correspondência retorna lista vazia
+ok 128 - pesquisa sem correspondência retorna lista vazia
+  ---
+  duration_ms: 6.339977
+  type: 'test'
+  ...
+# Subtest: filtros de status distinguem liquidado, vencido e em aberto
+ok 129 - filtros de status distinguem liquidado, vencido e em aberto
+  ---
+  duration_ms: 1.008284
+  type: 'test'
+  ...
+# Subtest: categoria, origem e status combinam com período, tipo e conta
+ok 130 - categoria, origem e status combinam com período, tipo e conta
+  ---
+  duration_ms: 0.612626
+  type: 'test'
+  ...
+# Subtest: categorias são compatíveis com o tipo selecionado
+ok 131 - categorias são compatíveis com o tipo selecionado
+  ---
+  duration_ms: 0.380175
+  type: 'test'
+  ...
+# Subtest: ordena data em ambas as direções
+ok 132 - ordena data em ambas as direções
+  ---
+  duration_ms: 1.607681
+  type: 'test'
+  ...
+# Subtest: ordena valores em centavos, sem confundir sinal de despesa
+ok 133 - ordena valores em centavos, sem confundir sinal de despesa
+  ---
+  duration_ms: 1.655994
+  type: 'test'
+  ...
+# Subtest: ordena vencimento e descrição
+ok 134 - ordena vencimento e descrição
+  ---
+  duration_ms: 55.807421
+  type: 'test'
+  ...
+# Subtest: ordenação não modifica a lista original, é determinística e preserva totais
+ok 135 - ordenação não modifica a lista original, é determinística e preserva totais
+  ---
+  duration_ms: 1.364483
+  type: 'test'
+  ...
+# Subtest: indicadores consideram todos os registros filtrados, não somente a página
+ok 136 - indicadores consideram todos os registros filtrados, não somente a página
+  ---
+  duration_ms: 0.240945
+  type: 'test'
+  ...
+# Subtest: paginação global funciona com os quatro tamanhos sem perder registros
+ok 137 - paginação global funciona com os quatro tamanhos sem perder registros
+  ---
+  duration_ms: 0.585586
+  type: 'test'
+  ...
+# Subtest: paginação limita páginas e lida com resultados vazios
+ok 138 - paginação limita páginas e lida com resultados vazios
+  ---
+  duration_ms: 0.128064
+  type: 'test'
+  ...
+# Subtest: paginação rejeita entradas inválidas
+ok 139 - paginação rejeita entradas inválidas
+  ---
+  duration_ms: 0.175675
+  type: 'test'
+  ...
+# Subtest: novo lançamento manual pode ser localizado na pesquisa e na página correta
+ok 140 - novo lançamento manual pode ser localizado na pesquisa e na página correta
+  ---
+  duration_ms: 2.485398
+  type: 'test'
+  ...
+# Subtest: valor monetário é convertido em centavos sem arredondamento binário
+ok 141 - valor monetário é convertido em centavos sem arredondamento binário
+  ---
+  duration_ms: 1.078071
+  type: 'test'
+  ...
+# Subtest: valores inválidos, negativos, zero, exponenciais e milhar são rejeitados
+ok 142 - valores inválidos, negativos, zero, exponenciais e milhar são rejeitados
+  ---
+  duration_ms: 0.159611
+  type: 'test'
+  ...
+# Subtest: datas impossíveis não são normalizadas silenciosamente
+ok 143 - datas impossíveis não são normalizadas silenciosamente
+  ---
+  duration_ms: 0.563152
+  type: 'test'
+  ...
+# Subtest: rascunho vazio não pode ser salvo
+ok 144 - rascunho vazio não pode ser salvo
+  ---
+  duration_ms: 0.339604
+  type: 'test'
+  ...
+# Subtest: receita liquidada possui data de liquidação, conta e origem manual
+ok 145 - receita liquidada possui data de liquidação, conta e origem manual
+  ---
+  duration_ms: 0.202376
+  type: 'test'
+  ...
+# Subtest: categoria de receita não é permitida para despesa
+ok 146 - categoria de receita não é permitida para despesa
+  ---
+  duration_ms: 1.037108
+  type: 'test'
+  ...
+# Subtest: conta, tipo, situação e meio de pagamento inválidos são rejeitados
+ok 147 - conta, tipo, situação e meio de pagamento inválidos são rejeitados
+  ---
+  duration_ms: 0.335428
+  type: 'test'
+  ...
+# Subtest: datas de lançamento fora do período fictício são rejeitadas
+ok 148 - datas de lançamento fora do período fictício são rejeitadas
+  ---
+  duration_ms: 0.339223
+  type: 'test'
+  ...
+# Subtest: vencimento não pode ser anterior à data do lançamento
+ok 149 - vencimento não pode ser anterior à data do lançamento
+  ---
+  duration_ms: 0.287184
+  type: 'test'
+  ...
+# Subtest: status vencido é derivado da data de referência; em aberto não é liquidado
+ok 150 - status vencido é derivado da data de referência; em aberto não é liquidado
+  ---
+  duration_ms: 0.423901
+  type: 'test'
+  ...
+# Subtest: descrição e observações respeitam limites
+ok 151 - descrição e observações respeitam limites
+  ---
+  duration_ms: 0.175516
+  type: 'test'
+  ...
+# Subtest: sessão não grava lançamentos inválidos nem notifica assinantes
+ok 152 - sessão não grava lançamentos inválidos nem notifica assinantes
+  ---
+  duration_ms: 0.365132
+  type: 'test'
+  ...
+# Subtest: sessão usa IDs únicos, snapshots imutáveis e notifica apenas quando salva
+ok 153 - sessão usa IDs únicos, snapshots imutáveis e notifica apenas quando salva
+  ---
+  duration_ms: 0.316789
+  type: 'test'
+  ...
+# Subtest: 7 dias: lançamentos manuais conciliam listagem, financeiro, visão geral e formas de pagamento
+ok 154 - 7 dias: lançamentos manuais conciliam listagem, financeiro, visão geral e formas de pagamento
+  ---
+  duration_ms: 21.171916
+  type: 'test'
+  ...
+# Subtest: 30 dias: lançamentos manuais conciliam listagem, financeiro, visão geral e formas de pagamento
+ok 155 - 30 dias: lançamentos manuais conciliam listagem, financeiro, visão geral e formas de pagamento
+  ---
+  duration_ms: 9.748712
+  type: 'test'
+  ...
+# Subtest: lançamento anterior aos sete dias altera saldo inicial, não o fluxo do recorte
+ok 156 - lançamento anterior aos sete dias altera saldo inicial, não o fluxo do recorte
+  ---
+  duration_ms: 2.038112
+  type: 'test'
+  ...
+# Subtest: transferência usa centavos, data fixa e identificador único
+ok 157 - transferência usa centavos, data fixa e identificador único
+  ---
+  duration_ms: 10.115436
+  type: 'test'
+  ...
+# Subtest: transferência altera ambas as contas, preservando saldo consolidado
+ok 158 - transferência altera ambas as contas, preservando saldo consolidado
+  ---
+  duration_ms: 3.4185
+  type: 'test'
+  ...
+# Subtest: transferência não muda receitas, despesas, obrigações ou gráficos
+ok 159 - transferência não muda receitas, despesas, obrigações ou gráficos
+  ---
+  duration_ms: 13.903004
+  type: 'test'
+  ...
+# Subtest: visão financeira por conta concilia transferências em ambos os períodos
+ok 160 - visão financeira por conta concilia transferências em ambos os períodos
+  ---
+  duration_ms: 7.784772
+  type: 'test'
+  ...
+# Subtest: origem igual ao destino é rejeitada
+ok 161 - origem igual ao destino é rejeitada
+  ---
+  duration_ms: 0.419194
+  type: 'test'
+  ...
+# Subtest: contas desconhecidas são rejeitadas
+ok 162 - contas desconhecidas são rejeitadas
+  ---
+  duration_ms: 0.115915
+  type: 'test'
+  ...
+# Subtest: valores inválidos são rejeitados sem gravar
+ok 163 - valores inválidos são rejeitados sem gravar
+  ---
+  duration_ms: 0.28436
+  type: 'test'
+  ...
+# Subtest: saldo insuficiente é rejeitado; valor igual ao saldo é permitido
+ok 164 - saldo insuficiente é rejeitado; valor igual ao saldo é permitido
+  ---
+  duration_ms: 1.701312
+  type: 'test'
+  ...
+# Subtest: novas contas em memória podem enviar e receber
+ok 165 - novas contas em memória podem enviar e receber
+  ---
+  duration_ms: 2.330564
+  type: 'test'
+  ...
+# Subtest: um evento notifica assinantes uma vez e mantém snapshot imutável
+ok 166 - um evento notifica assinantes uma vez e mantém snapshot imutável
+  ---
+  duration_ms: 0.928504
+  type: 'test'
+  ...
+# Subtest: extrato projeta duas pontas vinculadas e exclui obrigações não liquidadas
+ok 167 - extrato projeta duas pontas vinculadas e exclui obrigações não liquidadas
+  ---
+  duration_ms: 6.539048
+  type: 'test'
+  ...
+# Subtest: totais do extrato conciliam a variação de saldo por conta e período
+ok 168 - totais do extrato conciliam a variação de saldo por conta e período
+  ---
+  duration_ms: 17.184937
+  type: 'test'
+  ...
+# Subtest: filtros de extrato buscam por referência, tipo e texto sem acento
+ok 169 - filtros de extrato buscam por referência, tipo e texto sem acento
+  ---
+  duration_ms: 14.618335
+  type: 'test'
+  ...
+# Subtest: estorno registra operação inversa, conserva original e restaura saldos
+ok 170 - estorno registra operação inversa, conserva original e restaura saldos
+  ---
+  duration_ms: 8.18032
+  type: 'test'
+  ...
+# Subtest: estorno duplicado, de estorno ou de identificador inválido é bloqueado
+ok 171 - estorno duplicado, de estorno ou de identificador inválido é bloqueado
+  ---
+  duration_ms: 1.559789
+  type: 'test'
+  ...
+# Subtest: estorno sem saldo de origem não altera o histórico
+ok 172 - estorno sem saldo de origem não altera o histórico
+  ---
+  duration_ms: 2.896761
+  type: 'test'
+  ...
+# Subtest: transferências líquidas consolidadas sempre zeram e não viram receita
+ok 173 - transferências líquidas consolidadas sempre zeram e não viram receita
+  ---
+  duration_ms: 5.000712
+  type: 'test'
+  ...
+# Subtest: menu principal possui identificadores únicos
+ok 174 - menu principal possui identificadores únicos
+  ---
+  duration_ms: 1.829987
+  type: 'test'
+  ...
+# Subtest: todos os módulos com páginas estão habilitados, exceto a pesquisa
+ok 175 - todos os módulos com páginas estão habilitados, exceto a pesquisa
+  ---
+  duration_ms: 1.227295
+  type: 'test'
+  ...
+# Subtest: cada item habilitado aponta para uma rota cadastrada
+ok 176 - cada item habilitado aponta para uma rota cadastrada
+  ---
+  duration_ms: 0.189797
+  type: 'test'
+  ...
+# Subtest: itens desabilitados não possuem rotas registradas
+ok 177 - itens desabilitados não possuem rotas registradas
+  ---
+  duration_ms: 0.11901
+  type: 'test'
+  ...
+# Subtest: atalho financeiro abre a visão geral financeira
+ok 178 - atalho financeiro abre a visão geral financeira
+  ---
+  duration_ms: 0.17835
+  type: 'test'
+  ...
+# Subtest: início e configurações mantêm suas URLs públicas
+ok 179 - início e configurações mantêm suas URLs públicas
+  ---
+  duration_ms: 0.085029
+  type: 'test'
+  ...
+# Subtest: menu possui rótulos e identificadores de ícones não vazios
+ok 180 - menu possui rótulos e identificadores de ícones não vazios
+  ---
+  duration_ms: 0.185691
+  type: 'test'
+  ...
+# Subtest: todas as URLs cadastradas são distintas
+ok 181 - todas as URLs cadastradas são distintas
+  ---
+  duration_ms: 0.123026
+  type: 'test'
+  ...
+# Subtest: abas financeiras não são repetidas no menu principal
+ok 182 - abas financeiras não são repetidas no menu principal
+  ---
+  duration_ms: 0.29093
+  type: 'test'
+  ...
+# Subtest: módulos futuros têm páginas reservadas e URLs estáveis
+ok 183 - módulos futuros têm páginas reservadas e URLs estáveis
+  ---
+  duration_ms: 0.358663
+  type: 'test'
+  ...
+# Subtest: pesquisa permanece desabilitada até sua implementação
+ok 184 - pesquisa permanece desabilitada até sua implementação
+  ---
+  duration_ms: 0.165651
+  type: 'test'
+  ...
+# Subtest: obrigações iniciais conciliam com contas a pagar e receber
+ok 185 - obrigações iniciais conciliam com contas a pagar e receber
+  ---
+  duration_ms: 11.786834
+  type: 'test'
+  ...
+# Subtest: rascunho preenche o saldo integral em formato monetário
+ok 186 - rascunho preenche o saldo integral em formato monetário
+  ---
+  duration_ms: 0.346344
+  type: 'test'
+  ...
+# Subtest: não aceita baixa em obrigação inexistente ou lançamento já liquidado
+ok 187 - não aceita baixa em obrigação inexistente ou lançamento já liquidado
+  ---
+  duration_ms: 0.673839
+  type: 'test'
+  ...
+# Subtest: valor zero, negativo, malformado ou maior que o saldo é recusado
+ok 188 - valor zero, negativo, malformado ou maior que o saldo é recusado
+  ---
+  duration_ms: 1.928457
+  type: 'test'
+  ...
+# Subtest: datas fora do intervalo, impossíveis ou anteriores à obrigação são recusadas
+ok 189 - datas fora do intervalo, impossíveis ou anteriores à obrigação são recusadas
+  ---
+  duration_ms: 1.081034
+  type: 'test'
+  ...
+# Subtest: meio de pagamento válido é obrigatório e observações têm limite
+ok 190 - meio de pagamento válido é obrigatório e observações têm limite
+  ---
+  duration_ms: 1.477965
+  type: 'test'
+  ...
+# Subtest: pagamento parcial preserva valor original e situação vencida
+ok 191 - pagamento parcial preserva valor original e situação vencida
+  ---
+  duration_ms: 1.209358
+  type: 'test'
+  ...
+# Subtest: recebimento parcial aumenta caixa e reduz contas a receber sem duplicação
+ok 192 - recebimento parcial aumenta caixa e reduz contas a receber sem duplicação
+  ---
+  duration_ms: 5.135035
+  type: 'test'
+  ...
+# Subtest: pagamento parcial diminui caixa e contas a pagar e mantém outras contas
+ok 193 - pagamento parcial diminui caixa e contas a pagar e mantém outras contas
+  ---
+  duration_ms: 7.343364
+  type: 'test'
+  ...
+# Subtest: duas baixas parciais e quitação integral conservam histórico e impedem nova baixa
+ok 194 - duas baixas parciais e quitação integral conservam histórico e impedem nova baixa
+  ---
+  duration_ms: 2.214759
+  type: 'test'
+  ...
+# Subtest: valor disponível para nova baixa é revalidado no estado atual
+ok 195 - valor disponível para nova baixa é revalidado no estado atual
+  ---
+  duration_ms: 0.983557
+  type: 'test'
+  ...
+# Subtest: baixa inválida não modifica estado nem notifica assinantes
+ok 196 - baixa inválida não modifica estado nem notifica assinantes
+  ---
+  duration_ms: 0.91283
+  type: 'test'
+  ...
+# Subtest: listagem mostra saldo remanescente da previsão e uma única baixa efetiva
+ok 197 - listagem mostra saldo remanescente da previsão e uma única baixa efetiva
+  ---
+  duration_ms: 8.279991
+  type: 'test'
+  ...
+# Subtest: filtros por tipo, conta, pesquisa e parcial combinam sem perder vencimento
+ok 198 - filtros por tipo, conta, pesquisa e parcial combinam sem perder vencimento
+  ---
+  duration_ms: 1.363221
+  type: 'test'
+  ...
+# Subtest: obrigação manual anterior ao recorte pode ser baixada no recorte atual
+ok 199 - obrigação manual anterior ao recorte pode ser baixada no recorte atual
+  ---
+  duration_ms: 5.146913
+  type: 'test'
+  ...
+# Subtest: baixa antes dos sete dias afeta saldo inicial mas não fluxo do recorte
+ok 200 - baixa antes dos sete dias afeta saldo inicial mas não fluxo do recorte
+  ---
+  duration_ms: 5.203638
+  type: 'test'
+  ...
+# Subtest: baixa de receita concilia gráfico por categoria, barras e meios de pagamento
+ok 201 - baixa de receita concilia gráfico por categoria, barras e meios de pagamento
+  ---
+  duration_ms: 2.939064
+  type: 'test'
+  ...
+1..201
+# tests 201
+# suites 0
+# pass 201
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 692.331515

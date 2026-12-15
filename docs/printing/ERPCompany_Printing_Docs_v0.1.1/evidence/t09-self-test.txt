@@ -1,0 +1,13 @@
+Node v22.16.0
+OK 1 — POST sem autorização recusado
+OK 2 — 8 requisições HTTP concorrentes: 1 pedido, 2 tarefas
+OK 3 — falha conhecida apenas na via 02
+OK 4 — repetição após falha não cria tarefas
+OK 5 — estado preservado após reiniciar servidor
+OK 6 — recuperação só da via 02
+OK 7 — processamento repetido não duplica saídas
+OK 8 — resultado incerto não é reenviado; resolução manual
+OK 9 — reserva interrompida recuperada sem duplicação
+9/9 verificações aprovadas (transporte simulado).
+(node:2090) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
