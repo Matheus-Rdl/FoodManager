@@ -7,22 +7,23 @@
 @created 2026-12-15
 @lastModified 2026-12-15
 @modifiedBy ERP Company (elaboração assistida)
-@version 1.0.0
+@version 1.0.1
 @status Development
 @scope Documentação do produto / Product documentation
 @erpCore Adaptable
+@history 2026-12-15 | 1.0.1 | ERP Company | DOCS | Commit 19 status / Registro do Commit 19
 @history 2026-12-15 | 1.0.0 | ERP Company | DOCS | Initial release / Primeira entrega documental
 -->
 # FoodManager — guia de entrada
 
-**ERP Company · FoodManager | Versão documental 1.0.0 | 15/12/2026**  
-**Marco:** Commit 18 autorizado para elaboração; entrega documental, aplicação e commit local ainda não confirmados. A versão documental não é a versão 1.0.0 do software.
+**ERP Company · FoodManager | Versão documental 1.0.1 | 15/12/2026**  
+**Marco:** Commit 18 aplicado por confirmação do responsável (hash e testes pós-aplicação pendentes); Commit 19 autorizado, implementação inicial entregue, instalação e validação HTTP pendentes. A versão documental não é a versão 1.0.0 do software.
 
 ## 1. O que é o FoodManager
 
 Solução de gestão de estabelecimentos de alimentação, com atendimento, PDV, pedidos, cozinha, caixa, delivery, produtos, pessoas, compras e financeiro. Primeiro estabelecimento de referência: Pastelaria Dois Irmãos. O produto preserva sua identidade e autonomia operacional; futura integração à ERP Company não condiciona a primeira entrega.
 
-**Hoje:** interface React/Chakra e financeiro demonstrativo em memória. Não há backend operacional identificado no material FoodManager entregue. As páginas reservadas não são módulos funcionais. Não utilizar dados de demonstração para operação real.
+**Hoje:** interface React/Chakra e financeiro demonstrativo em memória. A fundação local do backend foi entregue no Commit 19; Express ainda não instalado nem validado por HTTP. As páginas reservadas não são módulos funcionais. Não utilizar dados de demonstração para operação real.
 
 ## 2. Onde encontrar cada informação
 
@@ -39,7 +40,7 @@ Solução de gestão de estabelecimentos de alimentação, com atendimento, PDV,
 | Evidência de auditoria | [docs/validation/BASELINE_COMMIT17.md](docs/validation/BASELINE_COMMIT17.md) |
 | Referências integrais e históricas | [docs/references/INDEX.md](docs/references/INDEX.md) |
 
-Versões PDF didáticas dos documentos novos ficam em `docs/pdf/`. O pacote histórico de impressão mantém seus próprios Markdown, PDF, evidências e protótipos originais, com caminhos internos preservados.
+Versões PDF em `docs/pdf/` são fotografias documentais do Commit 18; para status vigente, consultar Markdown. O pacote histórico de impressão mantém seus próprios Markdown, PDF, evidências e protótipos originais, com caminhos internos preservados.
 
 ## 3. Pré-requisitos e execução local
 
@@ -64,7 +65,7 @@ npm run dev
 | `frontend/src/` | 59 arquivos-fonte no ZIP atual; aplicativo existente |
 | `frontend/tests/` | 14 arquivos recuperados dos pacotes incrementais |
 | `frontend/package*.json` | Dependências e scripts (cópia separada disponível) |
-| `backend/` | Planejado; não criado neste commit |
+| `backend/` | Fundação inicial entregue no Commit 19; instalação e validação pendentes |
 | `docs/` | Documentos, referências, validação e PoC preservada |
 
 Na instalação documental, extrair apenas o conteúdo do ZIP na raiz `C:\Projetos\FoodManager`. Conferir colisões de nomes antes de copiar; não sobrescrever arquivos preexistentes sem revisar. Não copiar ZIPs de trabalho para o commit. Não excluir nem renomear `frontend/` ou `Z-codigo-IA`.
@@ -77,4 +78,4 @@ Não publicar, usar em produção ou conectar bancos de clientes com este pacote
 
 ## 6. Próximo passo
 
-Aplicar e validar o Commit 18 exclusivamente documental; depois apresentar o escopo do Commit 19 (backend inicial) para aprovação separada. Seguir [ROADMAP.md](ROADMAP.md) e o registro de continuidade das Fontes do projeto.
+Commit 18 aplicado por confirmação. Instalar e validar o backend conforme [backend/README.md](backend/README.md); evidências em [docs/validation/COMMIT19.md](docs/validation/COMMIT19.md). Commit 20 depende de aceite e aprovação separada. Seguir [ROADMAP.md](ROADMAP.md) e o registro de continuidade das Fontes do projeto.

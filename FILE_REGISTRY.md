@@ -7,16 +7,17 @@
 @created 2026-12-15
 @lastModified 2026-12-15
 @modifiedBy ERP Company (elaboração assistida)
-@version 1.0.0
+@version 1.0.1
 @status Development
 @scope Documentação do produto / Product documentation
 @erpCore Adaptable
+@history 2026-12-15 | 1.0.1 | ERP Company | DOCS | Commit 19 status / Registro do Commit 19
 @history 2026-12-15 | 1.0.0 | ERP Company | DOCS | Initial release / Primeira entrega documental
 -->
 # Inventário de arquivos e responsabilidades
 
-**ERP Company · FoodManager | Versão documental 1.0.0 | 15/12/2026**  
-**Marco:** Commit 18 autorizado para elaboração; entrega documental, aplicação e commit local ainda não confirmados. A versão documental não é a versão 1.0.0 do software.
+**ERP Company · FoodManager | Versão documental 1.0.1 | 15/12/2026**  
+**Marco:** Commit 18 aplicado por confirmação do responsável (hash e testes pós-aplicação pendentes); Commit 19 autorizado, implementação inicial entregue, instalação e validação HTTP pendentes. A versão documental não é a versão 1.0.0 do software.
 
 ## 1. Escopo do inventário
 
@@ -119,3 +120,22 @@ Arquivos raiz README, ARCHITECTURE, CODING_STANDARDS, CONTRIBUTING, CHANGELOG, F
 ## 5. Atualização do inventário
 
 A cada mudança registrar caminho, função, camada, autor/data/versão quando conhecidos, status, categoria ERP e motivo. Arquivos JSON/lockfile não admitem comentários; manter aqui a informação relevante. Não inventar metadados para arquivos anteriores. Dependências novas, scripts e módulos do backend só entram após implementação autorizada. Usar SHA-256/manifesto da entrega para verificação; não confundir igualdade de bytes com revisão funcional completa.
+
+## 6. Backend — novos arquivos do Commit 19
+
+| Caminho | Responsabilidade / camada | Categoria |
+|---|---|---|
+| backend/package.json | Manifesto ESM, dependência Express 5.3.0, scripts; versão inicial 0.1.0, autoria assistida ERP Company, criado 15/12/2026, Development/MVP | Specific |
+| backend/package-lock.json | **Pendente de geração local**, não entregue; arquivo gerado pelo npm, não editar manualmente | Specific |
+| backend/.env.example | Modelo local sem segredos | Adaptable |
+| backend/.gitignore | Proteção de arquivos locais | Adaptable |
+| backend/src/config/environment.js | Validação e leitura de ambiente / Infrastructure | Adaptable |
+| backend/src/core/http/problem.js | Contrato de erros / Infrastructure | Reusable |
+| backend/src/app.js | Composição Express / Application | Specific |
+| backend/src/index.js | Entrada e ciclo de vida HTTP / Infrastructure | Specific |
+| backend/tests/config.test.js | 21 testes unitários de configuração / Test | Adaptable |
+| backend/tests/problem.test.js | 3 testes unitários de erros / Test | Reusable |
+| backend/tests/http.test.js | 8 testes HTTP reais, execução bloqueada / Test | Adaptable |
+| backend/README.md | Instalação e manutenção / Documentation | Adaptable |
+
+Documentos raiz atualizados: README, ARCHITECTURE, CHANGELOG, FILE_REGISTRY, ROADMAP v1.0.1. Novas evidências docs/validation/COMMIT19.md, logs commit19-* e manifesto MANIFEST_COMMIT19.sha256. PDFs do Commit 18 permanecem históricos; Markdown é vigente. Nenhum arquivo frontend ou histórico de impressão modificado.

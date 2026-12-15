@@ -1,0 +1,158 @@
+
+> foodmanager-backend@0.1.0 test:unit
+> node --test tests/config.test.js tests/problem.test.js
+
+TAP version 13
+# Subtest: usa valores locais padrão e configuração imutável
+ok 1 - usa valores locais padrão e configuração imutável
+  ---
+  duration_ms: 2.185365
+  type: 'test'
+  ...
+# Subtest: aceita porta válida e ambiente de teste
+ok 2 - aceita porta válida e ambiente de teste
+  ---
+  duration_ms: 0.228205
+  type: 'test'
+  ...
+# Subtest: rejeita porta inválida ""
+ok 3 - rejeita porta inválida ""
+  ---
+  duration_ms: 0.599907
+  type: 'test'
+  ...
+# Subtest: rejeita porta inválida "0"
+ok 4 - rejeita porta inválida "0"
+  ---
+  duration_ms: 0.961424
+  type: 'test'
+  ...
+# Subtest: rejeita porta inválida "-1"
+ok 5 - rejeita porta inválida "-1"
+  ---
+  duration_ms: 0.14542
+  type: 'test'
+  ...
+# Subtest: rejeita porta inválida "65536"
+ok 6 - rejeita porta inválida "65536"
+  ---
+  duration_ms: 0.12578
+  type: 'test'
+  ...
+# Subtest: rejeita porta inválida "1.5"
+ok 7 - rejeita porta inválida "1.5"
+  ---
+  duration_ms: 0.201234
+  type: 'test'
+  ...
+# Subtest: rejeita porta inválida "1e3"
+ok 8 - rejeita porta inválida "1e3"
+  ---
+  duration_ms: 0.156296
+  type: 'test'
+  ...
+# Subtest: rejeita porta inválida " 3001"
+ok 9 - rejeita porta inválida " 3001"
+  ---
+  duration_ms: 0.321997
+  type: 'test'
+  ...
+# Subtest: rejeita porta inválida "03001"
+ok 10 - rejeita porta inválida "03001"
+  ---
+  duration_ms: 0.381797
+  type: 'test'
+  ...
+# Subtest: rejeita porta inválida "abc"
+ok 11 - rejeita porta inválida "abc"
+  ---
+  duration_ms: 0.213102
+  type: 'test'
+  ...
+# Subtest: rejeita ambiente "production"
+ok 12 - rejeita ambiente "production"
+  ---
+  duration_ms: 0.161003
+  type: 'test'
+  ...
+# Subtest: rejeita ambiente "staging"
+ok 13 - rejeita ambiente "staging"
+  ---
+  duration_ms: 0.088294
+  type: 'test'
+  ...
+# Subtest: rejeita ambiente ""
+ok 14 - rejeita ambiente ""
+  ---
+  duration_ms: 0.06625
+  type: 'test'
+  ...
+# Subtest: rejeita ambiente "Development"
+ok 15 - rejeita ambiente "Development"
+  ---
+  duration_ms: 0.058459
+  type: 'test'
+  ...
+# Subtest: rejeita endereço "0.0.0.0"
+ok 16 - rejeita endereço "0.0.0.0"
+  ---
+  duration_ms: 0.106481
+  type: 'test'
+  ...
+# Subtest: rejeita endereço "::"
+ok 17 - rejeita endereço "::"
+  ---
+  duration_ms: 0.061723
+  type: 'test'
+  ...
+# Subtest: rejeita endereço "localhost"
+ok 18 - rejeita endereço "localhost"
+  ---
+  duration_ms: 0.135335
+  type: 'test'
+  ...
+# Subtest: rejeita endereço "192.168.1.10"
+ok 19 - rejeita endereço "192.168.1.10"
+  ---
+  duration_ms: 0.09932
+  type: 'test'
+  ...
+# Subtest: rejeita endereço ""
+ok 20 - rejeita endereço ""
+  ---
+  duration_ms: 0.082966
+  type: 'test'
+  ...
+# Subtest: carrega arquivo local opcional e mantém precedência do processo
+ok 21 - carrega arquivo local opcional e mantém precedência do processo
+  ---
+  duration_ms: 1.305654
+  type: 'test'
+  ...
+# Subtest: rota inexistente retorna Problem Details 404 sem caminho
+ok 22 - rota inexistente retorna Problem Details 404 sem caminho
+  ---
+  duration_ms: 1.476152
+  type: 'test'
+  ...
+# Subtest: erro interno retorna 500 sem stack, mensagem ou status arbitrário
+ok 23 - erro interno retorna 500 sem stack, mensagem ou status arbitrário
+  ---
+  duration_ms: 0.309629
+  type: 'test'
+  ...
+# Subtest: erro após envio dos headers é delegado sem segunda resposta
+ok 24 - erro após envio dos headers é delegado sem segunda resposta
+  ---
+  duration_ms: 0.202877
+  type: 'test'
+  ...
+1..24
+# tests 24
+# suites 0
+# pass 24
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 92.631019

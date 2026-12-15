@@ -1,0 +1,21 @@
+{
+  "name": "foodmanager-backend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "FoodManager — fundação local do backend",
+  "engines": {
+    "node": "^24.0.0 || ^26.0.0"
+  },
+  "scripts": {
+    "dev": "node --watch src/index.js",
+    "start": "node src/index.js",
+    "test": "node --test",
+    "test:unit": "node --test tests/config.test.js tests/problem.test.js",
+    "test:http": "node --test tests/http.test.js",
+    "check": "node --check src/config/environment.js && node --check src/core/http/problem.js && node --check src/app.js && node --check src/index.js && node --check tests/config.test.js && node --check tests/problem.test.js && node --check tests/http.test.js"
+  },
+  "dependencies": {
+    "express": "5.3.0"
+  }
+}

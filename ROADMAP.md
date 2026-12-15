@@ -7,16 +7,17 @@
 @created 2026-12-15
 @lastModified 2026-12-15
 @modifiedBy ERP Company (elaboração assistida)
-@version 1.0.0
+@version 1.0.1
 @status Development
 @scope Documentação do produto / Product documentation
 @erpCore Adaptable
+@history 2026-12-15 | 1.0.1 | ERP Company | DOCS | Commit 19 status / Registro do Commit 19
 @history 2026-12-15 | 1.0.0 | ERP Company | DOCS | Initial release / Primeira entrega documental
 -->
 # Roadmap permanente — FoodManager
 
-**ERP Company · FoodManager | Versão documental 1.0.0 | 15/12/2026**  
-**Marco:** Commit 18 autorizado para elaboração; entrega documental, aplicação e commit local ainda não confirmados. A versão documental não é a versão 1.0.0 do software.
+**ERP Company · FoodManager | Versão documental 1.0.1 | 15/12/2026**  
+**Marco:** Commit 18 aplicado por confirmação do responsável (hash e testes pós-aplicação pendentes); Commit 19 autorizado, implementação inicial entregue, instalação e validação HTTP pendentes. A versão documental não é a versão 1.0.0 do software.
 
 ## 1. Roadmap geral permanente
 
@@ -30,7 +31,7 @@
 | 06 — Arquitetura | 11/12 capítulos completos no histórico; 06.11 parcial (provedor/plano) |
 | 07 — Impressão | PoC experimental validada; templates adiados e homologação pendente |
 | 08 — Roadmap | Consolidado nesta entrega; sequência 18–71 indicativa |
-| 09 — Desenvolvimento | Commit 18 documental autorizado, entregue, aguarda aplicação |
+| 09 — Desenvolvimento | Commit 18 aplicado (confirmado); 19 entregue parcialmente, aguarda instalação e validação |
 | 10 — Homologação | Pendente |
 | 11 — Produção | Pendente, autorização própria |
 | 12 — Manutenção | Planejada, contínua após produção |
@@ -39,14 +40,14 @@ Commits 01–17 preservados; referência confirmada `53b887e`. Planejamento de 5
 
 ## 2. Próxima entrega e dependências críticas
 
-Commit 18 está autorizado e entregue nesta documentação, não aplicado. A sequência seguinte mantém a numeração proposta antes do alinhamento ERP. Em 21 definir contratos e planejar a persistência mínima de eventos financeiros e impressão. A regra de aprovação de caixa deve ter persistência financeira idempotente já disponível antes ou junto da integração 50, ainda que 51–57 completem o módulo. Não liberar 36 sem resolver intenção de impressão consistente: 39 pode exigir antecipação da persistência mínima/outbox. A ordem exata e eventual subdivisão serão apresentadas para aprovação; não renumerar automaticamente nem chamar telas de módulo funcional.
+Commit 18 confirmado aplicado, hash e validação pós-aplicação ainda pendentes. Commit 19 entregue parcialmente, 24 unitários aprovados, instalação/lockfile e testes HTTP reais pendentes. A sequência seguinte mantém a numeração proposta antes do alinhamento ERP. Em 21 definir contratos e planejar a persistência mínima de eventos financeiros e impressão. A regra de aprovação de caixa deve ter persistência financeira idempotente já disponível antes ou junto da integração 50, ainda que 51–57 completem o módulo. Não liberar 36 sem resolver intenção de impressão consistente: 39 pode exigir antecipação da persistência mínima/outbox. A ordem exata e eventual subdivisão serão apresentadas para aprovação; não renumerar automaticamente nem chamar telas de módulo funcional.
 
 ## Capítulo 01 — Documentação e infraestrutura
 
 | Commit | Escopo | Dependência | Critério indicativo de aceite |
 |---|---|---|---|
 | 18 | Fundação documental | Baseline 17, aprovação | Documentos coerentes, ZIP incremental, testes de regressão |
-| 19 | Estrutura inicial do backend | 18 validado | Estrutura modular mínima e teste de saúde local; sem banco real |
+| 19 | Estrutura inicial do backend (entregue parcialmente) | 18 aplicado por confirmação; validação local pendente | Estrutura modular mínima e teste de saúde local; sem banco real |
 | 20 | MongoDB e isolamento empresarial | 19; infraestrutura de teste | Conexão por empresa, credenciais restritas, isolamento e falha segura |
 | 21 | API, segurança básica, logs e testes | 19–20 | Contratos de domínio, validação, erro, idempotência e testes; planejar persistência mínima |
 
@@ -192,4 +193,4 @@ Estoque, fornecedores, fichas técnicas, TV da cozinha, pedidos diretos/QR, gest
 
 Estados: proposto → aprovado → entregue → aplicado → validado; adiado/bloqueado quando aplicável. Registrar hash, data, testes, riscos e dependências. A produção exige teste de recuperação, segurança, conciliação e aceite do cliente. Manutenção inclui prevenção, incidentes, correções e regressão; atualizar status/roadmap/changelog e fontes após cada entrega validada.
 
-**Próximo passo:** aplicar/validar Commit 18. Depois propor Commit 19 com arquivos, dependências e testes; aprovação independente.
+**Próximo passo:** validar Commit 18 pós-aplicação e instalar/validar Commit 19, gerar lockfile e confirmar hash. Depois propor Commit 20 (MongoDB e isolamento empresarial) para aprovação independente.

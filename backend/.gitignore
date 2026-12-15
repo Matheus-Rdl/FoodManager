@@ -1,0 +1,8 @@
+# EN: Local configuration and generated artifacts.
+# PT: Configuração local e artefatos gerados.
+node_modules/
+.env
+.env.*
+!.env.example
+coverage/
+*.log

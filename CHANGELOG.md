@@ -7,16 +7,17 @@
 @created 2026-12-15
 @lastModified 2026-12-15
 @modifiedBy ERP Company (elaboração assistida)
-@version 1.0.0
+@version 1.0.1
 @status Development
 @scope Documentação do produto / Product documentation
 @erpCore Adaptable
+@history 2026-12-15 | 1.0.1 | ERP Company | DOCS | Commit 19 status / Registro do Commit 19
 @history 2026-12-15 | 1.0.0 | ERP Company | DOCS | Initial release / Primeira entrega documental
 -->
 # Histórico de entregas e decisões
 
-**ERP Company · FoodManager | Versão documental 1.0.0 | 15/12/2026**  
-**Marco:** Commit 18 autorizado para elaboração; entrega documental, aplicação e commit local ainda não confirmados. A versão documental não é a versão 1.0.0 do software.
+**ERP Company · FoodManager | Versão documental 1.0.1 | 15/12/2026**  
+**Marco:** Commit 18 aplicado por confirmação do responsável (hash e testes pós-aplicação pendentes); Commit 19 autorizado, implementação inicial entregue, instalação e validação HTTP pendentes. A versão documental não é a versão 1.0.0 do software.
 
 ## 1. Referência do desenvolvimento
 
@@ -52,7 +53,7 @@ Histórico consolidado do Documento Mestre, pacotes incrementais disponíveis e 
 
 ## 3. Commit 18 — Fundação documental
 
-**Data da elaboração:** 15/12/2026. **Estado:** autorizado e entregue para aplicação; hash ainda não existe como evidência. Versão dos novos documentos 1.0.0. Mensagem proposta: `docs: consolida a arquitetura, o roadmap e os padrões técnicos do FoodManager`.
+**Data da elaboração:** 15/12/2026. **Estado:** entregue e aplicado conforme confirmação do responsável; hash e testes após aplicação ainda não informados. Versão dos novos documentos 1.0.0. Mensagem proposta: `docs: consolida a arquitetura, o roadmap e os padrões técnicos do FoodManager`.
 
 Adiciona guia de entrada, arquitetura, padrões, contribuição, histórico, inventário, roadmap, consolidação de requisitos e relatórios de baseline; inclui fontes integrais de referência e pacote histórico de impressão v0.1.1 (42 arquivos preservados). PDFs para consulta, MD para edição. Nenhum arquivo de código da aplicação, dependência ou banco foi alterado; scripts de PoC copiados como evidência, sem integração à aplicação.
 
@@ -60,4 +61,8 @@ Validação nesta sessão: 59/59 fontes idênticas, 14 testes recuperados, 201/2
 
 ## 4. Próximas entregas
 
-Commit 19: proposta de estrutura inicial do backend, sem conexão real nem implantação automática. Antes de iniciar, confirmar Commit 18 aplicado e validado, verificar dependências e apresentar arquivos/critério de aceite. A ordem dos demais commits é proposta no ROADMAP, sujeita à revisão de dependências. A versão do software não foi promovida para 1.0.0.
+Commit 19 autorizado e entregue parcialmente: fundação local, instalação e HTTP pendentes. Commit 20 será proposto após validação local e confirmação de hash. A ordem dos demais commits é proposta no ROADMAP, sujeita à revisão de dependências. A versão do software não foi promovida para 1.0.0.
+
+## 5. Commit 19 — Estrutura inicial do backend
+
+15/12/2026: pacote backend 0.1.0, Express 5.3.0 declarado, ESM, configuração local, health, erros estruturados, testes unitários/HTTP preparados. Nenhuma alteração frontend ou banco. 24 testes unitários e 201 regressão frontend aprovados; sintaxe de 7 JS aprovada; HTTP bloqueado por instalação npm EAI_AGAIN, lockfile pendente; lint/build frontend não executáveis aqui. Node 22.16.0 no ambiente de testes, Node 24/26 a validar. Sem hash/aplicação confirmada do Commit 19. Mensagem proposta: `feat: implementa a estrutura inicial do backend do FoodManager`. Ver docs/validation/COMMIT19.md.

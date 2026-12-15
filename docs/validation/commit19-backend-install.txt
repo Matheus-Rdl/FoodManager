@@ -1,0 +1,7 @@
+Comando executado: npm install --ignore-scripts --no-audit --no-fund --fetch-retries=0 --fetch-timeout=6000
+Código de saída: 1
+npm error code EAI_AGAIN
+npm error syscall getaddrinfo
+npm error errno EAI_AGAIN
+npm error request to https://registry.npmjs.org/express failed, reason: getaddrinfo EAI_AGAIN registry.npmjs.org
+Não houve instalação nem geração de lockfile.

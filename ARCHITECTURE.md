@@ -7,16 +7,17 @@
 @created 2026-12-15
 @lastModified 2026-12-15
 @modifiedBy ERP Company (elaboração assistida)
-@version 1.0.0
+@version 1.0.1
 @status Development
 @scope Documentação do produto / Product documentation
 @erpCore Adaptable
+@history 2026-12-15 | 1.0.1 | ERP Company | DOCS | Commit 19 status / Registro do Commit 19
 @history 2026-12-15 | 1.0.0 | ERP Company | DOCS | Initial release / Primeira entrega documental
 -->
 # Arquitetura técnica e integração futura
 
-**ERP Company · FoodManager | Versão documental 1.0.0 | 15/12/2026**  
-**Marco:** Commit 18 autorizado para elaboração; entrega documental, aplicação e commit local ainda não confirmados. A versão documental não é a versão 1.0.0 do software.
+**ERP Company · FoodManager | Versão documental 1.0.1 | 15/12/2026**  
+**Marco:** Commit 18 aplicado por confirmação do responsável (hash e testes pós-aplicação pendentes); Commit 19 autorizado, implementação inicial entregue, instalação e validação HTTP pendentes. A versão documental não é a versão 1.0.0 do software.
 
 ## 1. Decisão de arquitetura
 
@@ -26,7 +27,7 @@ FoodManager é o produto operacional prioritário; não dependerá de ERP Master
 |---|---|---|
 | Frontend | React 19, Chakra 3, Vite 8, Router 7, JavaScript | Features por domínio, componentes compartilháveis, carregamento sob demanda quando validado |
 | Rotas | HashRouter, URLs em português | BrowserRouter, caminhos técnicos em inglês, fallback do host sem capturar API/assets |
-| Backend | Não localizado | Node 24 LTS de referência, Express 5, JS ESM, Mongoose 9; validar versões e dependências antes de instalar |
+| Backend | Fundação local entregue; Express/HTTP pendentes de instalação e validação | Node 24 LTS de referência, Express 5, JS ESM, Mongoose 9; validar versões e dependências antes de instalar |
 | Persistência | Financeiro e home em memória/demo | MongoDB como referência inicial; validar plano/replica set/isolamento |
 | Segurança | Não comprovada | Sessões e autorização no servidor, auditoria, MFA técnico, dispositivos, testes de isolamento |
 | Impressão | PoC local QZ Tray | Estação centralizada, fila MongoDB persistente e assinatura autorizada no backend |
@@ -104,4 +105,4 @@ Escolha QZ Tray condicionada à homologação; Elgin i9 Full 2 SKU 2020. Duas vi
 
 ## 9. Divergências e decisões que não podem ser inventadas
 
-O documento de 10/12 é histórico: saldo inicial/reforços de caixa, quantidade de vias e nomes de abas possuem revisões posteriores. Ver `docs/requirements/REQUIREMENTS.md` e preservar o original. Provedor/plano, preços do cardápio, remuneração de entregadores, matriz de permissões completa e detalhes fiscais permanecem pendentes. A decisão de MongoDB central é referência sujeita a prova de conceito, não promessa de capacidade de um plano. Nenhum backend, schema, rota ou configuração foi implementado neste commit.
+O documento de 10/12 é histórico: saldo inicial/reforços de caixa, quantidade de vias e nomes de abas possuem revisões posteriores. Ver `docs/requirements/REQUIREMENTS.md` e preservar o original. Provedor/plano, preços do cardápio, remuneração de entregadores, matriz de permissões completa e detalhes fiscais permanecem pendentes. A decisão de MongoDB central é referência sujeita a prova de conceito, não promessa de capacidade de um plano. Commit 19: fundação local com Express 5.3.0 declarado, JS ESM, configuração validada, /api/v1/health, Problem Details e entrada HTTP. Restrição temporária a 127.0.0.1 e development/test; não expor em rede. Banco, autenticação e integração não implementados. Node 24 LTS referência; série 26 admitida para verificação local. Lockfile e integração HTTP pendentes por EAI_AGAIN no npm. Ver backend/README.md e docs/validation/COMMIT19.md.

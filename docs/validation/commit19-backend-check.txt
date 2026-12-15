@@ -1,0 +1,4 @@
+
+> foodmanager-backend@0.1.0 check
+> node --check src/config/environment.js && node --check src/core/http/problem.js && node --check src/app.js && node --check src/index.js && node --check tests/config.test.js && node --check tests/problem.test.js && node --check tests/http.test.js
+
