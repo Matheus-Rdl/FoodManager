@@ -7,15 +7,18 @@
  * @created 2026-12-16
  * @lastModified 2026-12-16
  * @modifiedBy Matheus Rodrigues
- * @version 1.0.0
+ * @version 1.0.1
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-16 | 1.0.1 | Matheus Rodrigues | FIX | Login usability / Usabilidade do acesso
  * @history 2026-12-16 | 1.0.0 | Matheus Rodrigues | FEAT | Demo access / Acesso demonstrativo
  */
 
 .fm-access {
+  min-height: 100vh;
   min-height: 100dvh;
+  grid-template-columns: minmax(0, 1fr);
   display: grid;
   place-items: center;
   padding: 24px 16px;
@@ -30,9 +33,9 @@
   overflow: hidden;
 }
 .fm-ticket header {
-  background: repeating-linear-gradient(90deg,#ffdbab 0 22px,#bf5431 22px 44px) top/100% 9px no-repeat, #923820;
+  background: #923820;
   text-align: center;
-  padding: 28px 12px 18px;
+  padding: 20px 12px 18px;
   color: #fff6df;
 }
 .fm-ticket header span { text-transform: uppercase; letter-spacing: .32em; font-size: 12px; font-weight: 700; }
@@ -66,9 +69,28 @@
 @media (max-width: 430px) {
   .fm-header .fm-header-brand { display: none; }
 }
-@media (max-height: 720px) {
+@media (max-height: 780px) {
   .fm-access { padding-block: 10px; }
   .fm-ticket header { padding-block: 16px 10px; }
   .fm-ticket strong { font-size: 32px; }
   .fm-ticket form { padding-block: 16px 4px; gap: 12px; }
+}
+
+/* Short screens and keyboards / Telas baixas e teclados virtuais */
+.fm-ticket input { scroll-margin-block: 64px; }
+@media (max-height: 780px) {
+  .fm-ticket footer { padding: 8px; }
+  .fm-ticket details p { margin-bottom: 4px; }
+  .fm-ticket header small { margin-top: 6px; }
+}
+@media (max-height: 700px) and (min-width: 720px) {
+  .fm-ticket { width: min(100%, 680px); display: grid; grid-template-columns: 34% minmax(0, 1fr); }
+  .fm-ticket header { grid-row: 1 / 3; display: grid; place-content: center; justify-items: center; }
+  .fm-ticket form { padding-inline: 24px; }
+  .fm-ticket footer { grid-column: 2; }
+}
+@media (max-height: 500px) {
+  .fm-access { align-items: start; }
+  .fm-ticket form { padding-top: 12px; }
+  .fm-ticket header { padding-block: 8px; }
 }

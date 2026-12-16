@@ -7,10 +7,11 @@
  * @created 2026-12-16
  * @lastModified 2026-12-16
  * @modifiedBy Matheus Rodrigues
- * @version 1.0.0
+ * @version 1.0.1
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-16 | 1.0.1 | Matheus Rodrigues | FIX | Login usability / Usabilidade do acesso
  * @history 2026-12-16 | 1.0.0 | Matheus Rodrigues | FEAT | Demo access / Acesso demonstrativo
  */
 
@@ -51,4 +52,19 @@ test('saída, cancelamento e expiração encerram a troca pendente', () => {
     if (reason) assert.match(message, reason === 'expired' ? /expirada/ : /encerrada/)
     assert.ok(demo.change('demo22', 'demo22').error)
   }
+})
+
+test('campos incompletos permitem corrigir e tentar novamente', () => {
+  const demo = createDemo()
+  for (const pair of [['', ''], ['  ', 'demo'], ['ana', '']]) {
+    assert.match(demo.login(...pair).error, /Preencha/)
+  }
+  assert.deepEqual(demo.login('ana', 'demo'), { operator: 'Ana Lima' })
+})
+
+test('confirmação vazia não conclui nem consome o primeiro acesso', () => {
+  const demo = createDemo()
+  assert.ok(demo.login('leo', 'demo').first)
+  assert.ok(demo.change('demo22', '').error)
+  assert.equal(demo.change('demo22', 'demo22').operator, 'Leo Reis')
 })
