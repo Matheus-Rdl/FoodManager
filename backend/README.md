@@ -6,20 +6,21 @@
 @author ERP Company (elaboração assistida)
 @created 2026-12-15
 @lastModified 2026-12-16
-@version 1.1.0
+@version 1.2.0
 @status Development
 @scope MVP
 @erpCore Adaptable
+@history 2026-12-16 | 1.2.0 | ERP Company | DOCS | HTTP contracts / Contratos HTTP
 @history 2026-12-16 | 1.1.0 | ERP Company | DOCS | MongoDB test foundation / Fundação de teste MongoDB
 @history 2026-12-15 | 1.0.0 | ERP Company | DOCS | Initial release / Primeira entrega
 -->
-# FoodManager — Backend local (Commit 20)
+# FoodManager — Backend local (Commit 21)
 
-Backend 0.2.0. Fundação experimental de persistência: sem autenticação de usuários, dados de negócio, ERP Master ou migração. Não é produção. Drivers Express 5.3.0 e MongoDB 7.10.1 fixados. Node 24 LTS de referência; Node 26 admitido, revalidar no Windows.
+Backend 0.3.0. Fundação experimental de persistência: sem autenticação de usuários, dados de negócio, ERP Master ou migração. Não é produção. Drivers Express 5.3.0 e MongoDB 7.10.1 fixados. Node 24 LTS de referência; Node 26 admitido, revalidar no Windows.
 
 ## 1. Pré-requisitos e instalação
 
-- Aplicar somente o ZIP incremental na raiz do FoodManager após verificar branch, HEAD e alterações locais. Referência Commit 19: 8139a48, confirmada anteriormente pelo responsável.
+- Aplicar somente o ZIP incremental na raiz do FoodManager após verificar branch, HEAD e alterações locais. Referência Commit 20: 9422f3e, confirmada anteriormente pelo responsável.
 - Não sobrescrever o arquivo .env real nem copiar segredos para documentação, chat ou Git.
 - Não conectar, alterar ou reutilizar o banco, cluster, porta ou credenciais do DanceManager.
 - Instalar dependências conforme lockfile:
@@ -34,9 +35,11 @@ npm test
 npm audit --omit=dev
 ```
 
-Resultado esperado: 11 arquivos JS verificados, 53 testes padrão aprovados (41 unitários e 12 HTTP). O teste real MongoDB é separado e obrigatório para aceite do isolamento.
+Resultado esperado: 14 arquivos JS verificados, 80 testes padrão aprovados (41 unitários e 39 HTTP). O teste real MongoDB é separado e obrigatório para aceite do isolamento.
 
 ## 2. Ambiente local MongoDB exclusivamente de teste
+
+**Para quem já validou o Commit 20** — preserve o ambiente de teste existente. Pule o provisionamento e siga para a seção 3 após conferir que a instância é a de teste dedicada. Os passos de criação abaixo são exclusivos de uma instalação nova.
 
 Use MongoDB Community e mongosh instalados em sua máquina, compatíveis com o driver. Se não estiverem disponíveis, interrompa esta etapa e informe; não contrate serviço nem use Atlas/produção existentes. A aplicação só se conecta ao IPv4 loopback 127.0.0.1, porta 27018, em conexão direta. Este limite é intencional e provisório, não é configuração de produção.
 
@@ -112,9 +115,9 @@ Invoke-RestMethod http://127.0.0.1:3001/api/v1/ready | ConvertTo-Json
 ## 4. Validação frontend e Git
 
 Após parar backend, executar npm test, npm run lint e npm run build em frontend. Sem alteração do frontend. Na raiz, conferir git status --short, git log -1 --oneline, git diff --stat, revisar apenas arquivos previstos no manifesto e excluir .env e ZIPs locais do staging. Não usar git add . e não publicar sem autorização. Mensagem proposta:
-feat: implementa MongoDB e isolamento empresarial no FoodManager
+feat: padroniza a API e adiciona segurança básica, validações e logs ao backend
 
-Após aprovação local e confirmação do commit, atualizar roadmap, changelog e status. Não promover software para 1.0.0; não iniciar Commit 21 automaticamente.
+Após aprovação local e confirmação do commit, atualizar roadmap, changelog e status. Não promover software para 1.0.0; não iniciar Commit 22 automaticamente.
 
 ## 5. Manutenção
 
@@ -132,6 +135,36 @@ Referências oficiais:
 - https://www.mongodb.com/docs/drivers/node/current/reference/release-notes/
 
 ---
+
+## 6. Contrato HTTP do Commit 21
+
+O servidor continua restrito a loopback. As únicas rotas publicadas são as sondas GET e HEAD da seção 3. Seus corpos permanecem inalterados. O identificador UUID gerado a cada tentativa é devolvido em X-Request-Id. Em caso de falha, informar somente horário, identificador e status.
+
+**Política local.** O navegador deve usar a mesma origem HTTP (127.0.0.1 ou localhost, nome e porta iguais aos da requisição local). Origin externo ou nulo recebe 403. Requisições sem esse cabeçalho continuam permitidas. Nenhuma permissão CORS é anunciada. O frontend em outra porta exigirá integração explícita. Isso não autentica o solicitante. Mantêm-se cache desativado, bloqueio de enquadramento, de detecção de tipo e de envio de referência. Os limites valem para requisições que chegam ao Express.
+
+**Rotas de negócio futuras.** Registrar antes de notFound. Usar requireIdempotencyKey nas operações que precisam de repetição segura, validateBody com uma função síncrona por campo obrigatório e sendData com um DTO público. Exemplo de corpo de sucesso em 201, apenas para ilustrar o contrato:
+
+```json
+{"success":true,"data":{"orderNumber":125}}
+```
+
+Enviar application/json sem compressão até 65.536 bytes inclusive. GET, HEAD e OPTIONS devem vir sem corpo. Cada verificador deve retornar true e validar também campos aninhados. O congelamento de res.locals.input é superficial. Recusar campos extras ou ausentes. Nunca usar empresa, unidade ou permissões provenientes do corpo como fonte de autorização. Rotas futuras devem receber o contexto autenticado no servidor.
+
+Erros seguem application/problem+json com type, title e status. Use HttpProblem para 400 (sintaxe, corpo obrigatório ou chave), 401 (autenticação), 403 (acesso), 404 (rota), 409 (conflito), 413 (limite), 415 (formato), 422 (campos) e 503 (indisponibilidade). Falhas imprevistas recebem 500 genérico. A sonda ready mantém o corpo histórico em 503.
+
+**Diagnóstico.** O encerramento da resposta gera uma linha JSON com timestamp UTC, requestId, método, operação cadastrada, status, desfecho e duração em ms. Interrupção recebe status nulo. Para adicionar operação, cadastrar o modelo fixo da rota em policy.js. Nunca registrar URL livre, consulta, cabeçalhos, corpo ou exceção. O log de console não substitui auditoria persistente.
+
+## 7. Idempotência e eventos — contrato para implementação futura
+
+1. Gerar uma chave aleatória por intenção comercial e reutilizá-la nas tentativas da mesma operação. O middleware valida apenas o formato de Idempotency-Key (16 a 128 letras ASCII, dígitos, hífen ou sublinhado). requestId muda a cada tentativa.
+2. Após autenticar e autorizar, reservar chave por empresa, unidade, ator e operação com índice único no banco empresarial. Associar resumo canônico dos dados validados e versão do contrato. Mesma chave com dados divergentes gera 409. Para operação em andamento, retornar conflito temporário e permitir nova consulta. Para operação concluída, revalidar acesso e devolver o resultado original.
+3. Gravar mudança comercial, resultado e intenções pendentes de forma atômica. Evento mínimo inclui eventId, versão, empresa, unidade, tipo, recurso, instante UTC, correlação, estado e tentativas. Usar documento único quando couber ou transação em topologia compatível. A instância standalone local não comprova transações multidocumento.
+4. Antes de liberar o pedido no 36, garantir intenção de impressão durável. Consumidor registra tentativas por evento e destino. Resultado físico incerto exige conferência antes de reimprimir. Antes ou junto do 50, conciliar a aprovação de caixa com lançamento único por evento de origem, valor em centavos e moeda. Não criar lançamento definitivo apenas por receber pedido.
+5. Homologar concorrência, repetição após queda, conflito de conteúdo, segregação, recuperação de fila e conciliação de efeitos. Definir retenção antes da implantação. Nenhuma fila, gravação comercial, cobrança ou impressão foi ativada aqui.
+
+## 8. Aplicação e recuperação
+
+O pacote contém cinco alterações (README.md, package.json, package-lock.json, src/app.js e src/core/http/problem.js) e três adições (src/core/http/contract.js, src/core/http/policy.js e tests/policy.test.js), todas sob backend/. Sem exclusões. Antes de extrair, verificar HEAD, preservar alterações locais e guardar cópia dos cinco originais. Se houver conflito, comparar antes de aplicar. Para reverter antes do commit, parar o servidor, recuperar os cinco originais e retirar apenas os três novos, preservando edições posteriores. Após o commit, revisar a reversão pelo hash real. Repetir check e testes da base 0.2.0 (53 testes). Não alterar .env ou bancos.
 
 ## Histórico: instruções do Commit 19 (superadas pela configuração acima)
 
