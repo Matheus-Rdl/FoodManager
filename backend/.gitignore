@@ -6,6 +6,3 @@ node_modules/
 !.env.example
 coverage/
 *.log
-
-# Área local de conferência das entregas da IA
-/Z-codigo-IA/
