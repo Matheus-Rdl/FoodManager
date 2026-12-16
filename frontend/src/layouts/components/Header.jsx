@@ -8,12 +8,13 @@
  * @created unknown / desconhecida
  * @lastModified 2026-12-16
  * @modifiedBy Matheus Rodrigues
- * @version unknown / desconhecida
+ * @version 1.0.0
  * @status Development
  * @scope MVP
  * @erpCore Adaptable
  * @history 2026-12-16 | unknown | Matheus Rodrigues | CHORE |
  *          Identify code owner / Identificar responsável pelo código
+ * @history 2026-12-16 | 1.0.0 | Matheus Rodrigues | FEAT | Demo access / Acesso demonstrativo
  */
 
 import { useEffect, useState } from 'react'
@@ -27,7 +28,7 @@ function formatCurrentDate() {
   }).format(new Date())
 }
 
-export default function Header({ menuTriggerRef, isMobileNavOpen, onOpenMobileNav }) {
+export default function Header({ operator, onExit, menuTriggerRef, isMobileNavOpen, onOpenMobileNav }) {
   const [currentDate, setCurrentDate] = useState(formatCurrentDate)
 
   useEffect(() => {
@@ -53,6 +54,7 @@ export default function Header({ menuTriggerRef, isMobileNavOpen, onOpenMobileNa
       </div>
       <div className="fm-header-right">
         <span className="fm-header-date" aria-label={`Data atual: ${currentDate}`}>{currentDate}</span>
+        <span className="fm-demo-id"><b>Demo</b> {operator}</span>
         <Menu.Root positioning={{ placement: 'bottom-end' }}>
           <Menu.Trigger asChild>
             <button type="button" className="fm-header-user" aria-label="Menu do usuário">
@@ -64,13 +66,14 @@ export default function Header({ menuTriggerRef, isMobileNavOpen, onOpenMobileNa
               <Menu.Content minW="230px" bg="surface.card" color="ink.primary" borderColor="surface.border" aria-label="Opções do usuário">
                 <Menu.ItemGroup>
                   <Menu.ItemGroupLabel>
-                    <Text fontWeight="semibold" color="brand.700">Conta do usuário</Text>
-                    <Text fontSize="xs" color="ink.secondary" fontWeight="normal">Autenticação em desenvolvimento</Text>
+                    <Text fontWeight="semibold" color="brand.700">{operator}</Text>
+                    <Text fontSize="xs" color="ink.secondary" fontWeight="normal">Sessão de demonstração</Text>
                   </Menu.ItemGroupLabel>
                   <Menu.Item value="profile" disabled>Configurar Perfil</Menu.Item>
                   <Menu.Item value="password" disabled>Mudar Senha</Menu.Item>
                   <Menu.Separator />
-                  <Menu.Item value="logout" disabled>Sair do Sistema</Menu.Item>
+                  <Menu.Item value="expire" onSelect={() => onExit('expired')}>Simular expiração</Menu.Item>
+                  <Menu.Item value="logout" onSelect={() => onExit('logout')}>Sair do Sistema</Menu.Item>
                 </Menu.ItemGroup>
               </Menu.Content>
             </Menu.Positioner>

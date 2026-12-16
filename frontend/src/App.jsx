@@ -8,12 +8,13 @@
  * @created unknown / desconhecida
  * @lastModified 2026-12-16
  * @modifiedBy Matheus Rodrigues
- * @version unknown / desconhecida
+ * @version 1.0.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
  * @history 2026-12-16 | unknown | Matheus Rodrigues | CHORE |
  *          Identify code owner / Identificar responsável pelo código
+ * @history 2026-12-16 | 1.0.0 | Matheus Rodrigues | FEAT | Demo access / Acesso demonstrativo
  */
 
 import { useCallback, useRef, useState } from 'react'
@@ -23,7 +24,7 @@ import NavBar from './layouts/components/Sidebar.jsx'
 import { routePaths } from './layouts/components/navigation.js'
 import './App.css'
 
-function App() {
+function App({ operator, onExit }) {
   const navigate = useNavigate()
   const matches = useMatches()
   const active = matches.at(-1)?.handle?.active ?? ''
@@ -47,6 +48,8 @@ function App() {
       <NavBar active={active} onNavigate={handleNavigate} isMobileOpen={isMobileNavOpen} onMobileClose={closeMobileNav} />
       <div className="fm-workspace" inert={isMobileNavOpen}>
         <Header
+          operator={operator}
+          onExit={onExit}
           menuTriggerRef={menuTrigger}
           isMobileNavOpen={isMobileNavOpen}
           onOpenMobileNav={() => setIsMobileNavOpen(true)}
