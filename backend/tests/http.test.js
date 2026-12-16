@@ -6,12 +6,13 @@
  *              PT: Testa a aplicação Express real por HTTP local.
  * @author ERP Company (elaboração assistida)
  * @created 2026-12-15
- * @lastModified 2026-12-15
+ * @lastModified 2026-12-16
  * @modifiedBy ERP Company (elaboração assistida)
- * @version 0.1.0
+ * @version 0.2.0
  * @status Development
  * @scope MVP
  * @erpCore Adaptable
+ * @history 2026-12-16 | 0.2.0 | ERP Company | TEST | Readiness / Prontidão
  * @history 2026-12-15 | 0.1.0 | ERP Company | TEST |
  *          Initial backend foundation / Fundação inicial do backend
  */
@@ -75,3 +76,25 @@ test('middleware real de erro não expõe mensagem interna', async () => {
     await new Promise(resolve => failureServer.close(resolve));
   }
 });
+
+test('readiness returns 503 without a configured database; health remains unchanged', async () => {
+  const response = await fetch(origin + '/api/v1/ready');
+  assert.equal(response.status,503);
+  assert.deepEqual(await response.json(),{status:'unavailable'});
+});
+for (const [name, readiness, code, status] of [
+  ['available', async () => true, 200, 'ready'],
+  ['unavailable', async () => false, 503, 'unavailable'],
+  ['error', async () => { throw Error('private credential'); }, 503, 'unavailable']
+]) {
+  test('readiness: '+name, async () => {
+    const s = createServer(createApp({connections:{readiness}}));
+    s.listen(0,'127.0.0.1');
+    try {
+      await once(s,'listening');
+      const response = await fetch('http://127.0.0.1:'+s.address().port+'/api/v1/ready');
+      assert.equal(response.status,code);
+      assert.deepEqual(await response.json(),{status});
+    } finally { await new Promise(resolve=>s.close(resolve)); }
+  });
+}

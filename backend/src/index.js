@@ -6,12 +6,13 @@
  *              PT: Inicia servidor HTTP local e o encerra ao receber sinal.
  * @author ERP Company (elaboração assistida)
  * @created 2026-12-15
- * @lastModified 2026-12-15
+ * @lastModified 2026-12-16
  * @modifiedBy ERP Company (elaboração assistida)
- * @version 0.1.0
+ * @version 0.2.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-16 | 0.2.0 | ERP Company | FEAT | Database lifecycle / Ciclo do banco
  * @history 2026-12-15 | 0.1.0 | ERP Company | INIT |
  *          Initial backend foundation / Fundação inicial do backend
  */
@@ -19,10 +20,13 @@
 import { createServer } from 'node:http';
 import { createApp } from './app.js';
 import { loadEnvironment } from './config/environment.js';
+import { readCompanyRegistry } from './core/tenancy/registry.js';
+import { createConnectionManager } from './core/database/connections.js';
 
 function main() {
   const { host, port } = loadEnvironment();
-  const server = createServer(createApp());
+  const connections = createConnectionManager(readCompanyRegistry(process.env.FOODMANAGER_DB_REGISTRY));
+  const server = createServer(createApp({ connections }));
   server.requestTimeout = 30_000;
   server.headersTimeout = 15_000;
   server.keepAliveTimeout = 5_000;
@@ -36,14 +40,16 @@ function main() {
       process.exitCode = 1;
     }, 10_000);
     deadline.unref();
-    server.close((error) => {
-      clearTimeout(deadline);
+    server.close(async (error) => {
+      try { await connections.close(); } catch { process.exitCode = 1; }
+      finally { clearTimeout(deadline); }
       if (error) process.exitCode = 1;
     });
   };
-  server.once('error', (error) => {
+  server.once('error', async (error) => {
     console.error(error.code === 'EADDRINUSE' ? 'Port already in use.' : 'Unable to start HTTP server.');
     process.exitCode = 1;
+    try { await connections.close(); } catch { /* sanitized */ }
   });
   server.listen(port, host, () => {
     console.log(`FoodManager backend: http://${host}:${port}/api/v1/health`);

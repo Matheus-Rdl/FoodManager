@@ -2,18 +2,138 @@
 @file backend/README.md
 @module Documentation
 @layer Documentation
-@description EN: Backend foundation documentation / PT: Instalação e manutenção da fundação do backend
+@description EN: Local backend and isolated database testing / PT: Backend local e teste de bancos isolados
 @author ERP Company (elaboração assistida)
 @created 2026-12-15
-@lastModified 2026-12-15
-@modifiedBy ERP Company (elaboração assistida)
-@version 1.0.0
+@lastModified 2026-12-16
+@version 1.1.0
 @status Development
 @scope MVP
 @erpCore Adaptable
+@history 2026-12-16 | 1.1.0 | ERP Company | DOCS | MongoDB test foundation / Fundação de teste MongoDB
 @history 2026-12-15 | 1.0.0 | ERP Company | DOCS | Initial release / Primeira entrega
 -->
-# FoodManager — Backend local (Commit 19)
+# FoodManager — Backend local (Commit 20)
+
+Backend 0.2.0. Fundação experimental de persistência: sem autenticação de usuários, dados de negócio, ERP Master ou migração. Não é produção. Drivers Express 5.3.0 e MongoDB 7.10.1 fixados. Node 24 LTS de referência; Node 26 admitido, revalidar no Windows.
+
+## 1. Pré-requisitos e instalação
+
+- Aplicar somente o ZIP incremental na raiz do FoodManager após verificar branch, HEAD e alterações locais. Referência Commit 19: 8139a48, confirmada anteriormente pelo responsável.
+- Não sobrescrever o arquivo .env real nem copiar segredos para documentação, chat ou Git.
+- Não conectar, alterar ou reutilizar o banco, cluster, porta ou credenciais do DanceManager.
+- Instalar dependências conforme lockfile:
+
+```powershell
+cd C:\Projetos\FoodManager\backend
+node -v
+npm -v
+npm ci
+npm run check
+npm test
+npm audit --omit=dev
+```
+
+Resultado esperado: 11 arquivos JS verificados, 53 testes padrão aprovados (41 unitários e 12 HTTP). O teste real MongoDB é separado e obrigatório para aceite do isolamento.
+
+## 2. Ambiente local MongoDB exclusivamente de teste
+
+Use MongoDB Community e mongosh instalados em sua máquina, compatíveis com o driver. Se não estiverem disponíveis, interrompa esta etapa e informe; não contrate serviço nem use Atlas/produção existentes. A aplicação só se conecta ao IPv4 loopback 127.0.0.1, porta 27018, em conexão direta. Este limite é intencional e provisório, não é configuração de produção.
+
+Antes de iniciar, confirme que a porta 27018 não está em uso e que a pasta abaixo não existe; se existir, NÃO reaproveite seus dados. Use uma pasta nova e vazia dedicada ao teste. Em um PowerShell exclusivo:
+
+```powershell
+New-Item -ItemType Directory -Path C:\Projetos\FoodManager-Mongo-Test
+mongod --dbpath C:\Projetos\FoodManager-Mongo-Test --bind_ip 127.0.0.1 --port 27018 --auth
+```
+
+Mantenha o terminal aberto. Em outro PowerShell, somente para o primeiro provisionamento de uma instância nova:
+
+```powershell
+mongosh --host 127.0.0.1 --port 27018
+```
+
+No shell do MongoDB:
+
+```javascript
+use admin
+db.createUser({user:"foodmanager_test_admin",pwd:passwordPrompt(),roles:[{role:"userAdminAnyDatabase",db:"admin"}]})
+exit
+```
+
+A exceção localhost permite criar o primeiro usuário somente se a instância ainda não tiver usuários/roles. Esse administrador é exclusivo de provisionamento, jamais usado pelo backend. Reconecte usando a senha no prompt:
+
+```powershell
+mongosh --host 127.0.0.1 --port 27018 --authenticationDatabase admin --username foodmanager_test_admin --password
+```
+
+No shell, crie duas credenciais distintas, cada qual com permissão readWrite somente no próprio banco:
+
+```javascript
+use foodmanager_test_alpha
+db.createUser({user:"fm_alpha",pwd:passwordPrompt(),roles:[{role:"readWrite",db:"foodmanager_test_alpha"}]})
+use foodmanager_test_beta
+db.createUser({user:"fm_beta",pwd:passwordPrompt(),roles:[{role:"readWrite",db:"foodmanager_test_beta"}]})
+exit
+```
+
+Escolha senhas distintas para os dois usuários e o administrador. Não envie as senhas. Em backend/.env local, mantenha NODE_ENV=development, HOST=127.0.0.1 e PORT=3001 e acrescente uma linha de registro, com valores fictícios abaixo substituídos localmente (usar JSON válido; aspas e barras em senhas devem ser escapadas conforme JSON):
+
+```dotenv
+FOODMANAGER_DB_REGISTRY='[{"id":"alpha","username":"fm_alpha","password":"SUBSTITUIR_LOCALMENTE_ALPHA"},{"id":"beta","username":"fm_beta","password":"SUBSTITUIR_LOCALMENTE_BETA"}]'
+```
+
+Não usar as strings de exemplo como senha. O registro admite de zero a oito empresas, IDs simples, nomes de usuário e senhas distintos, bancos derivados somente de IDs registrados com prefixo foodmanager_test_. O ambiente é local e sintético; configuração de produção requer outro escopo. Não imprimir o registro no terminal ou logs.
+
+## 3. Validar isolamento real
+
+```powershell
+npm run test:mongodb
+```
+
+O teste requer exatamente alpha e beta. Cada credencial precisa ter apenas readWrite no seu banco. Ele verifica readiness, escrita/leitura própria, leitura e tentativa de atualização cruzadas negadas pelo MongoDB (código 13). Insere exclusivamente um registro sintético com identificador aleatório em cada banco e remove somente seus próprios registros no encerramento. Não apaga bancos ou coleções. Se falhar, enviar mensagem sanitizada (sem URI, senha ou .env); não alterar permissões para liberar acesso cruzado.
+
+```powershell
+npm start
+```
+
+Em outro terminal:
+
+```powershell
+Invoke-RestMethod http://127.0.0.1:3001/api/v1/health | ConvertTo-Json
+Invoke-RestMethod http://127.0.0.1:3001/api/v1/ready | ConvertTo-Json
+```
+
+- Health: HTTP 200, vitalidade, não depende do banco.
+- Ready: HTTP 200 e status ready somente se todos os bancos registrados responderem ao ping. HTTP 503 e status unavailable sem cadastro, com banco indisponível ou erro. Ping não prova privilégios; exige teste real de autorização separado.
+- Nenhuma rota aceita ID de empresa para operar banco. O gerenciador é interno; a futura camada de autorização deve entregar a identidade empresarial confiável. Nenhuma seleção por cabeçalho ou query.
+- Ctrl+C encerra backend e fecha conexões; depois, encerre exclusivamente a instância de teste iniciada manualmente. Não encerrar processos desconhecidos.
+
+## 4. Validação frontend e Git
+
+Após parar backend, executar npm test, npm run lint e npm run build em frontend. Sem alteração do frontend. Na raiz, conferir git status --short, git log -1 --oneline, git diff --stat, revisar apenas arquivos previstos no manifesto e excluir .env e ZIPs locais do staging. Não usar git add . e não publicar sem autorização. Mensagem proposta:
+feat: implementa MongoDB e isolamento empresarial no FoodManager
+
+Após aprovação local e confirmação do commit, atualizar roadmap, changelog e status. Não promover software para 1.0.0; não iniciar Commit 21 automaticamente.
+
+## 5. Manutenção
+
+- src/core/tenancy/registry.js: registro local validado e imutável, sem origem HTTP.
+- src/core/database/connections.js: pool por empresa, autenticação restrita, falha segura e encerramento.
+- src/app.js: readiness separada de health, sem detalhes internos.
+- src/index.js: ciclo do servidor e conexões.
+- tests/database.test.js: unidades com clientes simulados; não comprova autorização do MongoDB.
+- integration/mongodb.test.js: prova com driver e MongoDB reais, opt-in.
+- Acesso de produção, TLS, provisionamento automatizado, cofre de segredos, limites por operação, replicação, backup, recuperação, autenticação/escopo por unidade e observabilidade são pendências futuras; não devem ser inferidos como implementados.
+
+Referências oficiais:
+- https://www.mongodb.com/docs/drivers/node/current/connect/connection-options/
+- https://www.mongodb.com/docs/manual/core/localhost-exception/
+- https://www.mongodb.com/docs/drivers/node/current/reference/release-notes/
+
+---
+
+## Histórico: instruções do Commit 19 (superadas pela configuração acima)
 
 Versão inicial do pacote backend 0.1.0. Entrega parcial, pendente de instalação, lockfile e testes de integração reais. Não é versão de produção. O frontend continua independente, com dados demonstrativos. Não há banco, autenticação, CORS, parser de payload comercial, auditoria completa ou integração de impressão nesta etapa.
 

@@ -6,12 +6,13 @@
  *              PT: Valida a configuração local de execução.
  * @author ERP Company (elaboração assistida)
  * @created 2026-12-15
- * @lastModified 2026-12-15
+ * @lastModified 2026-12-16
  * @modifiedBy ERP Company (elaboração assistida)
- * @version 0.1.0
+ * @version 0.2.0
  * @status Development
  * @scope MVP
  * @erpCore Adaptable
+ * @history 2026-12-16 | 0.2.0 | ERP Company | DOCS | Development boundary / Limite de desenvolvimento
  * @history 2026-12-15 | 0.1.0 | ERP Company | INIT |
  *          Initial backend foundation / Fundação inicial do backend
  */
@@ -49,10 +50,10 @@ export function readConfig(env = process.env) {
    * PT: Esta fundação nunca deve expor um serviço público sem autenticação.
    */
   if (!['development', 'test'].includes(nodeEnv)) {
-    throw new Error('NODE_ENV must be development or test in Commit 19.');
+    throw new Error('NODE_ENV must be development or test in this development foundation.');
   }
   if (host !== '127.0.0.1') {
-    throw new Error('HOST must be 127.0.0.1 in Commit 19.');
+    throw new Error('HOST must be 127.0.0.1 in this development foundation.');
   }
   if (typeof portText !== 'string' || !/^[1-9][0-9]{0,4}$/.test(portText) || Number(portText) > 65535) {
     throw new Error('PORT must be an integer between 1 and 65535.');

@@ -6,12 +6,13 @@
  *              PT: Compõe a aplicação Express sem abrir uma porta.
  * @author ERP Company (elaboração assistida)
  * @created 2026-12-15
- * @lastModified 2026-12-15
+ * @lastModified 2026-12-16
  * @modifiedBy ERP Company (elaboração assistida)
- * @version 0.1.0
+ * @version 0.2.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-16 | 0.2.0 | ERP Company | FEAT | Readiness / Prontidão
  * @history 2026-12-15 | 0.1.0 | ERP Company | INIT |
  *          Initial backend foundation / Fundação inicial do backend
  */
@@ -19,7 +20,7 @@
 import express from 'express';
 import { notFound, errorHandler } from './core/http/problem.js';
 
-export function createApp() {
+export function createApp({ connections } = {}) {
   const app = express();
   app.disable('x-powered-by');
   app.disable('etag');
@@ -36,6 +37,14 @@ export function createApp() {
    */
   app.get('/api/v1/health', (_request, response) => {
     response.status(200).json({ status: 'ok', service: 'foodmanager-backend' });
+  });
+
+  // EN: Readiness is separate from liveness; expose no company or connection details.
+  // PT: Prontidão separada de vitalidade; sem detalhes de empresas ou conexões.
+  app.get('/api/v1/ready', async (_request, response) => {
+    let ready = false;
+    try { ready = (await connections?.readiness()) === true; } catch { /* fail closed */ }
+    response.status(ready ? 200 : 503).json({ status: ready ? 'ready' : 'unavailable' });
   });
 
   app.use(notFound);
