@@ -1,3 +1,21 @@
+/* ERP COMPANY — FOODMANAGER
+ * @file src/features/home/data/dashboardDemo.js
+ * @module Home
+ * @layer Domain
+ * @description EN: Sample dashboard data.
+ *              PT: Dados demonstrativos do painel.
+ * @author Matheus Rodrigues
+ * @created unknown / desconhecida
+ * @lastModified 2026-12-16
+ * @modifiedBy Matheus Rodrigues
+ * @version unknown / desconhecida
+ * @status Development
+ * @scope MVP
+ * @erpCore Specific
+ * @history 2026-12-16 | unknown | Matheus Rodrigues | CHORE |
+ *          Identify code owner / Identificar responsável pelo código
+ */
+
 // Dados exclusivamente demonstrativos. Não representam o cliente nem são persistidos.
 // Todos os cálculos monetários usam centavos inteiros.
 const paymentMethods = [

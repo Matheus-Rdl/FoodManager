@@ -4,16 +4,16 @@
  * @layer Infrastructure
  * @description EN: Return minimal Problem Details without exposing internals.
  *              PT: Retorna Problem Details sem expor informações internas.
- * @author ERP Company (elaboração assistida)
+ * @author Matheus Rodrigues
  * @created 2026-12-15
  * @lastModified 2026-12-16
- * @modifiedBy ERP Company (elaboração assistida)
+ * @modifiedBy Matheus Rodrigues
  * @version 0.3.0
  * @status Development
  * @scope MVP
  * @erpCore Reusable
- * @history 2026-12-16 | 0.3.0 | ERP Company | FEAT | Handle typed problems / Tratar erros tipados
- * @history 2026-12-15 | 0.1.0 | ERP Company | INIT |
+ * @history 2026-12-16 | 0.3.0 | Matheus Rodrigues | FEAT | Handle typed problems / Tratar erros tipados
+ * @history 2026-12-15 | 0.1.0 | Matheus Rodrigues | INIT |
  *          Initial backend foundation / Fundação inicial do backend
  */
 

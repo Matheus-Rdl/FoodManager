@@ -1,3 +1,21 @@
+/* ERP COMPANY — FOODMANAGER
+ * @file src/utils/pagination.js
+ * @module Frontend
+ * @layer Domain
+ * @description EN: Pagination calculations.
+ *              PT: Cálculos de paginação.
+ * @author Matheus Rodrigues
+ * @created unknown / desconhecida
+ * @lastModified 2026-12-16
+ * @modifiedBy Matheus Rodrigues
+ * @version unknown / desconhecida
+ * @status Development
+ * @scope MVP
+ * @erpCore Reusable
+ * @history 2026-12-16 | unknown | Matheus Rodrigues | CHORE |
+ *          Identify code owner / Identificar responsável pelo código
+ */
+
 export const PAGE_SIZE_OPTIONS = Object.freeze([10, 25, 50, 100])
 
 export function getPagination(total, page = 1, pageSize = 10) {

@@ -4,14 +4,15 @@
  * @layer Test
  * @description EN: Real database authorization test; synthetic fixtures only.
  *              PT: Teste real de autorização no banco; somente dados sintéticos.
- * @author ERP Company (elaboração assistida)
+ * @author Matheus Rodrigues
  * @created 2026-12-16
  * @lastModified 2026-12-16
+ * @modifiedBy Matheus Rodrigues
  * @version 0.2.0
  * @status Development
  * @scope MVP
  * @erpCore Adaptable
- * @history 2026-12-16 | 0.2.0 | ERP Company | TEST | Real isolation / Isolamento real
+ * @history 2026-12-16 | 0.2.0 | Matheus Rodrigues | TEST | Real isolation / Isolamento real
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';

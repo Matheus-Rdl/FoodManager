@@ -1,3 +1,21 @@
+/* ERP COMPANY — FOODMANAGER
+ * @file src/features/financial/data/obligations.js
+ * @module Financial
+ * @layer Domain
+ * @description EN: Payables and receivables.
+ *              PT: Contas a pagar e a receber.
+ * @author Matheus Rodrigues
+ * @created unknown / desconhecida
+ * @lastModified 2026-12-16
+ * @modifiedBy Matheus Rodrigues
+ * @version unknown / desconhecida
+ * @status Development
+ * @scope MVP
+ * @erpCore Adaptable
+ * @history 2026-12-16 | unknown | Matheus Rodrigues | CHORE |
+ *          Identify code owner / Identificar responsável pelo código
+ */
+
 import { getRawFinancialLaunchesDemo, snapshotDate } from './financialLaunchesDemo.js'
 import { isValidDate, parseAmountCents, paymentMethods } from './launchValidation.js'
 import { normalizeSearch } from './launchFilters.js'

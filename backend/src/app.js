@@ -4,17 +4,17 @@
  * @layer Application
  * @description EN: Compose the Express application without opening a socket.
  *              PT: Compõe a aplicação Express sem abrir uma porta.
- * @author ERP Company (elaboração assistida)
+ * @author Matheus Rodrigues
  * @created 2026-12-15
  * @lastModified 2026-12-16
- * @modifiedBy ERP Company (elaboração assistida)
+ * @modifiedBy Matheus Rodrigues
  * @version 0.3.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
- * @history 2026-12-16 | 0.3.0 | ERP Company | FEAT | Compose HTTP controls / Integrar controles HTTP
- * @history 2026-12-16 | 0.2.0 | ERP Company | FEAT | Readiness / Prontidão
- * @history 2026-12-15 | 0.1.0 | ERP Company | INIT |
+ * @history 2026-12-16 | 0.3.0 | Matheus Rodrigues | FEAT | Compose HTTP controls / Integrar controles HTTP
+ * @history 2026-12-16 | 0.2.0 | Matheus Rodrigues | FEAT | Readiness / Prontidão
+ * @history 2026-12-15 | 0.1.0 | Matheus Rodrigues | INIT |
  *          Initial backend foundation / Fundação inicial do backend
  */
 

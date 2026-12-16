@@ -4,14 +4,15 @@
  * @layer Test
  * @description EN: Registry and lifecycle unit tests with injected clients.
  *              PT: Testes unitários de registro e ciclo com clientes injetados.
- * @author ERP Company (elaboração assistida)
+ * @author Matheus Rodrigues
  * @created 2026-12-16
  * @lastModified 2026-12-16
+ * @modifiedBy Matheus Rodrigues
  * @version 0.2.0
  * @status Development
  * @scope MVP
  * @erpCore Adaptable
- * @history 2026-12-16 | 0.2.0 | ERP Company | TEST | Unit tests / Testes unitários
+ * @history 2026-12-16 | 0.2.0 | Matheus Rodrigues | TEST | Unit tests / Testes unitários
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';

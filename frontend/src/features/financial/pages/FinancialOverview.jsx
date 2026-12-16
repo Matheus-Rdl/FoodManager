@@ -1,3 +1,21 @@
+/* ERP COMPANY — FOODMANAGER
+ * @file src/features/financial/pages/FinancialOverview.jsx
+ * @module Financial
+ * @layer UI
+ * @description EN: Financial overview.
+ *              PT: Visão geral financeira.
+ * @author Matheus Rodrigues
+ * @created unknown / desconhecida
+ * @lastModified 2026-12-16
+ * @modifiedBy Matheus Rodrigues
+ * @version unknown / desconhecida
+ * @status Development
+ * @scope MVP
+ * @erpCore Adaptable
+ * @history 2026-12-16 | unknown | Matheus Rodrigues | CHORE |
+ *          Identify code owner / Identificar responsável pelo código
+ */
+
 import { useState } from 'react'
 import { useAccountSession } from '../hooks/useAccountSession.js'
 import { getAccountCatalog } from '../data/financialLaunchesDemo.js'

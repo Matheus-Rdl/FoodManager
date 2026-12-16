@@ -4,15 +4,15 @@
  * @layer Test
  * @description EN: Check environment validation and file loading.
  *              PT: Testa validação e leitura do ambiente.
- * @author ERP Company (elaboração assistida)
+ * @author Matheus Rodrigues
  * @created 2026-12-15
  * @lastModified 2026-12-15
- * @modifiedBy ERP Company (elaboração assistida)
+ * @modifiedBy Matheus Rodrigues
  * @version 0.1.0
  * @status Development
  * @scope MVP
  * @erpCore Adaptable
- * @history 2026-12-15 | 0.1.0 | ERP Company | TEST |
+ * @history 2026-12-15 | 0.1.0 | Matheus Rodrigues | TEST |
  *          Initial backend foundation / Fundação inicial do backend
  */
 

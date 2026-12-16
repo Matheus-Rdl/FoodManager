@@ -1,3 +1,21 @@
+/* ERP COMPANY — FOODMANAGER
+ * @file src/features/financial/data/categorySession.js
+ * @module Financial
+ * @layer Domain
+ * @description EN: In-memory categories.
+ *              PT: Categorias em memória.
+ * @author Matheus Rodrigues
+ * @created unknown / desconhecida
+ * @lastModified 2026-12-16
+ * @modifiedBy Matheus Rodrigues
+ * @version unknown / desconhecida
+ * @status Development
+ * @scope MVP
+ * @erpCore Adaptable
+ * @history 2026-12-16 | unknown | Matheus Rodrigues | CHORE |
+ *          Identify code owner / Identificar responsável pelo código
+ */
+
 import { categoryTypes, categoryColor, getCategoryCatalog, normalizeCategoryName } from './categoryCatalog.js'
 
 export const newCategoryDraft = (type = 'expense', parentId = '') => ({ label: '', type, parentId })

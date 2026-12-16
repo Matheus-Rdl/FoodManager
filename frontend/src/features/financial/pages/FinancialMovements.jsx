@@ -1,3 +1,21 @@
+/* ERP COMPANY — FOODMANAGER
+ * @file src/features/financial/pages/FinancialMovements.jsx
+ * @module Financial
+ * @layer UI
+ * @description EN: Statement and transfers.
+ *              PT: Extrato e transferências.
+ * @author Matheus Rodrigues
+ * @created unknown / desconhecida
+ * @lastModified 2026-12-16
+ * @modifiedBy Matheus Rodrigues
+ * @version unknown / desconhecida
+ * @status Development
+ * @scope MVP
+ * @erpCore Adaptable
+ * @history 2026-12-16 | unknown | Matheus Rodrigues | CHORE |
+ *          Identify code owner / Identificar responsável pelo código
+ */
+
 import { useState } from 'react'
 import { Box, Button, Flex, SimpleGrid, Stack, Text } from '@chakra-ui/react'
 import { FiArrowDownLeft, FiArrowUpRight, FiRepeat, FiDollarSign, FiRotateCcw } from 'react-icons/fi'

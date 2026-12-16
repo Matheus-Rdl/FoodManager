@@ -1,3 +1,21 @@
+/* ERP COMPANY — FOODMANAGER
+ * @file src/features/financial/components/FinancialAccountCard.jsx
+ * @module Financial
+ * @layer UI
+ * @description EN: Account summary.
+ *              PT: Resumo da conta.
+ * @author Matheus Rodrigues
+ * @created unknown / desconhecida
+ * @lastModified 2026-12-16
+ * @modifiedBy Matheus Rodrigues
+ * @version unknown / desconhecida
+ * @status Development
+ * @scope MVP
+ * @erpCore Adaptable
+ * @history 2026-12-16 | unknown | Matheus Rodrigues | CHORE |
+ *          Identify code owner / Identificar responsável pelo código
+ */
+
 import { Box, Flex, Stack, Text } from '@chakra-ui/react'
 import { FiCreditCard, FiHome, FiDollarSign } from 'react-icons/fi'
 import SectionCard from '../../../components/global/layout/SectionCard.jsx'

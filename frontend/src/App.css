@@ -1,3 +1,21 @@
+/* ERP COMPANY — FOODMANAGER
+ * @file src/App.css
+ * @module Frontend
+ * @layer UI
+ * @description EN: Application styles.
+ *              PT: Estilos da aplicação.
+ * @author Matheus Rodrigues
+ * @created unknown / desconhecida
+ * @lastModified 2026-12-16
+ * @modifiedBy Matheus Rodrigues
+ * @version unknown / desconhecida
+ * @status Development
+ * @scope MVP
+ * @erpCore Specific
+ * @history 2026-12-16 | unknown | Matheus Rodrigues | CHORE |
+ *          Identify code owner / Identificar responsável pelo código
+ */
+
 .fm-shell { display: flex; width: 100%; height: 100dvh; overflow: hidden; background: var(--chakra-colors-surface-canvas, #faf7f2); }
 .fm-sidebar { position: relative; z-index: 100; display: flex; flex-direction: column; flex: 0 0 auto; width: 80px; height: 100%; background: var(--chakra-colors-surface-sidebar, #ead8c5); color: var(--chakra-colors-brand-700, #86321f); transition: width .3s ease; }
 .fm-sidebar.is-expanded { width: 250px; }

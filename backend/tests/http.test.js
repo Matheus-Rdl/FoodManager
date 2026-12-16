@@ -4,16 +4,16 @@
  * @layer Test
  * @description EN: Exercise the real Express application over local HTTP.
  *              PT: Testa a aplicação Express real por HTTP local.
- * @author ERP Company (elaboração assistida)
+ * @author Matheus Rodrigues
  * @created 2026-12-15
  * @lastModified 2026-12-16
- * @modifiedBy ERP Company (elaboração assistida)
+ * @modifiedBy Matheus Rodrigues
  * @version 0.2.0
  * @status Development
  * @scope MVP
  * @erpCore Adaptable
- * @history 2026-12-16 | 0.2.0 | ERP Company | TEST | Readiness / Prontidão
- * @history 2026-12-15 | 0.1.0 | ERP Company | TEST |
+ * @history 2026-12-16 | 0.2.0 | Matheus Rodrigues | TEST | Readiness / Prontidão
+ * @history 2026-12-15 | 0.1.0 | Matheus Rodrigues | TEST |
  *          Initial backend foundation / Fundação inicial do backend
  */
 

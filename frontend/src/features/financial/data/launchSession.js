@@ -1,3 +1,21 @@
+/* ERP COMPANY — FOODMANAGER
+ * @file src/features/financial/data/launchSession.js
+ * @module Financial
+ * @layer Domain
+ * @description EN: In-memory entries.
+ *              PT: Lançamentos em memória.
+ * @author Matheus Rodrigues
+ * @created unknown / desconhecida
+ * @lastModified 2026-12-16
+ * @modifiedBy Matheus Rodrigues
+ * @version unknown / desconhecida
+ * @status Development
+ * @scope MVP
+ * @erpCore Adaptable
+ * @history 2026-12-16 | unknown | Matheus Rodrigues | CHORE |
+ *          Identify code owner / Identificar responsável pelo código
+ */
+
 import { validateTransferDraft, validateTransferReversal } from './movements.js'
 import { validateSettlementDraft } from './obligations.js'
 import { categorySession } from './categorySession.js'

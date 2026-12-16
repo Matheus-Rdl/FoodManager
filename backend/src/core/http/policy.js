@@ -4,15 +4,15 @@
  * @layer Infrastructure
  * @description EN: Apply local HTTP policy.
  *              PT: Aplicar política HTTP local.
- * @author ERP Company (elaboração assistida)
+ * @author Matheus Rodrigues
  * @created 2026-12-16
  * @lastModified 2026-12-16
- * @modifiedBy ERP Company (elaboração assistida)
+ * @modifiedBy Matheus Rodrigues
  * @version 0.3.0
  * @status Development
  * @scope MVP
  * @erpCore Adaptable
- * @history 2026-12-16 | 0.3.0 | ERP Company | FEAT | Apply local HTTP policy / Aplicar política HTTP local
+ * @history 2026-12-16 | 0.3.0 | Matheus Rodrigues | FEAT | Apply local HTTP policy / Aplicar política HTTP local
  */
 
 import { randomUUID } from 'node:crypto';

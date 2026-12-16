@@ -1,3 +1,21 @@
+/* ERP COMPANY — FOODMANAGER
+ * @file src/features/financial/data/movements.js
+ * @module Financial
+ * @layer Domain
+ * @description EN: Account movements.
+ *              PT: Movimentações de contas.
+ * @author Matheus Rodrigues
+ * @created unknown / desconhecida
+ * @lastModified 2026-12-16
+ * @modifiedBy Matheus Rodrigues
+ * @version unknown / desconhecida
+ * @status Development
+ * @scope MVP
+ * @erpCore Adaptable
+ * @history 2026-12-16 | unknown | Matheus Rodrigues | CHORE |
+ *          Identify code owner / Identificar responsável pelo código
+ */
+
 import { getAccountCatalog, getFinancialLaunchesDemo, snapshotDate, summarizeLaunches } from './financialLaunchesDemo.js'
 import { parseAmountCents } from './launchValidation.js'
 import { normalizeSearch } from './launchFilters.js'

@@ -1,3 +1,21 @@
+/* ERP COMPANY — FOODMANAGER
+ * @file src/App.jsx
+ * @module Frontend
+ * @layer UI
+ * @description EN: Main layout and navigation.
+ *              PT: Layout principal e navegação.
+ * @author Matheus Rodrigues
+ * @created unknown / desconhecida
+ * @lastModified 2026-12-16
+ * @modifiedBy Matheus Rodrigues
+ * @version unknown / desconhecida
+ * @status Development
+ * @scope MVP
+ * @erpCore Specific
+ * @history 2026-12-16 | unknown | Matheus Rodrigues | CHORE |
+ *          Identify code owner / Identificar responsável pelo código
+ */
+
 import { useCallback, useRef, useState } from 'react'
 import { Outlet, useMatches, useNavigate } from 'react-router-dom'
 import Header from './layouts/components/Header.jsx'

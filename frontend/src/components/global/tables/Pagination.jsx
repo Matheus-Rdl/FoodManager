@@ -1,3 +1,21 @@
+/* ERP COMPANY — FOODMANAGER
+ * @file src/components/global/tables/Pagination.jsx
+ * @module Frontend
+ * @layer UI
+ * @description EN: Page controls.
+ *              PT: Controles de paginação.
+ * @author Matheus Rodrigues
+ * @created unknown / desconhecida
+ * @lastModified 2026-12-16
+ * @modifiedBy Matheus Rodrigues
+ * @version unknown / desconhecida
+ * @status Development
+ * @scope MVP
+ * @erpCore Reusable
+ * @history 2026-12-16 | unknown | Matheus Rodrigues | CHORE |
+ *          Identify code owner / Identificar responsável pelo código
+ */
+
 import { Box, Button, Flex, Text } from '@chakra-ui/react'
 import { FiChevronLeft, FiChevronRight, FiChevronsLeft, FiChevronsRight } from 'react-icons/fi'
 import { getPagination, PAGE_SIZE_OPTIONS } from '../../../utils/pagination.js'

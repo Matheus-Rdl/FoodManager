@@ -1,3 +1,21 @@
+/* ERP COMPANY — FOODMANAGER
+ * @file src/features/financial/data/categoryCatalog.js
+ * @module Financial
+ * @layer Domain
+ * @description EN: Category catalog.
+ *              PT: Catálogo de categorias.
+ * @author Matheus Rodrigues
+ * @created unknown / desconhecida
+ * @lastModified 2026-12-16
+ * @modifiedBy Matheus Rodrigues
+ * @version unknown / desconhecida
+ * @status Development
+ * @scope MVP
+ * @erpCore Adaptable
+ * @history 2026-12-16 | unknown | Matheus Rodrigues | CHORE |
+ *          Identify code owner / Identificar responsável pelo código
+ */
+
 // IDs estáveis; os nomes existentes são preservados nos registros demonstrativos.
 const base = [
   ['income-balcao', 'income', 'Balcão', 58, '#A83F28'],

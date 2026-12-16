@@ -1,3 +1,21 @@
+/* ERP COMPANY — FOODMANAGER
+ * @file tests/financial-launches-demo.test.mjs
+ * @module Tests
+ * @layer Test
+ * @description EN: Tests for sample entries.
+ *              PT: Testes de lançamentos demonstrativos.
+ * @author Matheus Rodrigues
+ * @created unknown / desconhecida
+ * @lastModified 2026-12-16
+ * @modifiedBy Matheus Rodrigues
+ * @version unknown / desconhecida
+ * @status Development
+ * @scope MVP
+ * @erpCore Adaptable
+ * @history 2026-12-16 | unknown | Matheus Rodrigues | CHORE |
+ *          Identify code owner / Identificar responsável pelo código
+ */
+
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { demoAccounts, getFinancialLaunchesDemo, getCategoryBreakdown, summarizeLaunches, paginateLaunches, snapshotDate } from '../src/features/financial/data/financialLaunchesDemo.js'

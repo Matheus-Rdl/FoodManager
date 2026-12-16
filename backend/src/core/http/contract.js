@@ -4,15 +4,15 @@
  * @layer Infrastructure
  * @description EN: Validate request contracts.
  *              PT: Validar contratos de entrada.
- * @author ERP Company (elaboração assistida)
+ * @author Matheus Rodrigues
  * @created 2026-12-16
  * @lastModified 2026-12-16
- * @modifiedBy ERP Company (elaboração assistida)
+ * @modifiedBy Matheus Rodrigues
  * @version 0.3.0
  * @status Development
  * @scope MVP
  * @erpCore Adaptable
- * @history 2026-12-16 | 0.3.0 | ERP Company | FEAT | Validate request contracts / Validar contratos de entrada
+ * @history 2026-12-16 | 0.3.0 | Matheus Rodrigues | FEAT | Validate request contracts / Validar contratos de entrada
  */
 
 import { HttpProblem } from './problem.js';

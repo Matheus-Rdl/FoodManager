@@ -1,3 +1,21 @@
+/* ERP COMPANY — FOODMANAGER
+ * @file src/layouts/components/navigation.js
+ * @module Frontend
+ * @layer Application
+ * @description EN: Navigation links.
+ *              PT: Links de navegação.
+ * @author Matheus Rodrigues
+ * @created unknown / desconhecida
+ * @lastModified 2026-12-16
+ * @modifiedBy Matheus Rodrigues
+ * @version unknown / desconhecida
+ * @status Development
+ * @scope MVP
+ * @erpCore Adaptable
+ * @history 2026-12-16 | unknown | Matheus Rodrigues | CHORE |
+ *          Identify code owner / Identificar responsável pelo código
+ */
+
 // Abas do financeiro: mantidas fora do menu lateral, como no DanceManager.
 export const financeItems = [
   ['financial-overview', 'Visão Geral'],

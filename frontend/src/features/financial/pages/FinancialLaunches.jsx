@@ -1,3 +1,21 @@
+/* ERP COMPANY — FOODMANAGER
+ * @file src/features/financial/pages/FinancialLaunches.jsx
+ * @module Financial
+ * @layer UI
+ * @description EN: Financial entries.
+ *              PT: Lançamentos financeiros.
+ * @author Matheus Rodrigues
+ * @created unknown / desconhecida
+ * @lastModified 2026-12-16
+ * @modifiedBy Matheus Rodrigues
+ * @version unknown / desconhecida
+ * @status Development
+ * @scope MVP
+ * @erpCore Adaptable
+ * @history 2026-12-16 | unknown | Matheus Rodrigues | CHORE |
+ *          Identify code owner / Identificar responsável pelo código
+ */
+
 import { Link } from 'react-router-dom'
 import { useCategorySession } from '../hooks/useCategorySession.js'
 import { getRootCategories, getSubcategories } from '../data/categoryCatalog.js'

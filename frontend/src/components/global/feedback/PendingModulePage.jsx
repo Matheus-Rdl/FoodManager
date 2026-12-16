@@ -1,3 +1,21 @@
+/* ERP COMPANY — FOODMANAGER
+ * @file src/components/global/feedback/PendingModulePage.jsx
+ * @module Frontend
+ * @layer UI
+ * @description EN: Pending module page.
+ *              PT: Página de módulo pendente.
+ * @author Matheus Rodrigues
+ * @created unknown / desconhecida
+ * @lastModified 2026-12-16
+ * @modifiedBy Matheus Rodrigues
+ * @version unknown / desconhecida
+ * @status Development
+ * @scope MVP
+ * @erpCore Reusable
+ * @history 2026-12-16 | unknown | Matheus Rodrigues | CHORE |
+ *          Identify code owner / Identificar responsável pelo código
+ */
+
 import { Stack, Text } from '@chakra-ui/react'
 import PageHeader from '../layout/PageHeader.jsx'
 import UnderConstruction from './UnderConstruction.jsx'

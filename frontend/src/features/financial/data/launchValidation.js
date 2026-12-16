@@ -1,3 +1,21 @@
+/* ERP COMPANY — FOODMANAGER
+ * @file src/features/financial/data/launchValidation.js
+ * @module Financial
+ * @layer Domain
+ * @description EN: Entry validation.
+ *              PT: Validação de lançamentos.
+ * @author Matheus Rodrigues
+ * @created unknown / desconhecida
+ * @lastModified 2026-12-16
+ * @modifiedBy Matheus Rodrigues
+ * @version unknown / desconhecida
+ * @status Development
+ * @scope MVP
+ * @erpCore Adaptable
+ * @history 2026-12-16 | unknown | Matheus Rodrigues | CHORE |
+ *          Identify code owner / Identificar responsável pelo código
+ */
+
 import { getRootCategories, getSubcategories } from './categoryCatalog.js'
 import { demoAccounts, snapshotDate } from './financialLaunchesDemo.js'
 import { demoPaymentMethods } from '../../home/data/dashboardDemo.js'

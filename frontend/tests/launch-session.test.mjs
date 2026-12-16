@@ -1,3 +1,21 @@
+/* ERP COMPANY — FOODMANAGER
+ * @file tests/launch-session.test.mjs
+ * @module Tests
+ * @layer Test
+ * @description EN: Tests for in-memory entries.
+ *              PT: Testes de lançamentos em memória.
+ * @author Matheus Rodrigues
+ * @created unknown / desconhecida
+ * @lastModified 2026-12-16
+ * @modifiedBy Matheus Rodrigues
+ * @version unknown / desconhecida
+ * @status Development
+ * @scope MVP
+ * @erpCore Adaptable
+ * @history 2026-12-16 | unknown | Matheus Rodrigues | CHORE |
+ *          Identify code owner / Identificar responsável pelo código
+ */
+
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { newLaunchDraft, parseAmountCents, isValidDate, validateLaunchDraft } from '../src/features/financial/data/launchValidation.js'

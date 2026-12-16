@@ -4,15 +4,15 @@
  * @layer Test
  * @description EN: Verify HTTP policy.
  *              PT: Verificar política HTTP.
- * @author ERP Company (elaboração assistida)
+ * @author Matheus Rodrigues
  * @created 2026-12-16
  * @lastModified 2026-12-16
- * @modifiedBy ERP Company (elaboração assistida)
+ * @modifiedBy Matheus Rodrigues
  * @version 0.3.0
  * @status Development
  * @scope MVP
  * @erpCore Adaptable
- * @history 2026-12-16 | 0.3.0 | ERP Company | TEST | Verify HTTP policy / Verificar política HTTP
+ * @history 2026-12-16 | 0.3.0 | Matheus Rodrigues | TEST | Verify HTTP policy / Verificar política HTTP
  */
 
 import test, { before, after } from 'node:test';

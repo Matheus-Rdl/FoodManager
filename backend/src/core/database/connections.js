@@ -4,14 +4,15 @@
  * @layer Infrastructure
  * @description EN: Isolated connection lifecycle per registered company.
  *              PT: Ciclo de conexão isolado por empresa registrada.
- * @author ERP Company (elaboração assistida)
+ * @author Matheus Rodrigues
  * @created 2026-12-16
  * @lastModified 2026-12-16
+ * @modifiedBy Matheus Rodrigues
  * @version 0.2.0
  * @status Development
  * @scope MVP
  * @erpCore Adaptable
- * @history 2026-12-16 | 0.2.0 | ERP Company | INIT | Connection manager / Gerenciador de conexões
+ * @history 2026-12-16 | 0.2.0 | Matheus Rodrigues | INIT | Connection manager / Gerenciador de conexões
  */
 
 import { MongoClient } from 'mongodb';

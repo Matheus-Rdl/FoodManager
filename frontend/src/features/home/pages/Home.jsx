@@ -1,3 +1,21 @@
+/* ERP COMPANY — FOODMANAGER
+ * @file src/features/home/pages/Home.jsx
+ * @module Home
+ * @layer UI
+ * @description EN: Dashboard.
+ *              PT: Painel inicial.
+ * @author Matheus Rodrigues
+ * @created unknown / desconhecida
+ * @lastModified 2026-12-16
+ * @modifiedBy Matheus Rodrigues
+ * @version unknown / desconhecida
+ * @status Development
+ * @scope MVP
+ * @erpCore Specific
+ * @history 2026-12-16 | unknown | Matheus Rodrigues | CHORE |
+ *          Identify code owner / Identificar responsável pelo código
+ */
+
 import { useState } from 'react'
 import { useLaunchSession } from '../../financial/hooks/useLaunchSession.js'
 import { Box, Flex, SimpleGrid, Stack, Text } from '@chakra-ui/react'

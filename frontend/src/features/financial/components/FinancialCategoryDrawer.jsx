@@ -1,3 +1,21 @@
+/* ERP COMPANY — FOODMANAGER
+ * @file src/features/financial/components/FinancialCategoryDrawer.jsx
+ * @module Financial
+ * @layer UI
+ * @description EN: Category form.
+ *              PT: Formulário de categoria.
+ * @author Matheus Rodrigues
+ * @created unknown / desconhecida
+ * @lastModified 2026-12-16
+ * @modifiedBy Matheus Rodrigues
+ * @version unknown / desconhecida
+ * @status Development
+ * @scope MVP
+ * @erpCore Adaptable
+ * @history 2026-12-16 | unknown | Matheus Rodrigues | CHORE |
+ *          Identify code owner / Identificar responsável pelo código
+ */
+
 import { useEffect, useRef, useState } from 'react'
 import { FiX } from 'react-icons/fi'
 import { categoryTypes, getRootCategories } from '../data/categoryCatalog.js'

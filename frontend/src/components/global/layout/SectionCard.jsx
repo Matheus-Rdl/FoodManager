@@ -1,3 +1,21 @@
+/* ERP COMPANY — FOODMANAGER
+ * @file src/components/global/layout/SectionCard.jsx
+ * @module Frontend
+ * @layer UI
+ * @description EN: Section container.
+ *              PT: Contêiner de seção.
+ * @author Matheus Rodrigues
+ * @created unknown / desconhecida
+ * @lastModified 2026-12-16
+ * @modifiedBy Matheus Rodrigues
+ * @version unknown / desconhecida
+ * @status Development
+ * @scope MVP
+ * @erpCore Reusable
+ * @history 2026-12-16 | unknown | Matheus Rodrigues | CHORE |
+ *          Identify code owner / Identificar responsável pelo código
+ */
+
 import { Box, Flex, Heading, Stack, Text } from '@chakra-ui/react'
 
 export default function SectionCard({ title, description, actions, children, ...props }) {

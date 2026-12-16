@@ -1,3 +1,21 @@
+/* ERP COMPANY — FOODMANAGER
+ * @file src/components/global/indicators/StatCard.jsx
+ * @module Frontend
+ * @layer UI
+ * @description EN: Indicator card.
+ *              PT: Cartão de indicador.
+ * @author Matheus Rodrigues
+ * @created unknown / desconhecida
+ * @lastModified 2026-12-16
+ * @modifiedBy Matheus Rodrigues
+ * @version unknown / desconhecida
+ * @status Development
+ * @scope MVP
+ * @erpCore Reusable
+ * @history 2026-12-16 | unknown | Matheus Rodrigues | CHORE |
+ *          Identify code owner / Identificar responsável pelo código
+ */
+
 import { Box, Flex, Stack, Text } from '@chakra-ui/react'
 import SectionCard from '../layout/SectionCard.jsx'
 import { formatIndicatorValue, resolveIndicatorTone } from './indicatorFormat.js'

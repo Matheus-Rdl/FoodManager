@@ -1,3 +1,21 @@
+/* ERP COMPANY — FOODMANAGER
+ * @file src/features/financial/data/financialEvolution.js
+ * @module Financial
+ * @layer Domain
+ * @description EN: Financial trends.
+ *              PT: Evolução financeira.
+ * @author Matheus Rodrigues
+ * @created unknown / desconhecida
+ * @lastModified 2026-12-16
+ * @modifiedBy Matheus Rodrigues
+ * @version unknown / desconhecida
+ * @status Development
+ * @scope MVP
+ * @erpCore Adaptable
+ * @history 2026-12-16 | unknown | Matheus Rodrigues | CHORE |
+ *          Identify code owner / Identificar responsável pelo código
+ */
+
 import { getFinancialLaunchesDemo, summarizeLaunches, getCategoryBreakdown } from './financialLaunchesDemo.js'
 
 export const evolutionPeriods = Object.freeze([7, 15, 30])

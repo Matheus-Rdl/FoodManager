@@ -1,3 +1,21 @@
+/* ERP COMPANY — FOODMANAGER
+ * @file tests/account-session.test.mjs
+ * @module Tests
+ * @layer Test
+ * @description EN: Tests for in-memory accounts.
+ *              PT: Testes de contas em memória.
+ * @author Matheus Rodrigues
+ * @created unknown / desconhecida
+ * @lastModified 2026-12-16
+ * @modifiedBy Matheus Rodrigues
+ * @version unknown / desconhecida
+ * @status Development
+ * @scope MVP
+ * @erpCore Adaptable
+ * @history 2026-12-16 | unknown | Matheus Rodrigues | CHORE |
+ *          Identify code owner / Identificar responsável pelo código
+ */
+
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createAccountSession, getAccountsView, newAccountDraft, parseOpeningCents, validateAccountDraft } from '../src/features/financial/data/accountSession.js'

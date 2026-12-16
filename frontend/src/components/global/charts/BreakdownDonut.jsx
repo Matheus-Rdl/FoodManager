@@ -1,3 +1,21 @@
+/* ERP COMPANY — FOODMANAGER
+ * @file src/components/global/charts/BreakdownDonut.jsx
+ * @module Frontend
+ * @layer UI
+ * @description EN: Distribution chart.
+ *              PT: Gráfico de distribuição.
+ * @author Matheus Rodrigues
+ * @created unknown / desconhecida
+ * @lastModified 2026-12-16
+ * @modifiedBy Matheus Rodrigues
+ * @version unknown / desconhecida
+ * @status Development
+ * @scope MVP
+ * @erpCore Reusable
+ * @history 2026-12-16 | unknown | Matheus Rodrigues | CHORE |
+ *          Identify code owner / Identificar responsável pelo código
+ */
+
 import { Box, Flex, Stack, Text } from '@chakra-ui/react'
 import { formatIndicatorValue } from '../indicators/indicatorFormat.js'
 

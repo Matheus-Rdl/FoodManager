@@ -4,14 +4,15 @@
  * @layer Infrastructure
  * @description EN: Validate a server-side development registry.
  *              PT: Valida registro empresarial local no servidor.
- * @author ERP Company (elaboração assistida)
+ * @author Matheus Rodrigues
  * @created 2026-12-16
  * @lastModified 2026-12-16
+ * @modifiedBy Matheus Rodrigues
  * @version 0.2.0
  * @status Development
  * @scope MVP
  * @erpCore Adaptable
- * @history 2026-12-16 | 0.2.0 | ERP Company | INIT | Local registry / Registro local
+ * @history 2026-12-16 | 0.2.0 | Matheus Rodrigues | INIT | Local registry / Registro local
  */
 
 const ID = /^[a-z][a-z0-9_]{0,31}$/;
