@@ -6,12 +6,13 @@
  *              PT: Cabeçalho da aplicação.
  * @author Matheus Rodrigues
  * @created unknown / desconhecida
- * @lastModified 2026-12-16
+ * @lastModified 2026-12-17
  * @modifiedBy Matheus Rodrigues
- * @version 1.0.0
+ * @version 1.1.0
  * @status Development
  * @scope MVP
  * @erpCore Adaptable
+ * @history 2026-12-17 | 1.1.0 | Matheus Rodrigues | FEAT | Web login / Login web integrado
  * @history 2026-12-16 | unknown | Matheus Rodrigues | CHORE |
  *          Identify code owner / Identificar responsável pelo código
  * @history 2026-12-16 | 1.0.0 | Matheus Rodrigues | FEAT | Demo access / Acesso demonstrativo
@@ -54,7 +55,7 @@ export default function Header({ operator, onExit, menuTriggerRef, isMobileNavOp
       </div>
       <div className="fm-header-right">
         <span className="fm-header-date" aria-label={`Data atual: ${currentDate}`}>{currentDate}</span>
-        <span className="fm-demo-id"><b>Demo</b> {operator}</span>
+        <span className="fm-operator-id">{operator}</span>
         <Menu.Root positioning={{ placement: 'bottom-end' }}>
           <Menu.Trigger asChild>
             <button type="button" className="fm-header-user" aria-label="Menu do usuário">
@@ -67,12 +68,11 @@ export default function Header({ operator, onExit, menuTriggerRef, isMobileNavOp
                 <Menu.ItemGroup>
                   <Menu.ItemGroupLabel>
                     <Text fontWeight="semibold" color="brand.700">{operator}</Text>
-                    <Text fontSize="xs" color="ink.secondary" fontWeight="normal">Sessão de demonstração</Text>
+                    <Text fontSize="xs" color="ink.secondary" fontWeight="normal">Sessão ativa</Text>
                   </Menu.ItemGroupLabel>
                   <Menu.Item value="profile" disabled>Configurar Perfil</Menu.Item>
                   <Menu.Item value="password" disabled>Mudar Senha</Menu.Item>
                   <Menu.Separator />
-                  <Menu.Item value="expire" onSelect={() => onExit('expired')}>Simular expiração</Menu.Item>
                   <Menu.Item value="logout" onSelect={() => onExit('logout')}>Sair do Sistema</Menu.Item>
                 </Menu.ItemGroup>
               </Menu.Content>

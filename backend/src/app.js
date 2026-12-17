@@ -6,12 +6,13 @@
  *              PT: Compõe a aplicação Express sem abrir uma porta.
  * @author Matheus Rodrigues
  * @created 2026-12-15
- * @lastModified 2026-12-16
+ * @lastModified 2026-12-17
  * @modifiedBy Matheus Rodrigues
- * @version 0.4.0
+ * @version 0.9.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-17 | 0.9.0 | Matheus Rodrigues | FEAT | Web login / Login web integrado
  * @history 2026-12-16 | 0.4.0 | Matheus Rodrigues | FEAT | Mount authentication routes / Montar rotas de autenticação
  * @history 2026-12-16 | 0.3.0 | Matheus Rodrigues | FEAT | Compose HTTP controls / Integrar controles HTTP
  * @history 2026-12-16 | 0.2.0 | Matheus Rodrigues | FEAT | Readiness / Prontidão
@@ -24,7 +25,7 @@ import { mountAuth } from './auth/routes.js';
 import express from 'express';
 import { notFound, errorHandler } from './core/http/problem.js';
 
-export function createApp({ connections, writeLog, auth } = {}) {
+export function createApp({ connections, writeLog, auth, webRoot } = {}) {
   const app = express();
   app.disable('x-powered-by');
   app.disable('etag');
@@ -49,6 +50,18 @@ export function createApp({ connections, writeLog, auth } = {}) {
   });
 
   mountAuth(app, auth);
+  // EN: Only built UI assets, never API fallbacks. PT: Servir apenas a interface compilada, sem interceptar a API.
+  if (webRoot) {
+    const files = express.static(webRoot, { redirect: false, etag: false, cacheControl: false });
+    app.use((req, res, next) => {
+      if (!/^\/(?:index\.html|foodmanager\.svg|assets\/[a-zA-Z0-9_-]+\.(?:js|css))?$/.test(req.path)) return next();
+      const port = req.socket.localPort;
+      const suffix = port === 80 ? '' : ':' + port;
+      if (!['127.0.0.1' + suffix, 'localhost' + suffix].includes(req.get('Host'))) return next();
+      res.set('Content-Security-Policy', "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
+      return files(req, res, next);
+    });
+  }
   app.use(notFound);
   app.use(errorHandler);
   return app;

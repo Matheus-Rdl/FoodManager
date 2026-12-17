@@ -6,19 +6,20 @@
  *              PT: Rotas da aplicação.
  * @author Matheus Rodrigues
  * @created unknown / desconhecida
- * @lastModified 2026-12-16
+ * @lastModified 2026-12-17
  * @modifiedBy Matheus Rodrigues
- * @version 1.0.0
+ * @version 1.1.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-17 | 1.1.0 | Matheus Rodrigues | FEAT | Web login / Login web integrado
  * @history 2026-12-16 | unknown | Matheus Rodrigues | CHORE |
  *          Identify code owner / Identificar responsável pelo código
  * @history 2026-12-16 | 1.0.0 | Matheus Rodrigues | FEAT | Demo access / Acesso demonstrativo
  */
 
 import { createHashRouter } from 'react-router-dom'
-import { lazy, Suspense } from 'react'
+import AuthGate from '../features/auth/context/AuthContext.jsx'
 import Home from '../features/home/pages/Home.jsx'
 import { financialRoute } from '../features/financial/routes/financialRoutes.jsx'
 import SettingsPage from '../features/settings/pages/SettingsPage.jsx'
@@ -26,19 +27,12 @@ import PendingModulePage from '../components/global/feedback/PendingModulePage.j
 import NotFound from '../components/global/feedback/NotFound.jsx'
 import { pendingModules, routePaths } from '../layouts/components/navigation.js'
 
-// Hash routing segue o DanceManager e permite recarregar URLs na Vercel
-// sem exigir regras de reescrita para as rotas internas do frontend.
-// Fail closed until server authentication exists. / Bloquear até haver autenticação no servidor.
-const Demo = import.meta.env.DEV
-  ? lazy(() => import('../features/auth/context/AuthContext.jsx'))
-  : null
+// EN: Preserve hash navigation until 27.1. PT: Manter rotas com hash até o 27.1.
 
 export const router = createHashRouter([
   {
     path: '/',
-    element: Demo
-      ? <Suspense fallback={<main>Carregando…</main>}><Demo /></Suspense>
-      : <main role="status">Acesso indisponível. Autenticação em desenvolvimento.</main>,
+    element: <AuthGate />,
     children: [
       { index: true, element: <Home />, handle: { active: 'overview' } },
       financialRoute,

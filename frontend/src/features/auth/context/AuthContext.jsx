@@ -2,49 +2,173 @@
  * @file src/features/auth/context/AuthContext.jsx
  * @module Auth
  * @layer Application
- * @description EN: Development-only sign-in demo / PT: Demonstração de acesso em desenvolvimento
+ * @description EN: Local web authentication / PT: Autenticação web local
  * @author Matheus Rodrigues
  * @created 2026-12-16
- * @lastModified 2026-12-16
+ * @lastModified 2026-12-17
  * @modifiedBy Matheus Rodrigues
- * @version 1.0.0
+ * @version 1.1.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-17 | 1.1.0 | Matheus Rodrigues | FEAT | Web login / Login web integrado
  * @history 2026-12-16 | 1.0.0 | Matheus Rodrigues | FEAT | Demo access / Acesso demonstrativo
  */
 
-import { useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import App from '../../../App.jsx'
 import Login from '../pages/Login.jsx'
 import FirstAccess from '../pages/FirstAccess.jsx'
-import { createDemo } from '../services/authDemo.js'
+import { createAuthApi } from '../services/authApi.js'
 import '../styles/auth.css'
 
-export default function AuthGate() {
-  const [demo] = useState(createDemo)
-  const [session, setSession] = useState({})
-  const navigate = useNavigate()
+const App = lazy(() => import('../../../App.jsx'))
+const api = createAuthApi()
+const firstKey = 'fm.firstUntil'
+const pendingExit = 'fm.endRequested'
 
-  function exit(reason) {
-    setSession({ notice: demo.end(reason) })
+// EN: UI hints only. The server alone validates the HttpOnly cookie.
+// PT: Apenas indicadores da tela. Só o servidor valida o cookie HttpOnly.
+function hint(storage, key, value) {
+  try {
+    const target = window[storage]
+    if (value === null) target.removeItem(key)
+    else if (value !== undefined) target.setItem(key, String(value))
+    return target.getItem(key)
+  } catch { return null }
+}
+
+export default function AuthGate() {
+  const [session, setSession] = useState({ loading: true })
+  const navigate = useNavigate()
+  const revision = useRef(0)
+
+  function accept(result) {
+    if (hint('localStorage', pendingExit)) {
+      setSession({ retryExit: true })
+      return
+    }
+    revision.current++
+    hint('sessionStorage', firstKey, result.first ? result.until : null)
+    setSession(result.denied ? { notice: 'Autorização encerrada. Solicite outra senha provisória.' } : result)
+  }
+
+  async function exit() {
+    const id = ++revision.current
+    hint('localStorage', pendingExit, '1')
+    hint('sessionStorage', firstKey, null)
+    setSession({ loading: true })
+    const result = await api.logout()
+    if (id !== revision.current) return
+    if (!result.ended && !result.denied) {
+      setSession({ retryExit: true })
+      return
+    }
+    hint('localStorage', pendingExit, null)
+    setSession({ notice: 'Sessão encerrada.' })
     navigate('/', { replace: true })
   }
 
-  if (session.operator) return <App operator={session.operator} onExit={exit} />
+  useEffect(() => {
+    let active = true
+    const original = revision.current
+    async function restore() {
+      if (hint('localStorage', pendingExit)) {
+        if (active) setSession({ retryExit: true })
+        return
+      }
+      const data = await api.read()
+      if (!active || original !== revision.current) return
+      const until = Number(hint('sessionStorage', firstKey))
+      if (data.denied && until > Date.now()) setSession({ first: true, until })
+      else if (data.denied) setSession({})
+      else if (data.operator) {
+        hint('sessionStorage', firstKey, null)
+        setSession(data)
+      }
+      else setSession({ unavailable: true })
+    }
+    void restore()
+    const sync = event => {
+      if (event.key === pendingExit && event.newValue) {
+        revision.current++
+        hint('sessionStorage', firstKey, null)
+        setSession({ retryExit: true })
+      } else if (event.key === pendingExit && !event.newValue) {
+        revision.current++
+        setSession({ notice: 'Sessão encerrada em outra aba.' })
+      }
+    }
+    const resume = event => { if (event.persisted) window.location.reload() }
+    window.addEventListener('storage', sync)
+    window.addEventListener('pageshow', resume)
+    return () => {
+      active = false
+      window.removeEventListener('storage', sync)
+      window.removeEventListener('pageshow', resume)
+    }
+  }, [])
 
+  useEffect(() => {
+    if (!session.until) return
+    const id = revision.current
+    let active = true
+    let running = false
+    async function check() {
+      if (running || session.first || !active || id !== revision.current) return
+      running = true
+      const data = await api.read()
+      running = false
+      if (!active || id !== revision.current) return
+      if (data.denied) setSession({ notice: 'Sessão encerrada. Entre novamente.' })
+      else if (!data.operator) setSession({ unavailable: true })
+      else if (data.operator !== session.operator || data.company !== session.company || data.unit !== session.unit) {
+        window.location.reload()
+      }
+    }
+    const timer = setTimeout(() => {
+      if (!active || id !== revision.current) return
+      hint('sessionStorage', firstKey, null)
+      active = false
+      setSession({ notice: session.first ? 'Prazo encerrado. Solicite outra senha provisória.' : 'Sessão expirada.' })
+    }, Math.max(0, session.until - Date.now()))
+    const interval = setInterval(check, 60000)
+    window.addEventListener('focus', check)
+    return () => {
+      active = false
+      clearTimeout(timer)
+      clearInterval(interval)
+      window.removeEventListener('focus', check)
+    }
+  }, [session])
+
+  if (session.operator) return (
+    <Suspense fallback={<main>Carregando…</main>}>
+      <App key={session.operator} operator={session.operator} onExit={exit} />
+    </Suspense>
+  )
+
+  let view = <Login submit={api.login} onSuccess={accept} notice={session.notice} />
+  if (session.loading) view = <p role="status">Verificando acesso…</p>
+  if (session.first) view = <FirstAccess submit={api.change} onSuccess={accept} onCancel={exit} />
+  if (session.retryExit || session.unavailable) view = (
+    <div className="fm-retry">
+      <p role="alert">{session.retryExit ? 'Saída não confirmada. Não troque de operador.' : 'Serviço indisponível. Verifique a conexão.'}</p>
+      <button className="fm-enter" onClick={session.retryExit ? exit : () => window.location.reload()}>
+        {session.retryExit ? 'Tentar encerrar novamente' : 'Tentar novamente'}
+      </button>
+      {session.unavailable && <button onClick={exit}>Encerrar sessão</button>}
+    </div>
+  )
   return (
     <main className="fm-access">
-      <section className="fm-ticket" aria-labelledby="access-title">
+      <section className="fm-ticket" aria-label="Acesso ao FoodManager">
         <header>
           <span>Pastelaria</span>
           <strong>Dois Irmãos</strong>
-          <small>DEMONSTRAÇÃO</small>
+          <small>ACESSO AO SISTEMA</small>
         </header>
-        {session.first
-          ? <FirstAccess submit={demo.change} onSuccess={setSession} onCancel={() => exit()} />
-          : <Login submit={demo.login} onSuccess={setSession} notice={session.notice} />}
+        {view}
         <footer>Food<span>Manager</span></footer>
       </section>
     </main>

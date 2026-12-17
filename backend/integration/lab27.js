@@ -1,0 +1,107 @@
+/* ERP COMPANY — FOODMANAGER
+ * @file integration/lab27.js
+ * @module Authentication
+ * @layer Tests
+ * @description EN: Isolated login lab / PT: Laboratório de acesso isolado
+ * @author Matheus Rodrigues
+ * @created 2026-12-17
+ * @lastModified 2026-12-17
+ * @modifiedBy Matheus Rodrigues
+ * @version 0.9.0
+ * @status Development
+ * @scope Test
+ * @erpCore Specific
+ * @history 2026-12-17 | 0.9.0 | Matheus Rodrigues | FEAT | Web login / Login web integrado
+ */
+
+import { randomBytes, randomUUID, createHash } from 'node:crypto';
+import { once } from 'node:events';
+import { access } from 'node:fs/promises';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { join } from 'node:path';
+import { loadEnvironment } from '../src/config/environment.js';
+import { readCompanyRegistry } from '../src/core/tenancy/registry.js';
+import { createConnectionManager } from '../src/core/database/connections.js';
+import { createApp } from '../src/app.js';
+import { hashPassword, temporaryPassword } from '../src/auth/password.js';
+import { createAuth } from '../src/auth/service.js';
+import { mongoAccounts } from '../src/auth/repository.js';
+import { createDevices } from '../src/auth/devices.js';
+import { mongoDevices } from '../src/auth/deviceRepository.js';
+import { createAudit } from '../src/core/audit/service.js';
+import { mongoAudit } from '../src/core/audit/repository.js';
+
+// EN: Test-only fixture, no public provisioning route. PT: Dados isolados, sem rota pública de provisionamento.
+export async function startLab(webRoot = fileURLToPath(new URL('../../frontend/dist/', import.meta.url))) {
+  await access(join(webRoot, 'index.html'));
+  loadEnvironment();
+  const registry = readCompanyRegistry(process.env.FOODMANAGER_DB_REGISTRY);
+  if ([...registry.ids].sort().join(',') !== 'alpha,beta') throw new Error('Test registry required');
+  const connections = createConnectionManager(registry);
+  const company = 'alpha', unit = 'lab_' + randomBytes(12).toString('hex');
+  const scope = { company, unit };
+  const accounts = [];
+  let db, server;
+  async function close() {
+    if (server?.listening) await new Promise(resolve => server.close(resolve));
+    try {
+      if (db) {
+        for (const { username, actor } of accounts) {
+          await db.collection('auth_accounts_v1').deleteOne({ _id: username, actor, company, units: [unit] });
+        }
+        for (const name of ['auth_devices_v1', 'security_audit_v1', 'security_pending_v1']) await db.collection(name).deleteMany(scope);
+      }
+    } finally { await connections.close(); }
+  }
+  try {
+    const database = await connections.getDatabase(company);
+    if (database.databaseName !== 'foodmanager_test_alpha') throw new Error('Test database required');
+    db = database;
+    for (const label of ['gestor', 'primeiro', 'cancelar']) {
+      const username = label + '_' + unit.slice(-8), actor = randomUUID(), password = temporaryPassword();
+      const hash = await hashPassword(password);
+      const ordinary = label === 'gestor';
+      const record = { _id: username, actor, company, revision: randomUUID(), units: [unit],
+        access: [{ unit, roles: [ordinary ? 'owner' : 'attendant'], grants: [], custom: [], denials: [] }],
+        active: true, member: true, failures: [], sessions: [],
+        ...(ordinary ? { passwordHash: hash } : { temporary: { hash, expiresAt: Date.now() + 3600000 } }) };
+      await db.collection('auth_accounts_v1').insertOne(record);
+      accounts.push({ username, actor, password });
+    }
+    // EN: Pre-stage only this synthetic unit. PT: Preparar somente a unidade sintética desta execução.
+    const code = randomBytes(32).toString('base64url');
+    await db.collection('auth_devices_v1').insertOne({ ...scope, _id: 'initial:' + JSON.stringify([company, unit]),
+      revision: randomUUID(), owner: accounts[0].actor, state: 'setup', history: [],
+      codeHash: createHash('sha256').update(code).digest('hex'), expiresAt: Date.now() + 1800000 });
+    const trail = createAudit({ ...scope, store: mongoAudit(connections, company, unit) });
+    const devices = createDevices({ ...scope, trail, store: mongoDevices(connections, company, unit) });
+    const auth = createAuth({ ...scope, trail, devices, accounts: mongoAccounts(connections, company), write() {} });
+    server = createApp({ webRoot, auth, connections, writeLog() {} }).listen(0, '127.0.0.1');
+    await once(server, 'listening');
+    return { origin: 'http://127.0.0.1:' + server.address().port, accounts, code, close };
+  } catch (error) {
+    await close();
+    throw error;
+  }
+}
+
+if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+  try {
+    if (!process.stdout.isTTY) throw new Error('Interactive terminal required');
+    const lab = await startLab();
+    console.log('Laboratório 27 • janela privativa • ' + lab.origin);
+    console.log('Dados fictícios exclusivos desta execução. Não compartilhe nem registre esta tela.');
+    for (const row of lab.accounts) console.log(row.username, ' • ', row.password);
+    console.log('Ative o navegador com a primeira conta e o código válido por 30 minutos:', lab.code);
+    console.log('Encerre com Ctrl+C para limpar somente os registros gerados nesta execução.');
+    const stop = async () => {
+      try { await lab.close(); console.log('Laboratório encerrado.'); }
+      catch { console.error('Limpeza incompleta. Revise o ambiente de teste.'); process.exitCode = 1; }
+    };
+    process.once('SIGINT', stop);
+    process.once('SIGTERM', stop);
+  } catch {
+    console.error('Verifique o terminal interativo, o build do frontend e o MongoDB de testes alpha e beta.');
+    process.exitCode = 1;
+  }
+}

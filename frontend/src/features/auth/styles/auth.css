@@ -2,15 +2,16 @@
  * @file src/features/auth/styles/auth.css
  * @module Auth
  * @layer UI
- * @description EN: Development-only sign-in demo / PT: Demonstração de acesso em desenvolvimento
+ * @description EN: Local web authentication / PT: Autenticação web local
  * @author Matheus Rodrigues
  * @created 2026-12-16
- * @lastModified 2026-12-16
+ * @lastModified 2026-12-17
  * @modifiedBy Matheus Rodrigues
- * @version 1.0.1
+ * @version 1.1.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-17 | 1.1.0 | Matheus Rodrigues | FEAT | Web login / Login web integrado
  * @history 2026-12-16 | 1.0.1 | Matheus Rodrigues | FIX | Login usability / Usabilidade do acesso
  * @history 2026-12-16 | 1.0.0 | Matheus Rodrigues | FEAT | Demo access / Acesso demonstrativo
  */
@@ -59,12 +60,12 @@
 .fm-ticket summary { line-height: 44px; }
 .fm-ticket details p { margin-bottom: 8px; }
 .fm-ticket footer { border-top: 1px dashed #e5dad0; padding: 14px; text-align: center; font-weight: 700; font-size: 14px; }
-.fm-ticket footer span, .fm-demo-id { color: #95371e; }
-.fm-demo-id { font-size: 14px; }
-.fm-demo-id b { background: #f5e1ce; padding: 4px 8px; border-radius: 8px; }
+.fm-ticket footer span, .fm-operator-id { color: #95371e; }
+.fm-operator-id { font-size: 14px; }
+.fm-operator-id { max-width: 26vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 680px) {
   .fm-header .fm-header-date { display: none; }
-  .fm-demo-id { font-size: 12px; }
+  .fm-operator-id { font-size: 12px; }
 }
 @media (max-width: 430px) {
   .fm-header .fm-header-brand { display: none; }
@@ -94,3 +95,4 @@
   .fm-ticket form { padding-top: 12px; }
   .fm-ticket header { padding-block: 8px; }
 }
+.fm-retry { display: grid; padding: 24px; gap: 12px; }

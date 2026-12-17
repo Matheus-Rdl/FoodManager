@@ -1,0 +1,72 @@
+/* ERP COMPANY — FOODMANAGER
+ * @file integration/web27.test.js
+ * @module Authentication
+ * @layer Tests
+ * @description EN: Web login integration / PT: Integração do login web
+ * @author Matheus Rodrigues
+ * @created 2026-12-17
+ * @lastModified 2026-12-17
+ * @modifiedBy Matheus Rodrigues
+ * @version 0.9.0
+ * @status Development
+ * @scope Test
+ * @erpCore Specific
+ * @history 2026-12-17 | 0.9.0 | Matheus Rodrigues | FEAT | Web login / Login web integrado
+ */
+
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtemp, writeFile, rm } from 'node:fs/promises';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { startLab } from './lab27.js';
+import { createAuthApi } from '../../frontend/src/features/auth/services/authApi.js';
+
+test('27 • cliente web e MongoDB • ativação, sessão, troca, saída e cancelamento', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'fm27-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  await writeFile(join(root, 'index.html'), '<title>FoodManager</title>');
+  const { origin, accounts, code, close } = await startLab(root);
+  t.after(close);
+  const page = await fetch(origin);
+  assert.equal(page.status, 200);
+  assert.match(page.headers.get('content-security-policy'), /frame-ancestors 'none'/);
+  for (const path of ['/api/v1/missing', '/.env', '/src/index.js']) {
+    assert.equal((await fetch(origin + path)).status, 404);
+  }
+  const cookies = new Map();
+  const client = createAuthApi(async (path, options) => {
+    const cookie = [...cookies].map(([k, v]) => k + '=' + v).join('; ');
+    const response = await fetch(origin + path, { ...options, headers: { ...options.headers, cookie, origin } });
+    for (const line of response.headers.getSetCookie()) {
+      assert.match(line, /HttpOnly.*SameSite=Strict/);
+      const [key, value] = line.split(';')[0].split('=');
+      if (value) cookies.set(key, value);
+      else cookies.delete(key);
+    }
+    return response;
+  });
+  const [owner, first, cancel] = accounts;
+  const enter = row => client.login(row.username, row.password);
+  assert.ok((await client.read()).denied);
+  assert.ok((await enter(owner)).denied);
+  assert.ok((await client.login(owner.username, owner.password, code)).activated);
+  assert.ok((await client.read()).denied);
+  assert.equal((await enter(owner)).operator, owner.username);
+  assert.equal((await client.read()).operator, owner.username);
+  assert.ok((await client.logout()).ended);
+  assert.ok((await client.read()).denied);
+  assert.ok((await enter(first)).first);
+  assert.ok((await client.read()).denied);
+  assert.ok((await client.change('x', 'x')).error);
+  const password = crypto.randomUUID() + '!7';
+  assert.equal((await client.change(password, password)).operator, first.username);
+  assert.ok((await client.logout()).ended);
+  assert.ok((await enter(first)).denied);
+  assert.equal((await client.login(first.username, password)).operator, first.username);
+  assert.ok((await client.logout()).ended);
+  assert.ok((await enter(cancel)).first);
+  assert.ok((await client.logout()).ended);
+  assert.ok((await enter(cancel)).denied);
+  assert.ok((await client.read()).denied);
+});

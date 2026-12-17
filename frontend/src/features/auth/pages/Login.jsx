@@ -2,15 +2,16 @@
  * @file src/features/auth/pages/Login.jsx
  * @module Auth
  * @layer UI
- * @description EN: Development-only sign-in demo / PT: Demonstração de acesso em desenvolvimento
+ * @description EN: Local web authentication / PT: Autenticação web local
  * @author Matheus Rodrigues
  * @created 2026-12-16
- * @lastModified 2026-12-16
+ * @lastModified 2026-12-17
  * @modifiedBy Matheus Rodrigues
- * @version 1.0.1
+ * @version 1.1.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-17 | 1.1.0 | Matheus Rodrigues | FEAT | Web login / Login web integrado
  * @history 2026-12-16 | 1.0.1 | Matheus Rodrigues | FIX | Login usability / Usabilidade do acesso
  * @history 2026-12-16 | 1.0.0 | Matheus Rodrigues | FEAT | Demo access / Acesso demonstrativo
  */
@@ -36,7 +37,7 @@ export function Password({ label, id, disabled, advanceTo, ref }) {
         <input id={id} type={visible ? 'text' : 'password'} disabled={disabled}
           enterKeyHint={advanceTo ? 'next' : 'go'}
           onKeyDown={advanceTo ? event => advance(event, advanceTo) : undefined}
-          autoComplete="off" required placeholder="Digite a senha fictícia" />
+          autoComplete="off" required placeholder="Digite a senha" />
         <button type="button" disabled={disabled} onClick={() => setVisible(!visible)}
           aria-label={`${visible ? 'Ocultar' : 'Mostrar'} ${label.toLowerCase()}`}>
           {visible ? <FiEyeOff /> : <FiEye />}
@@ -48,6 +49,8 @@ export function Password({ label, id, disabled, advanceTo, ref }) {
 
 export default function Login({ submit, onSuccess, notice }) {
   const [error, setError] = useState('')
+  const [activate, setActivate] = useState(false)
+  const [info, setInfo] = useState('')
   const [busy, setBusy] = useState(false)
   const secret = useRef(null)
   const sending = useRef(false)
@@ -64,25 +67,36 @@ export default function Login({ submit, onSuccess, notice }) {
       missing.focus()
       return
     }
-    const result = submit(user.value, password.value)
+    const code = event.currentTarget.elements.namedItem('activation')
+    if (activate && !code.value.trim()) {
+      setError('Digite o código de ativação.')
+      code.focus()
+      return
+    }
+    const pending = submit(user.value, password.value, code?.value.trim())
+    if (code) code.value = ''
     password.value = ''
     sending.current = true
     setBusy(true)
     setError('')
-    await new Promise(resolve => setTimeout(resolve, 550))
+    const result = await pending
     sending.current = false
     setBusy(false)
     if (result.error) {
       setError(result.error)
+      requestAnimationFrame(() => password.focus())
+    } else if (result.activated) {
+      setActivate(false)
+      setInfo('Navegador ativado. Digite a senha novamente para entrar.')
       requestAnimationFrame(() => password.focus())
     } else onSuccess(result)
   }
 
   return (
     <form onSubmit={enter} autoComplete="off" noValidate>
-      <h1 id="access-title">Entrar no sistema</h1>
-      <p>Use apenas dados fictícios.</p>
-      {error ? <p role="alert">{error}</p> : notice && !busy && <p role="status">{notice}</p>}
+      <h1 id="access-title">{activate ? 'Ativar navegador' : 'Entrar no sistema'}</h1>
+      <p>{activate ? 'Use a conta do proprietário e o código de uso único.' : 'Informe seu usuário e sua senha.'}</p>
+      {error ? <p role="alert">{error}</p> : (info || notice) && !busy && <p role="status">{info || notice}</p>}
       <div>
         <label htmlFor="user">Usuário</label>
         <div className="fm-field">
@@ -92,14 +106,19 @@ export default function Login({ submit, onSuccess, notice }) {
         </div>
       </div>
       <Password ref={secret} id="password" label="Senha" disabled={busy} />
+      {activate && <div>
+        <label htmlFor="activation">Código de ativação</label>
+        <div className="fm-field"><input id="activation" type="password" disabled={busy} required /></div>
+      </div>}
       <button className="fm-enter" disabled={busy} aria-busy={busy}>
-        {busy ? 'Entrando…' : 'Entrar'} <FiArrowRight aria-hidden />
+        {busy ? 'Aguarde…' : activate ? 'Ativar' : 'Entrar'} <FiArrowRight aria-hidden />
       </button>
-      <details>
-        <summary>Contas de demonstração</summary>
-        <p><b>ana</b> · Acesso normal<br /><b>leo</b> · Primeiro acesso<br /><b>inativo</b> · Acesso suspenso</p>
-        <p>Senha inicial <b>demo</b>. Após a troca, use <b>demo22</b> para leo. Recarregue a página para reiniciar.</p>
-      </details>
+      <button type="button" disabled={busy} onClick={() => {
+        setActivate(!activate)
+        setInfo('')
+        setError('')
+        secret.current.hide()
+      }}>{activate ? 'Voltar ao login' : 'Ativar este navegador'}</button>
     </form>
   )
 }
