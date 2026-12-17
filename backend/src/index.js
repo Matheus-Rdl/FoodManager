@@ -6,12 +6,13 @@
  *              PT: Inicia servidor HTTP local e o encerra ao receber sinal.
  * @author Matheus Rodrigues
  * @created 2026-12-15
- * @lastModified 2026-12-16
+ * @lastModified 2026-12-17
  * @modifiedBy Matheus Rodrigues
- * @version 0.4.0
+ * @version 0.7.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-17 | 0.7.0 | Matheus Rodrigues | FEAT | Device authorization / Autorização de dispositivos
  * @history 2026-12-16 | 0.4.0 | Matheus Rodrigues | FEAT | Bind server context / Vincular contexto do servidor
  * @history 2026-12-16 | 0.2.0 | Matheus Rodrigues | FEAT | Database lifecycle / Ciclo do banco
  * @history 2026-12-15 | 0.1.0 | Matheus Rodrigues | INIT |
@@ -21,6 +22,8 @@
 import { createServer } from 'node:http';
 import { createApp } from './app.js';
 import { createAuth } from './auth/service.js';
+import { mongoDevices } from './auth/deviceRepository.js';
+import { createDevices } from './auth/devices.js';
 import { mongoAccounts } from './auth/repository.js';
 import { loadEnvironment, authContext } from './config/environment.js';
 import { readCompanyRegistry } from './core/tenancy/registry.js';
@@ -31,7 +34,9 @@ function main() {
   const registry = readCompanyRegistry(process.env.FOODMANAGER_DB_REGISTRY);
   const context = authContext(process.env, registry);
   const connections = createConnectionManager(registry);
-  const auth = context && createAuth({ ...context, accounts: mongoAccounts(connections, context.company) });
+  const auth = context && createAuth({ ...context,
+    devices: createDevices({ ...context, store: mongoDevices(connections, context.company, context.unit) }),
+    accounts: mongoAccounts(connections, context.company) });
   const server = createServer(createApp({ connections, auth }));
   server.requestTimeout = 30_000;
   server.headersTimeout = 15_000;

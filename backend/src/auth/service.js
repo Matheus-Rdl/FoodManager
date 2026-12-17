@@ -8,10 +8,11 @@
  * @created 2026-12-16
  * @lastModified 2026-12-17
  * @modifiedBy Matheus Rodrigues
- * @version 0.6.0
+ * @version 0.7.0
  * @status Development
  * @scope MVP
  * @erpCore Adaptable
+ * @history 2026-12-17 | 0.7.0 | Matheus Rodrigues | FEAT | Device authorization / Autorização de dispositivos
  * @history 2026-12-17 | 0.6.0 | Matheus Rodrigues | FEAT | Scoped authorization / Autorização por escopo
  * @history 2026-12-16 | 0.5.0 | Matheus Rodrigues | FEAT | Password lifecycle / Ciclo de senhas
  * @history 2026-12-16 | 0.4.0 | Matheus Rodrigues | FEAT | Session lifecycle and sliding attempt window / Ciclo das sessões e janela móvel de tentativas
@@ -27,7 +28,8 @@ const windowMs = 15 * minute;
 const digest = value => createHash('sha256').update(value).digest('hex');
 const deadline = s => Math.min(s.started + 720 * minute, s.last + 30 * minute);
 
-export function createAuth({ accounts, company, unit, now = Date.now, write = console.log, authorizeReset = () => false }) {
+export function createAuth({ devices, accounts, company, unit, now = Date.now, write = console.log, authorizeReset = () => false }) {
+  if (!devices) throw new TypeError('Device policy required');
   function audit(event, account, operator) {
     const line = JSON.stringify({ event, company, unit, operator, actor: account?.actor, at: now() });
     try { write(line); } catch { /* EN: No sensitive fallback. PT: Sem expor dados na falha. */ }
@@ -69,20 +71,21 @@ export function createAuth({ accounts, company, unit, now = Date.now, write = co
     return () => deny(locked ? 'login.locked' : 'login.refused', a);
   }
 
-  function issueSession(a, time, event) {
+  function issueSession(a, time, event, device, generation) {
     const token = randomBytes(32).toString('base64url');
-    const session = { hash: digest(token), unit, started: time, last: time };
+    const session = { hash: digest(token), unit, generation, started: time, last: time };
     a.sessions = a.sessions.filter(s => deadline(s) > time);
     a.sessions.push(session);
     a.failures = [];
     a.lockedUntil = 0;
-    return () => {
+    return async () => {
+      await devices.check(device, session);
       audit(event, a);
       return { token, data: view(a, session) };
     };
   }
 
-  async function login({ username, password }) {
+  async function login({ username, password }, device, enrollment) {
     const name = username.trim().toLowerCase();
     let checked, valid;
     return change(() => accounts.byName(name), async a => {
@@ -97,17 +100,22 @@ export function createAuth({ accounts, company, unit, now = Date.now, write = co
       if (a.lockedUntil > time) deny('login.blocked', a);
       if (!eligible(a) || a.firstGrant) deny('login.refused', a);
       if (!valid) return failure(a, time);
-      if (!temporary) return issueSession(a, time, 'login.accepted');
-      if (!(temporary.expiresAt > time)) deny('login.expired', a);
+      if (temporary && !(temporary.expiresAt > time)) deny('login.expired', a);
+      // EN: Enrollment never issues a session or consumes the temporary password.
+      // PT: Solicitar acesso não abre sessão nem consome a senha provisória.
+      if (enrollment) return () => devices.enroll(a, enrollment.code, device);
+      const generation = await devices.check(device, null, true);
+      if (!temporary) return issueSession(a, time, 'login.accepted', device, generation);
 
       // EN: Consume once without creating a session. PT: Consumir uma vez sem abrir sessão.
       const token = randomBytes(32).toString('base64url');
       const expiresAt = Math.min(temporary.expiresAt, time + 30 * minute);
-      a.firstGrant = { hash: digest(token), unit, expiresAt, previous: temporary.hash };
+      a.firstGrant = { hash: digest(token), unit, generation, expiresAt, previous: temporary.hash };
       delete a.temporary;
       a.failures = [];
       a.lockedUntil = 0;
-      return () => {
+      return async () => {
+        await devices.check(device, a.firstGrant);
         audit('password.firstRequired', a);
         return { token, data: { mustChangePassword: true, expiresAt, serverTime: time } };
       };
@@ -121,23 +129,27 @@ export function createAuth({ accounts, company, unit, now = Date.now, write = co
     return s;
   }
 
-  async function session(token, action = 'read') {
+  async function session(token, action = 'read', device) {
     if (!token) deny('session.refused');
     const hash = digest(token);
     // EN: Polling never renews inactivity. PT: Consultas automáticas não renovam a sessão.
     if (action === 'read') {
       const a = await accounts.byToken(hash);
-      return view(a, inspect(a, hash));
+      const s = inspect(a, hash);
+      await devices.check(device, s);
+      return view(a, s);
     }
     if (action === 'logout' && await accounts.byGrant(hash)) {
-      return change(() => accounts.byGrant(hash), a => {
+      return change(() => accounts.byGrant(hash), async a => {
         if (!eligible(a) || a.firstGrant?.unit !== unit) deny('session.refused', a);
+        await devices.check(device, a.firstGrant);
         delete a.firstGrant;
         return () => { audit('password.cancelled', a); };
       });
     }
-    return change(() => accounts.byToken(hash), a => {
+    return change(() => accounts.byToken(hash), async a => {
       const s = inspect(a, hash);
+      await devices.check(device, s, action === 'activity');
       if (action === 'logout') {
         a.sessions = a.sessions.filter(item => item.hash !== hash);
         return () => { audit('logout', a); };
@@ -149,20 +161,20 @@ export function createAuth({ accounts, company, unit, now = Date.now, write = co
 
   // EN: Resolve the resource by scope, then re-read rights after asynchronous work.
   // PT: Consultar pelo escopo e reler direitos após o trabalho assíncrono.
-  async function authorize(token, action, resource) {
+  async function authorize(token, action, resource, device) {
     if (typeof token !== 'string' || !token) deny('session.refused');
     const hash = digest(token);
     const account = await accounts.byToken(hash);
-    inspect(account, hash);
+    await devices.check(device, inspect(account, hash));
     return evaluate(account, company, unit, action, resource);
   }
 
-  async function authorizeById(token, action, id, lookup) {
-    await session(token);
+  async function authorizeById(token, action, id, lookup, device) {
+    await session(token, 'read', device);
     if (typeof id !== 'string' || !id.trim()) return 'deny';
     const resource = await lookup({ company, unit, id });
     if (resource?.id !== id) return 'deny';
-    return authorize(token, action, resource);
+    return authorize(token, action, resource, device);
   }
 
   // EN: Only a trusted server adapter may identify the operator.
@@ -194,21 +206,22 @@ export function createAuth({ accounts, company, unit, now = Date.now, write = co
     });
   }
 
-  async function changePassword(token, { currentPassword, newPassword, confirmation }, first = false) {
+  async function changePassword(token, { currentPassword, newPassword, confirmation }, first = false, device) {
     if (!token) deny('password.refused');
     if (!acceptable(newPassword) || newPassword !== confirmation) throw new HttpProblem(422);
     const hash = digest(token);
     const read = () => first ? accounts.byGrant(hash) : accounts.byToken(hash);
     return change(read, async a => {
-      function verify() {
+      async function verify() {
         if (!eligible(a) || a.lockedUntil > now()) deny('password.refused', a);
-        if (!first) return inspect(a, hash);
+        if (!first) return devices.check(device, inspect(a, hash));
         const grant = a.firstGrant;
         if (!grant || grant.hash !== hash || grant.unit !== unit || !(grant.expiresAt > now())) {
           deny('password.refused', a);
         }
+        return devices.check(device, grant);
       }
-      verify();
+      await verify();
       if (first) {
         if (await matches(newPassword, a.firstGrant.previous)) throw new HttpProblem(422);
       } else {
@@ -217,11 +230,11 @@ export function createAuth({ accounts, company, unit, now = Date.now, write = co
         if (currentPassword === newPassword) throw new HttpProblem(422);
       }
       const encoded = await hashPassword(newPassword);
-      verify();
+      const generation = await verify();
       delete a.firstGrant;
       a.passwordHash = encoded;
       a.sessions = [];
-      return issueSession(a, now(), first ? 'password.firstCompleted' : 'password.changed');
+      return issueSession(a, now(), first ? 'password.firstCompleted' : 'password.changed', device, generation);
     });
   }
 
@@ -237,5 +250,12 @@ export function createAuth({ accounts, company, unit, now = Date.now, write = co
       return () => { audit('revoke.' + reason, a); };
     });
   }
-  return { login, session, authorize, authorizeById, revoke, issueTemporary, changePassword };
+  async function manageDevice(token, device, action, input) {
+    if (!token) deny('session.refused');
+    const hash = digest(token);
+    const account = await accounts.byToken(hash);
+    await devices.check(device, inspect(account, hash));
+    return devices.manage(account, action, input);
+  }
+  return { manageDevice, login, session, authorize, authorizeById, revoke, issueTemporary, changePassword };
 }

@@ -8,10 +8,11 @@
  * @created 2026-12-17
  * @lastModified 2026-12-17
  * @modifiedBy Matheus Rodrigues
- * @version 0.6.0
+ * @version 0.7.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-17 | 0.7.0 | Matheus Rodrigues | FEAT | Device authorization / Autorização de dispositivos
  * @history 2026-12-17 | 0.6.0 | Matheus Rodrigues | FEAT | Scoped authorization / Autorização por escopo
  */
 
@@ -56,7 +57,7 @@ export function evaluate(account, company, unit, action, resource) {
         !identifier(resource.reason) || !rule.roles.some(has)) return 'deny';
     if (resource.cents === 0) return evaluate(account, company, unit, 'delivery.free', resource);
   }
-  if (rule.roles.some(has)) return 'allow';
+  if (rule.active === true || rule.roles.some(has)) return 'allow';
   if (rule.delegate && (grants.includes(action) || custom.some(group => group.includes(action)))) return 'allow';
   return rule.request?.some(has) ? 'request' : 'deny';
 }

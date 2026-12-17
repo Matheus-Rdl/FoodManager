@@ -8,10 +8,11 @@
  * @created 2026-12-17
  * @lastModified 2026-12-17
  * @modifiedBy Matheus Rodrigues
- * @version 0.6.0
+ * @version 0.7.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-17 | 0.7.0 | Matheus Rodrigues | FEAT | Device authorization / Autorização de dispositivos
  * @history 2026-12-17 | 0.6.0 | Matheus Rodrigues | FEAT | Scoped authorization / Autorização por escopo
  */
 
@@ -22,6 +23,17 @@ const leadership = [...management, 'supervisor'];
 const reception = [...leadership, 'reception'];
 const counter = [...reception, 'attendant'];
 const catalog = new Map([
+  ['device.request', { id: 498, roles: [], active: true }],
+  ['device.approve', { id: 499, roles: management }],
+  ['device.name', { id: 500, roles: management }],
+  ['device.bind', { id: 501, roles: management }],
+  ['device.purpose', { id: 502, roles: management }],
+  ['device.list', { id: 503, roles: management }],
+  ['device.last', { id: 504, roles: management }],
+  ['device.suspend', { id: 505, roles: management }],
+  ['device.revoke', { id: 506, roles: management }],
+  ['device.temporary', { id: 509, roles: management }],
+  ['device.history', { id: 511, roles: management }],
   ['staff.create', { id: 15, roles: leadership, delegate: true }],
   ['access.edit', { id: 5, roles: management }],
   ['manager.disable', { id: 31, roles: ['owner'] }],

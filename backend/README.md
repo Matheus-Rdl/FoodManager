@@ -6,10 +6,11 @@
 @author ERP Company (elaboração assistida)
 @created 2026-12-15
 @lastModified 2026-12-17
-@version 1.5.0
+@version 1.6.0
 @status Development
 @scope MVP
 @erpCore Adaptable
+@history 2026-12-17 | 1.6.0 | ERP Company | DOCS | Browser access / Acesso por navegador
 @history 2026-12-17 | 1.5.0 | ERP Company | DOCS | Permission decisions / Decisões de acesso
 @history 2026-12-16 | 1.4.0 | ERP Company | DOCS | Password lifecycle / Ciclo de senhas
 @history 2026-12-16 | 1.3.0 | ERP Company | DOCS | Local sessions / Sessões locais
@@ -17,15 +18,51 @@
 @history 2026-12-16 | 1.1.0 | ERP Company | DOCS | MongoDB test foundation / Fundação de teste MongoDB
 @history 2026-12-15 | 1.0.0 | ERP Company | DOCS | Initial release / Primeira entrega
 -->
-# FoodManager — Backend local (Commit 24)
+# FoodManager — Backend local (Commit 25)
 
-Backend 0.6.0. Autenticação local com dados sintéticos e sessões por empresa. Sem dados de negócio, ERP Master ou migração. Não é produção. Drivers Express 5.3.0 e MongoDB 7.10.1 fixados. Node 24 LTS de referência; Node 26 admitido, revalidar no Windows.
+Backend 0.7.0. Autenticação local com dados sintéticos e sessões por empresa. Sem dados de negócio, ERP Master ou migração. Não é produção. Drivers Express 5.3.0 e MongoDB 7.10.1 fixados. Node 24 LTS de referência; Node 26 admitido, revalidar no Windows.
+
+## Commit 25 · Autorização de navegadores
+
+O servidor exige um navegador autorizado inclusive para o primeiro login. As sessões anteriores sem geração são recusadas. A tela continua demonstrativa até o 27. A emissão inicial real depende do MFA do 26. Neste pacote, teste o fluxo completo com a suíte de integração isolada.
+
+### Decisões D1 a D6 aprovadas em 17/12/2026
+
+- D1. Identificação da instalação do navegador por cookie HttpOnly e SameSite Strict com duração solicitada de 365 dias. O banco guarda o hash SHA-256 de 32 bytes aleatórios. O reconhecimento termina com a perda do cookie. O vínculo não comprova posse do hardware. Um cookie copiado pode ser reutilizado. O ambiente atual só aceita HTTP local. Exigir HTTPS e Secure antes da exposição externa.
+- D2. A emissão interna devices.issue recebe o identificador do proprietário e a identidade técnica autenticada. Por padrão a emissão é negada e não existe rota pública para emitir códigos. Somente os testes injetam uma autorização técnica. O código de uso único vale 30 minutos, vinculado à empresa, unidade e proprietário. Reemissão antes da ativação invalida o anterior. A revisão do registro inicial impede ativações simultâneas.
+- D3. Pendente, autorizado, suspenso, revogado e expirado. A suspensão mantém o reconhecimento, a retomada exige novo login. Revogação e expiração removem o hash. Solicitar novamente gera outra credencial. A configuração de impressoras permanece independente.
+- D4. O servidor recebe o instante final em milissegundos Unix, futuro e até 30 dias. A tela poderá calcular 1, 4, 8, 12 e 24 horas, 7 dias ou uma data personalizada. O acesso vence no instante definido. A primeira verificação ou listagem posterior registra o vencimento e limpa as sessões, sem cron. O evento registra o momento da constatação e conserva o prazo original.
+- D5. Suspender e revogar exigem justificativa. A mudança da geração impede reutilizar sessões antigas mesmo após retomada. A revisão condicional protege alterações concorrentes. A remoção das sessões e dos primeiros acessos daquela geração ocorre após a mudança de estado. Se a limpeza falhar, o estado do dispositivo continua prevalecendo na próxima verificação. Conferir o histórico antes de repetir a operação. A política não desfaz operações já autorizadas nem modifica o caixa.
+- D6. Múltiplos dispositivos sem limite comercial. A autorização do navegador não adiciona direitos. Proprietário e gestor administram conforme o vínculo vigente e os vetos da unidade. A solicitação requer conta ativa com vínculo válido. A aprovação deve ser feita de um navegador já autorizado, após validar a identidade e o ID da solicitação por canal independente.
+
+### API local
+
+Prefixo `/api/v1/auth/devices`. As mesmas restrições de origem e corpo das rotas de sessão continuam valendo. Campos adicionais são recusados. A empresa e a unidade vêm do servidor. Solicitar e ativar exigem identificação, preservam a senha provisória e nunca emitem sessão. Depois da aprovação, realizar novo login.
+
+| Método e caminho | Campos ou condição | Resultado |
+|---|---|---|
+| POST /request | username, password | Credencial de navegador e ID pendente |
+| POST /activate | username, password, code | Primeiro navegador autorizado |
+| GET no prefixo | Sessão administrativa e navegador autorizado | Lista da unidade, último uso conforme permissão |
+| POST /approve | id, name, purpose, confirm true, expiresAt inteiro ou null | Nomeação, finalidade, vínculo e aprovação |
+| POST /suspend | id, reason | Suspensão e perda das sessões |
+| POST /resume | id | Retomada dentro do prazo original |
+| POST /revoke | id, reason, confirm true | Revogação definitiva da credencial |
+| POST /history | id | Eventos com autor, data, estado e justificativa aplicável |
+
+Para todas as operações administrativas, enviar os dois cookies. Erros 401 indicam falha de autenticação ou vínculo de navegador, 403 recusa de autorização, 404 registro ausente no escopo, 409 conflito de estado ou revisão, 422 entrada inválida e 503 indisponibilidade. Os registros de auth_devices_v1 guardam histórico por dispositivo. Não escrever informações pessoais ou credenciais nas justificativas. A auditoria central será integrada no 26.
+
+### Validação e recuperação
+
+Execute npm run check, npm test e npm run test:mongodb conforme a configuração isolada abaixo. Os testes antigos de conta usam um navegador simulado. A suíte integration/devices.test.js utiliza HTTP, cookies, políticas reais e MongoDB com dados sintéticos e aprovação técnica simulada. Verifica troca inicial, aprovação, isolamento, tentativa de trocar cookies, disputa entre login e revogação, expiração e preservação da outra sessão.
+
+Mantenha outro navegador administrativo disponível antes de suspender ou revogar o último acesso. A recuperação após perda de todos os acessos exigirá procedimento técnico autenticado, ainda indisponível. Não editar registros manualmente. A perda do primeiro acesso durante a troca exige nova emissão de senha provisória. Para retornar à base em laboratório, interrompa o serviço e restaure juntos código e banco de teste do ponto anterior. Nunca execute a versão 0.6.0 contra sessões do 25, pois ela não valida o vínculo. Antes da produção, testar recuperação assistida, controles contra excesso de solicitações, retenção, índices e desempenho com o volume real.
 
 ## Permissões por ação, empresa e unidade
 
-D1 a D5 e o núcleo do Commit 24 foram aprovados em 17/12/2026. O catálogo inicial em src/auth/permissions.js cobre 15 ações. Cada regra aponta para o ID da matriz 1.0.0. Demais ações ficam negadas. Não existem novas rotas, cadastro de funções, gravações administrativas, aprovações reais ou operações de negócio. Os testes usam contas fictícias.
+D1 a D5 e o núcleo do Commit 24 foram aprovados em 17/12/2026. O catálogo inicial em src/auth/permissions.js cobria 15 ações e agora inclui mais 12 de dispositivos. Cada regra aponta para o ID da matriz 1.0.0. Demais ações ficam negadas. O escopo administrativo desta versão está limitado aos dispositivos. Os testes usam contas fictícias.
 
-**Contrato interno.** Chame auth.authorize(token, action, resource) apenas no servidor. Use ação fixa por operação e recurso resolvido pelo servidor com company e unit. Para consultas por chave, auth.authorizeById(token, action, id, lookup) passa company, unit e id ao repositório. Filtre pelos três na consulta. O serviço confere o retorno e relê a sessão após a consulta. Nunca copie dados de autoridade, valores apurados ou classificações do corpo HTTP. Sessão inválida gera 401. Compare sempre pela igualdade estrita com 'allow'. As strings 'deny' e 'request' também são verdadeiras em condições booleanas. Recuse ambas para execução. Não exponha ao cliente a existência de registros de terceiros.
+**Contrato interno.** Chame auth.authorize(token, action, resource, device) apenas no servidor. Use ação fixa por operação e recurso resolvido pelo servidor com company e unit. Para consultas por chave, auth.authorizeById(token, action, id, lookup, device) passa company, unit e id ao repositório. Filtre pelos três na consulta. O serviço confere o retorno e relê a sessão após a consulta. Nunca copie dados de autoridade, valores apurados ou classificações do corpo HTTP. Sessão inválida gera 401. Compare sempre pela igualdade estrita com 'allow'. As strings 'deny' e 'request' também são verdadeiras em condições booleanas. Recuse ambas para execução. Não exponha ao cliente a existência de registros de terceiros.
 
 **Vínculo.** O documento da conta mantém access como lista de vínculos, um por unidade. Exemplo de vínculo fictício:
 
@@ -33,13 +70,13 @@ D1 a D5 e o núcleo do Commit 24 foram aprovados em 17/12/2026. O catálogo inic
 {"unit":"loja","roles":["attendant"],"custom":[["order.delivery"]],"grants":[],"denials":[]}
 ```
 
-owner = proprietário, manager = gestor, supervisor = gerente, reception = recepção, attendant = atendente. technicalAdmin isolado não concede acesso comercial. custom contém listas de ações delegáveis por função personalizada. grants e denials são exceções pessoais. Um veto prevalece. Conta sem access continua com login, mas sem ações autorizadas. Não há migração. Recalcule funções no servidor e grave toda alteração com revisão nova e comparação da anterior. O repositório existente já lê a conta completa. Nunca reutilize uma decisão entre operações.
+owner = proprietário, manager = gestor, supervisor = gerente, reception = recepção, attendant = atendente. technicalAdmin isolado não concede acesso comercial. custom contém listas de ações delegáveis por função personalizada. grants e denials são exceções pessoais. Um veto prevalece. Conta sem access não solicita dispositivos nem exerce ações protegidas. Não há migração. Recalcule funções no servidor e grave toda alteração com revisão nova e comparação da anterior. O repositório existente já lê a conta completa. Nunca reutilize uma decisão entre operações.
 
 **Restrições e limites.**
 
 - D1. manager.disable é uma pré-verificação. Exige alvo gestor distinto, proprietário ativo com administração de acessos remanescente, confirmação de senha e auditoria disponível. O módulo administrativo futuro deverá apurar esses fatos e serializar alterações de responsáveis da empresa em uma única operação atômica. A revisão individual não impede disputas entre duas contas. Não habilitar inativação com esta verificação isolada.
 - D2. Listas explícitas preservam poderes exclusivos. access.edit exige actor diferente, kind ordinary e grant delegável. Não habilita gestão de titulares ou acesso técnico.
-- D3. request indica apenas a possibilidade de solicitar. Autorizações futuras deverão estar vinculadas à operação e valores e ser consumidas uma vez. Nenhum campo de aprovação enviado pelo cliente é aceito.
+- D3. request indica apenas a possibilidade de solicitar. Autorizações futuras deverão estar vinculadas à operação e valores e ser consumidas uma vez. A confirmação da interface nunca substitui os direitos do operador.
 - D4. Para recepção, aplique a mesma ação às telas, consultas e exportações equivalentes. Sem blind falso ou firstCount verdadeiro, bloqueie totais, salvo proprietário ou gestor. A permissão de exportar jamais substitui a autorização sobre os dados.
 - D5. delivery.fee exige cents inteiro não negativo e reason. Zero passa também por delivery.free. Calcular no servidor o valor final. Não há emissão de gratuidade neste núcleo.
 

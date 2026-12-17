@@ -1,6 +1,6 @@
 {
   "name": "foodmanager-backend",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "private": true,
   "type": "module",
   "description": "FoodManager — fundação local do backend",
@@ -10,11 +10,11 @@
   "scripts": {
     "dev": "node --watch src/index.js",
     "start": "node src/index.js",
-    "test": "node --test tests/config.test.js tests/problem.test.js tests/database.test.js tests/http.test.js tests/policy.test.js tests/auth.test.js tests/authorization.test.js",
+    "test": "node --test tests/config.test.js tests/problem.test.js tests/database.test.js tests/http.test.js tests/policy.test.js tests/auth.test.js tests/authorization.test.js tests/devices.test.js",
     "test:unit": "node --test tests/config.test.js tests/problem.test.js tests/database.test.js",
     "test:http": "node --test tests/http.test.js tests/policy.test.js",
-    "check": "node --check src/config/environment.js && node --check src/core/http/problem.js && node --check src/app.js && node --check src/index.js && node --check tests/config.test.js && node --check tests/problem.test.js && node --check tests/http.test.js && node --check src/core/tenancy/registry.js && node --check src/core/database/connections.js && node --check tests/database.test.js && node --check integration/mongodb.test.js && node --check src/core/http/policy.js && node --check src/core/http/contract.js && node --check tests/policy.test.js && node --check src/auth/password.js && node --check src/auth/repository.js && node --check src/auth/routes.js && node --check src/auth/service.js && node --check tests/auth.test.js && node --check integration/auth.test.js && node --check src/auth/permissions.js && node --check src/auth/authorization.js && node --check tests/authorization.test.js",
-    "test:mongodb": "node --test integration/mongodb.test.js integration/auth.test.js"
+    "check": "node --check src/config/environment.js && node --check src/core/http/problem.js && node --check src/app.js && node --check src/index.js && node --check tests/config.test.js && node --check tests/problem.test.js && node --check tests/http.test.js && node --check src/core/tenancy/registry.js && node --check src/core/database/connections.js && node --check tests/database.test.js && node --check integration/mongodb.test.js && node --check src/core/http/policy.js && node --check src/core/http/contract.js && node --check tests/policy.test.js && node --check src/auth/password.js && node --check src/auth/repository.js && node --check src/auth/routes.js && node --check src/auth/service.js && node --check tests/auth.test.js && node --check integration/auth.test.js && node --check src/auth/permissions.js && node --check src/auth/authorization.js && node --check tests/authorization.test.js && node --check src/auth/devices.js && node --check src/auth/deviceRepository.js && node --check src/auth/deviceRoutes.js && node --check tests/devices.test.js && node --check integration/devices.test.js",
+    "test:mongodb": "node --test integration/mongodb.test.js integration/auth.test.js integration/devices.test.js"
   },
   "dependencies": {
     "express": "5.3.0",
