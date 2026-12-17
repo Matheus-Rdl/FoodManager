@@ -8,10 +8,11 @@
  * @created 2026-12-15
  * @lastModified 2026-12-16
  * @modifiedBy Matheus Rodrigues
- * @version 0.3.0
+ * @version 0.4.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-16 | 0.4.0 | Matheus Rodrigues | FEAT | Mount authentication routes / Montar rotas de autenticação
  * @history 2026-12-16 | 0.3.0 | Matheus Rodrigues | FEAT | Compose HTTP controls / Integrar controles HTTP
  * @history 2026-12-16 | 0.2.0 | Matheus Rodrigues | FEAT | Readiness / Prontidão
  * @history 2026-12-15 | 0.1.0 | Matheus Rodrigues | INIT |
@@ -19,10 +20,11 @@
  */
 
 import { requestContext, localOrigin, jsonBody } from './core/http/policy.js';
+import { mountAuth } from './auth/routes.js';
 import express from 'express';
 import { notFound, errorHandler } from './core/http/problem.js';
 
-export function createApp({ connections, writeLog } = {}) {
+export function createApp({ connections, writeLog, auth } = {}) {
   const app = express();
   app.disable('x-powered-by');
   app.disable('etag');
@@ -46,6 +48,7 @@ export function createApp({ connections, writeLog } = {}) {
     response.status(ready ? 200 : 503).json({ status: ready ? 'ready' : 'unavailable' });
   });
 
+  mountAuth(app, auth);
   app.use(notFound);
   app.use(errorHandler);
   return app;

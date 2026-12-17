@@ -6,21 +6,59 @@
 @author ERP Company (elaboração assistida)
 @created 2026-12-15
 @lastModified 2026-12-16
-@version 1.2.0
+@version 1.3.0
 @status Development
 @scope MVP
 @erpCore Adaptable
+@history 2026-12-16 | 1.3.0 | ERP Company | DOCS | Local sessions / Sessões locais
 @history 2026-12-16 | 1.2.0 | ERP Company | DOCS | HTTP contracts / Contratos HTTP
 @history 2026-12-16 | 1.1.0 | ERP Company | DOCS | MongoDB test foundation / Fundação de teste MongoDB
 @history 2026-12-15 | 1.0.0 | ERP Company | DOCS | Initial release / Primeira entrega
 -->
-# FoodManager — Backend local (Commit 21)
+# FoodManager — Backend local (Commit 22.2)
 
-Backend 0.3.0. Fundação experimental de persistência: sem autenticação de usuários, dados de negócio, ERP Master ou migração. Não é produção. Drivers Express 5.3.0 e MongoDB 7.10.1 fixados. Node 24 LTS de referência; Node 26 admitido, revalidar no Windows.
+Backend 0.4.0. Autenticação local com dados sintéticos e sessões por empresa. Sem dados de negócio, ERP Master ou migração. Não é produção. Drivers Express 5.3.0 e MongoDB 7.10.1 fixados. Node 24 LTS de referência; Node 26 admitido, revalidar no Windows.
+
+## Autenticação do Commit 22.2
+
+Para repetir a validação, use a instalação de teste das seções 1 a 3. As dependências permanecem iguais. Com node_modules compatível, não é preciso reinstalar. Execute `npm run check`, `npm test` e `npm run test:mongodb` em backend. O último comando exige o registro das empresas fictícias alpha e beta e a instância dedicada na porta 27018. Espere 95 testes padrão e 2 de integração. Não use bancos de produção.
+
+**Inicialização local.** As sondas continuam independentes. Sem as duas variáveis abaixo, as rotas de autenticação respondem 503. Configuração parcial ou empresa não registrada interrompe o início do servidor. A suíte cria seus próprios contextos e contas aleatórias temporárias. Nenhuma conta demonstrativa do frontend é importada. Para iniciar manualmente o serviço de uma empresa já configurada no registro, use na sessão do PowerShell:
+
+```powershell
+$env:FOODMANAGER_AUTH_COMPANY = "alpha"
+$env:FOODMANAGER_AUTH_UNIT = "loja"
+npm start
+```
+
+Para beta, use outro processo com empresa beta e outra porta, como 3002. O servidor escolhe empresa e unidade. O navegador não escolhe banco. A conexão é restrita ao loopback. Não use esse HTTP local em rede ou produção. Antes de disponibilizar externamente, validar HTTPS, cookie Secure, origens, limites de tráfego, permissões, MFA técnico e auditoria persistente. Não há cadastro por HTTP. O teste integration/auth.test.js mostra o ciclo completo de uma conta temporária, removida no fim. Em caso de interrupção, verifique o identificador de teste antes de qualquer limpeza.
+
+### Contrato de sessão
+
+Prefixo `/api/v1/auth`. POST exige Origin HTTP da mesma origem e porta. GET e POST recusam parâmetros na URL. O cookie de sessão HttpOnly, SameSite Strict, sem Max-Age, tem nome por porta e caminho /api/v1. Sair explicitamente antes de trocar o operador, pois o navegador pode restaurar cookies ao reabrir. As portas locais não constituem uma fronteira de segurança entre aplicações.
+
+| Método e rota | Entrada | Resultado |
+|---|---|---|
+| POST /login | JSON com apenas username e password | 200 e cookie novo |
+| GET /session | Cookie, sem corpo | 200 sem renovar o prazo |
+| POST /activity | Cookie, sem corpo | 200 e renovação por atividade efetiva |
+| POST /logout | Cookie, sem corpo | 204, revogação individual e remoção do cookie |
+
+As respostas 200 trazem em data o usuário, empresa, unidade e os horários serverTime, expiresAt e warnAt em milissegundos Unix. A integração futura deve avisar em warnAt, dois minutos antes do primeiro limite, e sinalizar atividade somente após interação real. A tela continua demonstrativa até o Commit 27. Consultas automáticas não renovam o acesso. Inatividade de 30 minutos ou duração total de 12 horas expiram a sessão. Encerrar o login não altera o caixa.
+
+**Tentativas.** A sexta senha incorreta em uma janela móvel de 15 minutos bloqueia novas entradas por 15 minutos a partir dessa falha. Tentativas durante o bloqueio não ampliam o prazo. Sucesso zera o contador. O bloqueio não encerra sessões já válidas. Usuário inexistente, senha incorreta, conta inativa e bloqueio retornam o mesmo 401. Serviço sem banco responde 503. Até oito verificações de senha simultâneas por processo limitam o uso local de memória. O limite de concorrência não substitui a proteção de rede em produção.
+
+### Manutenção e recuperação
+
+- src/auth/password.js deriva a senha por scrypt com sal individual. O identificador aleatório de sessão fica no cookie e apenas seu resumo SHA-256 é gravado.
+- src/auth/repository.js guarda as sessões e tentativas no documento empresarial auth_accounts_v1. A revisão é trocada em escrita condicional para impedir que ações concorrentes restaurem sessões revogadas ou percam falhas. A conta usa o nome em minúsculas sem espaços nas pontas como _id e um identificador interno actor para os eventos. Não reutilizar nomes sem avaliar o histórico. Sessões vencidas são recusadas imediatamente e removidas na próxima entrada bem-sucedida. Avaliar índices, retenção e volume antes da produção.
+- src/auth/service.js valida empresa, unidade, conta ativa e vínculo. A função interna revoke invalida todas as sessões da conta empresarial ao inativar, remover vínculo ou substituir o hash de senha. Usar essa função nas futuras rotinas administrativas. O fluxo público de redefinição e senhas provisórias pertence ao 23. Eventos de acesso vão para a saída estruturada sem senha, cookie ou hash.
+- src/auth/routes.js aplica o contexto, valida campos e controla o cookie. Não registrar corpos HTTP. Para diagnosticar, conferir health, ready, contexto e resultados das suítes. Não enviar .env ou registros com segredos.
+- Para voltar à base anterior, interromper apenas este backend, preservar o trabalho local e restaurar a cópia anterior dos seis arquivos modificados. Retirar da cópia de execução apenas os seis arquivos novos desta entrega. Preservar o banco e o ambiente. Antes de reativar esta versão, revogar as sessões antigas ou aguardar o limite absoluto desde a última entrada. Nenhuma migração faz parte do pacote.
 
 ## 1. Pré-requisitos e instalação
 
-- Aplicar somente o ZIP incremental na raiz do FoodManager após verificar branch, HEAD e alterações locais. Referência Commit 20: 9422f3e, confirmada anteriormente pelo responsável.
+- Aplicar somente o ZIP incremental na raiz do FoodManager após verificar branch, HEAD e alterações locais. Referência informada para 22.1 em main, 5197d6c.
 - Não sobrescrever o arquivo .env real nem copiar segredos para documentação, chat ou Git.
 - Não conectar, alterar ou reutilizar o banco, cluster, porta ou credenciais do DanceManager.
 - Instalar dependências conforme lockfile:
@@ -35,7 +73,7 @@ npm test
 npm audit --omit=dev
 ```
 
-Resultado esperado: 14 arquivos JS verificados, 80 testes padrão aprovados (41 unitários e 39 HTTP). O teste real MongoDB é separado e obrigatório para aceite do isolamento.
+Resultado esperado: 20 arquivos JS verificados, 95 testes padrão aprovados (80 anteriores e 15 novos). O teste real MongoDB é separado e obrigatório para aceite do isolamento.
 
 ## 2. Ambiente local MongoDB exclusivamente de teste
 
@@ -94,7 +132,7 @@ Não usar as strings de exemplo como senha. O registro admite de zero a oito emp
 npm run test:mongodb
 ```
 
-O teste requer exatamente alpha e beta. Cada credencial precisa ter apenas readWrite no seu banco. Ele verifica readiness, escrita/leitura própria, leitura e tentativa de atualização cruzadas negadas pelo MongoDB (código 13). Insere exclusivamente um registro sintético com identificador aleatório em cada banco e remove somente seus próprios registros no encerramento. Não apaga bancos ou coleções. Se falhar, enviar mensagem sanitizada (sem URI, senha ou .env); não alterar permissões para liberar acesso cruzado.
+O teste requer exatamente alpha e beta. Cada credencial precisa ter apenas readWrite no seu banco. Ele verifica readiness, escrita/leitura própria, leitura e tentativa de atualização cruzadas negadas pelo MongoDB (código 13). A suíte executa duas provas. Cada prova insere um registro sintético com identificador aleatório em cada banco e remove somente seus próprios registros no encerramento. Não apaga bancos ou coleções. Se falhar, enviar mensagem sanitizada (sem URI, senha ou .env); não alterar permissões para liberar acesso cruzado.
 
 ```powershell
 npm start
@@ -115,9 +153,9 @@ Invoke-RestMethod http://127.0.0.1:3001/api/v1/ready | ConvertTo-Json
 ## 4. Validação frontend e Git
 
 Após parar backend, executar npm test, npm run lint e npm run build em frontend. Sem alteração do frontend. Na raiz, conferir git status --short, git log -1 --oneline, git diff --stat, revisar apenas arquivos previstos no manifesto e excluir .env e ZIPs locais do staging. Não usar git add . e não publicar sem autorização. Mensagem proposta:
-feat: padroniza a API e adiciona segurança básica, validações e logs ao backend
+feat: implementa autenticação e sessões individuais por empresa no FoodManager
 
-Após aprovação local e confirmação do commit, atualizar roadmap, changelog e status. Não promover software para 1.0.0; não iniciar Commit 22 automaticamente.
+Após aprovação local e confirmação do commit, atualizar roadmap, changelog e status. Não promover software para 1.0.0; não iniciar Commit 23 automaticamente.
 
 ## 5. Manutenção
 
@@ -127,7 +165,7 @@ Após aprovação local e confirmação do commit, atualizar roadmap, changelog 
 - src/index.js: ciclo do servidor e conexões.
 - tests/database.test.js: unidades com clientes simulados; não comprova autorização do MongoDB.
 - integration/mongodb.test.js: prova com driver e MongoDB reais, opt-in.
-- Acesso de produção, TLS, provisionamento automatizado, cofre de segredos, limites por operação, replicação, backup, recuperação, autenticação/escopo por unidade e observabilidade são pendências futuras; não devem ser inferidos como implementados.
+- Acesso de produção, TLS, provisionamento automatizado, cofre de segredos, limites por operação, replicação, backup, recuperação, permissões detalhadas por unidade e observabilidade são pendências futuras; não devem ser inferidos como implementados.
 
 Referências oficiais:
 - https://www.mongodb.com/docs/drivers/node/current/connect/connection-options/
@@ -169,6 +207,43 @@ O pacote contém cinco alterações (README.md, package.json, package-lock.json,
 ## Histórico: instruções do Commit 19 (superadas pela configuração acima)
 
 Versão inicial do pacote backend 0.1.0. Entrega parcial, pendente de instalação, lockfile e testes de integração reais. Não é versão de produção. O frontend continua independente, com dados demonstrativos. Não há banco, autenticação, CORS, parser de payload comercial, auditoria completa ou integração de impressão nesta etapa.
+
+## Autenticação do Commit 22.2
+
+Para repetir a validação, use a instalação de teste das seções 1 a 3. As dependências permanecem iguais. Com node_modules compatível, não é preciso reinstalar. Execute `npm run check`, `npm test` e `npm run test:mongodb` em backend. O último comando exige o registro das empresas fictícias alpha e beta e a instância dedicada na porta 27018. Espere 95 testes padrão e 2 de integração. Não use bancos de produção.
+
+**Inicialização local.** As sondas continuam independentes. Sem as duas variáveis abaixo, as rotas de autenticação respondem 503. Configuração parcial ou empresa não registrada interrompe o início do servidor. A suíte cria seus próprios contextos e contas aleatórias temporárias. Nenhuma conta demonstrativa do frontend é importada. Para iniciar manualmente o serviço de uma empresa já configurada no registro, use na sessão do PowerShell:
+
+```powershell
+$env:FOODMANAGER_AUTH_COMPANY = "alpha"
+$env:FOODMANAGER_AUTH_UNIT = "loja"
+npm start
+```
+
+Para beta, use outro processo com empresa beta e outra porta, como 3002. O servidor escolhe empresa e unidade. O navegador não escolhe banco. A conexão é restrita ao loopback. Não use esse HTTP local em rede ou produção. Antes de disponibilizar externamente, validar HTTPS, cookie Secure, origens, limites de tráfego, permissões, MFA técnico e auditoria persistente. Não há cadastro por HTTP. O teste integration/auth.test.js mostra o ciclo completo de uma conta temporária, removida no fim. Em caso de interrupção, verifique o identificador de teste antes de qualquer limpeza.
+
+### Contrato de sessão
+
+Prefixo `/api/v1/auth`. POST exige Origin HTTP da mesma origem e porta. GET e POST recusam parâmetros na URL. O cookie de sessão HttpOnly, SameSite Strict, sem Max-Age, tem nome por porta e caminho /api/v1. Sair explicitamente antes de trocar o operador, pois o navegador pode restaurar cookies ao reabrir. As portas locais não constituem uma fronteira de segurança entre aplicações.
+
+| Método e rota | Entrada | Resultado |
+|---|---|---|
+| POST /login | JSON com apenas username e password | 200 e cookie novo |
+| GET /session | Cookie, sem corpo | 200 sem renovar o prazo |
+| POST /activity | Cookie, sem corpo | 200 e renovação por atividade efetiva |
+| POST /logout | Cookie, sem corpo | 204, revogação individual e remoção do cookie |
+
+As respostas 200 trazem em data o usuário, empresa, unidade e os horários serverTime, expiresAt e warnAt em milissegundos Unix. A integração futura deve avisar em warnAt, dois minutos antes do primeiro limite, e sinalizar atividade somente após interação real. A tela continua demonstrativa até o Commit 27. Consultas automáticas não renovam o acesso. Inatividade de 30 minutos ou duração total de 12 horas expiram a sessão. Encerrar o login não altera o caixa.
+
+**Tentativas.** A sexta senha incorreta em uma janela móvel de 15 minutos bloqueia novas entradas por 15 minutos a partir dessa falha. Tentativas durante o bloqueio não ampliam o prazo. Sucesso zera o contador. O bloqueio não encerra sessões já válidas. Usuário inexistente, senha incorreta, conta inativa e bloqueio retornam o mesmo 401. Serviço sem banco responde 503. Até oito verificações de senha simultâneas por processo limitam o uso local de memória. O limite de concorrência não substitui a proteção de rede em produção.
+
+### Manutenção e recuperação
+
+- src/auth/password.js deriva a senha por scrypt com sal individual. O identificador aleatório de sessão fica no cookie e apenas seu resumo SHA-256 é gravado.
+- src/auth/repository.js guarda as sessões e tentativas no documento empresarial auth_accounts_v1. A revisão é trocada em escrita condicional para impedir que ações concorrentes restaurem sessões revogadas ou percam falhas. A conta usa o nome em minúsculas sem espaços nas pontas como _id e um identificador interno actor para os eventos. Não reutilizar nomes sem avaliar o histórico. Sessões vencidas são recusadas imediatamente e removidas na próxima entrada bem-sucedida. Avaliar índices, retenção e volume antes da produção.
+- src/auth/service.js valida empresa, unidade, conta ativa e vínculo. A função interna revoke invalida todas as sessões da conta empresarial ao inativar, remover vínculo ou substituir o hash de senha. Usar essa função nas futuras rotinas administrativas. O fluxo público de redefinição e senhas provisórias pertence ao 23. Eventos de acesso vão para a saída estruturada sem senha, cookie ou hash.
+- src/auth/routes.js aplica o contexto, valida campos e controla o cookie. Não registrar corpos HTTP. Para diagnosticar, conferir health, ready, contexto e resultados das suítes. Não enviar .env ou registros com segredos.
+- Para voltar à base anterior, interromper apenas este backend, preservar o trabalho local e restaurar a cópia anterior dos seis arquivos modificados. Retirar da cópia de execução apenas os seis arquivos novos desta entrega. Preservar o banco e o ambiente. Antes de reativar esta versão, revogar as sessões antigas ou aguardar o limite absoluto desde a última entrada. Nenhuma migração faz parte do pacote.
 
 ## 1. Pré-requisitos
 

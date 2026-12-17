@@ -8,10 +8,11 @@
  * @created 2026-12-15
  * @lastModified 2026-12-16
  * @modifiedBy Matheus Rodrigues
- * @version 0.2.0
+ * @version 0.4.0
  * @status Development
  * @scope MVP
  * @erpCore Adaptable
+ * @history 2026-12-16 | 0.4.0 | Matheus Rodrigues | FEAT | Validate local context / Validar contexto local
  * @history 2026-12-16 | 0.2.0 | Matheus Rodrigues | DOCS | Development boundary / Limite de desenvolvimento
  * @history 2026-12-15 | 0.1.0 | Matheus Rodrigues | INIT |
  *          Initial backend foundation / Fundação inicial do backend
@@ -59,4 +60,15 @@ export function readConfig(env = process.env) {
     throw new Error('PORT must be an integer between 1 and 65535.');
   }
   return Object.freeze({ nodeEnv, host, port: Number(portText) });
+}
+
+// EN: Server-selected context only. PT: Contexto definido somente no servidor.
+export function authContext(env, registry) {
+  const company = env.FOODMANAGER_AUTH_COMPANY;
+  const unit = env.FOODMANAGER_AUTH_UNIT;
+  if (company === undefined && unit === undefined) return null;
+  if (!registry.lookup(company) || typeof unit !== 'string' || !/^[a-z][a-z0-9_]{0,31}$/.test(unit)) {
+    throw new Error('Invalid local authentication context.');
+  }
+  return Object.freeze({ company, unit });
 }
