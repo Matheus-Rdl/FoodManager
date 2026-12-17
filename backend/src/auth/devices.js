@@ -8,10 +8,11 @@
  * @created 2026-12-17
  * @lastModified 2026-12-17
  * @modifiedBy Matheus Rodrigues
- * @version 0.8.0
+ * @version 0.8.2
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-17 | 0.8.2 | Matheus Rodrigues | FEAT | Single-use grants / Autorizações de uso único
  * @history 2026-12-17 | 0.8.0 | Matheus Rodrigues | FEAT | Persistent audit / Auditoria persistente
  * @history 2026-12-17 | 0.7.0 | Matheus Rodrigues | FEAT | Device authorization / Autorização de dispositivos
  */
@@ -38,13 +39,14 @@ export function createDevices({ trail, store, company, unit, now = Date.now, aut
       if (evaluate(account, company, unit, 'device.' + action, scope) !== 'allow') fail(403);
     }
   }
-  async function save(d, event, actor, reason, previousGeneration, roles) {
+  async function save(d, event, actor, reason, previousGeneration, roles, validUntil = Infinity) {
     const before = d.history.at(-1)?.state;
     const row = await trail.stage(d, 'device.' + event, {
       actor, roles, target: d.requestedBy ?? d.owner, deviceId: d.id, before, after: d.state, historyIndex: d.history.length,
     }, ['issue', 'activate', 'approve', 'resume'].includes(event));
     d.history.push({ event, actor, at: now(), reason, state: d.state, expiresAt: d.expiresAt,
       name: d.name, purpose: d.purpose });
+    if (now() >= validUntil) fail(403);
     if (!await store.save(d, d.revision)) fail(409);
     try {
       if (previousGeneration) await store.invalidate(previousGeneration);
@@ -86,7 +88,7 @@ export function createDevices({ trail, store, company, unit, now = Date.now, aut
     d.codeHash = digest(code);
     d.owner = owner;
     d.expiresAt = now() + 1800000;
-    await save(d, 'issue', proof.actor, undefined, undefined, ['technicalAdmin']);
+    await save(d, 'issue', proof.actor, undefined, undefined, ['technicalAdmin'], proof.expiresAt);
     return { code, expiresAt: d.expiresAt };
   }
   async function enroll(account, code, current) {

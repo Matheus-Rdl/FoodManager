@@ -6,10 +6,11 @@
 @author ERP Company (elaboração assistida)
 @created 2026-12-15
 @lastModified 2026-12-17
-@version 1.7.1
+@version 1.7.2
 @status Development
 @scope MVP
 @erpCore Adaptable
+@history 2026-12-17 | 1.7.2 | ERP Company | DOCS | Single-use grants / Autorizações de uso único
 @history 2026-12-17 | 1.7.1 | ERP Company | DOCS | Internal MFA / MFA interno
 @history 2026-12-17 | 1.7.0 | ERP Company | DOCS | Persistent audit / Auditoria persistente
 @history 2026-12-17 | 1.6.0 | ERP Company | DOCS | Browser access / Acesso por navegador
@@ -20,11 +21,41 @@
 @history 2026-12-16 | 1.1.0 | ERP Company | DOCS | MongoDB test foundation / Fundação de teste MongoDB
 @history 2026-12-15 | 1.0.0 | ERP Company | DOCS | Initial release / Primeira entrega
 -->
-# FoodManager — Backend local (Commit 26.1)
+# FoodManager — Backend local (Commit 26.2)
 
-Backend 0.8.1. Autenticação local com dados sintéticos e sessões por empresa. Sem dados de negócio, ERP Master ou migração. Não é produção. Drivers Express 5.3.0 e MongoDB 7.10.1 fixados. Node 24 LTS de referência; Node 26 admitido, revalidar no Windows.
+Backend 0.8.2. Autenticação local com dados sintéticos e sessões por empresa. Sem dados de negócio, ERP Master ou migração. Não é produção. Drivers Express 5.3.0 e MongoDB 7.10.1 fixados. Node 24 LTS de referência; Node 26 admitido, revalidar no Windows.
 
-## Commit 26.1 · Identidade técnica e MFA
+## Commit 26.2 · Autorizações e recuperação assistida
+
+Base 26.1 em `aac8ed8` conforme o log fornecido. Os 13 arquivos da entrega anterior foram comparados byte a byte com o ZIP 26.1. Não foi feita consulta ao remoto. Esta seção prevalece sobre as descrições históricas das versões anteriores.
+
+### Validar no laboratório
+
+Use Node 24 e bancos locais de teste alpha e beta, com as credenciais de teste separadas conforme a configuração deste documento. Execute no backend `npm run check` (44 arquivos), `npm test` (139 testes) e `npm run test:mongodb` (6 testes). No frontend execute `npm test`, `npm run lint` e `npm run build`. Os testes geram chaves temporárias. Não use chaves reais. Não aponte testes para bancos de clientes.
+
+### Uso interno
+
+O servidor HTTP permanece isolado. O ponto de entrada administrativo é `operationsFor(connections, { company, unit }, env, ownerKey)` em `src/core/technical/operations.js`. Um processo interno confiável fornece o contexto fixo, as conexões e o ambiente. Sem a chave técnica do 26.1, a fábrica retorna null. Nenhuma rota, CLI, tela ou sessão técnica é criada. A separação evita disponibilizar operações administrativas ao login comercial.
+
+1. Identifique o operador e o destinatário por canal confiável. Chame `issue({ actor, password, code }, { action, name, deviceId, reason })`. O nome de login é resolvido no servidor para o identificador opaco do destinatário. Use a senha técnica e um TOTP novo. Códigos de recuperação de MFA não autorizam operações. A resposta contém actor, token, expiresAt e, para recuperação, challenge. Mantenha o token restrito ao operador. Nunca encaminhe o objeto completo ao proprietário.
+2. Para desistir, use `revoke({ actor, token })` antes do consumo. Para executar, informe o operador do contexto interno e o token em `execute({ actor, token }, { action, name, deviceId, challenge, signature })`. Nunca derive a identidade do operador de campos enviados por navegador. Omitir campos que não se aplicam. A autorização vale cinco minutos, inclusive durante a revisão. Sincronize os relógios do servidor e do MongoDB.
+3. A ação `setup` emite o código inicial somente para titular elegível. A ativação segue o fluxo de 30 minutos do 25. A ação `reset` emite senha provisória de 24 horas e invalida as sessões da conta. Entregue esses valores somente ao destinatário por canal seguro. Os prazos desses valores independem do prazo da autorização.
+
+### Perda dos acessos administrativos
+
+O proprietário solicita acesso no novo navegador pelo fluxo existente, preservando o cookie pendente. Confirme a identidade e o ID da solicitação por um canal independente. Para `recover`, informe o login do proprietário, deviceId pendente solicitado por ele e um motivo fechado, `lost` para perda, `damaged` para dano ou `unavailable` para indisponibilidade. O motivo fechado reduz o risco de incluir dados pessoais nos eventos.
+
+O adaptador confiável ownerKey recebe company, unit e owner e devolve a chave pública Ed25519 do proprietário como KeyObject, obtida de cadastro independente previamente verificado. Não aceitar chaves da própria solicitação. Sem esse cadastro, interrompa o procedimento. A distribuição e custódia das chaves e a ferramenta de assinatura do titular dependem de definição operacional antes do uso real. Os testes simulam o titular com um par efêmero.
+
+Encaminhe apenas challenge ao titular. O JSON contém domínio, empresa, unidade, operador, titular, dispositivo, motivo, identificador único, vencimento e lista de dispositivos com ID, estado, revisão e validade. O titular deve conferir os campos e os dispositivos, e assinar os bytes UTF-8 exatos desse texto com sua chave privada em ambiente independente. Devolva o texto original e a assinatura em base64url sem preenchimento ao executar. Mudanças na lista exigem nova conferência. O serviço verifica o vínculo do titular e a revisão do navegador pendente, sem conceder sessão. Após entrar, revise os dispositivos e revogue imediatamente os perdidos ou desconhecidos pelo módulo de dispositivos. Os demais permanecem inalterados.
+
+### Persistência e recuperação de falhas
+
+A coleção por empresa `technical_grants_v1` usa SHA-256 do token aleatório de 32 bytes como _id. Guarda empresa, unidade, operador, ação, alvo, dispositivo, motivo, nonce, tempos em milissegundos, estado, hash da revisão assinável quando aplicável e fila auditPending. A consulta usa o índice de _id. A expiração é lógica. Sem expurgo, índices adicionais ou migração. Eventos técnicos grant.issued, grant.used, grant.revoked e device.recovered passam pela auditoria do 26. O nonce associa os eventos. Nenhum token, assinatura ou justificativa livre é registrado.
+
+A escrita condicional no MongoDB permite uma única transição de open para used ou revoked. A intenção crítica precisa ser persistida antes da mudança. O resultado é gravado com o documento e reenviado pela fila existente se necessário. Consumo e efeito na conta ou dispositivo são escritas distintas. Uma falha após o consumo pode deixar a autorização usada sem concluir a ação. Confira o evento de resultado e o estado do alvo antes de emitir outra. Nunca reabra uma autorização. Para voltar ao 26.1 em laboratório, pare os processos, preserve evidências e restaure a cópia anterior do código e o ponto de teste correspondente. Não exclua a coleção nem reutilize autorizações antigas.
+
+## Histórico · Commit 26.1 · Identidade técnica e MFA
 
 Base conferida em `5396d1e` pelos caminhos do Git informados e pela cópia do pacote 26. Para validar, rode `npm run check` (39 arquivos), `npm test` (133 testes) e `npm run test:mongodb` (5 testes nos bancos dedicados alpha e beta). Os totais anteriores neste documento são históricos. Não é preciso instalar aplicativo, cadastrar usuário ou alterar o .env para os testes de MFA. Eles criam chaves e contas sintéticas temporárias.
 

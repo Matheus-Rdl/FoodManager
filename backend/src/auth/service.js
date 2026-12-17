@@ -8,10 +8,11 @@
  * @created 2026-12-16
  * @lastModified 2026-12-17
  * @modifiedBy Matheus Rodrigues
- * @version 0.8.0
+ * @version 0.8.2
  * @status Development
  * @scope MVP
  * @erpCore Adaptable
+ * @history 2026-12-17 | 0.8.2 | Matheus Rodrigues | FEAT | Single-use grants / Autorizações de uso único
  * @history 2026-12-17 | 0.8.0 | Matheus Rodrigues | FEAT | Persistent audit / Auditoria persistente
  * @history 2026-12-17 | 0.7.0 | Matheus Rodrigues | FEAT | Device authorization / Autorização de dispositivos
  * @history 2026-12-17 | 0.6.0 | Matheus Rodrigues | FEAT | Scoped authorization / Autorização por escopo
@@ -54,8 +55,8 @@ export function createAuth({ trail, devices, accounts, company, unit, now = Date
       throw error;
     }
   };
-  function outcome(finish, event, actor, target, critical = false, deviceId) {
-    return Object.assign(finish, { event, facts: { actor, target, deviceId }, critical });
+  function outcome(finish, event, actor, target, critical = false, deviceId, validUntil = Infinity) {
+    return Object.assign(finish, { event, facts: { actor, target, deviceId }, critical, validUntil });
   }
   function eligible(a) {
     return a?.active === true && a.company === company && a.member === true &&
@@ -75,6 +76,7 @@ export function createAuth({ trail, devices, accounts, company, unit, now = Date
           a.access?.find?.(binding => binding?.unit === unit)?.roles;
       }
       const row = finish.event && await trail.stage(a, finish.event, finish.facts, finish.critical);
+      if (now() >= finish.validUntil) throw new HttpProblem(403);
       if (await accounts.save(a, revision)) {
         await trail.publish('auth_accounts_v1', a, row);
         return finish();
@@ -229,7 +231,7 @@ export function createAuth({ trail, devices, accounts, company, unit, now = Date
     const password = temporaryPassword();
     const hash = await hashPassword(password);
     return change(() => accounts.byName(name), async a => {
-      const approval = await authorizeReset(principal, { company, unit, name });
+      const approval = await authorizeReset(principal, { company, unit, name, target: a?.actor });
       const operator = approval?.actor;
       if (approval?.role !== 'technicalAdmin' || approval.mfa !== true ||
           approval.company !== company || approval.unit !== unit || approval.name !== name ||
@@ -249,7 +251,7 @@ export function createAuth({ trail, devices, accounts, company, unit, now = Date
       return outcome(() => {
         audit('password.issued', a, operator);
         return { password, expiresAt };
-      }, 'password.issued', operator, a.actor, true);
+      }, 'password.issued', operator, a.actor, true, undefined, approval.expiresAt);
     });
   }
 

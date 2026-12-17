@@ -8,10 +8,11 @@
  * @created 2026-12-17
  * @lastModified 2026-12-17
  * @modifiedBy Matheus Rodrigues
- * @version 0.8.1
+ * @version 0.8.2
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-17 | 0.8.2 | Matheus Rodrigues | FEAT | Single-use grants / Autorizações de uso único
  * @history 2026-12-17 | 0.8.1 | Matheus Rodrigues | FEAT | Technical identity and MFA / Identidade técnica e MFA
  * @history 2026-12-17 | 0.8.0 | Matheus Rodrigues | FEAT | Persistent audit / Auditoria persistente
  */
@@ -20,7 +21,8 @@ import { randomUUID } from 'node:crypto';
 
 // EN: Project known fields only. Never serialize the source object or free text.
 // PT: Projetar apenas campos conhecidos. Não serializar a origem nem textos livres.
-const technical = new Set(['password.issued', 'password.issueDenied', 'password.issueRefused',
+const technical = new Set(['grant.issued', 'grant.used', 'grant.revoked', 'device.recovered',
+  'password.issued', 'password.issueDenied', 'password.issueRefused',
   'device.issue', 'device.activate', 'technical.refused', 'audit.read',
   'mfa.setup', 'mfa.active', 'mfa.verified', 'mfa.recovered', 'mfa.renewed', 'mfa.denied']);
 const refused = new Set(['login.refused', 'login.expired', 'login.locked', 'login.blocked',
@@ -46,5 +48,10 @@ export function entry(company, unit, at, event, facts = {}) {
     if (states.has(facts[key])) row[key] = facts[key];
   }
   if (Number.isSafeInteger(facts.historyIndex) && facts.historyIndex >= 0) row.historyIndex = facts.historyIndex;
+  if (event.startsWith('grant.') || event === 'device.recovered') {
+    if (id(facts.nonce)) row.nonce = facts.nonce;
+    if (['setup', 'reset', 'recover'].includes(facts.action)) row.action = facts.action;
+    if (['lost', 'damaged', 'unavailable'].includes(facts.reason)) row.reason = facts.reason;
+  }
   return row;
 }
