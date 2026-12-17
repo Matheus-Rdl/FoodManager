@@ -8,15 +8,18 @@
  * @created unknown / desconhecida
  * @lastModified 2026-12-16
  * @modifiedBy Matheus Rodrigues
- * @version unknown / desconhecida
+ * @version 1.2.0
  * @status Development
  * @scope MVP
  * @erpCore Adaptable
+ * @history 2026-12-17 | 1.2.0 | Matheus Rodrigues | FEAT | Scoped navigation / Rotas e menus por acesso
  * @history 2026-12-16 | unknown | Matheus Rodrigues | CHORE |
  *          Identify code owner / Identificar responsável pelo código
  */
 
 import { useEffect, useRef, useState } from 'react'
+import { useContext } from 'react'
+import { PageAccess, visibleItems } from '../../features/auth/services/pageAccess.js'
 import { Portal, Tooltip } from '@chakra-ui/react'
 import { IoIosArrowDropleftCircle, IoIosArrowDroprightCircle, IoMdSearch } from 'react-icons/io'
 import { PiUsersThree, PiMoneyWavy } from 'react-icons/pi'
@@ -36,6 +39,7 @@ const icons = {
 // Padrão visual e comportamento derivados do NavBar do DanceManager.
 // O nome do arquivo é mantido para evitar remoções manuais no projeto atual.
 export default function NavBar({ active, onNavigate, isMobileOpen, onMobileClose }) {
+  const pages = useContext(PageAccess)
   const [isExpanded, setIsExpanded] = useState(false)
   const sidebarRef = useRef(null)
   const financeActive = financeItems.some(([id]) => id === active)
@@ -92,7 +96,7 @@ export default function NavBar({ active, onNavigate, isMobileOpen, onMobileClose
       <aside ref={sidebarRef} id="foodmanager-navbar" className={`fm-sidebar${isExpanded ? ' is-expanded' : ''}${isMobileOpen ? ' is-mobile-open' : ''}`} role={isMobileOpen ? 'dialog' : undefined} aria-modal={isMobileOpen ? true : undefined} aria-label="Menu principal">
         <button type="button" className="fm-mobile-close" aria-label="Fechar menu" onClick={onMobileClose}><FiX aria-hidden="true" /></button>
         <nav className="fm-navigation" aria-label="Navegação principal">
-          {navigation.map((item) => {
+          {visibleItems(navigation, pages).map((item) => {
             const MenuIcon = icons[item.icon]
             const isActive = item.id === 'finance' ? financeActive : active === item.id
             const button = (

@@ -7,10 +7,11 @@
  * @created 2026-12-17
  * @lastModified 2026-12-17
  * @modifiedBy Matheus Rodrigues
- * @version 1.1.0
+ * @version 1.2.0
  * @status Development
  * @scope Test
  * @erpCore Specific
+ * @history 2026-12-17 | 1.2.0 | Matheus Rodrigues | FEAT | Scoped navigation / Rotas e menus por acesso
  * @history 2026-12-17 | 1.1.0 | Matheus Rodrigues | FEAT | Web login / Login web integrado
  */
 
@@ -18,7 +19,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createAuthApi } from '../src/features/auth/services/authApi.js'
 
-const session = { username: 'teste', company: 'alpha', unit: 'balcao', serverTime: 100, expiresAt: 5100 }
+const session = { username: 'teste', pages: ['overview'], company: 'alpha', unit: 'balcao', serverTime: 100, expiresAt: 5100 }
 const ok = data => Response.json({ success: true, data })
 const fail = status => new Response(null, { status })
 
@@ -33,7 +34,7 @@ test('login mantém a senha apenas no corpo da requisição e não repassa dados
     return ok({ ...session, unexpected: true })
   })
   const result = await api.login('teste', ' x ')
-  assert.deepEqual(Object.keys(result).sort(), ['company', 'operator', 'unit', 'until'])
+  assert.deepEqual(Object.keys(result).sort(), ['company', 'operator', 'pages', 'unit', 'until'])
 })
 test('consulta não envia atividade nem dados', async () => {
   const api = createAuthApi((url, init) => {
@@ -93,4 +94,22 @@ test('saída exige resposta 204 e não envia corpo', async () => {
   })
   assert.ok((await api.logout()).ended)
   for (const status of [200, 403, 503]) assert.ok((await createAuthApi(() => fail(status)).logout()).error)
+})
+
+test('27.1 • 403 mantém sessão e atualiza acessos sem confundir com 401', async () => {
+  const paths = []
+  const api = createAuthApi((url, init) => {
+    paths.push(url)
+    assert.equal(init.method, 'GET')
+    return url.endsWith('/session') ? ok(session) : fail(403)
+  })
+  assert.ok((await api.page('settings')).restricted)
+  assert.deepEqual(paths, ['/api/v1/auth/pages/settings', '/api/v1/auth/session'])
+  assert.ok((await createAuthApi(() => fail(401)).page('orders')).denied)
+})
+test('27.1 • recusa contrato incompleto ou tipo de página inválido', async () => {
+  for (const pages of [null, [], ['overview', {}], ['other']]) {
+    assert.ok((await createAuthApi(() => ok({ ...session, pages })).read()).error)
+  }
+  assert.ok((await createAuthApi(() => ok(session)).page('../invalid')).error)
 })

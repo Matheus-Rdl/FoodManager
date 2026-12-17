@@ -8,14 +8,17 @@
  * @created unknown / desconhecida
  * @lastModified 2026-12-16
  * @modifiedBy Matheus Rodrigues
- * @version unknown / desconhecida
+ * @version 1.2.0
  * @status Development
  * @scope MVP
  * @erpCore Adaptable
+ * @history 2026-12-17 | 1.2.0 | Matheus Rodrigues | FEAT | Scoped navigation / Rotas e menus por acesso
  * @history 2026-12-16 | unknown | Matheus Rodrigues | CHORE |
  *          Identify code owner / Identificar responsável pelo código
  */
 
+import { useContext } from 'react'
+import { PageAccess } from '../../auth/services/pageAccess.js'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { routePaths } from '../../../layouts/components/navigation.js'
@@ -41,6 +44,7 @@ const cell = { px: '3', py: '3', textAlign: 'left', borderBottom: '1px solid', b
 const tones = { settled: 'finance.income', overdue: 'finance.expense', pending: 'finance.pending' }
 
 export default function FinancialObligations({ type }) {
+  const pages = useContext(PageAccess)
   const income = type === 'income'
   const title = income ? 'Contas a receber' : 'Contas a pagar'
   const extraRows = useLaunchSession()
@@ -74,7 +78,7 @@ export default function FinancialObligations({ type }) {
     <Stack gap="5" minW="0">
       <Flex align={{ base: 'stretch', sm: 'center' }} direction={{ base: 'column', sm: 'row' }} justify="space-between" gap="3">
         <Box><Text as="h2" fontSize="xl" fontWeight="bold">{title}</Text><Text color="ink.secondary" fontSize="sm">Controle de obrigações e baixas até 30/11/2026 (demonstração).</Text></Box>
-        <Button asChild colorPalette="brand"><Link to={routePaths.launches}><FiPlus aria-hidden="true" /> Ir para lançamentos</Link></Button>
+        {pages.includes('launches') && <Button asChild colorPalette="brand"><Link to={routePaths.launches}><FiPlus aria-hidden="true" /> Ir para lançamentos</Link></Button>}
       </Flex>
       <Text fontSize="sm" color="ink.secondary">Cadastre novas obrigações em Lançamentos, escolhendo {income ? 'receita' : 'despesa'} e situação em aberto.</Text>
       {notice && <Box role="status" bg="#EAF5ED" color="finance.income" p="3" borderRadius="md">{notice}</Box>}

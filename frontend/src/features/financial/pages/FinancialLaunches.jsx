@@ -8,14 +8,17 @@
  * @created unknown / desconhecida
  * @lastModified 2026-12-16
  * @modifiedBy Matheus Rodrigues
- * @version unknown / desconhecida
+ * @version 1.2.0
  * @status Development
  * @scope MVP
  * @erpCore Adaptable
+ * @history 2026-12-17 | 1.2.0 | Matheus Rodrigues | FEAT | Scoped navigation / Rotas e menus por acesso
  * @history 2026-12-16 | unknown | Matheus Rodrigues | CHORE |
  *          Identify code owner / Identificar responsável pelo código
  */
 
+import { useContext } from 'react'
+import { PageAccess } from '../../auth/services/pageAccess.js'
 import { Link } from 'react-router-dom'
 import { useCategorySession } from '../hooks/useCategorySession.js'
 import { getRootCategories, getSubcategories } from '../data/categoryCatalog.js'
@@ -50,6 +53,7 @@ function SelectField({ id, label, value, onChange, children }) {
 }
 
 export default function FinancialLaunches() {
+  const pages = useContext(PageAccess)
   const [period, setPeriod] = useState(30)
   const [accountId, setAccountId] = useState('all')
   const [type, setType] = useState('all')
@@ -114,7 +118,7 @@ export default function FinancialLaunches() {
         <Stack align={{ base: 'start', sm: 'end' }} gap="1">
           <Button type="button" colorPalette="brand" onClick={() => setDrawerOpen(true)}><FiPlus aria-hidden="true" /> Novo lançamento</Button>
           <Text fontSize="xs" color="ink.secondary">Somente em memória, sem dados reais.</Text>
-          <Box asChild color="brand.700" fontSize="sm" textDecoration="underline"><Link to="/configuracoes">Gerenciar categorias</Link></Box>
+          {pages.includes('settings') && <Box asChild color="brand.700" fontSize="sm" textDecoration="underline"><Link to="/configuracoes">Gerenciar categorias</Link></Box>}
         </Stack>
       </Flex>
       {notice && <Box role="status" bg="#EAF5ED" color="finance.income" borderRadius="md" p="3" fontSize="sm">{notice}</Box>}

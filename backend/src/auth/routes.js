@@ -8,10 +8,11 @@
  * @created 2026-12-16
  * @lastModified 2026-12-17
  * @modifiedBy Matheus Rodrigues
- * @version 0.8.0
+ * @version 0.10.0
  * @status Development
  * @scope MVP
  * @erpCore Adaptable
+ * @history 2026-12-17 | 0.10.0 | Matheus Rodrigues | FEAT | Scoped navigation / Rotas e menus por acesso
  * @history 2026-12-17 | 0.8.0 | Matheus Rodrigues | FEAT | Persistent audit / Auditoria persistente
  * @history 2026-12-17 | 0.7.0 | Matheus Rodrigues | FEAT | Device authorization / Autorização de dispositivos
  * @history 2026-12-16 | 0.5.0 | Matheus Rodrigues | FEAT | Password lifecycle / Ciclo de senhas
@@ -109,6 +110,11 @@ export function mountAuth(app, auth) {
   }));
   mountDevices(app, { auth, root, guard, handle, run, readToken, field });
   const respond = (_req, res) => sendData(res, res.locals.session);
+  app.get(root + '/pages/:page', guard, handle(async (req, res) => {
+    if (req.body !== undefined) throw new HttpProblem(400);
+    const data = await auth.session(readToken(req, res), 'read', res.locals.device, req.params.page);
+    sendData(res, data);
+  }));
   app.get(root + '/session', guard, protectedAction('read'), respond);
   app.post(root + '/activity', guard, protectedAction('activity'), respond);
   app.post(root + '/logout', guard, protectedAction('logout'));

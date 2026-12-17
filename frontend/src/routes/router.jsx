@@ -8,17 +8,18 @@
  * @created unknown / desconhecida
  * @lastModified 2026-12-17
  * @modifiedBy Matheus Rodrigues
- * @version 1.1.0
+ * @version 1.2.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-17 | 1.2.0 | Matheus Rodrigues | FEAT | Scoped navigation / Rotas e menus por acesso
  * @history 2026-12-17 | 1.1.0 | Matheus Rodrigues | FEAT | Web login / Login web integrado
  * @history 2026-12-16 | unknown | Matheus Rodrigues | CHORE |
  *          Identify code owner / Identificar responsável pelo código
  * @history 2026-12-16 | 1.0.0 | Matheus Rodrigues | FEAT | Demo access / Acesso demonstrativo
  */
 
-import { createHashRouter } from 'react-router-dom'
+import { createBrowserRouter, Navigate } from 'react-router-dom'
 import AuthGate from '../features/auth/context/AuthContext.jsx'
 import Home from '../features/home/pages/Home.jsx'
 import { financialRoute } from '../features/financial/routes/financialRoutes.jsx'
@@ -27,14 +28,19 @@ import PendingModulePage from '../components/global/feedback/PendingModulePage.j
 import NotFound from '../components/global/feedback/NotFound.jsx'
 import { pendingModules, routePaths } from '../layouts/components/navigation.js'
 
-// EN: Preserve hash navigation until 27.1. PT: Manter rotas com hash até o 27.1.
+// EN: Preserve only known legacy paths. PT: Converter apenas endereços antigos conhecidos.
+const legacy = window.location.hash.slice(1)
+if (window.location.pathname === '/' && [...Object.values(routePaths), '/financeiro'].includes(legacy)) {
+  window.history.replaceState(window.history.state, '', legacy)
+}
 
-export const router = createHashRouter([
+export const router = createBrowserRouter([
   {
     path: '/',
     element: <AuthGate />,
     children: [
       { index: true, element: <Home />, handle: { active: 'overview' } },
+      { path: 'configurar', element: <Navigate to="/" replace />, handle: { active: 'overview' } },
       financialRoute,
       ...pendingModules.map(({ id, label }) => ({
         path: routePaths[id],
@@ -42,7 +48,7 @@ export const router = createHashRouter([
         handle: { active: id },
       })),
       { path: routePaths.settings, element: <SettingsPage />, handle: { active: 'settings' } },
-      { path: '*', element: <NotFound /> },
+      { path: '*', element: <NotFound />, handle: { active: 'not-found' } },
     ],
   },
 ])

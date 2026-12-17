@@ -6,10 +6,11 @@
 @author ERP Company (elaboração assistida)
 @created 2026-12-15
 @lastModified 2026-12-17
-@version 1.8.1
+@version 1.9.0
 @status Development
 @scope MVP
 @erpCore Adaptable
+@history 2026-12-17 | 1.9.0 | ERP Company | DOCS | Scoped navigation / Navegação por acesso
 @history 2026-12-17 | 1.8.1 | ERP Company | DOCS | Login retest / Reteste de acesso
 @history 2026-12-17 | 1.8.0 | ERP Company | DOCS | Local web login / Acesso web local
 @history 2026-12-17 | 1.7.2 | ERP Company | DOCS | Single-use grants / Autorizações de uso único
@@ -23,11 +24,55 @@
 @history 2026-12-16 | 1.1.0 | ERP Company | DOCS | MongoDB test foundation / Fundação de teste MongoDB
 @history 2026-12-15 | 1.0.0 | ERP Company | DOCS | Initial release / Primeira entrega
 -->
-# FoodManager — Backend local (Commit 27)
+# FoodManager — Backend local (Commit 27.1)
 
-Backend 0.9.1. Autenticação local com dados sintéticos e sessões por empresa. Sem dados de negócio, ERP Master ou migração. Não é produção. Drivers Express 5.3.0 e MongoDB 7.10.1 fixados. Node 24 LTS de referência; Node 26 admitido, revalidar no Windows.
+Backend 0.10.0. Autenticação local com dados sintéticos e sessões por empresa. Sem dados de negócio, ERP Master ou migração. Não é produção. Drivers Express 5.3.0 e MongoDB 7.10.1 fixados. Node 24 LTS de referência; Node 26 admitido, revalidar no Windows.
 
-## Commit 27 · Login web local
+## Commit 27.1 · Rotas e menus
+
+Base informada em `b5842de` após `d946f0b` e `95451f3`. Este trecho prevalece sobre o histórico. Sem nova dependência, migração ou serviço externo. Use o frontend e o backend desta versão juntos. A API devolve a lista de telas permitidas em `data.pages` somente na sessão comum. A autorização de troca obrigatória continua sem esse acesso.
+
+### Executar em laboratório
+
+Da raiz do projeto, com Node 24 ou 26 e o MongoDB dedicado a testes configurado conforme as seções 2 e 3, execute cada comando no PowerShell. Não use dados de clientes.
+
+```powershell
+Push-Location frontend
+npm test
+npm run lint
+npm run build
+Pop-Location
+Push-Location backend
+npm run check
+npm test
+npm run test:mongodb
+npm run lab:27.1
+```
+
+Mantenha o terminal interativo aberto. Em uma janela privativa nova abra a segunda URL terminada em `/configurar`. Use **proprietario** com o sufixo, senha e código da execução atual. A conta gestor agora representa o gestor, sem titularidade. O comando anterior lab:27 também executa o laboratório atualizado. Ative apenas uma vez e use o menu Sair do Sistema antes de trocar de usuário. Não compartilhe o terminal. Ctrl+C encerra o cenário e limpa os registros sintéticos. Volte à raiz com Pop-Location.
+
+| Prefixo | Acesso de teste |
+|---|---|
+| proprietario, gestor | Painel demonstrativo, todas as páginas comerciais atuais, sem portal pessoal de motoboy |
+| gerente | Início operacional, cadastros, vendas e pedidos |
+| recepcao, atendente | Início operacional, vendas e pedidos |
+| producao | Início e página reservada de pedidos, sem leitura geral de pedidos reais |
+| motoboy | Início e página reservada Minhas entregas, sem acesso geral a pedidos |
+| personalizado | Atendimento com veto em pedidos, salão e viagem. Cadastro por concessão direta e vendas por função personalizada de delivery |
+| restrito | Gestor com vetos ao faturamento e à renomeação de categoria, sem painel financeiro, Financeiro, Relatórios ou Configurações |
+| primeiro, cancelar | Atendentes com troca obrigatória de senha |
+
+### Contrato e manutenção
+
+A aplicação usa createBrowserRouter. A camada HTTP devolve index.html nas navegações HTML de páginas locais com segmentos alfanuméricos ou hífen. API, arquivos e configuração permanecem separados. A raiz aceita links antigos conhecidos com hash. O endereço /financeiro redireciona para a primeira aba disponível. Rota desconhecida após autenticação mostra a tela 404. O servidor local não publica a aplicação na rede.
+
+O cliente aguarda a consulta GET `/api/v1/auth/pages/:page` ao navegar. O servidor confere cookie, dispositivo, vínculo e regras da unidade. Um 401 exige login, salvo a troca obrigatória. Um 403 registra a recusa e permite atualizar o menu sem abrir a tela. O frontend consulta novamente ao receber foco e a cada minuto, sem renovar o prazo. Uma mudança já vale no servidor na próxima requisição. Não há envio instantâneo de alterações para uma aba parada. O controle de atividade e o aviso de inatividade pertencem ao 27.2.
+
+As chaves screen.* só controlam páginas. Não autorizam operações comerciais. Regras em permissions.js e authorization.js devem ser revistas junto à matriz antes de incluir novas telas. A visão financeira é composta e bloqueia totais derivados diante de um veto. A página de configurações atual trata categorias financeiras. As telas usam dados fictícios. Qualquer integração futura de dados precisa autorizar cada operação e recurso no servidor. As listas de contas, categorias e lançamentos simulados são reiniciadas ao sair ou mudar de operador. A recarga também perde os dados em memória. O funcionamento offline do 27 foi mantido. Não houve mudança na oferta de salvar credenciais do Edge.
+
+Para recuperar a versão anterior, pare o laboratório e preserve as alterações locais antes de restaurar os arquivos modificados para b5842de. Retire apenas os arquivos novos listados no roteiro, depois de conferir edições. Recompile o frontend e reteste o login com o backend correspondente. Não altere coleções.
+
+## Histórico · Commit 27 · Login web local
 
 Base informada em `95451f3`. Esta seção prevalece sobre os registros históricos. As telas usam a API real. O painel ainda apresenta dados fictícios. O serviço antigo authDemo permanece isolado para regressão e não participa do login. BrowserRouter, proteção específica por permissão e menus pertencem ao 27.1. A interface consulta a sessão ao iniciar, ao recuperar foco e a cada minuto. A consulta não renova a sessão. Até o 27.2, mesmo com interação, a interface encerra o acesso após 30 minutos sem renovação por atividade. O aviso de dois minutos também fica para o 27.2.
 

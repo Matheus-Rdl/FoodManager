@@ -8,10 +8,11 @@
  * @created 2026-12-17
  * @lastModified 2026-12-17
  * @modifiedBy Matheus Rodrigues
- * @version 0.7.0
+ * @version 0.10.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-17 | 0.10.0 | Matheus Rodrigues | FEAT | Scoped navigation / Rotas e menus por acesso
  * @history 2026-12-17 | 0.7.0 | Matheus Rodrigues | FEAT | Device authorization / Autorização de dispositivos
  * @history 2026-12-17 | 0.6.0 | Matheus Rodrigues | FEAT | Scoped authorization / Autorização por escopo
  */
@@ -60,4 +61,38 @@ export function evaluate(account, company, unit, action, resource) {
   if (rule.active === true || rule.roles.some(has)) return 'allow';
   if (rule.delegate && (grants.includes(action) || custom.some(group => group.includes(action)))) return 'allow';
   return rule.request?.some(has) ? 'request' : 'deny';
+}
+
+// EN: A composite screen requires all the data it displays. No client-supplied scope.
+// PT: Uma tela composta exige todos os dados que exibe. Escopo definido pelo servidor.
+export function allowedPages(account, company, unit) {
+  const pages = ['overview'];
+  const allow = action => evaluate(account, company, unit, action, { company, unit }) === 'allow';
+  const all = (...actions) => actions.every(allow);
+  if (allow('staff.create')) pages.push('people');
+  if (['order.dineIn', 'order.takeaway', 'order.delivery'].some(allow)) pages.push('sales');
+  const binding = account?.access?.find?.(entry => entry?.unit === unit);
+  if (allow('order.current') || (allow('screen.kitchen') && !binding.denials.includes('order.current'))) {
+    pages.push('orders');
+  }
+  if (allow('screen.ownDeliveries')) pages.push('deliveries');
+  if (allow('product.create')) pages.push('products');
+  if (allow('screen.stock')) pages.push('stock');
+  if (all('category.income', 'category.expense', 'category.child', 'category.rename',
+    'category.disable', 'category.enable')) pages.push('settings');
+  // EN: Avoid reconstructing totals through another tab. PT: Evitar reconstrução de totais por outra aba.
+  if (all('finance.overview', 'finance.gross', 'finance.received', 'finance.paid',
+    'finance.result', 'finance.payables', 'finance.receivables')) {
+    if (allow('report.finance')) pages.push('reports');
+    if (all('finance.monthly', 'finance.yearly')) pages.push('evolution');
+    if (all('finance.income', 'finance.expense')) pages.push('launches');
+    if (allow('screen.accounts')) pages.push('accounts');
+    if (allow('screen.movements')) pages.push('movements');
+    pages.push('payables', 'receivables');
+    if (pages.includes('evolution') && pages.includes('accounts') && pages.includes('movements')) {
+      pages.push('financial-overview');
+      if (pages.includes('launches') && allow('sales.byPayment')) pages.push('dashboard');
+    }
+  }
+  return pages;
 }

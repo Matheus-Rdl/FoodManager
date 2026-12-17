@@ -8,10 +8,11 @@
  * @created unknown / desconhecida
  * @lastModified 2026-12-16
  * @modifiedBy Matheus Rodrigues
- * @version unknown / desconhecida
+ * @version 1.2.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-17 | 1.2.0 | Matheus Rodrigues | FEAT | Scoped navigation / Rotas e menus por acesso
  * @history 2026-12-16 | unknown | Matheus Rodrigues | CHORE |
  *          Identify code owner / Identificar responsável pelo código
  */
@@ -69,3 +70,8 @@
 @media (prefers-reduced-motion: reduce) { .fm-sidebar, .fm-nav-button { transition: none; } }
 
 @media (max-width: 479px) { .fm-header-date { display: none; } }
+
+.fm-denied { max-width: 40rem; padding: clamp(20px, 4vw, 40px); margin: 5vh auto; background: white; border: 1px solid #ebdfd4; border-radius: 16px; }
+.fm-denied strong, .fm-denied a { color: #89391e; font-weight: 700; }
+.fm-denied h1 { font-size: 1.65rem; font-weight: 700; margin: 8px 0; }
+.fm-denied a { display: inline-block; margin-top: 20px; text-decoration: underline; }

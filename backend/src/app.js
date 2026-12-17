@@ -8,10 +8,11 @@
  * @created 2026-12-15
  * @lastModified 2026-12-17
  * @modifiedBy Matheus Rodrigues
- * @version 0.9.1
+ * @version 0.10.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-17 | 0.10.0 | Matheus Rodrigues | FEAT | Scoped navigation / Rotas e menus por acesso
  * @history 2026-12-17 | 0.9.1 | Matheus Rodrigues | FIX | Login QA / Ajustes de acesso após QA
  * @history 2026-12-17 | 0.9.0 | Matheus Rodrigues | FEAT | Web login / Login web integrado
  * @history 2026-12-16 | 0.4.0 | Matheus Rodrigues | FEAT | Mount authentication routes / Montar rotas de autenticação
@@ -56,7 +57,11 @@ export function createApp({ connections, writeLog, auth, webRoot, setup = false 
     const files = express.static(webRoot, { redirect: false, etag: false, cacheControl: false });
     app.use((req, res, next) => {
       // EN: Explicit bootstrap screen only. PT: Tela inicial disponível somente em modo de configuração.
-      if (setup && req.path === '/configurar' && req.method === 'GET') req.url = '/index.html';
+      const bootstrap = setup && req.path === '/configurar';
+      // EN: Browser navigation only. PT: Não converter falhas de API ou arquivos em HTML.
+      const screen = /^\/(?!api(?:\/|$)|assets(?:\/|$)|configurar(?:\/|$))[a-z0-9-]+(?:\/[a-z0-9-]+)*\/?$/i;
+      if (req.method === 'GET' && (bootstrap || (screen.test(req.path) &&
+          req.get('Accept')?.includes('text/html')))) req.url = '/index.html';
       if (!/^\/(?:index\.html|foodmanager\.svg|assets\/[a-zA-Z0-9_-]+\.(?:js|css))?$/.test(req.path)) return next();
       const port = req.socket.localPort;
       const suffix = port === 80 ? '' : ':' + port;

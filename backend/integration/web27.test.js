@@ -7,10 +7,11 @@
  * @created 2026-12-17
  * @lastModified 2026-12-17
  * @modifiedBy Matheus Rodrigues
- * @version 0.9.1
+ * @version 0.10.0
  * @status Development
  * @scope Test
  * @erpCore Specific
+ * @history 2026-12-17 | 0.10.0 | Matheus Rodrigues | FEAT | Scoped navigation / Rotas e menus por acesso
  * @history 2026-12-17 | 0.9.1 | Matheus Rodrigues | FIX | Login QA / Ajustes de acesso após QA
  * @history 2026-12-17 | 0.9.0 | Matheus Rodrigues | FEAT | Web login / Login web integrado
  */
@@ -44,6 +45,17 @@ test('27 • cliente web e MongoDB • ativação, sessão, troca, saída e canc
   for (const path of ['/api/v1/missing', '/.env', '/src/index.js']) {
     assert.equal((await fetch(origin + path)).status, 404);
   }
+  const html = { headers: { Accept: 'text/html' } };
+  for (const path of ['/financeiro/visao-geral', '/financeiro/lancamentos', '/pedidos', '/configuracoes', '/inexistente']) {
+    const res = await fetch(origin + path, html);
+    assert.equal(res.status, 200);
+    assert.match(await res.text(), /FoodManager/);
+  }
+  for (const path of ['/api/v1/missing', '/assets/missing.js', '/.env', '/src/index.js']) {
+    assert.equal((await fetch(origin + path, html)).status, 404);
+  }
+  assert.equal((await fetch(base + '/configurar', html)).status, 404);
+  assert.equal((await fetch(origin + '/api/v1/auth/pages/settings')).status, 401);
   const cookies = new Map();
   const client = createAuthApi(async (path, options) => {
     const cookie = [...cookies].map(([k, v]) => k + '=' + v).join('; ');
@@ -64,9 +76,33 @@ test('27 • cliente web e MongoDB • ativação, sessão, troca, saída e canc
   assert.ok((await client.read()).denied);
   assert.equal((await enter(owner)).operator, owner.username);
   assert.equal((await client.read()).operator, owner.username);
+  assert.ok((await client.page('financial-overview')).pages.includes('dashboard'));
+  assert.ok((await client.page('unknown')).restricted);
   assert.ok((await client.logout()).ended);
   assert.ok((await client.read()).denied);
+  const expected = {
+    gestor: ['dashboard', 'settings', 'financial-overview', 'orders'],
+    gerente: ['people', 'orders', 'sales'], atendente: ['orders', 'sales'],
+    producao: ['orders'], motoboy: ['deliveries'], recepcao: ['orders', 'sales'],
+    personalizado: ['people', 'sales'], restrito: ['people', 'sales', 'orders', 'products', 'stock'],
+  };
+  for (const row of accounts.slice(3)) {
+    const label = row.username.split('_')[0];
+    const result = await enter(row);
+    assert.equal(result.operator, row.username, label);
+    for (const id of expected[label]) assert.ok(result.pages.includes(id), id);
+    if (label === 'personalizado') assert.ok((await client.page('orders')).restricted);
+    if (label === 'motoboy') assert.ok((await client.page('orders')).restricted);
+    const page = await client.page('financial-overview');
+    if (label !== 'gestor') {
+      assert.ok(page.restricted);
+      assert.ok(!page.pages.includes('dashboard'));
+      assert.ok(!page.pages.includes('settings'));
+    }
+    assert.ok((await client.logout()).ended);
+  }
   assert.ok((await enter(first)).first);
+  assert.ok((await client.page('overview')).denied);
   assert.ok((await client.read()).denied);
   assert.ok((await client.change('x', 'x')).error);
   const password = crypto.randomUUID() + '!7';

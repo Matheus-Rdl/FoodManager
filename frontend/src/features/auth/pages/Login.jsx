@@ -7,10 +7,11 @@
  * @created 2026-12-16
  * @lastModified 2026-12-17
  * @modifiedBy Matheus Rodrigues
- * @version 1.1.1
+ * @version 1.2.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-17 | 1.2.0 | Matheus Rodrigues | FEAT | Scoped navigation / Rotas e menus por acesso
  * @history 2026-12-17 | 1.1.1 | Matheus Rodrigues | FIX | Login QA / Ajustes de acesso após QA
  * @history 2026-12-17 | 1.1.0 | Matheus Rodrigues | FEAT | Web login / Login web integrado
  * @history 2026-12-16 | 1.0.1 | Matheus Rodrigues | FIX | Login usability / Usabilidade do acesso
@@ -18,6 +19,7 @@
  */
 
 import { useImperativeHandle, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { FiEye, FiEyeOff, FiUser, FiLock, FiArrowRight } from 'react-icons/fi'
 
 // Preserve IME composition and native Tab order. / Preservar composição de texto e ordem do Tab.
@@ -50,6 +52,7 @@ export function Password({ label, id, disabled, advanceTo, ref }) {
 
 export default function Login({ submit, onSuccess, notice }) {
   const [error, setError] = useState('')
+  const navigate = useNavigate()
   const [activate, setActivate] = useState(() => window.location.pathname === '/configurar')
   const [info, setInfo] = useState('')
   const [busy, setBusy] = useState(false)
@@ -87,7 +90,7 @@ export default function Login({ submit, onSuccess, notice }) {
       setError(result.error)
       requestAnimationFrame(() => password.focus())
     } else if (result.activated) {
-      window.history.replaceState(window.history.state, '', '/')
+      navigate('/', { replace: true })
       setActivate(false)
       setInfo('Navegador ativado. Digite a senha novamente para entrar.')
       requestAnimationFrame(() => password.focus())

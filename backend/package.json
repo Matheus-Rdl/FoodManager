@@ -1,6 +1,6 @@
 {
   "name": "foodmanager-backend",
-  "version": "0.9.1",
+  "version": "0.10.0",
   "private": true,
   "type": "module",
   "description": "FoodManager — fundação local do backend",
@@ -9,6 +9,7 @@
   },
   "scripts": {
     "start:web": "node src/index.js --web",
+    "lab:27.1": "node integration/lab27.js",
     "lab:27": "node integration/lab27.js",
     "dev": "node --watch src/index.js",
     "start": "node src/index.js",

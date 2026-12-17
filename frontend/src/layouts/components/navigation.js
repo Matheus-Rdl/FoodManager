@@ -8,10 +8,11 @@
  * @created unknown / desconhecida
  * @lastModified 2026-12-16
  * @modifiedBy Matheus Rodrigues
- * @version unknown / desconhecida
+ * @version 1.2.0
  * @status Development
  * @scope MVP
  * @erpCore Adaptable
+ * @history 2026-12-17 | 1.2.0 | Matheus Rodrigues | FEAT | Scoped navigation / Rotas e menus por acesso
  * @history 2026-12-16 | unknown | Matheus Rodrigues | CHORE |
  *          Identify code owner / Identificar responsável pelo código
  */
@@ -34,6 +35,7 @@ export const navigation = [
   { id: 'people', label: 'Cadastros', icon: 'people', pending: true },
   { id: 'sales', label: 'Vendas / PDV', icon: 'cart', pending: true },
   { id: 'orders', label: 'Pedidos', icon: 'orders', pending: true },
+  { id: 'deliveries', label: 'Minhas entregas', icon: 'orders', pending: true },
   { id: 'products', label: 'Produtos', icon: 'food', pending: true },
   { id: 'stock', label: 'Estoque', icon: 'stock', pending: true },
   { id: 'reports', label: 'Relatórios', icon: 'reports', pending: true },
@@ -54,6 +56,7 @@ export const routePaths = Object.freeze({
   people: '/cadastros',
   sales: '/vendas',
   orders: '/pedidos',
+  deliveries: '/minhas-entregas',
   products: '/produtos',
   stock: '/estoque',
   reports: '/relatorios',

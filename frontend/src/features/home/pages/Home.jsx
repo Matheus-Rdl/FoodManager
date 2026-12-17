@@ -8,10 +8,11 @@
  * @created unknown / desconhecida
  * @lastModified 2026-12-16
  * @modifiedBy Matheus Rodrigues
- * @version unknown / desconhecida
+ * @version 1.2.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-17 | 1.2.0 | Matheus Rodrigues | FEAT | Scoped navigation / Rotas e menus por acesso
  * @history 2026-12-16 | unknown | Matheus Rodrigues | CHORE |
  *          Identify code owner / Identificar responsável pelo código
  */
@@ -19,6 +20,9 @@
 import { useState } from 'react'
 import { useLaunchSession } from '../../financial/hooks/useLaunchSession.js'
 import { Box, Flex, SimpleGrid, Stack, Text } from '@chakra-ui/react'
+import { useContext } from 'react'
+import { PageAccess, visibleItems } from '../../auth/services/pageAccess.js'
+import { navigation } from '../../../layouts/components/navigation.js'
 import { Link } from 'react-router-dom'
 import { FiArrowDownLeft, FiArrowUpRight, FiBarChart2, FiCalendar, FiClipboard, FiPackage } from 'react-icons/fi'
 import PageHeader from '../../../components/global/layout/PageHeader.jsx'
@@ -34,6 +38,24 @@ const money = (cents) => formatIndicatorValue(cents / 100, 'currency')
 const shortcutStyle = { color: '#86321F', fontWeight: 600, fontSize: '0.875rem', textDecoration: 'underline', textUnderlineOffset: '3px' }
 
 export default function Home() {
+  const pages = useContext(PageAccess)
+  if (pages.includes('dashboard')) return <Dashboard pages={pages} />
+  const links = visibleItems(navigation, pages).filter(item => !item.disabled && item.id !== 'overview')
+  return (
+    <Stack gap="5" maxW="900px" mx="auto">
+      <PageHeader breadcrumb="FoodManager / Início" title="Início"
+        description={links.length ? 'Escolha uma área disponível para o seu acesso.' : 'Nenhum módulo disponível para esta conta.'} />
+      <SimpleGrid columns={{ base: 1, md: 2 }} gap="3">
+        {links.map(item => <Box key={item.id} bg="surface.card" borderRadius="lg" p="5">
+          <Link style={shortcutStyle} to={routePaths[item.target ?? item.id]}>{item.label}</Link>
+          {item.pending && <Text fontSize="sm" color="ink.secondary">Em desenvolvimento</Text>}
+        </Box>)}
+      </SimpleGrid>
+    </Stack>
+  )
+}
+
+function Dashboard({ pages }) {
   const [period, setPeriod] = useState(30)
   const extraRows = useLaunchSession()
   const demo = getDashboardDemo(period, extraRows)
@@ -82,7 +104,7 @@ export default function Home() {
               { label: 'Pedidos e atendimento', description: 'Indicadores de pedidos e preparo ainda indisponíveis.', path: routePaths.orders, icon: <FiClipboard /> },
               { label: 'Produtos e estoque', description: 'Indicadores de produtos e estoque ainda indisponíveis.', path: routePaths.products, icon: <FiPackage /> },
               { label: 'Gestão financeira', description: 'Acesse as abas financeiras em desenvolvimento.', path: routePaths['financial-overview'], icon: <FiBarChart2 /> },
-            ].map((item) => (
+            ].filter(item => pages.some(id => routePaths[id] === item.path)).map((item) => (
               <Flex key={item.label} gap="3" align="start" border="1px solid" borderColor="surface.border" borderRadius="md" p="3">
                 <Box color="brand.600" aria-hidden="true" mt="1">{item.icon}</Box>
                 <Box flex="1"><Link to={item.path} style={shortcutStyle}>{item.label}</Link><Text fontSize="xs" color="ink.secondary" mt="1">{item.description}</Text></Box>

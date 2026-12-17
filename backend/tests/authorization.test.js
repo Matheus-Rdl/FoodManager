@@ -8,16 +8,17 @@
  * @created 2026-12-17
  * @lastModified 2026-12-17
  * @modifiedBy Matheus Rodrigues
- * @version 0.6.0
+ * @version 0.10.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-17 | 0.10.0 | Matheus Rodrigues | FEAT | Scoped navigation / Rotas e menus por acesso
  * @history 2026-12-17 | 0.6.0 | Matheus Rodrigues | TEST | Scoped authorization / Autorização por escopo
  */
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { evaluate } from '../src/auth/authorization.js';
+import { evaluate, allowedPages } from '../src/auth/authorization.js';
 
 const scope = { company: 'alpha', unit: 'loja' };
 const binding = { unit: 'loja', roles: [], custom: [], grants: [], denials: [] };
@@ -104,4 +105,30 @@ test('D5 • taxa zero exige gratuidade e não aceita privilégio genérico', ()
     assert.equal(check(['owner'], 'delivery.fee', { ...facts, cents }), 'deny');
   }
   assert.equal(check(['owner'], 'report.export'), 'deny');
+});
+
+const screens = (roles, changes = {}) => allowedPages({ ...account, access: [{ ...binding, roles, ...changes }] }, 'alpha', 'loja');
+test('27.1 • proprietário e gestor têm painel financeiro, gerente não recebe herança financeira', () => {
+  for (const role of ['owner', 'manager']) assert.ok(screens([role]).includes('dashboard'));
+  for (const role of ['supervisor', 'reception', 'attendant', 'production', 'courier', 'technicalAdmin', 'unknown']) {
+    for (const id of ['dashboard', 'settings', 'financial-overview', 'launches', 'accounts', 'movements']) {
+      assert.ok(!screens([role], { grants: ['finance.gross', 'finance.overview'] }).includes(id));
+    }
+  }
+});
+test('27.1 • veto financeiro bloqueia totais derivados e veto de categoria fecha configurações', () => {
+  const pages = screens(['manager'], { denials: ['finance.gross', 'category.rename'] });
+  assert.deepEqual(pages.sort(), ['orders', 'overview', 'people', 'products', 'sales', 'stock']);
+});
+test('27.1 • funções personalizadas, concessão direta, veto e perfil combinado', () => {
+  assert.deepEqual(screens([], { grants: ['staff.create'], custom: [['order.delivery']] }), ['overview', 'people', 'sales']);
+  assert.deepEqual(screens([], { grants: ['staff.create'], custom: [['order.delivery']], denials: ['order.delivery'] }), ['overview', 'people']);
+  assert.deepEqual(screens(['production'], { denials: ['order.current'] }), ['overview']);
+  assert.deepEqual(screens(['production', 'courier']), ['overview', 'orders', 'deliveries']);
+});
+test('27.1 • vínculo ambíguo ou fora da empresa não libera telas de negócio', () => {
+  const owner = { ...binding, roles: ['owner'] };
+  const row = { ...account, access: [owner] };
+  for (const pages of [allowedPages(row, 'beta', 'loja'), allowedPages(row, 'alpha', 'outra'),
+    allowedPages({ ...row, access: [owner, owner] }, 'alpha', 'loja')]) assert.deepEqual(pages, ['overview']);
 });

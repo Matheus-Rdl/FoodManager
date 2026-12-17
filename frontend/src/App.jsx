@@ -8,23 +8,26 @@
  * @created unknown / desconhecida
  * @lastModified 2026-12-16
  * @modifiedBy Matheus Rodrigues
- * @version 1.0.0
+ * @version 1.2.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-17 | 1.2.0 | Matheus Rodrigues | FEAT | Scoped navigation / Rotas e menus por acesso
  * @history 2026-12-16 | unknown | Matheus Rodrigues | CHORE |
  *          Identify code owner / Identificar responsável pelo código
  * @history 2026-12-16 | 1.0.0 | Matheus Rodrigues | FEAT | Demo access / Acesso demonstrativo
  */
 
-import { useCallback, useRef, useState } from 'react'
-import { Outlet, useMatches, useNavigate } from 'react-router-dom'
+import { useContext, useCallback, useRef, useState } from 'react'
+import { Link, Outlet, useMatches, useNavigate } from 'react-router-dom'
+import { PageAccess, mayOpen } from './features/auth/services/pageAccess.js'
 import Header from './layouts/components/Header.jsx'
 import NavBar from './layouts/components/Sidebar.jsx'
 import { routePaths } from './layouts/components/navigation.js'
 import './App.css'
 
-function App({ operator, onExit }) {
+function App({ operator, onExit, checking, restricted }) {
+  const pages = useContext(PageAccess)
   const navigate = useNavigate()
   const matches = useMatches()
   const active = matches.at(-1)?.handle?.active ?? ''
@@ -40,7 +43,7 @@ function App({ operator, onExit }) {
 
   function handleNavigate(id) {
     const path = routePaths[id]
-    if (path && id !== active) navigate(path)
+    if (path && pages.includes(id) && id !== active) navigate(path)
   }
 
   return (
@@ -55,7 +58,15 @@ function App({ operator, onExit }) {
           onOpenMobileNav={() => setIsMobileNavOpen(true)}
         />
         <main className="fm-content" id="main-content">
-          <Outlet />
+          {checking ? <p role="status">Verificando acesso…</p>
+            : restricted || !mayOpen(pages, active) ? (
+              <section className="fm-denied" role="alert">
+                <strong>403</strong>
+                <h1>Acesso restrito</h1>
+                <p>Você não possui permissão para acessar esta funcionalidade. Caso necessite de acesso, entre em contato com o responsável pelo estabelecimento.</p>
+                <Link to="/" replace>Voltar ao início</Link>
+              </section>
+            ) : <Outlet />}
         </main>
       </div>
     </div>

@@ -7,17 +7,19 @@
  * @created 2026-12-16
  * @lastModified 2026-12-17
  * @modifiedBy Matheus Rodrigues
- * @version 1.1.1
+ * @version 1.2.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-17 | 1.2.0 | Matheus Rodrigues | FEAT | Scoped navigation / Rotas e menus por acesso
  * @history 2026-12-17 | 1.1.1 | Matheus Rodrigues | FIX | Login QA / Ajustes de acesso após QA
  * @history 2026-12-17 | 1.1.0 | Matheus Rodrigues | FEAT | Web login / Login web integrado
  * @history 2026-12-16 | 1.0.0 | Matheus Rodrigues | FEAT | Demo access / Acesso demonstrativo
  */
 
 import { lazy, Suspense, useEffect, useEffectEvent, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useMatches, useLocation } from 'react-router-dom'
+import { PageAccess, resetWorkspace } from '../services/pageAccess.js'
 import Login from '../pages/Login.jsx'
 import FirstAccess from '../pages/FirstAccess.jsx'
 import { reconnectAction, restored } from '../services/accessRules.js'
@@ -43,7 +45,19 @@ function hint(storage, key, value) {
 export default function AuthGate() {
   const [session, setSession] = useState({ loading: true })
   const navigate = useNavigate()
+  const { key } = useLocation()
+  const activePage = useMatches().at(-1)?.handle?.active
+  const page = activePage === 'not-found' || activePage === 'finance' ? 'overview' : activePage
   const revision = useRef(0)
+
+  // EN: Discard in-memory demo entries across operators. PT: Isolar os dados simulados por operador.
+  const workspace = useRef(null)
+  useEffect(() => {
+    if (session.unavailable || session.loading) return
+    const operator = session.operator ? JSON.stringify([session.company, session.unit, session.operator]) : null
+    if (workspace.current !== operator) resetWorkspace()
+    workspace.current = operator
+  }, [session.operator, session.company, session.unit, session.unavailable, session.loading])
 
   function accept(result) {
     if (hint('localStorage', pendingExit)) {
@@ -141,15 +155,20 @@ export default function AuthGate() {
     async function check() {
       if (running || session.first || !active || id !== revision.current) return
       running = true
-      const data = await api.read()
+      const data = await api.page(page)
       running = false
       if (!active || id !== revision.current) return
       if (data.denied) setSession({ notice: 'Sessão encerrada. Entre novamente.' })
       else if (!data.operator) setSession({ unavailable: true })
       else if (data.operator !== session.operator || data.company !== session.company || data.unit !== session.unit) {
+        setSession({ loading: true })
         window.location.reload()
+      } else if (session.checked !== key || !!session.restricted !== !!data.restricted ||
+          data.pages.join() !== session.pages.join()) {
+        setSession({ ...data, checked: key })
       }
     }
+    const initial = session.operator && session.checked !== key ? setTimeout(check, 0) : null
     const timer = setTimeout(() => {
       if (!active || id !== revision.current) return
       hint('sessionStorage', firstKey, null)
@@ -160,15 +179,19 @@ export default function AuthGate() {
     window.addEventListener('focus', check)
     return () => {
       active = false
+      clearTimeout(initial)
       clearTimeout(timer)
       clearInterval(interval)
       window.removeEventListener('focus', check)
     }
-  }, [session])
+  }, [session, key, page])
 
   if (session.operator) return (
     <Suspense fallback={<main>Carregando…</main>}>
-      <App key={session.operator} operator={session.operator} onExit={exit} />
+      <PageAccess.Provider value={session.pages}>
+        <App key={session.operator} operator={session.operator} onExit={exit}
+          checking={session.checked !== key} restricted={session.restricted} />
+      </PageAccess.Provider>
     </Suspense>
   )
 

@@ -8,10 +8,11 @@
  * @created 2026-12-16
  * @lastModified 2026-12-17
  * @modifiedBy Matheus Rodrigues
- * @version 0.8.2
+ * @version 0.10.0
  * @status Development
  * @scope MVP
  * @erpCore Adaptable
+ * @history 2026-12-17 | 0.10.0 | Matheus Rodrigues | FEAT | Scoped navigation / Rotas e menus por acesso
  * @history 2026-12-17 | 0.8.2 | Matheus Rodrigues | FEAT | Single-use grants / Autorizações de uso único
  * @history 2026-12-17 | 0.8.0 | Matheus Rodrigues | FEAT | Persistent audit / Auditoria persistente
  * @history 2026-12-17 | 0.7.0 | Matheus Rodrigues | FEAT | Device authorization / Autorização de dispositivos
@@ -21,7 +22,7 @@
  */
 
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import { evaluate } from './authorization.js';
+import { evaluate, allowedPages } from './authorization.js';
 import { HttpProblem } from '../core/http/problem.js';
 import { matches, hashPassword, temporaryPassword, acceptable } from './password.js';
 
@@ -86,7 +87,7 @@ export function createAuth({ trail, devices, accounts, company, unit, now = Date
   }
   function view(a, s) {
     const expiresAt = deadline(s);
-    return { username: a._id, company, unit, expiresAt, warnAt: expiresAt - 2 * minute, serverTime: now() };
+    return { username: a._id, company, unit, pages: allowedPages(a, company, unit), expiresAt, warnAt: expiresAt - 2 * minute, serverTime: now() };
   }
 
   function failure(a, time) {
@@ -165,7 +166,7 @@ export function createAuth({ trail, devices, accounts, company, unit, now = Date
     return s;
   }
 
-  async function session(token, action = 'read', device) {
+  async function session(token, action = 'read', device, page) {
     if (!token) deny('session.refused');
     const hash = digest(token);
     // EN: Polling never renews inactivity. PT: Consultas automáticas não renovam a sessão.
@@ -173,7 +174,12 @@ export function createAuth({ trail, devices, accounts, company, unit, now = Date
       const a = await accounts.byToken(hash);
       const s = inspect(a, hash);
       await devices.check(device, s);
-      return view(a, s);
+      const data = view(a, s);
+      if (page !== undefined && !data.pages.includes(page)) {
+        await trail.record('access.denied', { actor: a.actor, deviceId: s.deviceId });
+        throw new HttpProblem(403);
+      }
+      return data;
     }
     if (action === 'logout' && await accounts.byGrant(hash)) {
       return change(() => accounts.byGrant(hash), async a => {

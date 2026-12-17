@@ -8,10 +8,11 @@
  * @created unknown / desconhecida
  * @lastModified 2026-12-16
  * @modifiedBy Matheus Rodrigues
- * @version unknown / desconhecida
+ * @version 1.2.0
  * @status Development
  * @scope MVP
  * @erpCore Adaptable
+ * @history 2026-12-17 | 1.2.0 | Matheus Rodrigues | FEAT | Scoped navigation / Rotas e menus por acesso
  * @history 2026-12-16 | unknown | Matheus Rodrigues | CHORE |
  *          Identify code owner / Identificar responsável pelo código
  */
@@ -54,6 +55,11 @@ export function createAccountSession() {
   let nextId = 1
   const listeners = new Set()
   return {
+    reset() {
+      accounts = Object.freeze([])
+      nextId = 1
+      for (const listener of listeners) listener()
+    },
     getSnapshot: () => accounts,
     subscribe(listener) { listeners.add(listener); return () => listeners.delete(listener) },
     add(draft) {

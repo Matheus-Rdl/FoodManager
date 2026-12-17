@@ -8,10 +8,11 @@
  * @created unknown / desconhecida
  * @lastModified 2026-12-16
  * @modifiedBy Matheus Rodrigues
- * @version unknown / desconhecida
+ * @version 1.2.0
  * @status Development
  * @scope MVP
  * @erpCore Adaptable
+ * @history 2026-12-17 | 1.2.0 | Matheus Rodrigues | FEAT | Scoped navigation / Rotas e menus por acesso
  * @history 2026-12-16 | unknown | Matheus Rodrigues | CHORE |
  *          Identify code owner / Identificar responsável pelo código
  */
@@ -27,7 +28,7 @@ test('menu principal possui identificadores únicos', () => {
 
 test('todos os módulos com páginas estão habilitados, exceto a pesquisa', () => {
   const enabled = navigation.filter(({ disabled }) => !disabled).map(({ id }) => id)
-  assert.deepEqual(enabled, ['overview', 'people', 'sales', 'orders', 'products', 'stock', 'reports', 'finance', 'settings'])
+  assert.deepEqual(enabled, ['overview', 'people', 'sales', 'orders', 'deliveries', 'products', 'stock', 'reports', 'finance', 'settings'])
 })
 
 test('cada item habilitado aponta para uma rota cadastrada', () => {
@@ -71,7 +72,7 @@ test('abas financeiras não são repetidas no menu principal', () => {
   for (const [id] of financeItems) assert.equal(mainIds.has(id), false, id)
 })
 
-const expectedPending = { people: '/cadastros', sales: '/vendas', orders: '/pedidos', products: '/produtos', stock: '/estoque', reports: '/relatorios' }
+const expectedPending = { people: '/cadastros', sales: '/vendas', orders: '/pedidos', deliveries: '/minhas-entregas', products: '/produtos', stock: '/estoque', reports: '/relatorios' }
 
 test('módulos futuros têm páginas reservadas e URLs estáveis', () => {
   assert.deepEqual(pendingModules.map(({ id }) => id), Object.keys(expectedPending))
@@ -84,4 +85,26 @@ test('módulos futuros têm páginas reservadas e URLs estáveis', () => {
 test('pesquisa permanece desabilitada até sua implementação', () => {
   assert.equal(navigation.find(({ id }) => id === 'search').disabled, true)
   assert.equal(Object.hasOwn(routePaths, 'search'), false)
+})
+
+import { visibleItems, mayOpen, firstFinance, resetWorkspace } from '../src/features/auth/services/pageAccess.js'
+import { accountSession } from '../src/features/financial/data/accountSession.js'
+
+test('27.1 • a mesma lista controla o menu e o acesso direto', () => {
+  const pages = ['overview', 'orders']
+  assert.deepEqual(visibleItems(navigation, pages).filter(i => !i.disabled).map(i => i.id), pages)
+  for (const id of ['finance', 'launches', 'settings', 'unknown', '__proto__']) assert.equal(mayOpen(pages, id), false)
+  assert.equal(mayOpen(pages, 'orders'), true)
+  assert.equal(mayOpen(pages, 'not-found'), true)
+})
+test('27.1 • menu financeiro usa a primeira aba permitida', () => {
+  const pages = ['overview', 'accounts']
+  assert.equal(firstFinance(pages), 'accounts')
+  assert.equal(visibleItems(navigation, pages).find(i => i.id === 'finance').target, 'accounts')
+  assert.ok(!mayOpen(pages, 'financial-overview'))
+})
+test('27.1 • descartam-se contas fictícias ao trocar operador', () => {
+  assert.ok(accountSession.add({ label: 'Conta do cenário 27.1', type: 'bank', opening: '0' }).account)
+  resetWorkspace()
+  assert.equal(accountSession.getSnapshot().length, 0)
 })

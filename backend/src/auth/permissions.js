@@ -8,10 +8,11 @@
  * @created 2026-12-17
  * @lastModified 2026-12-17
  * @modifiedBy Matheus Rodrigues
- * @version 0.8.0
+ * @version 0.10.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-17 | 0.10.0 | Matheus Rodrigues | FEAT | Scoped navigation / Rotas e menus por acesso
  * @history 2026-12-17 | 0.8.0 | Matheus Rodrigues | FEAT | Persistent audit / Auditoria persistente
  * @history 2026-12-17 | 0.7.0 | Matheus Rodrigues | FEAT | Device authorization / Autorização de dispositivos
  * @history 2026-12-17 | 0.6.0 | Matheus Rodrigues | FEAT | Scoped authorization / Autorização por escopo
@@ -24,6 +25,31 @@ const leadership = [...management, 'supervisor'];
 const reception = [...leadership, 'reception'];
 const counter = [...reception, 'attendant'];
 const catalog = new Map([
+  ['order.current', { id: 48, roles: counter }],
+  ['product.create', { id: 127, roles: management }],
+  ['report.finance', { id: 436, roles: management }],
+  ['finance.overview', { id: 296, roles: management }],
+  ['finance.received', { id: 298, roles: management }],
+  ['finance.paid', { id: 299, roles: management }],
+  ['finance.result', { id: 300, roles: management }],
+  ['finance.payables', { id: 301, roles: management }],
+  ['finance.receivables', { id: 302, roles: management }],
+  ['finance.income', { id: 309, roles: management }],
+  ['finance.expense', { id: 310, roles: management }],
+  ['finance.monthly', { id: 423, roles: management }],
+  ['finance.yearly', { id: 424, roles: management }],
+  ['category.income', { id: 325, roles: management }],
+  ['category.expense', { id: 326, roles: management }],
+  ['category.child', { id: 327, roles: management }],
+  ['category.rename', { id: 328, roles: management }],
+  ['category.disable', { id: 330, roles: management }],
+  ['category.enable', { id: 331, roles: management }],
+  // EN: Display only, never grant operations. PT: Somente navegação, sem conceder operações.
+  ['screen.kitchen', { roles: ['production'] }],
+  ['screen.ownDeliveries', { roles: ['courier'] }],
+  ['screen.stock', { roles: management }],
+  ['screen.accounts', { roles: management }],
+  ['screen.movements', { roles: management }],
   ['audit.business', { id: 587, roles: management }],
   ['audit.attempts', { id: 535, roles: management }],
   ['device.request', { id: 498, roles: [], active: true }],

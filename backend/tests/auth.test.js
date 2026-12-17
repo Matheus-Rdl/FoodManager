@@ -8,10 +8,11 @@
  * @created 2026-12-16
  * @lastModified 2026-12-17
  * @modifiedBy Matheus Rodrigues
- * @version 0.8.0
+ * @version 0.10.0
  * @status Development
  * @scope MVP
  * @erpCore Adaptable
+ * @history 2026-12-17 | 0.10.0 | Matheus Rodrigues | FEAT | Scoped navigation / Rotas e menus por acesso
  * @history 2026-12-17 | 0.8.0 | Matheus Rodrigues | TEST | Persistent audit / Auditoria persistente
  * @history 2026-12-17 | 0.7.0 | Matheus Rodrigues | TEST | Device authorization / Autorização de dispositivos
  * @history 2026-12-17 | 0.6.0 | Matheus Rodrigues | TEST | Scoped authorization / Autorização por escopo
@@ -407,4 +408,18 @@ test('autorização exige conta ativa, sessão vigente e primeiro acesso conclu�
   await assert.rejects(decide(token), refused);
   const { password } = await issue(f);
   await assert.rejects(decide((await f.auth.login({ ...input, password })).token), refused);
+});
+
+test('27.1 • veto em sessão aberta é aplicado na próxima chamada e não renova inatividade', async () => {
+  const f = fixture();
+  f.account().access = [{ unit: 'loja', roles: ['manager'], grants: [], custom: [], denials: [] }];
+  const { data, token } = await f.auth.login(input);
+  assert.ok(data.pages.includes('dashboard'));
+  f.advance(60000);
+  f.account().access[0].denials.push('finance.gross');
+  await assert.rejects(f.auth.session(token, 'read', undefined, 'launches'), { status: 403 });
+  const after = await f.auth.session(token);
+  assert.equal(after.expiresAt, data.expiresAt);
+  assert.ok(!after.pages.includes('dashboard'));
+  assert.ok(!Object.hasOwn(after, 'roles'));
 });

@@ -7,10 +7,11 @@
  * @created 2026-12-17
  * @lastModified 2026-12-17
  * @modifiedBy Matheus Rodrigues
- * @version 0.9.1
+ * @version 0.10.0
  * @status Development
  * @scope Test
  * @erpCore Specific
+ * @history 2026-12-17 | 0.10.0 | Matheus Rodrigues | FEAT | Scoped navigation / Rotas e menus por acesso
  * @history 2026-12-17 | 0.9.1 | Matheus Rodrigues | FIX | Login QA / Ajustes de acesso após QA
  * @history 2026-12-17 | 0.9.0 | Matheus Rodrigues | FEAT | Web login / Login web integrado
  */
@@ -58,12 +59,20 @@ export async function startLab(webRoot = fileURLToPath(new URL('../../frontend/d
     const database = await connections.getDatabase(company);
     if (database.databaseName !== 'foodmanager_test_alpha') throw new Error('Test database required');
     db = database;
-    for (const label of ['gestor', 'primeiro', 'cancelar']) {
+    const profiles = [
+      ['proprietario', 'owner'], ['primeiro', 'attendant'], ['cancelar', 'attendant'],
+      ['gestor', 'manager'], ['gerente', 'supervisor'], ['atendente', 'attendant'],
+      ['producao', 'production'], ['motoboy', 'courier'], ['recepcao', 'reception'],
+      ['personalizado', 'attendant', { custom: [['order.delivery']], grants: ['staff.create'],
+        denials: ['order.current', 'order.dineIn', 'order.takeaway'] }],
+      ['restrito', 'manager', { denials: ['finance.gross', 'category.rename'] }],
+    ];
+    for (const [label, role, changes] of profiles) {
       const username = label + '_' + unit.slice(-8), actor = randomUUID(), password = temporaryPassword();
       const hash = await hashPassword(password);
-      const ordinary = label === 'gestor';
+      const ordinary = !['primeiro', 'cancelar'].includes(label);
       const record = { _id: username, actor, company, revision: randomUUID(), units: [unit],
-        access: [{ unit, roles: [ordinary ? 'owner' : 'attendant'], grants: [], custom: [], denials: [] }],
+        access: [{ unit, roles: role ? [role] : [], grants: [], custom: [], denials: [], ...changes }],
         active: true, member: true, failures: [], sessions: [],
         ...(ordinary ? { passwordHash: hash } : { temporary: { hash, expiresAt: Date.now() + 3600000 } }) };
       await db.collection('auth_accounts_v1').insertOne(record);
@@ -90,11 +99,11 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
   try {
     if (!process.stdout.isTTY) throw new Error('Interactive terminal required');
     const lab = await startLab();
-    console.log('Laboratório 27 • janela privativa • ' + lab.origin);
+    console.log('Laboratório 27.1 • janela privativa • ' + lab.origin);
     console.log('Configuração inicial • ' + lab.origin + '/configurar');
     console.log('Dados fictícios exclusivos desta execução. Não compartilhe nem registre esta tela.');
     for (const row of lab.accounts) console.log(row.username, ' • ', row.password);
-    console.log('Ative o navegador com a primeira conta e o código válido por 30 minutos:', lab.code);
+    console.log('Ative o navegador com a conta proprietario e o código válido por 30 minutos:', lab.code);
     console.log('Encerre com Ctrl+C para limpar somente os registros gerados nesta execução.');
     const stop = async () => {
       try { await lab.close(); console.log('Laboratório encerrado.'); }
