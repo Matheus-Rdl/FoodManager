@@ -7,10 +7,11 @@
  * @created 2026-12-17
  * @lastModified 2026-12-17
  * @modifiedBy Matheus Rodrigues
- * @version 0.9.0
+ * @version 0.9.1
  * @status Development
  * @scope Test
  * @erpCore Specific
+ * @history 2026-12-17 | 0.9.1 | Matheus Rodrigues | FIX | Login QA / Ajustes de acesso após QA
  * @history 2026-12-17 | 0.9.0 | Matheus Rodrigues | FEAT | Web login / Login web integrado
  */
 
@@ -19,6 +20,8 @@ import assert from 'node:assert/strict';
 import { mkdtemp, writeFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
+import { once } from 'node:events';
+import { createApp } from '../src/app.js';
 import { startLab } from './lab27.js';
 import { createAuthApi } from '../../frontend/src/features/auth/services/authApi.js';
 
@@ -28,6 +31,13 @@ test('27 • cliente web e MongoDB • ativação, sessão, troca, saída e canc
   await writeFile(join(root, 'index.html'), '<title>FoodManager</title>');
   const { origin, accounts, code, close } = await startLab(root);
   t.after(close);
+  const regular = createApp({ webRoot: root, writeLog() {} }).listen(0, '127.0.0.1');
+  t.after(() => regular.close());
+  await once(regular, 'listening');
+  const base = 'http://127.0.0.1:' + regular.address().port;
+  assert.equal((await fetch(base)).status, 200);
+  assert.equal((await fetch(base + '/configurar')).status, 404);
+  assert.equal((await fetch(origin + '/configurar')).status, 200);
   const page = await fetch(origin);
   assert.equal(page.status, 200);
   assert.match(page.headers.get('content-security-policy'), /frame-ancestors 'none'/);

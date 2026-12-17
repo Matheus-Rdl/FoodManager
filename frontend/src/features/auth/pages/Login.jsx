@@ -7,10 +7,11 @@
  * @created 2026-12-16
  * @lastModified 2026-12-17
  * @modifiedBy Matheus Rodrigues
- * @version 1.1.0
+ * @version 1.1.1
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-17 | 1.1.1 | Matheus Rodrigues | FIX | Login QA / Ajustes de acesso após QA
  * @history 2026-12-17 | 1.1.0 | Matheus Rodrigues | FEAT | Web login / Login web integrado
  * @history 2026-12-16 | 1.0.1 | Matheus Rodrigues | FIX | Login usability / Usabilidade do acesso
  * @history 2026-12-16 | 1.0.0 | Matheus Rodrigues | FEAT | Demo access / Acesso demonstrativo
@@ -38,7 +39,7 @@ export function Password({ label, id, disabled, advanceTo, ref }) {
           enterKeyHint={advanceTo ? 'next' : 'go'}
           onKeyDown={advanceTo ? event => advance(event, advanceTo) : undefined}
           autoComplete="off" required placeholder="Digite a senha" />
-        <button type="button" disabled={disabled} onClick={() => setVisible(!visible)}
+        <button type="button" disabled={disabled} aria-pressed={visible} onClick={() => setVisible(!visible)}
           aria-label={`${visible ? 'Ocultar' : 'Mostrar'} ${label.toLowerCase()}`}>
           {visible ? <FiEyeOff /> : <FiEye />}
         </button>
@@ -49,7 +50,7 @@ export function Password({ label, id, disabled, advanceTo, ref }) {
 
 export default function Login({ submit, onSuccess, notice }) {
   const [error, setError] = useState('')
-  const [activate, setActivate] = useState(false)
+  const [activate, setActivate] = useState(() => window.location.pathname === '/configurar')
   const [info, setInfo] = useState('')
   const [busy, setBusy] = useState(false)
   const secret = useRef(null)
@@ -86,6 +87,7 @@ export default function Login({ submit, onSuccess, notice }) {
       setError(result.error)
       requestAnimationFrame(() => password.focus())
     } else if (result.activated) {
+      window.history.replaceState(window.history.state, '', '/')
       setActivate(false)
       setInfo('Navegador ativado. Digite a senha novamente para entrar.')
       requestAnimationFrame(() => password.focus())
@@ -93,7 +95,7 @@ export default function Login({ submit, onSuccess, notice }) {
   }
 
   return (
-    <form onSubmit={enter} autoComplete="off" noValidate>
+    <form onInput={() => { setError(''); setInfo('') }} onSubmit={enter} autoComplete="off" noValidate>
       <h1 id="access-title">{activate ? 'Ativar navegador' : 'Entrar no sistema'}</h1>
       <p>{activate ? 'Use a conta do proprietário e o código de uso único.' : 'Informe seu usuário e sua senha.'}</p>
       {error ? <p role="alert">{error}</p> : (info || notice) && !busy && <p role="status">{info || notice}</p>}
@@ -101,24 +103,19 @@ export default function Login({ submit, onSuccess, notice }) {
         <label htmlFor="user">Usuário</label>
         <div className="fm-field">
           <FiUser aria-hidden />
-          <input id="user" enterKeyHint="next" onKeyDown={event => advance(event, 'password')}
+          <input id="user" autoComplete="off" enterKeyHint="next" onKeyDown={event => advance(event, 'password')}
             disabled={busy} required placeholder="Digite seu usuário" autoCapitalize="none" spellCheck="false" />
         </div>
       </div>
-      <Password ref={secret} id="password" label="Senha" disabled={busy} />
+      <Password advanceTo={activate ? 'activation' : undefined} ref={secret} id="password" label="Senha" disabled={busy} />
       {activate && <div>
         <label htmlFor="activation">Código de ativação</label>
-        <div className="fm-field"><input id="activation" type="password" disabled={busy} required /></div>
+        <div className="fm-field"><input id="activation" autoComplete="off" type="password" disabled={busy} required /></div>
       </div>}
       <button className="fm-enter" disabled={busy} aria-busy={busy}>
         {busy ? 'Aguarde…' : activate ? 'Ativar' : 'Entrar'} <FiArrowRight aria-hidden />
       </button>
-      <button type="button" disabled={busy} onClick={() => {
-        setActivate(!activate)
-        setInfo('')
-        setError('')
-        secret.current.hide()
-      }}>{activate ? 'Voltar ao login' : 'Ativar este navegador'}</button>
+      {activate && !busy && <a href="/">Voltar ao login</a>}
     </form>
   )
 }

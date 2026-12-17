@@ -8,10 +8,11 @@
  * @created 2026-12-15
  * @lastModified 2026-12-17
  * @modifiedBy Matheus Rodrigues
- * @version 0.9.0
+ * @version 0.9.1
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-17 | 0.9.1 | Matheus Rodrigues | FIX | Login QA / Ajustes de acesso após QA
  * @history 2026-12-17 | 0.9.0 | Matheus Rodrigues | FEAT | Web login / Login web integrado
  * @history 2026-12-16 | 0.4.0 | Matheus Rodrigues | FEAT | Mount authentication routes / Montar rotas de autenticação
  * @history 2026-12-16 | 0.3.0 | Matheus Rodrigues | FEAT | Compose HTTP controls / Integrar controles HTTP
@@ -25,7 +26,7 @@ import { mountAuth } from './auth/routes.js';
 import express from 'express';
 import { notFound, errorHandler } from './core/http/problem.js';
 
-export function createApp({ connections, writeLog, auth, webRoot } = {}) {
+export function createApp({ connections, writeLog, auth, webRoot, setup = false } = {}) {
   const app = express();
   app.disable('x-powered-by');
   app.disable('etag');
@@ -54,6 +55,8 @@ export function createApp({ connections, writeLog, auth, webRoot } = {}) {
   if (webRoot) {
     const files = express.static(webRoot, { redirect: false, etag: false, cacheControl: false });
     app.use((req, res, next) => {
+      // EN: Explicit bootstrap screen only. PT: Tela inicial disponível somente em modo de configuração.
+      if (setup && req.path === '/configurar' && req.method === 'GET') req.url = '/index.html';
       if (!/^\/(?:index\.html|foodmanager\.svg|assets\/[a-zA-Z0-9_-]+\.(?:js|css))?$/.test(req.path)) return next();
       const port = req.socket.localPort;
       const suffix = port === 80 ? '' : ':' + port;

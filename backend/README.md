@@ -6,10 +6,11 @@
 @author ERP Company (elaboração assistida)
 @created 2026-12-15
 @lastModified 2026-12-17
-@version 1.8.0
+@version 1.8.1
 @status Development
 @scope MVP
 @erpCore Adaptable
+@history 2026-12-17 | 1.8.1 | ERP Company | DOCS | Login retest / Reteste de acesso
 @history 2026-12-17 | 1.8.0 | ERP Company | DOCS | Local web login / Acesso web local
 @history 2026-12-17 | 1.7.2 | ERP Company | DOCS | Single-use grants / Autorizações de uso único
 @history 2026-12-17 | 1.7.1 | ERP Company | DOCS | Internal MFA / MFA interno
@@ -24,11 +25,23 @@
 -->
 # FoodManager — Backend local (Commit 27)
 
-Backend 0.9.0. Autenticação local com dados sintéticos e sessões por empresa. Sem dados de negócio, ERP Master ou migração. Não é produção. Drivers Express 5.3.0 e MongoDB 7.10.1 fixados. Node 24 LTS de referência; Node 26 admitido, revalidar no Windows.
+Backend 0.9.1. Autenticação local com dados sintéticos e sessões por empresa. Sem dados de negócio, ERP Master ou migração. Não é produção. Drivers Express 5.3.0 e MongoDB 7.10.1 fixados. Node 24 LTS de referência; Node 26 admitido, revalidar no Windows.
 
 ## Commit 27 · Login web local
 
 Base informada em `95451f3`. Esta seção prevalece sobre os registros históricos. As telas usam a API real. O painel ainda apresenta dados fictícios. O serviço antigo authDemo permanece isolado para regressão e não participa do login. BrowserRouter, proteção específica por permissão e menus pertencem ao 27.1. A interface consulta a sessão ao iniciar, ao recuperar foco e a cada minuto. A consulta não renova a sessão. Até o 27.2, mesmo com interação, a interface encerra o acesso após 30 minutos sem renovação por atividade. O aviso de dois minutos também fica para o 27.2.
+
+### Correção de QA do 27 · 17/12/2026
+
+Aplicar sobre o pacote inicial 0.9.0, após registrar sua base. A revisão trata o olho duplicado do Edge, a validação da troca, a disponibilidade da sessão e a separação da ativação. O relato de QA original registra 17 testes aprovados, com ressalvas. Os passos 16.03 e 16.04 não confirmaram a saída offline. O aceite da correção depende do reteste.
+
+O login comum não oferece ativação. O laboratório fornece duas URLs locais. Para configuração inicial fora do laboratório, somente em desenvolvimento com dados já provisionados, execute `npm run start:web -- --setup` e acesse /configurar na mesma origem. Após configurar, encerre o processo e reinicie com `npm run start:web`. O caminho deve retornar 404 nesse modo. A separação é de interface. A API continua exigindo a prova de ativação existente e as credenciais do proprietário.
+
+A perda da rede durante a sessão oculta o painel, mantendo a rota. Ao reconectar, o cliente consulta a sessão antes de montar a página. Alterações de formulário não salvas podem ser perdidas. A saída pendente tem prioridade. Se a rede não disparar o evento de retorno, clique em **Tentar reconectar** ou **Tentar encerrar novamente**. Não permita a troca de operador enquanto a saída estiver pendente. O timeout da interface continua sem renovação por atividade nesta etapa.
+
+O aplicativo solicita que o navegador não memorize os campos. Essa preferência pode ser ignorada. Para estações compartilhadas, configure o perfil dedicado do Edge para desativar a oferta de salvamento no gerenciador de senhas e valide o comportamento no equipamento. Não altere perfis pessoais. Registre apenas se o aviso apareceu. Os indicadores da troca usam as mesmas regras estruturais do backend. A senha anterior continua sendo verificada no servidor.
+
+Para reverter apenas esta correção, encerre o laboratório, preserve alterações locais, restaure os arquivos modificados da base do 27 e retire somente os dois arquivos novos da correção, após conferir o diff. Recompile a interface. Não há migração.
 
 ### Exercício local com contas descartáveis
 
@@ -47,7 +60,7 @@ npm run test:mongodb
 npm run lab:27
 ```
 
-O laboratório exige terminal interativo. Abra o endereço impresso em uma janela privativa nova. Use apenas dados sintéticos. Não grave, redirecione ou compartilhe a saída do laboratório. O terminal mostra três usuários com sufixos aleatórios e credenciais descartáveis. A conta gestor representa o proprietário de teste. Selecione **Ativar este navegador**, use os dados do gestor e o código válido por 30 minutos. A ativação não inicia sessão. Entre com o gestor e saia pelo menu do usuário. Use a conta primeiro para concluir a troca e a conta cancelar para verificar a inutilização da provisória. A provisória de laboratório dura uma hora. A autorização de troca dura até 30 minutos, limitada ao prazo restante. Se cancelar ou perder a autorização, reinicie o laboratório para gerar outro cenário.
+O laboratório exige terminal interativo. Abra o endereço impresso em uma janela privativa nova. Use apenas dados sintéticos. Não grave, redirecione ou compartilhe a saída do laboratório. O terminal mostra três usuários com sufixos aleatórios e credenciais descartáveis. A conta gestor representa o proprietário de teste. Na mesma janela privativa, abra o segundo endereço impresso, terminado em `/configurar`. Use os dados do gestor e o código válido por 30 minutos. Clique em **Ativar**. A ativação não inicia sessão. Entre com o gestor e saia pelo menu do usuário. Use a conta primeiro para concluir a troca e a conta cancelar para verificar a inutilização da provisória. A provisória de laboratório dura uma hora. A autorização de troca dura até 30 minutos, limitada ao prazo restante. Se cancelar ou perder a autorização, reinicie o laboratório para gerar outro cenário.
 
 O script cria uma unidade aleatória exclusiva em foodmanager_test_alpha e prepara o registro inicial de ativação apenas nessa unidade. Não exercita a emissão técnica privilegiada do 26.2. Os endpoints normais validam dispositivo, conta e sessão. A aplicação não recebe rotas extras de configuração. Finalize com Ctrl+C e aguarde a confirmação. O script remove apenas contas, dispositivos e registros sintéticos da própria execução. Uma interrupção forçada pode deixar resíduos no banco de teste. Não apague coleções. Feche a janela privativa e execute `Pop-Location`.
 

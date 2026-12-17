@@ -7,10 +7,11 @@
  * @created 2026-12-17
  * @lastModified 2026-12-17
  * @modifiedBy Matheus Rodrigues
- * @version 0.9.0
+ * @version 0.9.1
  * @status Development
  * @scope Test
  * @erpCore Specific
+ * @history 2026-12-17 | 0.9.1 | Matheus Rodrigues | FIX | Login QA / Ajustes de acesso após QA
  * @history 2026-12-17 | 0.9.0 | Matheus Rodrigues | FEAT | Web login / Login web integrado
  */
 
@@ -76,7 +77,7 @@ export async function startLab(webRoot = fileURLToPath(new URL('../../frontend/d
     const trail = createAudit({ ...scope, store: mongoAudit(connections, company, unit) });
     const devices = createDevices({ ...scope, trail, store: mongoDevices(connections, company, unit) });
     const auth = createAuth({ ...scope, trail, devices, accounts: mongoAccounts(connections, company), write() {} });
-    server = createApp({ webRoot, auth, connections, writeLog() {} }).listen(0, '127.0.0.1');
+    server = createApp({ webRoot, setup: true, auth, connections, writeLog() {} }).listen(0, '127.0.0.1');
     await once(server, 'listening');
     return { origin: 'http://127.0.0.1:' + server.address().port, accounts, code, close };
   } catch (error) {
@@ -90,6 +91,7 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
     if (!process.stdout.isTTY) throw new Error('Interactive terminal required');
     const lab = await startLab();
     console.log('Laboratório 27 • janela privativa • ' + lab.origin);
+    console.log('Configuração inicial • ' + lab.origin + '/configurar');
     console.log('Dados fictícios exclusivos desta execução. Não compartilhe nem registre esta tela.');
     for (const row of lab.accounts) console.log(row.username, ' • ', row.password);
     console.log('Ative o navegador com a primeira conta e o código válido por 30 minutos:', lab.code);

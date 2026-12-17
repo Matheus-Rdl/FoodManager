@@ -8,10 +8,11 @@
  * @created 2026-12-15
  * @lastModified 2026-12-17
  * @modifiedBy Matheus Rodrigues
- * @version 0.9.0
+ * @version 0.9.1
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-17 | 0.9.1 | Matheus Rodrigues | FIX | Login QA / Ajustes de acesso após QA
  * @history 2026-12-17 | 0.9.0 | Matheus Rodrigues | FEAT | Web login / Login web integrado
  * @history 2026-12-17 | 0.8.1 | Matheus Rodrigues | FEAT | Technical identity and MFA / Identidade técnica e MFA
  * @history 2026-12-17 | 0.8.0 | Matheus Rodrigues | FEAT | Persistent audit / Auditoria persistente
@@ -48,7 +49,7 @@ function main() {
     devices: createDevices({ ...context, trail, store: mongoDevices(connections, context.company, context.unit) }),
     accounts: mongoAccounts(connections, context.company) });
   const webRoot = process.argv.includes('--web') ? fileURLToPath(new URL('../../frontend/dist/', import.meta.url)) : undefined;
-  const server = createServer(createApp({ connections, auth, webRoot }));
+  const server = createServer(createApp({ connections, auth, webRoot, setup: process.argv.includes('--setup') }));
   server.requestTimeout = 30_000;
   server.headersTimeout = 15_000;
   server.keepAliveTimeout = 5_000;

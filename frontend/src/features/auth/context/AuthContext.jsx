@@ -7,18 +7,20 @@
  * @created 2026-12-16
  * @lastModified 2026-12-17
  * @modifiedBy Matheus Rodrigues
- * @version 1.1.0
+ * @version 1.1.1
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-17 | 1.1.1 | Matheus Rodrigues | FIX | Login QA / Ajustes de acesso após QA
  * @history 2026-12-17 | 1.1.0 | Matheus Rodrigues | FEAT | Web login / Login web integrado
  * @history 2026-12-16 | 1.0.0 | Matheus Rodrigues | FEAT | Demo access / Acesso demonstrativo
  */
 
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Login from '../pages/Login.jsx'
 import FirstAccess from '../pages/FirstAccess.jsx'
+import { reconnectAction, restored } from '../services/accessRules.js'
 import { createAuthApi } from '../services/authApi.js'
 import '../styles/auth.css'
 
@@ -69,26 +71,46 @@ export default function AuthGate() {
     navigate('/', { replace: true })
   }
 
-  useEffect(() => {
-    let active = true
-    const original = revision.current
-    async function restore() {
-      if (hint('localStorage', pendingExit)) {
-        if (active) setSession({ retryExit: true })
-        return
-      }
-      const data = await api.read()
-      if (!active || original !== revision.current) return
-      const until = Number(hint('sessionStorage', firstKey))
-      if (data.denied && until > Date.now()) setSession({ first: true, until })
-      else if (data.denied) setSession({})
-      else if (data.operator) {
-        hint('sessionStorage', firstKey, null)
-        setSession(data)
-      }
-      else setSession({ unavailable: true })
+  async function restore() {
+    if (hint('localStorage', pendingExit)) {
+      setSession({ retryExit: true })
+      return
     }
-    void restore()
+    const id = ++revision.current
+    const data = await api.read()
+    if (id !== revision.current) return
+    if (hint('localStorage', pendingExit)) {
+      setSession({ retryExit: true })
+      return
+    }
+    const until = Number(hint('sessionStorage', firstKey))
+    if (data.operator) hint('sessionStorage', firstKey, null)
+    setSession(restored(data, until, Date.now()))
+  }
+
+  function retry() {
+    const action = reconnectAction(session, hint('localStorage', pendingExit))
+    if (action === 'logout') void exit()
+    if (action === 'read') {
+      setSession({ loading: true })
+      void restore()
+    }
+  }
+
+  const offline = useEffectEvent(() => {
+    if (!session.operator) return
+    revision.current++
+    setSession({ unavailable: true })
+  })
+  const online = useEffectEvent(retry)
+
+  useEffect(() => {
+    // EN: Cancel the initial read during remount. PT: Cancelar a leitura inicial durante remontagem.
+    const initial = setTimeout(() => { void restore() }, 0)
+    const lost = () => offline()
+    const back = () => online()
+    window.addEventListener('offline', lost)
+    window.addEventListener('online', back)
     const sync = event => {
       if (event.key === pendingExit && event.newValue) {
         revision.current++
@@ -103,7 +125,9 @@ export default function AuthGate() {
     window.addEventListener('storage', sync)
     window.addEventListener('pageshow', resume)
     return () => {
-      active = false
+      clearTimeout(initial)
+      window.removeEventListener('offline', lost)
+      window.removeEventListener('online', back)
       window.removeEventListener('storage', sync)
       window.removeEventListener('pageshow', resume)
     }
@@ -153,9 +177,10 @@ export default function AuthGate() {
   if (session.first) view = <FirstAccess submit={api.change} onSuccess={accept} onCancel={exit} />
   if (session.retryExit || session.unavailable) view = (
     <div className="fm-retry">
-      <p role="alert">{session.retryExit ? 'Saída não confirmada. Não troque de operador.' : 'Serviço indisponível. Verifique a conexão.'}</p>
-      <button className="fm-enter" onClick={session.retryExit ? exit : () => window.location.reload()}>
-        {session.retryExit ? 'Tentar encerrar novamente' : 'Tentar novamente'}
+      {session.unavailable && <h1>Conexão interrompida</h1>}
+      <p role="alert">{session.retryExit ? 'Saída não confirmada. Não troque de operador.' : 'Não foi possível confirmar a sessão. As operações estão bloqueadas até a reconexão.'}</p>
+      <button className="fm-enter" onClick={retry}>
+        {session.retryExit ? 'Tentar encerrar novamente' : 'Tentar reconectar'}
       </button>
       {session.unavailable && <button onClick={exit}>Encerrar sessão</button>}
     </div>
