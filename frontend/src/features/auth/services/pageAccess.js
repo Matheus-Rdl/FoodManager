@@ -7,14 +7,16 @@
  * @created 2026-12-17
  * @lastModified 2026-12-17
  * @modifiedBy Matheus Rodrigues
- * @version 1.2.0
+ * @version 1.3.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-17 | 1.3.0 | Matheus Rodrigues | FEAT | Settings demo / Demonstração de configurações
  * @history 2026-12-17 | 1.2.0 | Matheus Rodrigues | FEAT | Scoped navigation / Rotas e menus por acesso
  */
 
 import { createContext } from 'react'
+import { settingsSession } from '../../settings/services/demo.js'
 import { financeItems, routePaths } from '../../../layouts/components/navigation.js'
 import { launchSession } from '../../financial/data/launchSession.js'
 import { categorySession } from '../../financial/data/categorySession.js'
@@ -35,6 +37,7 @@ export function visibleItems(items, pages) {
 }
 
 export function resetWorkspace() {
+  settingsSession.reset()
   launchSession.reset()
   accountSession.reset()
   categorySession.reset()
