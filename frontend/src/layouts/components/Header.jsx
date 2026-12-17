@@ -8,17 +8,20 @@
  * @created unknown / desconhecida
  * @lastModified 2026-12-17
  * @modifiedBy Matheus Rodrigues
- * @version 1.1.0
+ * @version 1.3.0
  * @status Development
  * @scope MVP
  * @erpCore Adaptable
+ * @history 2026-12-17 | 1.3.0 | Matheus Rodrigues | FEAT | Session and browser access / Sessão e acesso do navegador
  * @history 2026-12-17 | 1.1.0 | Matheus Rodrigues | FEAT | Web login / Login web integrado
  * @history 2026-12-16 | unknown | Matheus Rodrigues | CHORE |
  *          Identify code owner / Identificar responsável pelo código
  * @history 2026-12-16 | 1.0.0 | Matheus Rodrigues | FEAT | Demo access / Acesso demonstrativo
  */
 
-import { useEffect, useState } from 'react'
+import Devices from '../../features/auth/pages/Devices.jsx'
+import { DeviceAccess } from '../../features/auth/services/session.js'
+import { useContext, useEffect, useState } from 'react'
 import { Menu, Portal, Text } from '@chakra-ui/react'
 import { FaUserCircle } from 'react-icons/fa'
 import { FiMenu } from 'react-icons/fi'
@@ -30,6 +33,8 @@ function formatCurrentDate() {
 }
 
 export default function Header({ operator, onExit, menuTriggerRef, isMobileNavOpen, onOpenMobileNav }) {
+  const access = useContext(DeviceAccess)
+  const [showDevices, setShowDevices] = useState(false)
   const [currentDate, setCurrentDate] = useState(formatCurrentDate)
 
   useEffect(() => {
@@ -72,6 +77,7 @@ export default function Header({ operator, onExit, menuTriggerRef, isMobileNavOp
                   </Menu.ItemGroupLabel>
                   <Menu.Item value="profile" disabled>Configurar Perfil</Menu.Item>
                   <Menu.Item value="password" disabled>Mudar Senha</Menu.Item>
+                  {access?.controls && <Menu.Item value="devices" onSelect={() => setShowDevices(true)}>Navegadores</Menu.Item>}
                   <Menu.Separator />
                   <Menu.Item value="logout" onSelect={() => onExit('logout')}>Sair do Sistema</Menu.Item>
                 </Menu.ItemGroup>
@@ -80,6 +86,7 @@ export default function Header({ operator, onExit, menuTriggerRef, isMobileNavOp
           </Portal>
         </Menu.Root>
       </div>
+      {access?.controls && showDevices && <Devices close={() => setShowDevices(false)} />}
     </header>
   )
 }

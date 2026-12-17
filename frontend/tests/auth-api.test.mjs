@@ -7,14 +7,16 @@
  * @created 2026-12-17
  * @lastModified 2026-12-17
  * @modifiedBy Matheus Rodrigues
- * @version 1.2.0
+ * @version 1.3.0
  * @status Development
  * @scope Test
  * @erpCore Specific
+ * @history 2026-12-17 | 1.3.0 | Matheus Rodrigues | FEAT | Session and browser access / Sessão e acesso do navegador
  * @history 2026-12-17 | 1.2.0 | Matheus Rodrigues | FEAT | Scoped navigation / Rotas e menus por acesso
  * @history 2026-12-17 | 1.1.0 | Matheus Rodrigues | FEAT | Web login / Login web integrado
  */
 
+import { isActivity, warningDelay } from '../src/features/auth/services/session.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createAuthApi } from '../src/features/auth/services/authApi.js'
@@ -112,4 +114,32 @@ test('27.1 • recusa contrato incompleto ou tipo de página inválido', async (
     assert.ok((await createAuthApi(() => ok({ ...session, pages })).read()).error)
   }
   assert.ok((await createAuthApi(() => ok(session)).page('../invalid')).error)
+})
+
+
+test('27.2 • apenas interação humana em aba visível', () => {
+  for (const type of ['pointerdown', 'input', 'keydown', 'wheel']) {
+    const event = { type, isTrusted: true }
+    assert.ok(isActivity(event, 'visible'))
+    assert.ok(!isActivity(event, 'hidden'))
+    assert.ok(!isActivity({ ...event, repeat: true }, 'visible'))
+    assert.ok(!isActivity({ ...event, isTrusted: false }, 'visible'))
+  }
+  for (const type of ['focus', 'mousemove', 'visibilitychange', 'scroll', 'load']) {
+    assert.ok(!isActivity({ type, isTrusted: true }, 'visible'))
+  }
+})
+test('27.2 • aviso no primeiro vencimento, inclusive após retomada', () => {
+  assert.equal(warningDelay(1800000, 0), 1680000)
+  assert.equal(warningDelay(1800000, 1680001), 0)
+})
+test('27.2 • atividade não carrega prazo nem credenciais no corpo', async () => {
+  const api = createAuthApi((path, init) => {
+    assert.equal(path, '/api/v1/auth/activity')
+    assert.equal(init.method, 'POST')
+    assert.equal(init.body, undefined)
+    return ok(session)
+  })
+  assert.equal((await api.activity()).operator, 'teste')
+  assert.ok((await createAuthApi(() => fail(401)).activity()).denied)
 })

@@ -7,10 +7,11 @@
  * @created 2026-12-16
  * @lastModified 2026-12-17
  * @modifiedBy Matheus Rodrigues
- * @version 1.2.0
+ * @version 1.3.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-17 | 1.3.0 | Matheus Rodrigues | FEAT | Session and browser access / Sessão e acesso do navegador
  * @history 2026-12-17 | 1.2.0 | Matheus Rodrigues | FEAT | Scoped navigation / Rotas e menus por acesso
  * @history 2026-12-17 | 1.1.1 | Matheus Rodrigues | FIX | Login QA / Ajustes de acesso após QA
  * @history 2026-12-17 | 1.1.0 | Matheus Rodrigues | FEAT | Web login / Login web integrado
@@ -24,6 +25,7 @@ import Login from '../pages/Login.jsx'
 import FirstAccess from '../pages/FirstAccess.jsx'
 import { reconnectAction, restored } from '../services/accessRules.js'
 import { createAuthApi } from '../services/authApi.js'
+import { DeviceAccess, isActivity, warningDelay } from '../services/session.js'
 import '../styles/auth.css'
 
 const App = lazy(() => import('../../../App.jsx'))
@@ -48,6 +50,8 @@ export default function AuthGate() {
   const { key } = useLocation()
   const activePage = useMatches().at(-1)?.handle?.active
   const page = activePage === 'not-found' || activePage === 'finance' ? 'overview' : activePage
+  const [warning, setWarning] = useState(false)
+  const activity = useRef({ last: -Infinity, busy: false })
   const revision = useRef(0)
 
   // EN: Discard in-memory demo entries across operators. PT: Isolar os dados simulados por operador.
@@ -60,6 +64,8 @@ export default function AuthGate() {
   }, [session.operator, session.company, session.unit, session.unavailable, session.loading])
 
   function accept(result) {
+    activity.current = { last: -Infinity, busy: false }
+    setWarning(false)
     if (hint('localStorage', pendingExit)) {
       setSession({ retryExit: true })
       return
@@ -147,6 +153,49 @@ export default function AuthGate() {
     }
   }, [])
 
+  function lock(denied) {
+    revision.current++
+    setSession(denied ? { notice: 'Sessão encerrada. Entre novamente.' } : { unavailable: true })
+  }
+
+  // EN: Only trusted interactions send activity. PT: Apenas interações reais enviam atividade.
+  const interact = useEffectEvent(async event => {
+    const current = activity.current
+    const time = Date.now()
+    if (!session.operator || session.checked !== key || time >= session.until || current.busy ||
+        !isActivity(event, document.visibilityState) ||
+        (time >= current.last && time - current.last < 10000)) return
+    current.last = time
+    current.busy = true
+    const id = revision.current
+    const data = await api.activity()
+    current.busy = false
+    if (id !== revision.current) return
+    if (!data.operator) return lock(data.denied)
+    if (data.operator !== session.operator || data.unit !== session.unit || data.company !== session.company) {
+      lock(true)
+      return
+    }
+    // EN: Keep route checks independent. PT: Preservar a validação da rota atual.
+    setSession(previous => previous.operator ? { ...previous, ...data, controls: data.controls,
+      checked: data.pages.join() === previous.pages.join() ? previous.checked : null } : previous)
+  })
+
+  useEffect(() => {
+    const listen = event => { void interact(event) }
+    const types = ['pointerdown', 'keydown', 'input', 'wheel']
+    for (const type of types) window.addEventListener(type, listen, { capture: true, passive: true })
+    return () => { for (const type of types) window.removeEventListener(type, listen, true) }
+  }, [])
+
+  useEffect(() => {
+    if (!session.operator) return
+    const delay = warningDelay(session.until, Date.now(), session.warnAt)
+    const reset = delay ? setTimeout(() => setWarning(false), 0) : null
+    const warn = setTimeout(() => setWarning(true), delay)
+    return () => { clearTimeout(reset); clearTimeout(warn) }
+  }, [session.operator, session.until, session.warnAt])
+
   useEffect(() => {
     if (!session.until) return
     const id = revision.current
@@ -158,13 +207,13 @@ export default function AuthGate() {
       const data = await api.page(page)
       running = false
       if (!active || id !== revision.current) return
-      if (data.denied) setSession({ notice: 'Sessão encerrada. Entre novamente.' })
-      else if (!data.operator) setSession({ unavailable: true })
+      if (!data.operator) lock(data.denied)
       else if (data.operator !== session.operator || data.company !== session.company || data.unit !== session.unit) {
         setSession({ loading: true })
         window.location.reload()
       } else if (session.checked !== key || !!session.restricted !== !!data.restricted ||
-          data.pages.join() !== session.pages.join()) {
+          data.pages.join() !== session.pages.join() || Math.abs(data.until - session.until) > 1000 ||
+          JSON.stringify(data.controls) !== JSON.stringify(session.controls)) {
         setSession({ ...data, checked: key })
       }
     }
@@ -173,15 +222,19 @@ export default function AuthGate() {
       if (!active || id !== revision.current) return
       hint('sessionStorage', firstKey, null)
       active = false
+      revision.current++
       setSession({ notice: session.first ? 'Prazo encerrado. Solicite outra senha provisória.' : 'Sessão expirada.' })
     }, Math.max(0, session.until - Date.now()))
     const interval = setInterval(check, 60000)
+    const visible = () => { if (document.visibilityState === 'visible') void check() }
+    document.addEventListener('visibilitychange', visible)
     window.addEventListener('focus', check)
     return () => {
       active = false
       clearTimeout(initial)
       clearTimeout(timer)
       clearInterval(interval)
+      document.removeEventListener('visibilitychange', visible)
       window.removeEventListener('focus', check)
     }
   }, [session, key, page])
@@ -189,13 +242,16 @@ export default function AuthGate() {
   if (session.operator) return (
     <Suspense fallback={<main>Carregando…</main>}>
       <PageAccess.Provider value={session.pages}>
-        <App key={session.operator} operator={session.operator} onExit={exit}
-          checking={session.checked !== key} restricted={session.restricted} />
+        <DeviceAccess.Provider value={{ api, controls: session.controls, lock, warning }}>
+          {warning && <aside className="fm-warning" role="alert">Sua sessão vence em até 2 minutos. A atividade renova apenas o prazo de inatividade. Após 12 horas, entre novamente.</aside>}
+          <App key={session.operator} operator={session.operator} onExit={exit}
+            checking={session.checked !== key} restricted={session.restricted} />
+        </DeviceAccess.Provider>
       </PageAccess.Provider>
     </Suspense>
   )
 
-  let view = <Login submit={api.login} onSuccess={accept} notice={session.notice} />
+  let view = <Login submit={api.login} enroll={api.enroll} onSuccess={accept} notice={session.notice} />
   if (session.loading) view = <p role="status">Verificando acesso…</p>
   if (session.first) view = <FirstAccess submit={api.change} onSuccess={accept} onCancel={exit} />
   if (session.retryExit || session.unavailable) view = (

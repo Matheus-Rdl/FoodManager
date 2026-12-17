@@ -7,10 +7,11 @@
  * @created 2026-12-17
  * @lastModified 2026-12-17
  * @modifiedBy Matheus Rodrigues
- * @version 0.10.0
+ * @version 0.11.0
  * @status Development
  * @scope Test
  * @erpCore Specific
+ * @history 2026-12-17 | 0.11.0 | Matheus Rodrigues | FEAT | Session and browser access / Sessão e acesso do navegador
  * @history 2026-12-17 | 0.10.0 | Matheus Rodrigues | FEAT | Scoped navigation / Rotas e menus por acesso
  * @history 2026-12-17 | 0.9.1 | Matheus Rodrigues | FIX | Login QA / Ajustes de acesso após QA
  * @history 2026-12-17 | 0.9.0 | Matheus Rodrigues | FEAT | Web login / Login web integrado
@@ -99,7 +100,7 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
   try {
     if (!process.stdout.isTTY) throw new Error('Interactive terminal required');
     const lab = await startLab();
-    console.log('Laboratório 27.1 • janela privativa • ' + lab.origin);
+    console.log('Laboratório 27.2 • janela privativa • ' + lab.origin);
     console.log('Configuração inicial • ' + lab.origin + '/configurar');
     console.log('Dados fictícios exclusivos desta execução. Não compartilhe nem registre esta tela.');
     for (const row of lab.accounts) console.log(row.username, ' • ', row.password);

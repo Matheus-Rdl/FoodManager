@@ -7,10 +7,11 @@
  * @created 2026-12-17
  * @lastModified 2026-12-17
  * @modifiedBy Matheus Rodrigues
- * @version 0.10.0
+ * @version 0.11.0
  * @status Development
  * @scope Test
  * @erpCore Specific
+ * @history 2026-12-17 | 0.11.0 | Matheus Rodrigues | FEAT | Session and browser access / Sessão e acesso do navegador
  * @history 2026-12-17 | 0.10.0 | Matheus Rodrigues | FEAT | Scoped navigation / Rotas e menus por acesso
  * @history 2026-12-17 | 0.9.1 | Matheus Rodrigues | FIX | Login QA / Ajustes de acesso após QA
  * @history 2026-12-17 | 0.9.0 | Matheus Rodrigues | FEAT | Web login / Login web integrado
@@ -56,18 +57,22 @@ test('27 • cliente web e MongoDB • ativação, sessão, troca, saída e canc
   }
   assert.equal((await fetch(base + '/configurar', html)).status, 404);
   assert.equal((await fetch(origin + '/api/v1/auth/pages/settings')).status, 401);
-  const cookies = new Map();
-  const client = createAuthApi(async (path, options) => {
-    const cookie = [...cookies].map(([k, v]) => k + '=' + v).join('; ');
-    const response = await fetch(origin + path, { ...options, headers: { ...options.headers, cookie, origin } });
-    for (const line of response.headers.getSetCookie()) {
-      assert.match(line, /HttpOnly.*SameSite=Strict/);
-      const [key, value] = line.split(';')[0].split('=');
-      if (value) cookies.set(key, value);
-      else cookies.delete(key);
-    }
-    return response;
-  });
+  function browser() {
+    const cookies = new Map();
+    const client = createAuthApi(async (path, options) => {
+      const cookie = [...cookies].map(([k, v]) => k + '=' + v).join('; ');
+      const response = await fetch(origin + path, { ...options, headers: { ...options.headers, cookie, origin } });
+      for (const line of response.headers.getSetCookie()) {
+        assert.match(line, /HttpOnly.*SameSite=Strict/);
+        const [key, value] = line.split(';')[0].split('=');
+        if (value) cookies.set(key, value);
+        else cookies.delete(key);
+      }
+      return response;
+    });
+    return client;
+  }
+  const client = browser();
   const [owner, first, cancel] = accounts;
   const enter = row => client.login(row.username, row.password);
   assert.ok((await client.read()).denied);
@@ -76,6 +81,24 @@ test('27 • cliente web e MongoDB • ativação, sessão, troca, saída e canc
   assert.ok((await client.read()).denied);
   assert.equal((await enter(owner)).operator, owner.username);
   assert.equal((await client.read()).operator, owner.username);
+  // Two independent cookie jars. / Dois navegadores com cookies independentes.
+  const tablet = browser();
+  const staff = accounts[5];
+  const { pending } = await tablet.enroll(staff.username, staff.password);
+  assert.ok(pending);
+  assert.ok((await tablet.login(staff.username, staff.password)).denied);
+  assert.ok((await client.devices()).items.some(row => row.id === pending && row.state === 'pending'));
+  assert.ok((await client.read()).controls.approve);
+  assert.ok((await client.approve(pending, 'Tablet', 'Balcão')).done);
+  assert.equal((await tablet.login(staff.username, staff.password)).operator, staff.username);
+  assert.equal((await tablet.read()).controls, undefined);
+  assert.ok((await tablet.devices()).error);
+  assert.equal((await tablet.activity()).operator, staff.username);
+  assert.ok((await client.revoke(pending, 'Teste')).done);
+  assert.ok((await tablet.activity()).denied);
+  assert.ok((await tablet.read()).denied);
+  assert.ok((await tablet.enroll(staff.username, staff.password)).pending);
+  assert.equal((await client.activity()).operator, owner.username);
   assert.ok((await client.page('financial-overview')).pages.includes('dashboard'));
   assert.ok((await client.page('unknown')).restricted);
   assert.ok((await client.logout()).ended);

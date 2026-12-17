@@ -7,10 +7,11 @@
  * @created 2026-12-16
  * @lastModified 2026-12-17
  * @modifiedBy Matheus Rodrigues
- * @version 1.2.0
+ * @version 1.3.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-17 | 1.3.0 | Matheus Rodrigues | FEAT | Session and browser access / Sessão e acesso do navegador
  * @history 2026-12-17 | 1.2.0 | Matheus Rodrigues | FEAT | Scoped navigation / Rotas e menus por acesso
  * @history 2026-12-17 | 1.1.1 | Matheus Rodrigues | FIX | Login QA / Ajustes de acesso após QA
  * @history 2026-12-17 | 1.1.0 | Matheus Rodrigues | FEAT | Web login / Login web integrado
@@ -50,10 +51,11 @@ export function Password({ label, id, disabled, advanceTo, ref }) {
   )
 }
 
-export default function Login({ submit, onSuccess, notice }) {
+export default function Login({ submit, enroll, onSuccess, notice }) {
   const [error, setError] = useState('')
   const navigate = useNavigate()
   const [activate, setActivate] = useState(() => window.location.pathname === '/configurar')
+  const [requesting, setRequesting] = useState(false)
   const [info, setInfo] = useState('')
   const [busy, setBusy] = useState(false)
   const secret = useRef(null)
@@ -77,7 +79,7 @@ export default function Login({ submit, onSuccess, notice }) {
       code.focus()
       return
     }
-    const pending = submit(user.value, password.value, code?.value.trim())
+    const pending = requesting ? enroll(user.value, password.value) : submit(user.value, password.value, code?.value.trim())
     if (code) code.value = ''
     password.value = ''
     sending.current = true
@@ -86,7 +88,10 @@ export default function Login({ submit, onSuccess, notice }) {
     const result = await pending
     sending.current = false
     setBusy(false)
-    if (result.error) {
+    if (result.pending) {
+      setRequesting(false)
+      setInfo('Solicitação ' + result.pending + '. Confira o identificador com o gestor. Após a aprovação, entre neste navegador.')
+    } else if (result.error) {
       setError(result.error)
       requestAnimationFrame(() => password.focus())
     } else if (result.activated) {
@@ -99,8 +104,8 @@ export default function Login({ submit, onSuccess, notice }) {
 
   return (
     <form onInput={() => { setError(''); setInfo('') }} onSubmit={enter} autoComplete="off" noValidate>
-      <h1 id="access-title">{activate ? 'Ativar navegador' : 'Entrar no sistema'}</h1>
-      <p>{activate ? 'Use a conta do proprietário e o código de uso único.' : 'Informe seu usuário e sua senha.'}</p>
+      <h1 id="access-title">{activate ? 'Ativar navegador' : requesting ? 'Solicitar autorização' : 'Entrar no sistema'}</h1>
+      <p>{activate ? 'Use a conta do proprietário e o código de uso único.' : requesting ? 'Use sua conta para solicitar acesso neste navegador. Aguarde a aprovação do gestor.' : 'Informe seu usuário e sua senha.'}</p>
       {error ? <p role="alert">{error}</p> : (info || notice) && !busy && <p role="status">{info || notice}</p>}
       <div>
         <label htmlFor="user">Usuário</label>
@@ -116,8 +121,15 @@ export default function Login({ submit, onSuccess, notice }) {
         <div className="fm-field"><input id="activation" autoComplete="off" type="password" disabled={busy} required /></div>
       </div>}
       <button className="fm-enter" disabled={busy} aria-busy={busy}>
-        {busy ? 'Aguarde…' : activate ? 'Ativar' : 'Entrar'} <FiArrowRight aria-hidden />
+        {busy ? 'Aguarde…' : activate ? 'Ativar' : requesting ? 'Enviar solicitação' : 'Entrar'} <FiArrowRight aria-hidden />
       </button>
+      {!activate && <button type="button" className="fm-request" disabled={busy} onClick={() => {
+        setError('')
+        setInfo('')
+        setRequesting(!requesting)
+        secret.current.hide()
+        document.getElementById('password').value = ''
+      }}>{requesting ? 'Voltar ao login' : 'Solicitar acesso neste navegador'}</button>}
       {activate && !busy && <a href="/">Voltar ao login</a>}
     </form>
   )

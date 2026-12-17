@@ -8,10 +8,11 @@
  * @created 2026-12-16
  * @lastModified 2026-12-17
  * @modifiedBy Matheus Rodrigues
- * @version 0.10.0
+ * @version 0.11.0
  * @status Development
  * @scope MVP
  * @erpCore Adaptable
+ * @history 2026-12-17 | 0.11.0 | Matheus Rodrigues | FEAT | Session and browser access / Sessão e acesso do navegador
  * @history 2026-12-17 | 0.10.0 | Matheus Rodrigues | FEAT | Scoped navigation / Rotas e menus por acesso
  * @history 2026-12-17 | 0.8.0 | Matheus Rodrigues | TEST | Persistent audit / Auditoria persistente
  * @history 2026-12-17 | 0.7.0 | Matheus Rodrigues | TEST | Device authorization / Autorização de dispositivos
@@ -422,4 +423,13 @@ test('27.1 • veto em sessão aberta é aplicado na próxima chamada e não ren
   assert.equal(after.expiresAt, data.expiresAt);
   assert.ok(!after.pages.includes('dashboard'));
   assert.ok(!Object.hasOwn(after, 'roles'));
+});
+
+test('27.2 • atividade não recupera sessão vencida durante consulta do dispositivo', async () => {
+  const f = fixture();
+  const { token } = await f.auth.login(input);
+  const delayed = createAuth({ ...f.config, devices: { async check() { f.advance(1000); } } });
+  f.advance(30 * minute - 1000);
+  await assert.rejects(delayed.session(token, 'activity'), refused);
+  await assert.rejects(f.auth.session(token), refused);
 });

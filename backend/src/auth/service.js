@@ -8,10 +8,11 @@
  * @created 2026-12-16
  * @lastModified 2026-12-17
  * @modifiedBy Matheus Rodrigues
- * @version 0.10.0
+ * @version 0.11.0
  * @status Development
  * @scope MVP
  * @erpCore Adaptable
+ * @history 2026-12-17 | 0.11.0 | Matheus Rodrigues | FEAT | Session and browser access / Sessão e acesso do navegador
  * @history 2026-12-17 | 0.10.0 | Matheus Rodrigues | FEAT | Scoped navigation / Rotas e menus por acesso
  * @history 2026-12-17 | 0.8.2 | Matheus Rodrigues | FEAT | Single-use grants / Autorizações de uso único
  * @history 2026-12-17 | 0.8.0 | Matheus Rodrigues | FEAT | Persistent audit / Auditoria persistente
@@ -87,7 +88,13 @@ export function createAuth({ trail, devices, accounts, company, unit, now = Date
   }
   function view(a, s) {
     const expiresAt = deadline(s);
-    return { username: a._id, company, unit, pages: allowedPages(a, company, unit), expiresAt, warnAt: expiresAt - 2 * minute, serverTime: now() };
+    const allowed = action => evaluate(a, company, unit, 'device.' + action, { company, unit }) === 'allow';
+    const controls = allowed('list') ? {
+      current: s.deviceId,
+      approve: ['approve', 'name', 'bind', 'purpose'].every(allowed),
+      revoke: allowed('revoke'),
+    } : undefined;
+    return { username: a._id, company, unit, controls, pages: allowedPages(a, company, unit), expiresAt, warnAt: expiresAt - 2 * minute, serverTime: now() };
   }
 
   function failure(a, time) {
@@ -197,7 +204,10 @@ export function createAuth({ trail, devices, accounts, company, unit, now = Date
         a.sessions = a.sessions.filter(item => item.hash !== hash);
         return outcome(() => audit('logout', a), 'logout', a.actor, undefined, false, s.deviceId);
       }
-      s.last = now();
+      // EN: Device I/O may cross the deadline. PT: A consulta ao dispositivo pode ultrapassar o prazo.
+      const time = now();
+      if (deadline(s) <= time) deny('session.expired', a);
+      s.last = time;
       return () => view(a, s);
     });
   }
@@ -311,6 +321,7 @@ export function createAuth({ trail, devices, accounts, company, unit, now = Date
     const hash = digest(token);
     const account = await accounts.byToken(hash);
     await devices.check(device, inspect(account, hash));
+    inspect(account, hash);
     return devices.manage(account, action, input);
   }
   async function auditPage(token, device, input) {
