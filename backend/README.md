@@ -6,10 +6,11 @@
 @author ERP Company (elaboração assistida)
 @created 2026-12-15
 @lastModified 2026-12-17
-@version 1.7.0
+@version 1.7.1
 @status Development
 @scope MVP
 @erpCore Adaptable
+@history 2026-12-17 | 1.7.1 | ERP Company | DOCS | Internal MFA / MFA interno
 @history 2026-12-17 | 1.7.0 | ERP Company | DOCS | Persistent audit / Auditoria persistente
 @history 2026-12-17 | 1.6.0 | ERP Company | DOCS | Browser access / Acesso por navegador
 @history 2026-12-17 | 1.5.0 | ERP Company | DOCS | Permission decisions / Decisões de acesso
@@ -19,11 +20,30 @@
 @history 2026-12-16 | 1.1.0 | ERP Company | DOCS | MongoDB test foundation / Fundação de teste MongoDB
 @history 2026-12-15 | 1.0.0 | ERP Company | DOCS | Initial release / Primeira entrega
 -->
-# FoodManager — Backend local (Commit 26)
+# FoodManager — Backend local (Commit 26.1)
 
-Backend 0.8.0. Autenticação local com dados sintéticos e sessões por empresa. Sem dados de negócio, ERP Master ou migração. Não é produção. Drivers Express 5.3.0 e MongoDB 7.10.1 fixados. Node 24 LTS de referência; Node 26 admitido, revalidar no Windows.
+Backend 0.8.1. Autenticação local com dados sintéticos e sessões por empresa. Sem dados de negócio, ERP Master ou migração. Não é produção. Drivers Express 5.3.0 e MongoDB 7.10.1 fixados. Node 24 LTS de referência; Node 26 admitido, revalidar no Windows.
 
-## Commit 26 · Fundação da auditoria persistente
+## Commit 26.1 · Identidade técnica e MFA
+
+Base conferida em `5396d1e` pelos caminhos do Git informados e pela cópia do pacote 26. Para validar, rode `npm run check` (39 arquivos), `npm test` (133 testes) e `npm run test:mongodb` (5 testes nos bancos dedicados alpha e beta). Os totais anteriores neste documento são históricos. Não é preciso instalar aplicativo, cadastrar usuário ou alterar o .env para os testes de MFA. Eles criam chaves e contas sintéticas temporárias.
+
+### Integração interna
+
+O serviço `technicalFor(connections, contexto, ambiente)` em `src/core/technical/service.js` recebe o contexto confiável do servidor. Sem FOODMANAGER_TECHNICAL_KEY retorna null. A inicialização valida o formato quando a variável estiver presente. A chave deve conter 32 bytes aleatórios em 64 caracteres hexadecimais, guardada fora do banco, em gerenciador de segredos. Nunca usar valores de teste em operação real. Não gravar URIs de ativação, chaves, senhas ou códigos em logs, documentos, Git ou capturas.
+
+1. Somente em contexto administrativo confiável, provision(actor, password) cria um registro pendente por empresa, unidade e identificador técnico opaco. Nunca usar e-mail, senha ou código como identificador. A URI otpauth retornada uma vez contém o segredo. A ativação vence em dez minutos. Novo provisionamento só substitui pendência expirada.
+2. activate(actor, password, code) confirma a senha e o TOTP, consome o intervalo e devolve dez códigos uma vez. A senha usa scrypt. O TOTP usa HMAC-SHA1, seis dígitos, período de 30 segundos, apenas o intervalo atual e relógio sincronizado. Vetores de referência em RFC 6238, apêndice B.
+3. verify exige senha e TOTP novo. recover exige senha e um código de recuperação ainda disponível. renew exige senha e TOTP novo e invalida toda a lista anterior. Os três recebem os mesmos argumentos de activate. Cinco falhas consecutivas de fatores bloqueiam por 15 minutos. Passados os 15 minutos, tentar novamente. Esses parâmetros técnicos são locais e não alteram o login comercial.
+4. O resultado identifica ator, empresa, unidade e método. Não é token, sessão ou concessão de privilégios. Não aceitar esse objeto vindo do cliente. Não há rotas públicas, painel de cadastro, recuperação excepcional, substituição do autenticador perdido ou emissão privilegiada nesta versão. Não conectar provision a uma rota sem controle de acesso. A integração com ações privilegiadas fica para o 26.2.
+
+### Persistência e recuperação
+
+A coleção technical_identities_v1 no banco empresarial usa _id composto serializado de empresa, unidade e ator técnico. Guarda estado, vencimento, hash da senha, segredo cifrado com AES-256-GCM vinculado ao _id, último intervalo, hashes SHA-256 de códigos aleatórios de 128 bits, falhas, bloqueio, revisão e fila auditPending. A identidade é local ao escopo. Não há identidade global do ERP Master. Escrita condicional impede consumo simultâneo duplo. O registro prévio é obrigatório para mutações. O canal técnico registra tentativas e resultados sem incluir os fatores. A recuperação da fila usa o ciclo do 26.
+
+Na perda da chave, interromper a autenticação técnica e restaurar a chave original de uma cópia protegida. Não gerar outra sobre os dados existentes. Rotação e recuperação excepcional exigem procedimento separado. Se perder a resposta de renovação, aguardar um novo intervalo e renovar com senha e autenticador. Sem estes fatores, não remover o registro manualmente. Em reversão, suspender o uso técnico, conferir as filas antes de voltar ao código do 26 e preservar a coleção e a chave. O 26 não processa a fila técnica nova.
+
+## Histórico do Commit 26 · Fundação da auditoria persistente
 
 Base do Commit 25 conferida em `aead2d2`. A entrega 0.8.0 cobre a fundação de auditoria. A identidade técnica, o MFA e os códigos de recuperação estão previstos no 26.1. A integração de autorizações privilegiadas e recuperação assistida está prevista no 26.2. A emissão técnica real segue bloqueada. A interface permanece demonstrativa até o 27.
 

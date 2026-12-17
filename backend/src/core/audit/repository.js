@@ -8,10 +8,11 @@
  * @created 2026-12-17
  * @lastModified 2026-12-17
  * @modifiedBy Matheus Rodrigues
- * @version 0.8.0
+ * @version 0.8.1
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-17 | 0.8.1 | Matheus Rodrigues | FEAT | Technical identity and MFA / Identidade técnica e MFA
  * @history 2026-12-17 | 0.8.0 | Matheus Rodrigues | FEAT | Persistent audit / Auditoria persistente
  */
 
@@ -21,7 +22,7 @@ import { isDeepStrictEqual } from 'node:util';
 // PT: Sem API de edição ou exclusão do histórico. A confirmação só afeta a fila de origem.
 export function mongoAudit(connections, company, unit) {
   const scope = { company, unit };
-  const sources = ['auth_accounts_v1', 'auth_devices_v1'];
+  const sources = ['auth_accounts_v1', 'auth_devices_v1', 'technical_identities_v1'];
   const collection = async name => (await connections.getDatabase(company)).collection(name);
   const journal = () => collection('security_audit_v1');
   async function append(row) {

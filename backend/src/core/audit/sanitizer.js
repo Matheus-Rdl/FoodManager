@@ -8,10 +8,11 @@
  * @created 2026-12-17
  * @lastModified 2026-12-17
  * @modifiedBy Matheus Rodrigues
- * @version 0.8.0
+ * @version 0.8.1
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-17 | 0.8.1 | Matheus Rodrigues | FEAT | Technical identity and MFA / Identidade técnica e MFA
  * @history 2026-12-17 | 0.8.0 | Matheus Rodrigues | FEAT | Persistent audit / Auditoria persistente
  */
 
@@ -20,10 +21,11 @@ import { randomUUID } from 'node:crypto';
 // EN: Project known fields only. Never serialize the source object or free text.
 // PT: Projetar apenas campos conhecidos. Não serializar a origem nem textos livres.
 const technical = new Set(['password.issued', 'password.issueDenied', 'password.issueRefused',
-  'device.issue', 'device.activate', 'technical.refused', 'audit.read']);
+  'device.issue', 'device.activate', 'technical.refused', 'audit.read',
+  'mfa.setup', 'mfa.active', 'mfa.verified', 'mfa.recovered', 'mfa.renewed', 'mfa.denied']);
 const refused = new Set(['login.refused', 'login.expired', 'login.locked', 'login.blocked',
   'session.refused', 'session.expired', 'password.refused', 'access.denied', 'device.refused',
-  'technical.refused', 'password.issueDenied', 'password.issueRefused']);
+  'technical.refused', 'mfa.denied', 'password.issueDenied', 'password.issueRefused']);
 const events = new Set([...technical, ...refused, 'login.accepted', 'logout', 'password.firstRequired',
   'password.firstCompleted', 'password.changed', 'password.cancelled', 'revoke.inactive',
   'revoke.membership', 'revoke.all', 'device.request', 'device.approve', 'device.resume',

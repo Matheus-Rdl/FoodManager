@@ -8,10 +8,11 @@
  * @created 2026-12-15
  * @lastModified 2026-12-17
  * @modifiedBy Matheus Rodrigues
- * @version 0.8.0
+ * @version 0.8.1
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-17 | 0.8.1 | Matheus Rodrigues | FEAT | Technical identity and MFA / Identidade técnica e MFA
  * @history 2026-12-17 | 0.8.0 | Matheus Rodrigues | FEAT | Persistent audit / Auditoria persistente
  * @history 2026-12-17 | 0.7.0 | Matheus Rodrigues | FEAT | Device authorization / Autorização de dispositivos
  * @history 2026-12-16 | 0.4.0 | Matheus Rodrigues | FEAT | Bind server context / Vincular contexto do servidor
@@ -28,12 +29,13 @@ import { createAuth } from './auth/service.js';
 import { mongoDevices } from './auth/deviceRepository.js';
 import { createDevices } from './auth/devices.js';
 import { mongoAccounts } from './auth/repository.js';
-import { loadEnvironment, authContext } from './config/environment.js';
+import { loadEnvironment, technicalKey, authContext } from './config/environment.js';
 import { readCompanyRegistry } from './core/tenancy/registry.js';
 import { createConnectionManager } from './core/database/connections.js';
 
 function main() {
   const { host, port } = loadEnvironment();
+  technicalKey(process.env);
   const registry = readCompanyRegistry(process.env.FOODMANAGER_DB_REGISTRY);
   const context = authContext(process.env, registry);
   const connections = createConnectionManager(registry);

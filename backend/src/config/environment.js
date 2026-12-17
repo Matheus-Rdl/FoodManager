@@ -6,12 +6,13 @@
  *              PT: Valida a configuração local de execução.
  * @author Matheus Rodrigues
  * @created 2026-12-15
- * @lastModified 2026-12-16
+ * @lastModified 2026-12-17
  * @modifiedBy Matheus Rodrigues
- * @version 0.4.0
+ * @version 0.8.1
  * @status Development
  * @scope MVP
  * @erpCore Adaptable
+ * @history 2026-12-17 | 0.8.1 | Matheus Rodrigues | FEAT | Technical identity and MFA / Identidade técnica e MFA
  * @history 2026-12-16 | 0.4.0 | Matheus Rodrigues | FEAT | Validate local context / Validar contexto local
  * @history 2026-12-16 | 0.2.0 | Matheus Rodrigues | DOCS | Development boundary / Limite de desenvolvimento
  * @history 2026-12-15 | 0.1.0 | Matheus Rodrigues | INIT |
@@ -71,4 +72,14 @@ export function authContext(env, registry) {
     throw new Error('Invalid local authentication context.');
   }
   return Object.freeze({ company, unit });
+}
+
+// EN: Optional until internal provisioning. PT: Opcional até o provisionamento interno.
+export function technicalKey(env) {
+  const value = env.FOODMANAGER_TECHNICAL_KEY;
+  if (value === undefined) return null;
+  if (typeof value !== 'string' || !/^[a-f0-9]{64}$/i.test(value) || /^0+$/.test(value)) {
+    throw new Error('Invalid technical key.');
+  }
+  return Buffer.from(value, 'hex');
 }
