@@ -8,10 +8,11 @@
  * @created 2026-12-15
  * @lastModified 2026-12-17
  * @modifiedBy Matheus Rodrigues
- * @version 0.7.0
+ * @version 0.8.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-17 | 0.8.0 | Matheus Rodrigues | FEAT | Persistent audit / Auditoria persistente
  * @history 2026-12-17 | 0.7.0 | Matheus Rodrigues | FEAT | Device authorization / Autorização de dispositivos
  * @history 2026-12-16 | 0.4.0 | Matheus Rodrigues | FEAT | Bind server context / Vincular contexto do servidor
  * @history 2026-12-16 | 0.2.0 | Matheus Rodrigues | FEAT | Database lifecycle / Ciclo do banco
@@ -21,6 +22,8 @@
 
 import { createServer } from 'node:http';
 import { createApp } from './app.js';
+import { createAudit } from './core/audit/service.js';
+import { mongoAudit } from './core/audit/repository.js';
 import { createAuth } from './auth/service.js';
 import { mongoDevices } from './auth/deviceRepository.js';
 import { createDevices } from './auth/devices.js';
@@ -34,8 +37,11 @@ function main() {
   const registry = readCompanyRegistry(process.env.FOODMANAGER_DB_REGISTRY);
   const context = authContext(process.env, registry);
   const connections = createConnectionManager(registry);
-  const auth = context && createAuth({ ...context,
-    devices: createDevices({ ...context, store: mongoDevices(connections, context.company, context.unit) }),
+  const trail = context && createAudit({ ...context, store: mongoAudit(connections, context.company, context.unit) });
+  const retry = trail && setInterval(trail.recover, 60000).unref();
+  if (trail) void trail.recover();
+  const auth = context && createAuth({ ...context, trail,
+    devices: createDevices({ ...context, trail, store: mongoDevices(connections, context.company, context.unit) }),
     accounts: mongoAccounts(connections, context.company) });
   const server = createServer(createApp({ connections, auth }));
   server.requestTimeout = 30_000;
@@ -46,6 +52,7 @@ function main() {
   const shutdown = () => {
     if (stopping) return;
     stopping = true;
+    clearInterval(retry);
     const deadline = setTimeout(() => {
       server.closeAllConnections();
       process.exitCode = 1;

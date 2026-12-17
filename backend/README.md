@@ -6,10 +6,11 @@
 @author ERP Company (elaboração assistida)
 @created 2026-12-15
 @lastModified 2026-12-17
-@version 1.6.0
+@version 1.7.0
 @status Development
 @scope MVP
 @erpCore Adaptable
+@history 2026-12-17 | 1.7.0 | ERP Company | DOCS | Persistent audit / Auditoria persistente
 @history 2026-12-17 | 1.6.0 | ERP Company | DOCS | Browser access / Acesso por navegador
 @history 2026-12-17 | 1.5.0 | ERP Company | DOCS | Permission decisions / Decisões de acesso
 @history 2026-12-16 | 1.4.0 | ERP Company | DOCS | Password lifecycle / Ciclo de senhas
@@ -18,11 +19,43 @@
 @history 2026-12-16 | 1.1.0 | ERP Company | DOCS | MongoDB test foundation / Fundação de teste MongoDB
 @history 2026-12-15 | 1.0.0 | ERP Company | DOCS | Initial release / Primeira entrega
 -->
-# FoodManager — Backend local (Commit 25)
+# FoodManager — Backend local (Commit 26)
 
-Backend 0.7.0. Autenticação local com dados sintéticos e sessões por empresa. Sem dados de negócio, ERP Master ou migração. Não é produção. Drivers Express 5.3.0 e MongoDB 7.10.1 fixados. Node 24 LTS de referência; Node 26 admitido, revalidar no Windows.
+Backend 0.8.0. Autenticação local com dados sintéticos e sessões por empresa. Sem dados de negócio, ERP Master ou migração. Não é produção. Drivers Express 5.3.0 e MongoDB 7.10.1 fixados. Node 24 LTS de referência; Node 26 admitido, revalidar no Windows.
 
-## Commit 25 · Autorização de navegadores
+## Commit 26 · Fundação da auditoria persistente
+
+Base do Commit 25 conferida em `aead2d2`. A entrega 0.8.0 cobre a fundação de auditoria. A identidade técnica, o MFA e os códigos de recuperação estão previstos no 26.1. A integração de autorizações privilegiadas e recuperação assistida está prevista no 26.2. A emissão técnica real segue bloqueada. A interface permanece demonstrativa até o 27.
+
+### Onde ficam os registros
+
+O serviço de inicialização exige um contexto empresarial válido para ativar a autenticação. O serviço de auditoria grava em `security_audit_v1` no banco da empresa. A unidade também é conferida no servidor. As entradas usam UUID, tempo Unix em milissegundos, canal empresarial ou técnico, ação, resultado e identificadores internos disponíveis. Funções reconhecidas, estados anterior e posterior e referência ao histórico do dispositivo são projetados quando aplicáveis. A justificativa permanece no histórico de origem, referenciado pelo ID e índice, sem copiar texto livre para o registro central.
+
+Os eventos cobrem login, recusas, bloqueios, expiração constatada, saída, primeiro acesso, alterações de senha, revogações, decisões negadas de acesso e ciclo de dispositivos. Não há varredura de sessões inativas nem importação retroativa. O sucesso de login indica que a sessão foi gravada, mesmo se houver uma revogação imediata antes da resposta. Uma tentativa técnica sem resultado correlacionado exige conferência e não comprova execução.
+
+### Escrita, indisponibilidade e recuperação
+
+1. A emissão de senha e de código, as trocas de senha, a ativação, a aprovação e a retomada de dispositivo exigem gravação prévia da intenção técnica. Se a gravação falhar, o servidor responde 503 antes de alterar o recurso. Uma nova disputa de revisão pode gerar outra intenção.
+2. A alteração e seu evento são gravados juntos em uma única conta ou dispositivo, no campo auditPending. Essa abordagem funciona no MongoDB local sem depender de transações entre coleções. O resultado é encaminhado com confirmação de maioria e journal. A fila de origem só é limpa após confirmação. Se o registro prévio foi aceito e a publicação final falhar, o resultado fica pendente na origem.
+3. Logout, suspensão, revogação e expiração dispensam a gravação prévia. A proteção depende de o banco de origem aceitar a alteração. Recusas sem alteração tentam primeiro o histórico e depois a fila security_pending_v1. Se as duas gravações falharem, o aviso audit.unavailable sinaliza possível perda dessa recusa. A indisponibilidade total do banco impede confirmar mutações.
+4. O servidor tenta recuperar pendências ao iniciar e a cada 60 segundos no escopo configurado. O reenvio tolera duplicação apenas se o ID e o conteúdo persistido forem idênticos. Não apagar filas manualmente. Ao observar o aviso, verificar a disponibilidade e as permissões da base, restabelecer a gravação, aguardar o ciclo e conferir as filas da unidade. Uma divergência de conteúdo exige investigação.
+5. O histórico não tem rotas de edição ou exclusão e não há descarte automático. A credencial local readWrite não oferece imutabilidade contra administração direta do banco. Antes da produção, validar retenção, permissões de infraestrutura, índices, capacidade das filas e alertas. Evitar indisponibilidade prolongada, pois a fila embutida cresce com o documento.
+
+### Consulta empresarial
+
+POST `/api/v1/auth/audit` usa os dois cookies e as restrições de origem das demais rotas. O servidor exige as permissões 535 e 587 de proprietário ou gestor e relê o vínculo antes da resposta. A própria leitura exige registro técnico. Não há rota de consulta técnica nesta etapa.
+
+```json
+{"limit":25,"cursor":null,"result":null}
+```
+
+O limite aceita inteiros de 1 a 100. O filtro result aceita null, success ou denied. Use data.next como cursor da próxima página até receber null. A ordenação decresce por horário e ID. O corpo recusa campos adicionais, inclusive empresa e unidade. O catálogo soma 29 ações. Os registros técnicos ficam fora da resposta empresarial.
+
+### Validação e retorno em laboratório
+
+Use Node 24 e as dependências do 25. Execute npm run check, npm test e npm run test:mongodb nos bancos dedicados alpha e beta. A suíte anterior de contas isola a auditoria com adaptadores de teste. As integrações de dispositivos e auditoria usam persistência real, injeção de falhas de publicação e reconexão. Verifique também a regressão do frontend. Não use dados de produção. Para retornar à referência do 25 em laboratório, interrompa o serviço, preserve os registros, confirme a recuperação de pendências e restaure a cópia de teste correspondente à base. A versão anterior não processa as filas.
+
+## Histórico · Commit 25 · Autorização de navegadores
 
 O servidor exige um navegador autorizado inclusive para o primeiro login. As sessões anteriores sem geração são recusadas. A tela continua demonstrativa até o 27. A emissão inicial real depende do MFA do 26. Neste pacote, teste o fluxo completo com a suíte de integração isolada.
 
@@ -50,7 +83,7 @@ Prefixo `/api/v1/auth/devices`. As mesmas restrições de origem e corpo das rot
 | POST /revoke | id, reason, confirm true | Revogação definitiva da credencial |
 | POST /history | id | Eventos com autor, data, estado e justificativa aplicável |
 
-Para todas as operações administrativas, enviar os dois cookies. Erros 401 indicam falha de autenticação ou vínculo de navegador, 403 recusa de autorização, 404 registro ausente no escopo, 409 conflito de estado ou revisão, 422 entrada inválida e 503 indisponibilidade. Os registros de auth_devices_v1 guardam histórico por dispositivo. Não escrever informações pessoais ou credenciais nas justificativas. A auditoria central será integrada no 26.
+Para todas as operações administrativas, enviar os dois cookies. Erros 401 indicam falha de autenticação ou vínculo de navegador, 403 recusa de autorização, 404 registro ausente no escopo, 409 conflito de estado ou revisão, 422 entrada inválida e 503 indisponibilidade. Os registros de auth_devices_v1 guardam histórico por dispositivo. Não escrever informações pessoais ou credenciais nas justificativas. A auditoria central foi integrada no 26.
 
 ### Validação e recuperação
 
@@ -60,7 +93,7 @@ Mantenha outro navegador administrativo disponível antes de suspender ou revoga
 
 ## Permissões por ação, empresa e unidade
 
-D1 a D5 e o núcleo do Commit 24 foram aprovados em 17/12/2026. O catálogo inicial em src/auth/permissions.js cobria 15 ações e agora inclui mais 12 de dispositivos. Cada regra aponta para o ID da matriz 1.0.0. Demais ações ficam negadas. O escopo administrativo desta versão está limitado aos dispositivos. Os testes usam contas fictícias.
+D1 a D5 e o núcleo do Commit 24 foram aprovados em 17/12/2026. O catálogo inicial em src/auth/permissions.js cobria 15 ações e recebeu 12 de dispositivos e duas de auditoria. Cada regra aponta para o ID da matriz 1.0.0. Demais ações ficam negadas. O Commit 26 acrescenta a consulta empresarial de auditoria. Os testes usam contas fictícias.
 
 **Contrato interno.** Chame auth.authorize(token, action, resource, device) apenas no servidor. Use ação fixa por operação e recurso resolvido pelo servidor com company e unit. Para consultas por chave, auth.authorizeById(token, action, id, lookup, device) passa company, unit e id ao repositório. Filtre pelos três na consulta. O serviço confere o retorno e relê a sessão após a consulta. Nunca copie dados de autoridade, valores apurados ou classificações do corpo HTTP. Sessão inválida gera 401. Compare sempre pela igualdade estrita com 'allow'. As strings 'deny' e 'request' também são verdadeiras em condições booleanas. Recuse ambas para execução. Não exponha ao cliente a existência de registros de terceiros.
 

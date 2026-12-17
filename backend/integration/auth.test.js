@@ -8,10 +8,11 @@
  * @created 2026-12-16
  * @lastModified 2026-12-17
  * @modifiedBy Matheus Rodrigues
- * @version 0.7.0
+ * @version 0.8.0
  * @status Development
  * @scope MVP
  * @erpCore Adaptable
+ * @history 2026-12-17 | 0.8.0 | Matheus Rodrigues | TEST | Persistent audit / Auditoria persistente
  * @history 2026-12-17 | 0.7.0 | Matheus Rodrigues | TEST | Device authorization / Autorização de dispositivos
  * @history 2026-12-17 | 0.6.0 | Matheus Rodrigues | TEST | Scoped authorization / Autorização por escopo
  * @history 2026-12-16 | 0.5.0 | Matheus Rodrigues | TEST | Password lifecycle / Ciclo de senhas
@@ -21,6 +22,8 @@
 // EN: Isolate legacy account tests. PT: Isolar testes anteriores de contas.
 const trustedBrowser = { check: async () => 'fixture' };
 
+// EN: Legacy suites isolate the journal. PT: Suítes anteriores isolam o histórico.
+const trail = { async record() {}, async stage() {}, async publish() {} };
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
@@ -43,7 +46,7 @@ test('MongoDB real • login HTTP, isolamento, persistência, concorrência e re
   const ids = [];
   let time = Date.now();
   const service = company => createAuth({
-    devices: trustedBrowser, accounts: mongoAccounts(connections, company), company, unit: 'loja', now: () => time, write() {},
+    trail, devices: trustedBrowser, accounts: mongoAccounts(connections, company), company, unit: 'loja', now: () => time, write() {},
   });
   try {
     for (const company of registry.ids) {
@@ -105,7 +108,7 @@ test('MongoDB real • login HTTP, isolamento, persistência, concorrência e re
     await alpha.session(token, 'logout');
     await assert.rejects(alpha.session(token), { status: 401 });
     await alpha.session(second.token);
-    const technical = createAuth({ devices: trustedBrowser, accounts: mongoAccounts(connections, 'alpha'),
+    const technical = createAuth({ trail, devices: trustedBrowser, accounts: mongoAccounts(connections, 'alpha'),
       company: 'alpha', unit: 'loja', now: () => time, write() {}, authorizeReset: (_, ctx) => ({
         ...ctx, actor: 'test_operator', role: 'technicalAdmin', mfa: true, expiresAt: time + 60000 }) });
     const { password } = await technical.issueTemporary(username);

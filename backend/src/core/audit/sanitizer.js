@@ -1,0 +1,48 @@
+/* ERP COMPANY — FOODMANAGER
+ * @file src/core/audit/sanitizer.js
+ * @module Audit
+ * @layer Domain
+ * @description EN: Safe event projection.
+ *              PT: Projeção segura de eventos.
+ * @author Matheus Rodrigues
+ * @created 2026-12-17
+ * @lastModified 2026-12-17
+ * @modifiedBy Matheus Rodrigues
+ * @version 0.8.0
+ * @status Development
+ * @scope MVP
+ * @erpCore Specific
+ * @history 2026-12-17 | 0.8.0 | Matheus Rodrigues | FEAT | Persistent audit / Auditoria persistente
+ */
+
+import { randomUUID } from 'node:crypto';
+
+// EN: Project known fields only. Never serialize the source object or free text.
+// PT: Projetar apenas campos conhecidos. Não serializar a origem nem textos livres.
+const technical = new Set(['password.issued', 'password.issueDenied', 'password.issueRefused',
+  'device.issue', 'device.activate', 'technical.refused', 'audit.read']);
+const refused = new Set(['login.refused', 'login.expired', 'login.locked', 'login.blocked',
+  'session.refused', 'session.expired', 'password.refused', 'access.denied', 'device.refused',
+  'technical.refused', 'password.issueDenied', 'password.issueRefused']);
+const events = new Set([...technical, ...refused, 'login.accepted', 'logout', 'password.firstRequired',
+  'password.firstCompleted', 'password.changed', 'password.cancelled', 'revoke.inactive',
+  'revoke.membership', 'revoke.all', 'device.request', 'device.approve', 'device.resume',
+  'device.suspend', 'device.revoke', 'device.expire']);
+const knownRoles = new Set(['owner', 'manager', 'supervisor', 'reception', 'attendant', 'technicalAdmin']);
+const states = new Set(['setup', 'pending', 'authorized', 'suspended', 'expired', 'revoked']);
+const id = v => typeof v === 'string' && /^[a-zA-Z0-9_-]{1,80}$/.test(v);
+export function entry(company, unit, at, event, facts = {}) {
+  if (!events.has(event) || !id(company) || !id(unit) || !Number.isSafeInteger(at)) throw new TypeError();
+  const row = { _id: randomUUID(), company, unit, at, event,
+    channel: technical.has(event) ? 'technical' : 'business',
+    result: refused.has(event) ? 'denied' : 'success' };
+  for (const key of ['actor', 'target', 'deviceId', 'attempt']) {
+    if (id(facts[key])) row[key] = facts[key];
+  }
+  if (Array.isArray(facts.roles)) row.roles = [...new Set(facts.roles.filter(role => knownRoles.has(role)))];
+  for (const key of ['before', 'after']) {
+    if (states.has(facts[key])) row[key] = facts[key];
+  }
+  if (Number.isSafeInteger(facts.historyIndex) && facts.historyIndex >= 0) row.historyIndex = facts.historyIndex;
+  return row;
+}

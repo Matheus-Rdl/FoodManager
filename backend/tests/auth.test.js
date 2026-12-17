@@ -8,10 +8,11 @@
  * @created 2026-12-16
  * @lastModified 2026-12-17
  * @modifiedBy Matheus Rodrigues
- * @version 0.7.0
+ * @version 0.8.0
  * @status Development
  * @scope MVP
  * @erpCore Adaptable
+ * @history 2026-12-17 | 0.8.0 | Matheus Rodrigues | TEST | Persistent audit / Auditoria persistente
  * @history 2026-12-17 | 0.7.0 | Matheus Rodrigues | TEST | Device authorization / Autorização de dispositivos
  * @history 2026-12-17 | 0.6.0 | Matheus Rodrigues | TEST | Scoped authorization / Autorização por escopo
  * @history 2026-12-16 | 0.5.0 | Matheus Rodrigues | TEST | Password lifecycle / Ciclo de senhas
@@ -21,6 +22,8 @@
 // EN: Isolate legacy account tests. PT: Isolar testes anteriores de contas.
 const trustedBrowser = { check: async () => 'fixture' };
 
+// EN: Legacy suites isolate the journal. PT: Suítes anteriores isolam o histórico.
+const trail = { async record() {}, async stage() {}, async publish() {} };
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
@@ -49,7 +52,7 @@ function fixture() {
     },
   };
   const logs = [];
-  const config = { devices: trustedBrowser, accounts, company: 'alpha', unit: 'loja', now: () => time, write: l => logs.push(l) };
+  const config = { trail, devices: trustedBrowser, accounts, company: 'alpha', unit: 'loja', now: () => time, write: l => logs.push(l) };
   return { auth: createAuth(config), config, logs, account: () => record, advance: ms => { time += ms; } };
 }
 

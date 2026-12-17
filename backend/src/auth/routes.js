@@ -8,10 +8,11 @@
  * @created 2026-12-16
  * @lastModified 2026-12-17
  * @modifiedBy Matheus Rodrigues
- * @version 0.7.0
+ * @version 0.8.0
  * @status Development
  * @scope MVP
  * @erpCore Adaptable
+ * @history 2026-12-17 | 0.8.0 | Matheus Rodrigues | FEAT | Persistent audit / Auditoria persistente
  * @history 2026-12-17 | 0.7.0 | Matheus Rodrigues | FEAT | Device authorization / Autorização de dispositivos
  * @history 2026-12-16 | 0.5.0 | Matheus Rodrigues | FEAT | Password lifecycle / Ciclo de senhas
  * @history 2026-12-16 | 0.4.0 | Matheus Rodrigues | FEAT | Local access and session middleware / Acesso local e middleware de sessão
@@ -99,6 +100,13 @@ export function mountAuth(app, auth) {
   app.post(root + '/password/change', guard, validateBody({ ...next, currentPassword: field }),
     run((input, token, device) => auth.changePassword(token, input, false, device)));
 
+  app.post(root + '/audit', guard, validateBody({
+    limit: Number.isInteger, result: v => [null, 'denied', 'success'].includes(v),
+    cursor: v => v === null || (typeof v === 'object' && Object.keys(v).length === 2 &&
+      Object.hasOwn(v, 'at') && Object.hasOwn(v, 'id')),
+  }), handle(async (req, res) => {
+    sendData(res, await auth.auditPage(readToken(req, res), res.locals.device, res.locals.input));
+  }));
   mountDevices(app, { auth, root, guard, handle, run, readToken, field });
   const respond = (_req, res) => sendData(res, res.locals.session);
   app.get(root + '/session', guard, protectedAction('read'), respond);

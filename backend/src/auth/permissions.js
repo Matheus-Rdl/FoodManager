@@ -8,10 +8,11 @@
  * @created 2026-12-17
  * @lastModified 2026-12-17
  * @modifiedBy Matheus Rodrigues
- * @version 0.7.0
+ * @version 0.8.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-17 | 0.8.0 | Matheus Rodrigues | FEAT | Persistent audit / Auditoria persistente
  * @history 2026-12-17 | 0.7.0 | Matheus Rodrigues | FEAT | Device authorization / Autorização de dispositivos
  * @history 2026-12-17 | 0.6.0 | Matheus Rodrigues | FEAT | Scoped authorization / Autorização por escopo
  */
@@ -23,6 +24,8 @@ const leadership = [...management, 'supervisor'];
 const reception = [...leadership, 'reception'];
 const counter = [...reception, 'attendant'];
 const catalog = new Map([
+  ['audit.business', { id: 587, roles: management }],
+  ['audit.attempts', { id: 535, roles: management }],
   ['device.request', { id: 498, roles: [], active: true }],
   ['device.approve', { id: 499, roles: management }],
   ['device.name', { id: 500, roles: management }],

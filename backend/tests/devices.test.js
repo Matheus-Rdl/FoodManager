@@ -8,13 +8,16 @@
  * @created 2026-12-17
  * @lastModified 2026-12-17
  * @modifiedBy Matheus Rodrigues
- * @version 0.7.0
+ * @version 0.8.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-17 | 0.8.0 | Matheus Rodrigues | TEST | Persistent audit / Auditoria persistente
  * @history 2026-12-17 | 0.7.0 | Matheus Rodrigues | TEST | Device authorization / Autorização de dispositivos
  */
 
+// EN: Legacy suites isolate the journal. PT: Suítes anteriores isolam o histórico.
+const trail = { async record() {}, async stage() {}, async publish() {} };
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createDevices } from '../src/auth/devices.js';
@@ -41,7 +44,7 @@ function fixture() {
     },
     async invalidate() {},
   };
-  const config = { ...scope, store, now: () => time };
+  const config = { trail, ...scope, store, now: () => time };
   const api = createDevices({ ...config, authorizeSetup: (_, ctx) => ({ ...ctx, actor: 'tech',
     role: 'technicalAdmin', mfa: true, expiresAt: time + 1 }) });
   return { ...api, config, advance: ms => { time += ms; } };

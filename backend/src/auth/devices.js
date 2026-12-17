@@ -8,10 +8,11 @@
  * @created 2026-12-17
  * @lastModified 2026-12-17
  * @modifiedBy Matheus Rodrigues
- * @version 0.7.0
+ * @version 0.8.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-17 | 0.8.0 | Matheus Rodrigues | FEAT | Persistent audit / Auditoria persistente
  * @history 2026-12-17 | 0.7.0 | Matheus Rodrigues | FEAT | Device authorization / Autorização de dispositivos
  */
 
@@ -28,7 +29,8 @@ const summary = d => ({ id: d.id, name: d.name, purpose: d.purpose, state: d.sta
   requestedBy: d.requestedBy, expiresAt: d.expiresAt, unit: d.unit });
 const expired = (d, time) => d.expiresAt !== null && !(d.expiresAt > time);
 
-export function createDevices({ store, company, unit, now = Date.now, authorizeSetup = () => false }) {
+export function createDevices({ trail, store, company, unit, now = Date.now, authorizeSetup = () => false }) {
+  if (!trail) throw new TypeError('Audit required');
   const scope = { company, unit };
   const initial = 'initial:' + JSON.stringify([company, unit]);
   function permit(account, ...actions) {
@@ -36,11 +38,17 @@ export function createDevices({ store, company, unit, now = Date.now, authorizeS
       if (evaluate(account, company, unit, 'device.' + action, scope) !== 'allow') fail(403);
     }
   }
-  async function save(d, event, actor, reason, previousGeneration) {
+  async function save(d, event, actor, reason, previousGeneration, roles) {
+    const before = d.history.at(-1)?.state;
+    const row = await trail.stage(d, 'device.' + event, {
+      actor, roles, target: d.requestedBy ?? d.owner, deviceId: d.id, before, after: d.state, historyIndex: d.history.length,
+    }, ['issue', 'activate', 'approve', 'resume'].includes(event));
     d.history.push({ event, actor, at: now(), reason, state: d.state, expiresAt: d.expiresAt,
       name: d.name, purpose: d.purpose });
     if (!await store.save(d, d.revision)) fail(409);
-    if (previousGeneration) await store.invalidate(previousGeneration);
+    try {
+      if (previousGeneration) await store.invalidate(previousGeneration);
+    } finally { await trail.publish('auth_devices_v1', d, row); }
     return summary(d);
   }
   // EN: Expiry is enforced on read even without a background job.
@@ -55,11 +63,12 @@ export function createDevices({ store, company, unit, now = Date.now, authorizeS
     }
     return d;
   }
-  async function check(token, binding, touch = false) {
+  async function check(token, binding, touch = false, browser) {
     if (!valid(token)) fail(401);
     const d = await refresh(await store.find({ hash: digest(token) }));
     if (d?.state !== 'authorized' || !d.generation || expired(d, now()) ||
         (binding && binding.generation !== d.generation)) fail(401);
+    if (browser) browser.id = d.id;
     if (touch) await store.touch(d, now());
     return d.generation;
   }
@@ -77,7 +86,7 @@ export function createDevices({ store, company, unit, now = Date.now, authorizeS
     d.codeHash = digest(code);
     d.owner = owner;
     d.expiresAt = now() + 1800000;
-    await save(d, 'issue', proof.actor);
+    await save(d, 'issue', proof.actor, undefined, undefined, ['technicalAdmin']);
     return { code, expiresAt: d.expiresAt };
   }
   async function enroll(account, code, current) {
@@ -102,7 +111,9 @@ export function createDevices({ store, company, unit, now = Date.now, authorizeS
       d.purpose = 'Administração';
     }
     Object.assign(d, { id, hash: digest(token), requestedBy: account.actor, expiresAt: null });
-    return { token, data: await save(d, code === undefined ? 'request' : 'activate', account.actor) };
+    const roles = account.access.find(binding => binding.unit === unit).roles;
+    return { token, data: await save(d, code === undefined ? 'request' : 'activate', account.actor,
+      undefined, undefined, roles) };
   }
   async function manage(account, action, input) {
     if (action === 'list') {
@@ -150,7 +161,21 @@ export function createDevices({ store, company, unit, now = Date.now, authorizeS
       default: fail(403);
     }
     d.generation = randomUUID();
-    return save(d, action, account.actor, input.reason?.trim(), previous);
+    const roles = account.access.find(binding => binding.unit === unit).roles;
+    return save(d, action, account.actor, input.reason?.trim(), previous, roles);
   }
-  return { check, enroll, manage, issue };
+  const guarded = (operation, event) => async (...args) => {
+    try { return await operation(...args); }
+    catch (error) {
+      if (error instanceof HttpProblem && [401, 403, 404].includes(error.status)) {
+        const account = [manage, enroll].includes(operation) ? args[0] : null;
+        const actor = account?.company === company && account.units?.includes(unit) ? account.actor : undefined;
+        await trail.record(event, { actor });
+        error.recorded = true;
+      }
+      throw error;
+    }
+  };
+  return { check: guarded(check, 'device.refused'), enroll: guarded(enroll, 'device.refused'),
+    manage: guarded(manage, 'device.refused'), issue: guarded(issue, 'technical.refused') };
 }

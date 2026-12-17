@@ -8,10 +8,11 @@
  * @created 2026-12-16
  * @lastModified 2026-12-17
  * @modifiedBy Matheus Rodrigues
- * @version 0.7.0
+ * @version 0.8.0
  * @status Development
  * @scope MVP
  * @erpCore Adaptable
+ * @history 2026-12-17 | 0.8.0 | Matheus Rodrigues | FEAT | Persistent audit / Auditoria persistente
  * @history 2026-12-17 | 0.7.0 | Matheus Rodrigues | FEAT | Device authorization / Autorização de dispositivos
  * @history 2026-12-17 | 0.6.0 | Matheus Rodrigues | FEAT | Scoped authorization / Autorização por escopo
  * @history 2026-12-16 | 0.5.0 | Matheus Rodrigues | FEAT | Password lifecycle / Ciclo de senhas
@@ -28,7 +29,8 @@ const windowMs = 15 * minute;
 const digest = value => createHash('sha256').update(value).digest('hex');
 const deadline = s => Math.min(s.started + 720 * minute, s.last + 30 * minute);
 
-export function createAuth({ devices, accounts, company, unit, now = Date.now, write = console.log, authorizeReset = () => false }) {
+export function createAuth({ trail, devices, accounts, company, unit, now = Date.now, write = console.log, authorizeReset = () => false }) {
+  if (!trail) throw new TypeError('Audit required');
   if (!devices) throw new TypeError('Device policy required');
   function audit(event, account, operator) {
     const line = JSON.stringify({ event, company, unit, operator, actor: account?.actor, at: now() });
@@ -36,7 +38,24 @@ export function createAuth({ devices, accounts, company, unit, now = Date.now, w
   }
   function deny(event, account) {
     audit(event, account);
-    throw new HttpProblem(401);
+    const error = new HttpProblem(401);
+    error.event = event;
+    if (account?.company === company && account.units?.includes(unit)) error.actor = account.actor;
+    throw error;
+  }
+  // EN: Collect denials at the public service boundary, never retain request data.
+  // PT: Registrar recusas na fronteira do serviço, sem guardar o conteúdo da requisição.
+  const guarded = operation => async (...args) => {
+    try { return await operation(...args); }
+    catch (error) {
+      if (error instanceof HttpProblem && [401, 403, 404].includes(error.status) && !error.recorded) {
+        await trail.record(error.event ?? 'access.denied', { actor: error.actor });
+      }
+      throw error;
+    }
+  };
+  function outcome(finish, event, actor, target, critical = false, deviceId) {
+    return Object.assign(finish, { event, facts: { actor, target, deviceId }, critical });
   }
   function eligible(a) {
     return a?.active === true && a.company === company && a.member === true &&
@@ -51,7 +70,15 @@ export function createAuth({ devices, accounts, company, unit, now = Date.now, w
       const finish = await decide(a);
       if (!a || typeof revision !== 'string') throw new HttpProblem(503);
       a.revision = randomUUID();
-      if (await accounts.save(a, revision)) return finish();
+      if (finish.facts) {
+        finish.facts.roles = finish.event === 'password.issued' ? ['technicalAdmin'] :
+          a.access?.find?.(binding => binding?.unit === unit)?.roles;
+      }
+      const row = finish.event && await trail.stage(a, finish.event, finish.facts, finish.critical);
+      if (await accounts.save(a, revision)) {
+        await trail.publish('auth_accounts_v1', a, row);
+        return finish();
+      }
     }
     throw new HttpProblem(503);
   }
@@ -68,21 +95,27 @@ export function createAuth({ devices, accounts, company, unit, now = Date.now, w
       a.lockedUntil = time + windowMs;
       a.failures = [];
     }
-    return () => deny(locked ? 'login.locked' : 'login.refused', a);
+    const event = locked ? 'login.locked' : 'login.refused';
+    return outcome(() => {
+      audit(event, a);
+      const error = new HttpProblem(401);
+      error.recorded = true;
+      throw error;
+    }, event, a.actor);
   }
 
-  function issueSession(a, time, event, device, generation) {
+  function issueSession(a, time, event, device, generation, deviceId) {
     const token = randomBytes(32).toString('base64url');
-    const session = { hash: digest(token), unit, generation, started: time, last: time };
+    const session = { hash: digest(token), unit, generation, deviceId, started: time, last: time };
     a.sessions = a.sessions.filter(s => deadline(s) > time);
     a.sessions.push(session);
     a.failures = [];
     a.lockedUntil = 0;
-    return async () => {
+    return outcome(async () => {
       await devices.check(device, session);
       audit(event, a);
       return { token, data: view(a, session) };
-    };
+    }, event, a.actor, undefined, event !== 'login.accepted', deviceId);
   }
 
   async function login({ username, password }, device, enrollment) {
@@ -104,21 +137,22 @@ export function createAuth({ devices, accounts, company, unit, now = Date.now, w
       // EN: Enrollment never issues a session or consumes the temporary password.
       // PT: Solicitar acesso não abre sessão nem consome a senha provisória.
       if (enrollment) return () => devices.enroll(a, enrollment.code, device);
-      const generation = await devices.check(device, null, true);
-      if (!temporary) return issueSession(a, time, 'login.accepted', device, generation);
+      const browser = {};
+      const generation = await devices.check(device, null, true, browser);
+      if (!temporary) return issueSession(a, time, 'login.accepted', device, generation, browser.id);
 
       // EN: Consume once without creating a session. PT: Consumir uma vez sem abrir sessão.
       const token = randomBytes(32).toString('base64url');
       const expiresAt = Math.min(temporary.expiresAt, time + 30 * minute);
-      a.firstGrant = { hash: digest(token), unit, generation, expiresAt, previous: temporary.hash };
+      a.firstGrant = { hash: digest(token), unit, generation, deviceId: browser.id, expiresAt, previous: temporary.hash };
       delete a.temporary;
       a.failures = [];
       a.lockedUntil = 0;
-      return async () => {
+      return outcome(async () => {
         await devices.check(device, a.firstGrant);
         audit('password.firstRequired', a);
         return { token, data: { mustChangePassword: true, expiresAt, serverTime: time } };
-      };
+      }, 'password.firstRequired', a.actor, undefined, false, browser.id);
     });
   }
 
@@ -143,8 +177,9 @@ export function createAuth({ devices, accounts, company, unit, now = Date.now, w
       return change(() => accounts.byGrant(hash), async a => {
         if (!eligible(a) || a.firstGrant?.unit !== unit) deny('session.refused', a);
         await devices.check(device, a.firstGrant);
+        const deviceId = a.firstGrant.deviceId;
         delete a.firstGrant;
-        return () => { audit('password.cancelled', a); };
+        return outcome(() => audit('password.cancelled', a), 'password.cancelled', a.actor, undefined, false, deviceId);
       });
     }
     return change(() => accounts.byToken(hash), async a => {
@@ -152,7 +187,7 @@ export function createAuth({ devices, accounts, company, unit, now = Date.now, w
       await devices.check(device, s, action === 'activity');
       if (action === 'logout') {
         a.sessions = a.sessions.filter(item => item.hash !== hash);
-        return () => { audit('logout', a); };
+        return outcome(() => audit('logout', a), 'logout', a.actor, undefined, false, s.deviceId);
       }
       s.last = now();
       return () => view(a, s);
@@ -166,14 +201,24 @@ export function createAuth({ devices, accounts, company, unit, now = Date.now, w
     const hash = digest(token);
     const account = await accounts.byToken(hash);
     await devices.check(device, inspect(account, hash));
-    return evaluate(account, company, unit, action, resource);
+    const decision = evaluate(account, company, unit, action, resource);
+    if (decision === 'deny') await trail.record('access.denied', {
+      actor: account.actor, deviceId: account.sessions.find(s => s.hash === hash)?.deviceId,
+    });
+    return decision;
   }
 
   async function authorizeById(token, action, id, lookup, device) {
     await session(token, 'read', device);
-    if (typeof id !== 'string' || !id.trim()) return 'deny';
+    if (typeof id !== 'string' || !id.trim()) {
+      await trail.record('access.denied');
+      return 'deny';
+    }
     const resource = await lookup({ company, unit, id });
-    if (resource?.id !== id) return 'deny';
+    if (resource?.id !== id) {
+      await trail.record('access.denied');
+      return 'deny';
+    }
     return authorize(token, action, resource, device);
   }
 
@@ -191,7 +236,9 @@ export function createAuth({ devices, accounts, company, unit, now = Date.now, w
           !Number.isFinite(approval.expiresAt) || approval.expiresAt <= now() ||
           typeof operator !== 'string' || !/^[a-zA-Z0-9_-]{1,80}$/.test(operator)) {
         audit('password.issueDenied');
-        throw new HttpProblem(403);
+        const error = new HttpProblem(403);
+        error.event = 'password.issueDenied';
+        throw error;
       }
       if (!eligible(a)) deny('password.issueRefused', a);
       const expiresAt = now() + 24 * 60 * minute;
@@ -199,10 +246,10 @@ export function createAuth({ devices, accounts, company, unit, now = Date.now, w
       delete a.firstGrant;
       a.temporary = { hash, expiresAt };
       a.sessions = [];
-      return () => {
+      return outcome(() => {
         audit('password.issued', a, operator);
         return { password, expiresAt };
-      };
+      }, 'password.issued', operator, a.actor, true);
     });
   }
 
@@ -231,10 +278,11 @@ export function createAuth({ devices, accounts, company, unit, now = Date.now, w
       }
       const encoded = await hashPassword(newPassword);
       const generation = await verify();
+      const deviceId = first ? a.firstGrant.deviceId : inspect(a, hash).deviceId;
       delete a.firstGrant;
       a.passwordHash = encoded;
       a.sessions = [];
-      return issueSession(a, now(), first ? 'password.firstCompleted' : 'password.changed', device, generation);
+      return issueSession(a, now(), first ? 'password.firstCompleted' : 'password.changed', device, generation, deviceId);
     });
   }
 
@@ -247,7 +295,7 @@ export function createAuth({ devices, accounts, company, unit, now = Date.now, w
       delete a.firstGrant;
       delete a.temporary;
       a.sessions = [];
-      return () => { audit('revoke.' + reason, a); };
+      return outcome(() => audit('revoke.' + reason, a), 'revoke.' + reason, 'system', a.actor);
     });
   }
   async function manageDevice(token, device, action, input) {
@@ -257,5 +305,24 @@ export function createAuth({ devices, accounts, company, unit, now = Date.now, w
     await devices.check(device, inspect(account, hash));
     return devices.manage(account, action, input);
   }
-  return { manageDevice, login, session, authorize, authorizeById, revoke, issueTemporary, changePassword };
+  async function auditPage(token, device, input) {
+    if (!token) deny('session.refused');
+    const hash = digest(token);
+    async function verify() {
+      const a = await accounts.byToken(hash);
+      const s = inspect(a, hash);
+      await devices.check(device, s);
+      for (const action of ['audit.business', 'audit.attempts']) {
+        if (evaluate(a, company, unit, action, { company, unit }) !== 'allow') throw new HttpProblem(403);
+      }
+      return { actor: a.actor, deviceId: s.deviceId };
+    }
+    const actor = await verify();
+    const page = await trail.page(input);
+    await trail.record('audit.read', actor, true);
+    await verify();
+    return page;
+  }
+  const api = { auditPage, manageDevice, login, session, authorize, authorizeById, revoke, issueTemporary, changePassword };
+  return Object.fromEntries(Object.entries(api).map(([name, operation]) => [name, guarded(operation)]));
 }
