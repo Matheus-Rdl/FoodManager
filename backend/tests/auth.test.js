@@ -8,10 +8,11 @@
  * @created 2026-12-16
  * @lastModified 2026-12-16
  * @modifiedBy Matheus Rodrigues
- * @version 0.4.0
+ * @version 0.5.0
  * @status Development
  * @scope MVP
  * @erpCore Adaptable
+ * @history 2026-12-16 | 0.5.0 | Matheus Rodrigues | TEST | Password lifecycle / Ciclo de senhas
  * @history 2026-12-16 | 0.4.0 | Matheus Rodrigues | TEST | Session and HTTP tests / Testes de sessão e HTTP
  */
 
@@ -19,7 +20,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { createAuth } from '../src/auth/service.js';
-import { hashPassword, matches } from '../src/auth/password.js';
+import { hashPassword, matches, acceptable } from '../src/auth/password.js';
 import { authContext } from '../src/config/environment.js';
 import { createApp } from '../src/app.js';
 
@@ -34,6 +35,7 @@ function fixture() {
     revision: randomUUID(), member: true, active: true, passwordHash, sessions: [], failures: [] };
   const accounts = {
     async byName(name) { return name === record._id ? structuredClone(record) : null; },
+    async byGrant(hash) { return record.firstGrant?.hash === hash ? structuredClone(record) : null; },
     async byToken(hash) { return record.sessions.some(s => s.hash === hash) ? structuredClone(record) : null; },
     async save(next, rev) {
       if (record.revision !== rev) return false;
@@ -125,10 +127,11 @@ for (const reason of ['inactive', 'membership', 'reset', 'all']) {
   test('revogação de todas as sessões por ' + reason, async () => {
     const f = fixture();
     const a = await f.auth.login(input), b = await f.auth.login(input);
-    await f.auth.revoke(input.username, reason, reason === 'reset' ? await hashPassword(bad.password) : undefined);
+    if (reason === 'reset') await issue(f);
+    else await f.auth.revoke(input.username, reason);
     for (const { token } of [a, b]) await assert.rejects(f.auth.session(token), refused);
     if (reason !== 'all') await assert.rejects(f.auth.login(input), refused);
-    if (reason === 'reset') await f.auth.login(bad);
+    if (reason === 'reset') await assert.rejects(f.auth.login(bad), refused);
   });
 }
 
@@ -199,4 +202,159 @@ test('servidor sem contexto de login mantém health e recusa sessão', async t =
   const url = 'http://127.0.0.1:' + server.address().port + '/api/v1/';
   assert.equal((await fetch(url + 'health')).status, 200);
   assert.equal((await fetch(url + 'auth/session')).status, 503);
+});
+
+function issue(f) {
+  const principal = Symbol();
+  const auth = createAuth({ ...f.config, authorizeReset: (who, ctx) =>
+    who === principal && ctx.company === 'alpha' && ctx.unit === 'loja' ?
+      { ...ctx, actor: 'tech_1', role: 'technicalAdmin', mfa: true, expiresAt: f.config.now() + minute } : false });
+  return auth.issueTemporary(input.username, principal);
+}
+
+function replacement(newPassword = randomUUID() + '!7') {
+  return { newPassword, confirmation: newPassword };
+}
+
+test('política entre 8 e 128 caracteres, com número e símbolo', () => {
+  const candidate = n => 'á'.repeat(n) + '3!';
+  for (const invalid of [candidate(5), candidate(127), 'a'.repeat(10) + '!', 'abcde123 ', undefined]) {
+    assert.equal(acceptable(invalid), false);
+  }
+  assert.ok(acceptable(candidate(6)) && acceptable(candidate(126)));
+});
+
+test('sem autorização técnica não há emissão nem substituição direta de hash', async () => {
+  const f = fixture();
+  await assert.rejects(f.auth.issueTemporary(input.username, { role: 'technical' }), { status: 403 });
+  await assert.rejects(f.auth.revoke(input.username, 'reset', passwordHash), TypeError);
+  assert.ok(f.account().passwordHash === passwordHash);
+  const other = createAuth({ ...f.config, company: 'beta', authorizeReset: (_, ctx) => ({
+    ...ctx, actor: 'tech', role: 'technicalAdmin', mfa: true, expiresAt: f.config.now() + minute }) });
+  await assert.rejects(other.issueTemporary(input.username), refused);
+});
+
+test('provisória vence em 24 horas e nova emissão invalida a anterior', async () => {
+  const f = fixture();
+  const first = await issue(f), second = await issue(f);
+  assert.equal(second.expiresAt - f.config.now(), 86400000);
+  assert.ok(first.password !== second.password);
+  await assert.rejects(f.auth.login({ ...input, password: first.password }), refused);
+  f.advance(86400000);
+  await assert.rejects(f.auth.login({ ...input, password: second.password }), refused);
+});
+
+test('autorização de troca expira em 30 minutos ou no limite das 24 horas', async () => {
+  for (const remaining of [60000, 86400000]) {
+    const f = fixture();
+    const { password } = await issue(f);
+    f.advance(86400000 - remaining);
+    const { token, data } = await f.auth.login({ ...input, password });
+    assert.equal(data.expiresAt - f.config.now(), Math.min(remaining, 1800000));
+    f.advance(data.expiresAt - f.config.now());
+    await assert.rejects(f.auth.changePassword(token, replacement(), true), refused);
+  }
+});
+
+test('cancelar ou reemitir invalida o primeiro acesso sem restaurar a provisória', async () => {
+  const f = fixture();
+  for (const action of ['logout', 'reset']) {
+    const { password } = await issue(f);
+    const { token } = await f.auth.login({ ...input, password });
+    if (action === 'logout') await f.auth.session(token, 'logout');
+    else await issue(f);
+    await assert.rejects(f.auth.changePassword(token, replacement(), true), refused);
+    await assert.rejects(f.auth.login({ ...input, password }), refused);
+  }
+});
+
+test('troca pessoal exige senha atual e substitui todas as sessões', async () => {
+  const f = fixture();
+  const { token } = await f.auth.login(input);
+  const other = await f.auth.login(input);
+  const next = replacement();
+  await assert.rejects(f.auth.changePassword(token, { ...next, currentPassword: bad.password }), refused);
+  assert.equal(f.account().failures.length, 1);
+  await assert.rejects(f.auth.changePassword(token, { ...replacement(input.password), currentPassword: input.password }), { status: 422 });
+  const updated = await f.auth.changePassword(token, { ...next, currentPassword: input.password });
+  for (const old of [token, other.token]) await assert.rejects(f.auth.session(old), refused);
+  await f.auth.session(updated.token);
+  await assert.rejects(f.auth.login(input), refused);
+  await f.auth.login({ ...input, password: next.newPassword });
+});
+
+test('redefinição concorrente vence alteração pessoal em andamento', async () => {
+  const f = fixture();
+  const { token } = await f.auth.login(input);
+  const original = f.config.accounts.save;
+  f.config.accounts.save = async (...args) => {
+    f.config.accounts.save = original;
+    await issue(f);
+    return original(...args);
+  };
+  await assert.rejects(f.auth.changePassword(token, { ...replacement(), currentPassword: input.password }), refused);
+  assert.ok(f.account().temporary && !f.account().sessions.length);
+});
+
+test('HTTP primeiro acesso restrito, confirmação, rotação, troca e sigilo', async t => {
+  const f = fixture();
+  const server = createApp({ auth: f.auth, writeLog: f.config.write }).listen(0, '127.0.0.1');
+  await new Promise(resolve => server.once('listening', resolve));
+  t.after(() => server.close());
+  const origin = 'http://127.0.0.1:' + server.address().port;
+  const post = (path, body, cookie = '', site = origin) => fetch(origin + '/api/v1/auth/' + path, {
+    method: 'POST', headers: { origin: site, cookie, 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  });
+  const { password } = await issue(f);
+  const response = await post('login', { ...input, password });
+  const cookie = response.headers.get('set-cookie').split(';')[0];
+  assert.equal((await response.json()).data.mustChangePassword, true);
+  assert.equal((await post('activity', undefined, cookie)).status, 401);
+  const action = 'password/first', next = replacement();
+  assert.equal((await post(action, next, '')).status, 401);
+  assert.equal((await post(action, next, cookie, 'http://localhost')).status, 403);
+  assert.equal((await post(action, { ...next, company: 'beta' }, cookie)).status, 422);
+  assert.equal((await post(action, replacement(password), cookie)).status, 422);
+  assert.equal((await post(action, { ...next, confirmation: randomUUID() }, cookie)).status, 422);
+  const ok = await post(action, next, cookie);
+  assert.equal(ok.status, 200);
+  const session = ok.headers.get('set-cookie').split(';')[0];
+  assert.ok(session !== cookie);
+  assert.equal((await post(action, next, cookie)).status, 401);
+  assert.equal((await post('password/reset', {}, session)).status, 404);
+  const change = { ...replacement(), currentPassword: next.newPassword };
+  const changed = await post('password/change', change, session);
+  assert.equal(changed.status, 200);
+  const snapshot = JSON.stringify(f.account()) + f.logs.join('') + await ok.text() + await changed.text();
+  for (const secret of [password, cookie.split('=')[1], session.split('=')[1], next.newPassword, change.newPassword]) {
+    assert.ok(!snapshot.includes(secret));
+  }
+  assert.ok(f.logs.some(line => line.includes('tech_1')));
+  f.config.accounts.byGrant = async () => { throw new Error(password); };
+  assert.equal((await post(action, next, cookie)).status, 503);
+});
+
+test('autorização técnica exige função, MFA, prazo, empresa, unidade e destinatário', async () => {
+  const f = fixture();
+  for (const mismatch of [{ role: 'manager' }, { mfa: false }, { expiresAt: f.config.now() },
+    { company: 'beta' }, { unit: 'outra' }, { name: 'outra' }]) {
+    const auth = createAuth({ ...f.config, authorizeReset: (_, ctx) => ({
+      ...ctx, actor: 'tech', role: 'technicalAdmin', mfa: true, expiresAt: f.config.now() + minute, ...mismatch }) });
+    await assert.rejects(auth.issueTemporary(input.username), { status: 403 });
+  }
+  assert.ok(f.account().passwordHash === passwordHash);
+});
+
+test('seis erros de senha atual bloqueiam a troca e o login por 15 minutos', async () => {
+  const f = fixture();
+  const { token } = await f.auth.login(input);
+  const next = replacement();
+  for (let i = 0; i < 6; i++) {
+    await assert.rejects(f.auth.changePassword(token, { ...next, currentPassword: bad.password }), refused);
+  }
+  const correct = { ...next, currentPassword: input.password };
+  await assert.rejects(f.auth.changePassword(token, correct), refused);
+  await assert.rejects(f.auth.login(input), refused);
+  f.advance(15 * minute);
+  await f.auth.changePassword(token, correct);
 });

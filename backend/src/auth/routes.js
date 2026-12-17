@@ -8,10 +8,11 @@
  * @created 2026-12-16
  * @lastModified 2026-12-16
  * @modifiedBy Matheus Rodrigues
- * @version 0.4.0
+ * @version 0.5.0
  * @status Development
  * @scope MVP
  * @erpCore Adaptable
+ * @history 2026-12-16 | 0.5.0 | Matheus Rodrigues | FEAT | Password lifecycle / Ciclo de senhas
  * @history 2026-12-16 | 0.4.0 | Matheus Rodrigues | FEAT | Local access and session middleware / Acesso local e middleware de sessão
  */
 
@@ -23,6 +24,13 @@ const credentials = validateBody({
   username: v => typeof v === 'string' && v.length <= 128 && v.trim().length > 0,
   password: v => typeof v === 'string' && v.length > 0 && [...v].length <= 128,
 });
+
+function readToken(req, res) {
+  const prefix = res.locals.cookie + '=';
+  const values = (req.get('Cookie') ?? '').split(';').map(v => v.trim()).filter(v => v.startsWith(prefix));
+  const token = values.length === 1 && values[0].slice(prefix.length);
+  return /^[\w-]{43}$/.test(token) ? token : null;
+}
 
 export function sessionGuard(auth) {
   function guard(req, res, next) {
@@ -52,10 +60,7 @@ export function sessionGuard(auth) {
   function protectedAction(action = 'read') {
     return handle(async (req, res, next) => {
       if (req.body !== undefined) throw new HttpProblem(400);
-      const prefix = res.locals.cookie + '=';
-      const values = (req.get('Cookie') ?? '').split(';').map(v => v.trim()).filter(v => v.startsWith(prefix));
-      const token = values.length === 1 && values[0].slice(prefix.length);
-      const data = await auth.session(/^[\w-]{43}$/.test(token) ? token : null, action);
+      const data = await auth.session(readToken(req, res), action);
       if (action === 'logout') {
         res.clearCookie(res.locals.cookie, options);
         res.status(204).end();
@@ -71,16 +76,23 @@ export function sessionGuard(auth) {
 export function mountAuth(app, auth) {
   let busy = 0;
   const { guard, options, handle, protectedAction } = sessionGuard(auth);
-  app.post(root + '/login', guard, credentials, handle(async (_req, res) => {
-    // EN: Bound simultaneous scrypt work. PT: Limitar derivações simultâneas.
+  const run = operation => handle(async (req, res) => {
+    // EN: Share the scrypt limit across routes. PT: Limite único de scrypt para as rotas.
     if (busy >= 8) throw new HttpProblem(503);
     busy++;
     try {
-      const { token, data } = await auth.login(res.locals.input);
+      const { token, data } = await operation(res.locals.input, readToken(req, res));
       res.cookie(res.locals.cookie, token, options);
       sendData(res, data);
     } finally { busy--; }
-  }));
+  });
+  const field = v => typeof v === 'string' && v.length > 0 && [...v].length <= 128;
+  const next = { newPassword: field, confirmation: field };
+  app.post(root + '/login', guard, credentials, run(input => auth.login(input)));
+  app.post(root + '/password/first', guard, validateBody(next),
+    run((input, token) => auth.changePassword(token, input, true)));
+  app.post(root + '/password/change', guard, validateBody({ ...next, currentPassword: field }),
+    run((input, token) => auth.changePassword(token, input)));
 
   const respond = (_req, res) => sendData(res, res.locals.session);
   app.get(root + '/session', guard, protectedAction('read'), respond);

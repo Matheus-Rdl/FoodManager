@@ -8,10 +8,11 @@
  * @created 2026-12-16
  * @lastModified 2026-12-16
  * @modifiedBy Matheus Rodrigues
- * @version 0.4.0
+ * @version 0.5.0
  * @status Development
  * @scope MVP
  * @erpCore Adaptable
+ * @history 2026-12-16 | 0.5.0 | Matheus Rodrigues | TEST | Password lifecycle / Ciclo de senhas
  * @history 2026-12-16 | 0.4.0 | Matheus Rodrigues | TEST | Multi-company MongoDB checks / Verificação multiempresa com MongoDB
  */
 
@@ -80,7 +81,33 @@ test('MongoDB real • login HTTP, isolamento, persistência, concorrência e re
     await alpha.session(token, 'logout');
     await assert.rejects(alpha.session(token), { status: 401 });
     await alpha.session(second.token);
+    const technical = createAuth({ accounts: mongoAccounts(connections, 'alpha'),
+      company: 'alpha', unit: 'loja', now: () => time, write() {}, authorizeReset: (_, ctx) => ({
+        ...ctx, actor: 'test_operator', role: 'technicalAdmin', mfa: true, expiresAt: time + 60000 }) });
+    const { password } = await technical.issueTemporary(username);
+    await assert.rejects(alpha.session(second.token), { status: 401 });
+    await beta.session(other.token);
+    // EN: Exactly one winner at each step. PT: Só uma operação vence em cada etapa.
+    async function race(run) {
+      const results = await Promise.allSettled([run(), run()]);
+      const winners = results.filter(r => r.status === 'fulfilled');
+      assert.equal(winners.length, 1);
+      assert.equal(results.find(r => r.status === 'rejected').reason.status, 401);
+      return winners[0].value;
+    }
+    const grant = await race(() => service('alpha').login({ username, password }));
+    await assert.rejects(alpha.session(grant.token), { status: 401 });
+    const newPassword = randomUUID() + '!7';
+    const body = { newPassword, confirmation: newPassword };
+    await assert.rejects(beta.changePassword(grant.token, body, true), { status: 401 });
+    const fresh = await race(() => service('alpha').changePassword(grant.token, body, true));
+    await alpha.session(fresh.token);
+    await alpha.login({ username, password: newPassword });
+    await beta.login(input);
+    const saved = JSON.stringify(await mongoAccounts(connections, 'alpha').byName(username));
+    for (const value of [newPassword, password, grant.token, fresh.token]) assert.ok(!saved.includes(value));
     await alpha.revoke(username, 'inactive');
+    await assert.rejects(alpha.session(fresh.token), { status: 401 });
     await assert.rejects(alpha.session(second.token), { status: 401 });
     await beta.session(other.token);
   } finally {

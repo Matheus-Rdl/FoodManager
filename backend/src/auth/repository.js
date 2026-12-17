@@ -8,10 +8,11 @@
  * @created 2026-12-16
  * @lastModified 2026-12-16
  * @modifiedBy Matheus Rodrigues
- * @version 0.4.0
+ * @version 0.5.0
  * @status Development
  * @scope MVP
  * @erpCore Adaptable
+ * @history 2026-12-16 | 0.5.0 | Matheus Rodrigues | FEAT | Password lifecycle / Ciclo de senhas
  * @history 2026-12-16 | 0.4.0 | Matheus Rodrigues | FEAT | Atomic account persistence / Persistência atômica de contas
  */
 
@@ -24,6 +25,7 @@ export function mongoAccounts(connections, company) {
   return {
     async byName(name) { return (await collection()).findOne({ _id: name }); },
     async byToken(hash) { return (await collection()).findOne({ 'sessions.hash': hash }); },
+    async byGrant(hash) { return (await collection()).findOne({ 'firstGrant.hash': hash }); },
     async save(record, revision) {
       const result = await (await collection()).replaceOne({ _id: record._id, revision }, record);
       return result.matchedCount === 1;

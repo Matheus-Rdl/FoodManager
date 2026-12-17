@@ -8,10 +8,11 @@
  * @created 2026-12-16
  * @lastModified 2026-12-16
  * @modifiedBy Matheus Rodrigues
- * @version 0.4.0
+ * @version 0.5.0
  * @status Development
  * @scope MVP
  * @erpCore Adaptable
+ * @history 2026-12-16 | 0.5.0 | Matheus Rodrigues | FEAT | Password lifecycle / Ciclo de senhas
  * @history 2026-12-16 | 0.4.0 | Matheus Rodrigues | FEAT | Password derivation and verification / Derivação e verificação de senhas
  */
 
@@ -34,4 +35,15 @@ export async function matches(password, encoded) {
   const [salt, hex] = (valid ? encoded : fallback).split(':');
   const actual = await derive(password, salt, 32, options);
   return timingSafeEqual(actual, Buffer.from(hex, 'hex')) && valid;
+}
+
+// EN: Count Unicode code points without trimming. PT: Contar pontos de código sem remover espaços.
+export function acceptable(value) {
+  if (typeof value !== 'string' || !value.isWellFormed()) return false;
+  const size = [...value].length;
+  return size >= 8 && size <= 128 && /[0-9]/.test(value) && /[\p{P}\p{S}]/u.test(value);
+}
+
+export function temporaryPassword() {
+  return randomBytes(18).toString('base64url') + '!7';
 }
