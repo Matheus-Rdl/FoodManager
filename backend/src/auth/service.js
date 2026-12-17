@@ -6,17 +6,19 @@
  *              PT: Ciclo das sessões e janela móvel de tentativas.
  * @author Matheus Rodrigues
  * @created 2026-12-16
- * @lastModified 2026-12-16
+ * @lastModified 2026-12-17
  * @modifiedBy Matheus Rodrigues
- * @version 0.5.0
+ * @version 0.6.0
  * @status Development
  * @scope MVP
  * @erpCore Adaptable
+ * @history 2026-12-17 | 0.6.0 | Matheus Rodrigues | FEAT | Scoped authorization / Autorização por escopo
  * @history 2026-12-16 | 0.5.0 | Matheus Rodrigues | FEAT | Password lifecycle / Ciclo de senhas
  * @history 2026-12-16 | 0.4.0 | Matheus Rodrigues | FEAT | Session lifecycle and sliding attempt window / Ciclo das sessões e janela móvel de tentativas
  */
 
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { evaluate } from './authorization.js';
 import { HttpProblem } from '../core/http/problem.js';
 import { matches, hashPassword, temporaryPassword, acceptable } from './password.js';
 
@@ -145,6 +147,24 @@ export function createAuth({ accounts, company, unit, now = Date.now, write = co
     });
   }
 
+  // EN: Resolve the resource by scope, then re-read rights after asynchronous work.
+  // PT: Consultar pelo escopo e reler direitos após o trabalho assíncrono.
+  async function authorize(token, action, resource) {
+    if (typeof token !== 'string' || !token) deny('session.refused');
+    const hash = digest(token);
+    const account = await accounts.byToken(hash);
+    inspect(account, hash);
+    return evaluate(account, company, unit, action, resource);
+  }
+
+  async function authorizeById(token, action, id, lookup) {
+    await session(token);
+    if (typeof id !== 'string' || !id.trim()) return 'deny';
+    const resource = await lookup({ company, unit, id });
+    if (resource?.id !== id) return 'deny';
+    return authorize(token, action, resource);
+  }
+
   // EN: Only a trusted server adapter may identify the operator.
   // PT: Apenas um adaptador confiável do servidor identifica o operador.
   async function issueTemporary(name, principal) {
@@ -217,5 +237,5 @@ export function createAuth({ accounts, company, unit, now = Date.now, write = co
       return () => { audit('revoke.' + reason, a); };
     });
   }
-  return { login, session, revoke, issueTemporary, changePassword };
+  return { login, session, authorize, authorizeById, revoke, issueTemporary, changePassword };
 }

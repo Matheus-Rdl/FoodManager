@@ -6,12 +6,13 @@
  *              PT: Verificação multiempresa com MongoDB.
  * @author Matheus Rodrigues
  * @created 2026-12-16
- * @lastModified 2026-12-16
+ * @lastModified 2026-12-17
  * @modifiedBy Matheus Rodrigues
- * @version 0.5.0
+ * @version 0.6.0
  * @status Development
  * @scope MVP
  * @erpCore Adaptable
+ * @history 2026-12-17 | 0.6.0 | Matheus Rodrigues | TEST | Scoped authorization / Autorização por escopo
  * @history 2026-12-16 | 0.5.0 | Matheus Rodrigues | TEST | Password lifecycle / Ciclo de senhas
  * @history 2026-12-16 | 0.4.0 | Matheus Rodrigues | TEST | Multi-company MongoDB checks / Verificação multiempresa com MongoDB
  */
@@ -48,6 +49,8 @@ test('MongoDB real • login HTTP, isolamento, persistência, concorrência e re
       const col = db.collection('auth_accounts_v1');
       const actor = randomUUID();
       await col.insertOne({ _id: username, actor, company, revision: randomUUID(), units: ['loja'],
+        access: [{ unit: 'loja', roles: company === 'alpha' ? ['manager'] : ['attendant'],
+          grants: [], custom: [], denials: [] }],
         active: true, member: true, passwordHash: await hashPassword(input.password), failures: [], sessions: [] });
       ids.push({ col, actor });
     }
@@ -68,6 +71,21 @@ test('MongoDB real • login HTTP, isolamento, persistência, concorrência e re
     assert.ok(!JSON.stringify(record).includes(token));
     assert.ok(!JSON.stringify(record).includes(input.password));
 
+    const scope = { company: 'alpha', unit: 'loja' };
+    const action = 'cash.open';
+    assert.equal(await alpha.authorize(token, action, scope), 'allow');
+    await assert.rejects(beta.authorize(token, action, scope), { status: 401 });
+    // EN: Two writers race on the same revision. PT: Duas escritas disputam a mesma revisão.
+    const repo = mongoAccounts(connections, 'alpha');
+    const changed = structuredClone(record);
+    changed.access[0].denials = [action];
+    const raceResults = await Promise.all([1, 2].map(() =>
+      repo.save({ ...changed, revision: randomUUID() }, record.revision)));
+    assert.equal(raceResults.filter(Boolean).length, 1);
+    assert.equal(await repo.save({ ...record, revision: randomUUID() }, record.revision), false);
+    await alpha.session(token, 'activity');
+    assert.equal(await service('alpha').authorize(token, action, scope), 'deny');
+
     // EN: Independent workers contend for one revision. PT: Servidores disputam a mesma revisão.
     await Promise.all(Array.from({ length: 6 }, () =>
       assert.rejects(service('alpha').login(bad), { status: 401 })));
@@ -75,6 +93,8 @@ test('MongoDB real • login HTTP, isolamento, persistência, concorrência e re
     assert.equal(locked.lockedUntil, time + 900000);
     await assert.rejects(alpha.login(input), { status: 401 });
     const other = await beta.login(input);
+    assert.equal(await beta.authorize(other.token, action, { ...scope, company: 'beta' }), 'deny');
+    assert.equal(await beta.authorize(other.token, 'order.dineIn', { ...scope, company: 'beta' }), 'allow');
     await assert.rejects(alpha.session(other.token), { status: 401 });
     time += 900000;
     const second = await alpha.login(input);

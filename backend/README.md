@@ -5,28 +5,53 @@
 @description EN: Local backend and isolated database testing / PT: Backend local e teste de bancos isolados
 @author ERP Company (elaboração assistida)
 @created 2026-12-15
-@lastModified 2026-12-16
-@version 1.4.0
+@lastModified 2026-12-17
+@version 1.5.0
 @status Development
 @scope MVP
 @erpCore Adaptable
+@history 2026-12-17 | 1.5.0 | ERP Company | DOCS | Permission decisions / Decisões de acesso
 @history 2026-12-16 | 1.4.0 | ERP Company | DOCS | Password lifecycle / Ciclo de senhas
 @history 2026-12-16 | 1.3.0 | ERP Company | DOCS | Local sessions / Sessões locais
 @history 2026-12-16 | 1.2.0 | ERP Company | DOCS | HTTP contracts / Contratos HTTP
 @history 2026-12-16 | 1.1.0 | ERP Company | DOCS | MongoDB test foundation / Fundação de teste MongoDB
 @history 2026-12-15 | 1.0.0 | ERP Company | DOCS | Initial release / Primeira entrega
 -->
-# FoodManager — Backend local (Commit 23)
+# FoodManager — Backend local (Commit 24)
 
-Backend 0.5.0. Autenticação local com dados sintéticos e sessões por empresa. Sem dados de negócio, ERP Master ou migração. Não é produção. Drivers Express 5.3.0 e MongoDB 7.10.1 fixados. Node 24 LTS de referência; Node 26 admitido, revalidar no Windows.
+Backend 0.6.0. Autenticação local com dados sintéticos e sessões por empresa. Sem dados de negócio, ERP Master ou migração. Não é produção. Drivers Express 5.3.0 e MongoDB 7.10.1 fixados. Node 24 LTS de referência; Node 26 admitido, revalidar no Windows.
+
+## Permissões por ação, empresa e unidade
+
+D1 a D5 e o núcleo do Commit 24 foram aprovados em 17/12/2026. O catálogo inicial em src/auth/permissions.js cobre 15 ações. Cada regra aponta para o ID da matriz 1.0.0. Demais ações ficam negadas. Não existem novas rotas, cadastro de funções, gravações administrativas, aprovações reais ou operações de negócio. Os testes usam contas fictícias.
+
+**Contrato interno.** Chame auth.authorize(token, action, resource) apenas no servidor. Use ação fixa por operação e recurso resolvido pelo servidor com company e unit. Para consultas por chave, auth.authorizeById(token, action, id, lookup) passa company, unit e id ao repositório. Filtre pelos três na consulta. O serviço confere o retorno e relê a sessão após a consulta. Nunca copie dados de autoridade, valores apurados ou classificações do corpo HTTP. Sessão inválida gera 401. Compare sempre pela igualdade estrita com 'allow'. As strings 'deny' e 'request' também são verdadeiras em condições booleanas. Recuse ambas para execução. Não exponha ao cliente a existência de registros de terceiros.
+
+**Vínculo.** O documento da conta mantém access como lista de vínculos, um por unidade. Exemplo de vínculo fictício:
+
+```json
+{"unit":"loja","roles":["attendant"],"custom":[["order.delivery"]],"grants":[],"denials":[]}
+```
+
+owner = proprietário, manager = gestor, supervisor = gerente, reception = recepção, attendant = atendente. technicalAdmin isolado não concede acesso comercial. custom contém listas de ações delegáveis por função personalizada. grants e denials são exceções pessoais. Um veto prevalece. Conta sem access continua com login, mas sem ações autorizadas. Não há migração. Recalcule funções no servidor e grave toda alteração com revisão nova e comparação da anterior. O repositório existente já lê a conta completa. Nunca reutilize uma decisão entre operações.
+
+**Restrições e limites.**
+
+- D1. manager.disable é uma pré-verificação. Exige alvo gestor distinto, proprietário ativo com administração de acessos remanescente, confirmação de senha e auditoria disponível. O módulo administrativo futuro deverá apurar esses fatos e serializar alterações de responsáveis da empresa em uma única operação atômica. A revisão individual não impede disputas entre duas contas. Não habilitar inativação com esta verificação isolada.
+- D2. Listas explícitas preservam poderes exclusivos. access.edit exige actor diferente, kind ordinary e grant delegável. Não habilita gestão de titulares ou acesso técnico.
+- D3. request indica apenas a possibilidade de solicitar. Autorizações futuras deverão estar vinculadas à operação e valores e ser consumidas uma vez. Nenhum campo de aprovação enviado pelo cliente é aceito.
+- D4. Para recepção, aplique a mesma ação às telas, consultas e exportações equivalentes. Sem blind falso ou firstCount verdadeiro, bloqueie totais, salvo proprietário ou gestor. A permissão de exportar jamais substitui a autorização sobre os dados.
+- D5. delivery.fee exige cents inteiro não negativo e reason. Zero passa também por delivery.free. Calcular no servidor o valor final. Não há emissão de gratuidade neste núcleo.
+
+Antes de qualquer escrita futura, revalide o vínculo e as condições do recurso na própria transação. Em erro de leitura, recuse a operação. Para incluir uma ação, associe o ID da matriz, limite a delegação, trate condições específicas e teste casos positivos, negativos e concorrentes.
 
 ## Senhas e primeiro acesso
 
-Base de referência a89c440. Conferir a árvore antes de aplicar os nove arquivos na raiz. Preservar alterações locais. Nenhuma exclusão, nova dependência ou migração. Validar apenas em ambiente isolado. A tela demonstrativa não chama esta API.
+Base de referência 976806a. Conferir a árvore antes de aplicar os nove arquivos na raiz. Preservar alterações locais. Nenhuma exclusão, nova dependência ou migração. Validar apenas em ambiente isolado. A tela demonstrativa não chama esta API.
 
 **Emissão interna.** Para uma conta já existente, ativa e vinculada à unidade, issueTemporary(name, principal) gera uma senha aleatória individual com 144 bits aleatórios. Entregar por canal privado apenas uma vez. O método devolve a senha e expiresAt somente após gravação confirmada. Uma reemissão substitui a anterior e revoga todas as sessões e autorizações de troca da conta naquela empresa. Preserva bloqueios em andamento. O acesso de outras empresas e o caixa compartilhado permanecem independentes.
 
-A aplicação padrão nega a emissão. Não existe rota administrativa. O adaptador confiável authorizeReset deve validar o operador no servidor e devolver actor opaco, role igual a technicalAdmin, mfa verdadeiro, company, unit, name do destinatário e expiresAt em milissegundos. Nunca repassar informações de autorização recebidas do navegador. Apenas os testes simulam essa autorização. A matriz de permissões e a verificação real de MFA ficam para 24 e 26. O gerenciador de contas ainda não faz parte desta versão.
+A aplicação padrão nega a emissão. Não existe rota administrativa. O adaptador confiável authorizeReset deve validar o operador no servidor e devolver actor opaco, role igual a technicalAdmin, mfa verdadeiro, company, unit, name do destinatário e expiresAt em milissegundos. Nunca repassar informações de autorização recebidas do navegador. Apenas os testes simulam essa autorização. O núcleo do 24 não substitui o MFA técnico previsto no 26. O gerenciador de contas ainda não faz parte desta versão.
 
 **Primeiro acesso.** A provisória vence em 24 horas. O primeiro login correto consome a senha e emite um cookie restrito. A resposta traz mustChangePassword, expiresAt e serverTime. A autorização dura até 30 minutos, limitada ao vencimento original. Não permite consultar sessão nem registrar atividade. A confirmação inválida permite corrigir os campos dentro desse prazo. Cancelar por logout, perder o cookie ou deixar o prazo vencer exige nova emissão técnica. Tratar a perda da resposta de emissão como motivo para reemitir. Não recuperar a senha no banco.
 
@@ -36,7 +61,7 @@ A aplicação padrão nega a emissão. Não existe rota administrativa. O adapta
 
 ## Autenticação do Commit 23
 
-Para repetir a validação, use a instalação de teste das seções 1 a 3. As dependências permanecem iguais. Com node_modules compatível, não é preciso reinstalar. Execute `npm run check`, `npm test` e `npm run test:mongodb` em backend. O último comando exige o registro das empresas fictícias alpha e beta e a instância dedicada na porta 27018. Espere 105 testes padrão e 2 de integração. Não use bancos de produção.
+Para repetir a validação, use a instalação de teste das seções 1 a 3. As dependências permanecem iguais. Com node_modules compatível, não é preciso reinstalar. Execute `npm run check`, `npm test` e `npm run test:mongodb` em backend. O último comando exige o registro das empresas fictícias alpha e beta e a instância dedicada na porta 27018. Espere 114 testes padrão e 2 de integração. Não use bancos de produção.
 
 **Inicialização local.** As sondas continuam independentes. Sem as duas variáveis abaixo, as rotas de autenticação respondem 503. Configuração parcial ou empresa não registrada interrompe o início do servidor. A suíte cria seus próprios contextos e contas aleatórias temporárias. Nenhuma conta demonstrativa do frontend é importada. Para iniciar manualmente o serviço de uma empresa já configurada no registro, use na sessão do PowerShell:
 
@@ -71,11 +96,11 @@ As respostas 200 de sessão normal trazem em data o usuário, empresa, unidade e
 - src/auth/repository.js guarda as sessões e tentativas no documento empresarial auth_accounts_v1. A revisão é trocada em escrita condicional para impedir que ações concorrentes restaurem sessões revogadas ou percam falhas. A conta usa o nome em minúsculas sem espaços nas pontas como _id e um identificador interno actor para os eventos. Não reutilizar nomes sem avaliar o histórico. Sessões vencidas são recusadas imediatamente e removidas na próxima entrada bem-sucedida. Avaliar índices, retenção e volume antes da produção.
 - src/auth/service.js valida empresa, unidade, conta ativa e vínculo. revoke admite inactive, membership e all. O caminho antigo de substituição direta de hash foi desativado. Eventos de acesso vão para a saída estruturada sem senha, cookie ou hash.
 - src/auth/routes.js aplica o contexto, valida campos e controla o cookie. Não registrar corpos HTTP. Para diagnosticar, conferir health, ready, contexto e resultados das suítes. Não enviar .env ou registros com segredos.
-- Para reverter, interromper este serviço, preservar edições próprias e restaurar os nove arquivos da cópia de a89c440. Não restaurar senhas ou sessões antigas. Se houver contas com troca incompleta, concluir ou reemitir no 0.5.0 antes da reversão. O 0.4.0 não interpreta os campos novos. Validar a base restaurada em ambiente de teste.
+- Para reverter, interrompa o serviço e preserve alterações locais. Restaure as seis versões anteriores de README.md, package.json, package-lock.json, src/auth/service.js, tests/auth.test.js e integration/auth.test.js. Retire apenas os três arquivos novos deste pacote, src/auth/permissions.js, src/auth/authorization.js e tests/authorization.test.js. Repita os testes do 23. Não restaure dados nem sessões.
 
 ## 1. Pré-requisitos e instalação
 
-- Aplicar somente o ZIP incremental na raiz do FoodManager após verificar branch, HEAD e alterações locais. Referência informada para 22.1 em main, 5197d6c.
+- Aplicar somente o ZIP incremental na raiz do FoodManager após verificar branch, HEAD e alterações locais. Referência informada para 23 em main, 976806a.
 - Não sobrescrever o arquivo .env real nem copiar segredos para documentação, chat ou Git.
 - Não conectar, alterar ou reutilizar o banco, cluster, porta ou credenciais do DanceManager.
 - Instalar dependências conforme lockfile:
@@ -90,7 +115,7 @@ npm test
 npm audit --omit=dev
 ```
 
-Resultado esperado: 20 arquivos JS verificados, 105 testes padrão aprovados (95 anteriores e 10 novos). O teste real MongoDB é separado e obrigatório para aceite do isolamento.
+Resultado esperado: 23 arquivos JS verificados, 114 testes padrão aprovados (105 anteriores e 9 novos). O teste real MongoDB é separado e obrigatório para aceite do isolamento.
 
 ## 2. Ambiente local MongoDB exclusivamente de teste
 
@@ -170,9 +195,9 @@ Invoke-RestMethod http://127.0.0.1:3001/api/v1/ready | ConvertTo-Json
 ## 4. Validação frontend e Git
 
 Após parar backend, executar npm test, npm run lint e npm run build em frontend. Sem alteração do frontend. Na raiz, conferir git status --short, git log -1 --oneline, git diff --stat, revisar apenas arquivos previstos no manifesto e excluir .env e ZIPs locais do staging. Não usar git add . e não publicar sem autorização. Mensagem proposta:
-feat: implementa senhas provisórias e troca obrigatória no FoodManager
+feat(auth): valida permissões por ação, empresa e unidade
 
-Após aprovação local e confirmação do commit, atualizar roadmap, changelog e status. Não promover software para 1.0.0; não iniciar Commit 24 automaticamente.
+Após aprovação local e confirmação do commit, atualizar roadmap, changelog e status. Não promover software para 1.0.0; não iniciar Commit 25 automaticamente.
 
 ## 5. Manutenção
 

@@ -6,12 +6,13 @@
  *              PT: Testes de sessão e HTTP.
  * @author Matheus Rodrigues
  * @created 2026-12-16
- * @lastModified 2026-12-16
+ * @lastModified 2026-12-17
  * @modifiedBy Matheus Rodrigues
- * @version 0.5.0
+ * @version 0.6.0
  * @status Development
  * @scope MVP
  * @erpCore Adaptable
+ * @history 2026-12-17 | 0.6.0 | Matheus Rodrigues | TEST | Scoped authorization / Autorização por escopo
  * @history 2026-12-16 | 0.5.0 | Matheus Rodrigues | TEST | Password lifecycle / Ciclo de senhas
  * @history 2026-12-16 | 0.4.0 | Matheus Rodrigues | TEST | Session and HTTP tests / Testes de sessão e HTTP
  */
@@ -159,6 +160,7 @@ test('HTTP exige origem local e campos exatos, usa cookie de sessão e falha fec
   });
   assert.equal((await request('login', input, '', 'http://localhost')).status, 403);
   assert.equal((await request('login', { ...input, company: 'beta' })).status, 422);
+  assert.equal((await request('login', { ...input, roles: ['owner'], grants: ['cash.open'] })).status, 422);
   assert.equal((await request('login', { ...input, username: 'ausente' })).status, 401);
   const login = await request('login', input);
   assert.equal(login.status, 200);
@@ -357,4 +359,45 @@ test('seis erros de senha atual bloqueiam a troca e o login por 15 minutos', asy
   await assert.rejects(f.auth.login(input), refused);
   f.advance(15 * minute);
   await f.auth.changePassword(token, correct);
+});
+
+test('permissões por unidade, leitura por ID e perda de acesso durante a consulta', async () => {
+  const f = fixture();
+  const scope = { company: 'alpha', unit: 'loja' };
+  const action = 'order.dineIn';
+  const entry = { roles: ['attendant'], unit: 'loja', grants: [], custom: [], denials: [] };
+  f.account().units.push('filial');
+  f.account().access = [entry, { ...entry, unit: 'filial', roles: [] }];
+  const { token } = await f.auth.login(input);
+  const other = createAuth({ ...f.config, unit: 'filial' });
+  const second = await other.login(input);
+  await assert.rejects(other.authorize(token, action, scope), refused);
+  assert.equal(await other.authorize(second.token, action, { ...scope, unit: 'filial', roles: ['owner'] }), 'deny');
+  const byId = lookup => f.auth.authorizeById(token, action, '1', lookup);
+  assert.equal(await byId(async query => query), 'allow');
+  for (const change of [{ company: 'beta' }, { unit: 'filial' }, { id: '2' }]) {
+    assert.equal(await byId(async query => ({ ...query, ...change })), 'deny');
+  }
+  assert.equal(await byId(async query => {
+    assert.deepEqual(query, { ...scope, id: '1' });
+    f.account().access[0].denials.push(action);
+    f.account().revision = randomUUID();
+    return query;
+  }), 'deny');
+  assert.equal(await f.auth.authorize(token, action, scope), 'deny');
+  await f.auth.revoke(input.username, 'all');
+  await assert.rejects(f.auth.authorize(token, action, scope), refused);
+});
+
+test('autorização exige conta ativa, sessão vigente e primeiro acesso concluído', async () => {
+  const f = fixture();
+  const decide = token => f.auth.authorize(token, 'order.delivery', { company: 'alpha', unit: 'loja' });
+  const { token } = await f.auth.login(input);
+  f.account().active = false;
+  await assert.rejects(decide(token), refused);
+  f.account().active = true;
+  f.advance(30 * minute);
+  await assert.rejects(decide(token), refused);
+  const { password } = await issue(f);
+  await assert.rejects(decide((await f.auth.login({ ...input, password })).token), refused);
 });
