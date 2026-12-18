@@ -7,10 +7,11 @@
  * @created 2026-12-17
  * @lastModified 2026-12-18
  * @modifiedBy Matheus Rodrigues
- * @version 0.14.0
+ * @version 0.16.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-18 | 0.16.0 | Matheus Rodrigues | FEAT | Team assignments / Vínculos e funções por unidade
  * @history 2026-12-18 | 0.14.0 | Matheus Rodrigues | FEAT | Payment settings / Meios de pagamento e maquininhas
  * @history 2026-12-17 | 0.13.0 | Matheus Rodrigues | FEAT | Unit catalogs / Categorias e funções por unidade
  */
@@ -24,21 +25,33 @@ export function catalogStore(connections, context, namespace = '') {
   const db = async () => (await connections.getDatabase(company)).collection(source);
   const filter = { company, unit, _id: { $gte: prefix, $lt: prefix + '~' } };
   // EN: Ordered immutable events, one version per unit. PT: Cada revisão guarda só o item alterado.
-  async function load() {
+  async function load(personId) {
     const rows = new Map();
+    const links = new Map(), changes = [];
     let revision = 0;
     const cursor = (await db()).find(filter, { projection: { record:1, revision:1, at:1, actor:1 } }).sort({ _id:1 });
     for await (const row of cursor) {
       if (row.revision !== ++revision) throw new HttpProblem(503);
+      // EN: Compete for the same revision. PT: Uma única sequência arbitra vínculo e inativação.
+      if (row.record.type === 'assignment') {
+        links.set(row.record.id,row.record);
+        if (row.record.id === personId) changes.push({at:row.at,actor:row.actor,...row.record.snapshot});
+        continue;
+      }
       rows.set(row.record.id, { ...row.record, changedAt:row.at, changedBy:row.actor });
     }
-    return { revision, entries:[...rows.values()] };
+    const assignments=[...links.values()];
+    for (const job of rows.values()) if (job.type==='job_function') {
+      job.primaryCount=assignments.filter(a=>a.primary===job.id).length;
+      job.extraCount=assignments.filter(a=>a.extra.includes(job.id)).length;
+    }
+    return { revision, entries:[...rows.values()], assignments, changes };
   }
   async function append(revision, { record, action }, verify) {
     const collection = await db();
     const doc = { _id:prefix + String(revision).padStart(16,'0'), company, unit, actor, at:Date.now(),
       revision, action, record, ...(labUnit ? { labUnit } : {}) };
-    const event = await trail.stage(doc, 'catalog.' + action, {actor, deviceId, target:record.id, historyIndex:revision}, true);
+    const event = await trail.stage(doc, record.type==='assignment' ? 'person.linked' : 'catalog.' + action, {actor, deviceId, target:record.id, historyIndex:revision}, true);
     await verify();
     try {
       await collection.insertOne(doc, { writeConcern:{w:'majority',j:true} });

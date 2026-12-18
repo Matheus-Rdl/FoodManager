@@ -7,10 +7,11 @@
  * @created 2026-12-18
  * @lastModified 2026-12-18
  * @modifiedBy Matheus Rodrigues
- * @version 0.15.0
+ * @version 0.16.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-18 | 0.16.0 | Matheus Rodrigues | FEAT | Team assignments / Vínculos e funções por unidade
  * @history 2026-12-18 | 0.15.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
  */
 
@@ -65,7 +66,7 @@ function checkPhoto(url) {
 }
 export function rights({allow}) {
   const read=allow('staff.read'), edit=read && allow('staff.edit'), full=read && allow('staff.private');
-  return {read, edit, full, create:allow('staff.create'), fields:edit && full && allow('staff.fields')};
+  return {read, edit, full, link:read && allow('staff.link'), multiple:read && allow('staff.multiple'), create:allow('staff.create'), fields:edit && full && allow('staff.fields')};
 }
 export function validate(value, full, fields) {
   const keys=full ? {...basic,...personal} : basic;

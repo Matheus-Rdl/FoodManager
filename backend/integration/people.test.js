@@ -7,10 +7,11 @@
  * @created 2026-12-18
  * @lastModified 2026-12-18
  * @modifiedBy Matheus Rodrigues
- * @version 0.15.0
+ * @version 0.16.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-18 | 0.16.0 | Matheus Rodrigues | FEAT | Team assignments / Vínculos e funções por unidade
  * @history 2026-12-18 | 0.15.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
  */
 
@@ -24,7 +25,7 @@ import { readCompanyRegistry } from '../src/core/tenancy/registry.js';
 import { createConnectionManager } from '../src/core/database/connections.js';
 import { createAudit } from '../src/core/audit/service.js';
 import { mongoAudit } from '../src/core/audit/repository.js';
-test('30.1 • cadastro sem login, CPF concorrente, edição e privacidade', async t => {
+test('30.1–30.2 • vínculo, contagens, concorrência, cadastro sem login, CPF concorrente, edição e privacidade', async t => {
   const {origin, accounts, code, close} = await startLab();
   t.after(close);
   const cookies = new Map();
@@ -65,8 +66,43 @@ test('30.1 • cadastro sem login, CPF concorrente, edição e privacidade', asy
   assert.ok(many.every(r=>r.ok));
   const codes=(await (await read()).json()).data.rows.map(r=>r.code);
   assert.deepEqual(codes,[1,2,3,4,5]);
+  const catalog=async()=> (await (await request('/api/v1/catalogs')).json()).data;
+  const job=(revision,name,key=null)=>request('/api/v1/catalogs',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({id:key,type:'job_function',revision,value:{name,active:!key,description:'',color:'#123456',
+      position:1,sector:'Teste',profile:''}})});
+  assert.equal((await job(0,'Caixa')).status,200);
+  assert.equal((await job(1,'Produção')).status,200);
+  const [first,second]=(await catalog()).entries.map(e=>e.id);
+  const assignment={id,revision:2,value:{kind:'CLT',start:'2026-12-18',primary:first,extra:[second],manager:null}};
+  const link=data=>post(data,'/assign');
+  const pair=await Promise.all([link(assignment),link(assignment)]);
+  assert.deepEqual(pair.map(r=>r.status).sort(),[200,409]);
+  assert.equal((await job(3,'Produção',second)).status,409);
+  assert.equal((await job(3,'Caixa',first)).status,409);
+  const promoted={...assignment,revision:3,value:{...assignment.value,primary:second,extra:[]}};
+  assert.equal((await link(promoted)).status,200);
+  assert.equal((await link(promoted)).status,409);
+  const newJob=await job(4,'Entrega');
+  assert.equal(newJob.status,200);
+  const third=(await catalog()).entries[2].id;
   await auth.logout();
   await enter(accounts[4]);
+  assert.equal((await link({...promoted,revision:5,value:{...promoted.value,extra:[third]}})).status,403);
+  await auth.logout();
+  await enter(accounts[0]);
+  const work=async()=> (await (await post({id},'/work')).json()).data;
+  assert.deepEqual((await work()).history.map(e=>e.primary),['Produção','Caixa']);
+  const race=await Promise.all([job(5,'Caixa',first),link({...assignment,revision:5})]);
+  assert.deepEqual(race.map(r=>r.status).sort(),[200,409]);
+  const result=await catalog();
+  assert.equal(result.entries[0].primaryCount,Number(result.entries[0].active));
+  assert.equal(result.entries[1].extraCount,Number(result.entries[0].active));
+  assert.equal(result.revision,6);
+  assert.ok(!JSON.stringify(result).includes(id));
+  await auth.logout();
+  await enter(accounts[4]);
+  assert.equal((await link({...assignment,revision:6,value:{...promoted.value,extra:[first]}})).status,
+    result.entries[0].active?403:422);
   assert.equal((await request('/api/v1/settings')).status,403);
   assert.equal((await detail()).value.cpf,undefined);
   assert.equal((await post({cpf:value.cpf},'/search')).status,403);
@@ -76,6 +112,8 @@ test('30.1 • cadastro sem login, CPF concorrente, edição e privacidade', asy
   assert.equal((await post(update)).status,409);
   await auth.logout();
   await enter(accounts[5]);
+  assert.equal((await post({id},'/work')).status,403);
+  assert.equal((await link(assignment)).status,403);
   assert.equal((await read()).status,403);
   assert.equal((await post({id},'/detail')).status,403);
   assert.equal((await post(input)).status,403);
@@ -93,7 +131,7 @@ test('30.1 • cadastro sem login, CPF concorrente, edição e privacidade', asy
 });
 
 import { peopleStore } from '../src/people/repository.js';
-test('30.1 • código e CPF por empresa, leitura por unidade e recuperação de auditoria',async t=>{
+test('30.1–30.2 • funções por unidade, código e CPF por empresa, leitura por unidade e recuperação de auditoria',async t=>{
   loadEnvironment();
   const registry=readCompanyRegistry(process.env.FOODMANAGER_DB_REGISTRY);
   const manager=createConnectionManager(registry);
@@ -103,6 +141,7 @@ test('30.1 • código e CPF por empresa, leitura por unidade e recuperação de
   t.after(async()=>{
     for (const company of ['alpha','beta']) {
       const db=await manager.getDatabase(company);
+      await db.collection('catalogs_v1').deleteMany({company,labUnit});
       await db.collection('people_v1').deleteMany({company,labUnit});
       await db.collection('security_audit_v1').deleteMany({company,unit:{$in:[unit,unit+'b']}});
     }
@@ -129,4 +168,28 @@ test('30.1 • código e CPF por empresa, leitura por unidade e recuperação de
   assert.equal((await b.save(empty,verify)).code,2);
   await assert.rejects(a.save(empty,async()=>{throw Error('revoked')}),/revoked/);
   assert.equal((await a.directory()).rows.length,1);
+  const {catalogStore}=await import('../src/catalogs/repository.js');
+  const primary=randomUUID();
+  const change={record:{id:primary,type:'job_function',active:true,name:'Entrega'},action:'created'};
+  await catalogStore(manager,other).append(1,change,verify);
+  const link={id:row.id,revision:1,value:{primary,extra:[],kind:'Parceiro',start:'2026-01-10',manager:null}};
+  await assert.rejects(b.work.save(link,verify),{status:404});
+  await assert.rejects(b.work.source(1),{status:403});
+  const shared=await peopleStore(manager,{...other,sources:[unit]});
+  assert.equal((await shared.work.source(1)).id,row.id);
+  const accounts=db.collection('auth_accounts_v1');
+  assert.equal(await accounts.countDocuments({actor:row.id}),0);
+  await shared.work.save(link,verify);
+  assert.equal(await accounts.countDocuments({actor:row.id}),0);
+  assert.equal((await b.read(row.id)).value.cpf,undefined);
+  assert.equal((await b.directory()).rows.length,2);
+  assert.equal((await a.work.view(row.id)).value,null);
+  assert.ok((await a.work.view(row.id)).kinds.includes('Parceiro'));
+  await assert.rejects(c.work.view(row.id),{status:404});
+  await catalogStore(manager,own).append(1,{...change,record:{...change.record,id:randomUUID()}},verify);
+  await assert.rejects(a.work.save(link,verify),{status:422});
+  const job=(await a.work.view(row.id)).jobs[0];
+  await a.work.save({...link,value:{...link.value,primary:job.id}},verify);
+  assert.equal((await b.work.view(row.id)).value.primary,primary);
+  assert.equal((await a.work.view(row.id)).value.primary,job.id);
 });

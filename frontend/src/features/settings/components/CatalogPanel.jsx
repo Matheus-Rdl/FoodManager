@@ -5,12 +5,13 @@
  * @description EN: Unit categories and job functions / PT: Categorias e funções por unidade
  * @author Matheus Rodrigues
  * @created 2026-12-17
- * @lastModified 2026-12-17
+ * @lastModified 2026-12-18
  * @modifiedBy Matheus Rodrigues
- * @version 1.0.0
+ * @version 1.1.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-18 | 1.1.0 | Matheus Rodrigues | FEAT | Team assignments / Vínculos e funções por unidade
  * @history 2026-12-17 | 1.0.0 | Matheus Rodrigues | FEAT | Unit catalogs / Categorias e funções por unidade
  */
 
@@ -33,6 +34,7 @@ function CatalogForm({ data, form, close, saved }) {
   const duplicate = rows.some(r => r.id !== item?.id && r.parentId === draft.parentId && normalized(r.name) === normalized(draft.name))
   const dependencies = item && data.entries.filter(r => r.active && (r.parentId === item.id || r.expenseId === item.id))
   const conflict = duplicate ? 'Já existe um cadastro com esse nome neste grupo e nível.' :
+    !draft.active && (item?.primaryCount || item?.extraCount) ? 'Transfira os vínculos ativos antes de inativar esta função.' :
     !draft.active && dependencies?.length ? 'Vínculos ativos impedem a inativação. Confira ' + dependencies.map(r => r.name).join(', ') + '.' :
     draft.active && draft.parentId && !byId(draft.parentId)?.active ? 'Reative primeiro a categoria principal.' :
     draft.active && draft.expenseId && !byId(draft.expenseId)?.active ? 'Selecione uma despesa ativa ou retire o vínculo.' : ''
@@ -144,7 +146,9 @@ export default function CatalogPanel({ jobs }) {
     {shown.map(row=><div key={row.id} className={'cat-item'+(row.parentId?' child':'')}>
       <div><strong><i style={{background:row.color}}/>{row.parentId && <><span>{nameOf(row.parentId)}</span> <FiChevronRight/> </>}{row.name}</strong>
         <small>{row.active?'Ativo':'Inativo'} · Ordem {row.position}{jobs?' · '+(row.sector||'Sem setor')+' · Perfil sugerido: '+profiles[row.profile]:''}
-          {row.expenseId?' · Despesa: '+nameOf(row.expenseId):''}</small>{row.description && <p>{row.description}</p>}</div>
+          {row.expenseId?' · Despesa: '+nameOf(row.expenseId):''}</small>  {jobs && <small>Principal · {row.primaryCount} · Adicional · {row.extraCount} · Total · {row.primaryCount+row.extraCount}
+            {data.canList && (row.primaryCount+row.extraCount)>0 && <a style={{textDecoration:'underline',marginLeft:10}} href={'/cadastros?funcao='+row.id}>Ver pessoas</a>}</small>}
+          {row.description && <p>{row.description}</p>}</div>
       {!jobs && !row.parentId && row.active && <button aria-label={'Adicionar subcategoria em '+row.name} onClick={()=>open(null,'',row.id)}><FiPlus/>Subcategoria</button>}
       <button aria-label={'Editar '+row.name} onClick={()=>open(row)}><FiEdit2/>Editar</button>
     </div>)}

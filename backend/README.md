@@ -6,10 +6,11 @@
 @author ERP Company (elaboração assistida)
 @created 2026-12-15
 @lastModified 2026-12-18
-@version 1.11.1
+@version 1.12.0
 @status Development
 @scope MVP
 @erpCore Adaptable
+@history 2026-12-18 | 1.12.0 | ERP Company | DOCS | Team assignments / Vínculos e funções por unidade
 @history 2026-12-18 | 1.11.1 | ERP Company | DOCS | Shared release version / Versão comum dos pacotes no 30.1.1
 @history 2026-12-18 | 1.11.0 | ERP Company | DOCS | People directory / Cadastro de pessoas, segurança e testes do 30.1
 @history 2026-12-18 | 1.10.0 | ERP Company | DOCS | Integrated guide through 29.2 / Guia integrado até o 29.2
@@ -29,7 +30,22 @@
 -->
 # FoodManager — Backend local
 
-**Guia 1.11.1 · Backend 0.15.0 · Entrega 30.1.1**
+**Guia 1.12.0 · Backend 0.16.0 · Entrega 30.2**
+
+## Vínculos e funções por unidade
+
+O laboratório cria 11 contas temporárias. Ative o navegador em janela privativa com o proprietário e o código exibido no terminal. Entre na mesma janela. Mantenha as credenciais somente na sessão de laboratório. Ctrl+C encerra o laboratório e limpa os dados da execução.
+
+1. Cadastre duas funções em Configurações → Funções e cargos. Crie uma pessoa fictícia em Pessoas.
+2. No perfil, abra Profissional. Informe tipo, data e função principal. Escolha uma adicional e salve. A conta de acesso permanece independente.
+3. Promova a adicional e escolha se deseja manter a anterior. Confira o histórico, os totais em Funções e cargos e o filtro Ver pessoas. A função em uso deve recusar inativação.
+4. Em outra sessão autorizada, confira a restrição para gerente e o conflito de versões. Se houver conflito, recarregue e revise os dados antes de repetir a alteração.
+5. Com autoridade sobre duas unidades da mesma empresa, use Vincular pessoa de outra unidade na unidade de destino e consulte o código. A pessoa compartilhada mantém o mesmo código. Edite seus dados pessoais na origem. O laboratório interativo padrão fornece uma unidade por execução. Os testes de integração cobrem a segunda unidade no repositório.
+
+A API usa POST em /api/v1/people/work, /source e /assign sob o mesmo prefixo de pessoas. Cada alteração grava um evento assignment em catalogs_v1 no fluxo de categorias e funções. A chave única da revisão serializa alterações concorrentes e pode gerar conflito também se uma categoria mudar. A projeção mais recente por pessoa define o vínculo ativo. O histórico preserva os nomes das funções na data da alteração. Os tipos digitados por gestores autorizados ficam disponíveis na empresa. Use somente nomes de tipos, sem dados pessoais.
+
+Para investigar divergências, compare a revisão do catálogo, o último evento de cada pessoa e o histórico de atribuições. Não altere eventos diretamente. Antes de voltar à versão anterior, interrompa escritas de catálogo e vínculos. A anterior desconhece os bloqueios e contagens. Preserve o banco e use uma cópia isolada para validar qualquer recuperação. Não há migração, modificação de credenciais ou dependência nova.
+
 
 O serviço Node.js atende à interface web, autentica operadores e separa os dados de cada empresa e unidade. O ambiente atual é local, voltado ao desenvolvimento e aos testes. Use apenas dados sintéticos. Consulte também o [guia do frontend](../frontend/README.md).
 
@@ -45,7 +61,7 @@ Set-Location .\frontend
 npm run build
 if ($LASTEXITCODE -ne 0) { throw "Falha ao compilar a interface." }
 Set-Location ..\backend
-npm run lab:30.1
+npm run lab:30.2
 ```
 
 1. Mantenha aberto o terminal interativo. O laboratório escolhe uma **porta livre a cada execução**. Use os links desta execução.
@@ -54,13 +70,13 @@ npm run lab:30.1
 4. Abra **Pessoas** no menu principal para testar o cadastro sem login. Em **Configurações**, confira **Categorias**, **Funções e cargos**, **Meios de pagamento** e **Maquininhas**. O acesso depende das permissões do perfil.
 5. Para encerrar, pressione Ctrl+C no terminal do laboratório. O encerramento normal limpa os dados do cenário gerado. Uma nova execução cria outra unidade de teste.
 
-A compilação normal grava os arquivos em `frontend/dist`. Repita o build após modificar a interface. Os comandos `npm run lab:27.2` e `npm run lab:29.2` apontam para o mesmo laboratório. Use `npm run lab:30.1` para identificar a entrega vigente.
+A compilação normal grava os arquivos em `frontend/dist`. Repita o build após modificar a interface. Os comandos `npm run lab:27.2` e `npm run lab:29.2` apontam para o mesmo laboratório. Use `npm run lab:30.2` para identificar a entrega vigente.
 
 ## Escolher o comando certo
 
 | Objetivo | Pasta e comando | Como acessar |
 |---|---|---|
-| Testar a aplicação completa com contas temporárias | backend · `npm run lab:30.1` | URLs dinâmicas impressas pelo laboratório |
+| Testar a aplicação completa com contas temporárias | backend · `npm run lab:30.2` | URLs dinâmicas impressas pelo laboratório |
 | Abrir um ambiente local já provisionado | backend · `npm run start:web` | [Abrir a interface na porta padrão](http://127.0.0.1:3001/). Se PORT mudou, ajuste o endereço |
 | Executar somente a API | backend · `npm start` ou `npm run dev` | O segundo comando observa alterações no código do servidor |
 | Trabalhar no cliente Vite | frontend · `npm run dev` | URL exibida pelo Vite. O servidor isolado não inicia a API nem configura o login integrado |
@@ -287,13 +303,14 @@ Foram reutilizadas dependências locais da base 29.3 em uma cópia isolada. O Vi
 | 29.2 | Meios de pagamento e maquininhas. Aplicação confirmada pelo responsável. Hash Git ainda não informado |
 | 29.3 | Atualização dos dois README. Versões funcionais e dependências preservadas |
 | 30.1 | Cadastro sem login, consulta e edição de pessoas, navegação e campos adicionais. Entrega de laboratório · aplicação local e Git a confirmar |
+| 30.2 | Vínculo profissional, funções, filtros, contagens e histórico em 0.16.0 |
 | 30.1.1 | Alinhamento dos pacotes em 0.15.0, sem mudanças de funcionalidades, scripts ou dependências |
 
 O próximo incremento planejado é o 30.2. O restante do 30 inclui vínculos, parâmetros, permissões, ciclo profissional e operações coletivas. A homologação manual integrada de 28.2, 29 e 30 está programada para depois do 30, incluindo ViaCEP real, entrada manual, permissões, conflitos de edição e tablet físico. Os testes automatizados não encerram essa etapa.
 
 ### Versão comum dos pacotes
 
-A partir do 30.1.1, frontend e backend compartilham a versão de entrega. A numeração do roteiro e as versões editoriais dos README continuam independentes. O pacote 30.1.1 alinha o frontend à versão 0.15.0 já usada pelo backend. O laboratório continua com `npm run lab:30.1`.
+A partir do 30.1.1, frontend e backend compartilham a versão de entrega. A numeração do roteiro e as versões editoriais dos README continuam independentes. O pacote 30.1.1 alinha o frontend à versão 0.15.0 já usada pelo backend. O laboratório continua com `npm run lab:30.2`.
 
 Antes de cada entrega, confira os dois manifestos e os dois arquivos de lock. Se houver nova versão funcional, alinhe os dois pacotes e os metadados de raiz dos respectivos locks. Preserve dependências fora do escopo. Na raiz do projeto, use este comando de leitura para detectar divergências.
 
@@ -301,7 +318,7 @@ Antes de cada entrega, confira os dois manifestos e os dois arquivos de lock. Se
 node -e "const versions = ['frontend','backend'].flatMap(d => { const p = require('./'+d+'/package.json'), l = require('./'+d+'/package-lock.json'); return [p.version,l.version,l.packages[''].version] }); console.log(versions); if (!versions[0] || new Set(versions).size !== 1) process.exit(1)"
 ```
 
-O resultado esperado para o 30.1.1 é uma lista com seis valores iguais a `0.15.0`. Se houver diferenças, confira os arquivos da entrega antes de instalar ou atualizar qualquer dependência.
+O resultado esperado para o 30.2 é uma lista com seis valores iguais a `0.16.0`. Se houver diferenças, confira os arquivos da entrega antes de instalar ou atualizar qualquer dependência.
 
 ### Revisão documental em cada entrega
 

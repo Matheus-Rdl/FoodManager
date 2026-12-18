@@ -8,10 +8,11 @@
  * @created 2026-12-16
  * @lastModified 2026-12-18
  * @modifiedBy Matheus Rodrigues
- * @version 0.15.0
+ * @version 0.16.0
  * @status Development
  * @scope MVP
  * @erpCore Adaptable
+ * @history 2026-12-18 | 0.16.0 | Matheus Rodrigues | FEAT | Team assignments / Vínculos e funções por unidade
  * @history 2026-12-18 | 0.15.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
  * @history 2026-12-17 | 0.12.0 | Matheus Rodrigues | FEAT | Persistent settings / Configurações persistentes e CEP
  * @history 2026-12-17 | 0.11.0 | Matheus Rodrigues | FEAT | Session and browser access / Sessão e acesso do navegador
@@ -361,7 +362,11 @@ export function createAuth({ labUnit, trail, devices, accounts, company, unit, n
       throw error;
     }
     return { company, unit, labUnit, trail, actor: account.actor, deviceId: session.deviceId,
-      allow, categories, rights: JSON.stringify([account.actor, account.access]) };
+      // EN: Source and destination require authority. PT: Nunca aceitar unidades enviadas pelo cliente.
+      sources: people && allow('staff.private') && allow('staff.link') ?
+        account.units.filter(other => other !== unit && ['staff.read','staff.private','staff.link'].every(action =>
+          evaluate(account,company,other,action,{company,unit:other}) === 'allow')) : [],
+      allow, categories, rights: JSON.stringify([account.actor, account.access, account.units]) };
   }
   // EN: Separate purposes. PT: Cadastrar pessoas não concede acesso às configurações.
   const settingsContext = (token, device, required) => scopedContext(token, device, required, false);

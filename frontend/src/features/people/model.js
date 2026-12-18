@@ -7,14 +7,15 @@
  * @created 2026-12-18
  * @lastModified 2026-12-18
  * @modifiedBy Matheus Rodrigues
- * @version 1.0.0
+ * @version 1.1.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-18 | 1.1.0 | Matheus Rodrigues | FEAT | Team assignments / Vínculos e funções por unidade
  * @history 2026-12-18 | 1.0.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
  */
 
-const defaults = { query:'', filter:'all', sort:'name', size:10, page:0, scroll:0, cpf:'' }
+const defaults = { job:'',assignment:'any',query:'', filter:'all', sort:'name', size:10, page:0, scroll:0, cpf:'' }
 // EN: Session memory only. PT: Limpar a busca na troca de operador. Nada de dados pessoais na URL.
 export const directory = { state:{...defaults}, reset(){ this.state={...defaults} } }
 export const displayPhone = value=>value.replace(/^(\d{2})(\d{4,5})(\d{4})$/, '($1) $2-$3')
@@ -24,10 +25,15 @@ export const initials = name=>{
   return (parts[0][0]+(parts.length>1?parts.at(-1)[0]:'')).toUpperCase()
 }
 const normalize = s=>s.trim().normalize('NFD').replace(/\p{M}/gu,'').toLowerCase()
-export function pageOf(rows,{query,filter,sort,page,size}) {
+export function pageOf(rows,{query,filter,sort,page,size,job,assignment='any'}) {
   const q=normalize(query)
   const digits=q.replace(/\D/g,'')
   const all=rows.filter(r=>{
+    if (job || assignment!=='any') {
+      const primary=job?r.primary===job:!!r.primary
+      const extra=job?r.extra?.includes(job):!!r.extra?.length
+      if (!(assignment==='primary'?primary:assignment==='extra'?extra:primary || extra)) return false
+    }
     if (filter==='active' && !r.active) return false
     if (filter==='email' && r.email) return false
     return normalize([r.name,r.preferred,code(r.code)].join(' ')).includes(q) ||

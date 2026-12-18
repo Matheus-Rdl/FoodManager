@@ -7,10 +7,11 @@
  * @created 2026-12-17
  * @lastModified 2026-12-18
  * @modifiedBy Matheus Rodrigues
- * @version 0.14.0
+ * @version 0.16.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-18 | 0.16.0 | Matheus Rodrigues | FEAT | Team assignments / Vínculos e funções por unidade
  * @history 2026-12-18 | 0.14.0 | Matheus Rodrigues | FEAT | Payment settings / Meios de pagamento e maquininhas
  * @history 2026-12-17 | 0.13.0 | Matheus Rodrigues | FEAT | Unit catalogs / Categorias e funções por unidade
  */
@@ -47,7 +48,7 @@ export function mountCatalogs(app,{auth,connections,guard,handle,readToken}) {
       }
       return entry;
     });
-    return {revision, rights, entries:visible};
+    return {revision, rights, entries:visible,canList:fresh.allow('staff.read')};
   }
   app.get(root,guard,handle(async (req,res) => {
     const verify = access(req,res);

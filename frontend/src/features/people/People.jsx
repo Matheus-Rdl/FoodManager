@@ -7,10 +7,11 @@
  * @created 2026-12-18
  * @lastModified 2026-12-18
  * @modifiedBy Matheus Rodrigues
- * @version 1.0.0
+ * @version 1.1.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-18 | 1.1.0 | Matheus Rodrigues | FEAT | Team assignments / Vínculos e funções por unidade
  * @history 2026-12-18 | 1.0.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
  */
 
@@ -18,10 +19,11 @@ import { useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { FiPlus, FiEdit2, FiArrowLeft, FiChevronLeft, FiChevronRight, FiUsers, FiCheckCircle, FiMail } from 'react-icons/fi'
 import { displayPhone, directory, code, initials, pageOf, details, request, message, validCpf } from './model.js'
+import Work,{Source} from './Work.jsx'
 import Editor from './Editor.jsx'
 import './people.css'
 
-const tabs={resumo:'Visão geral',dados:'Dados pessoais'}
+const tabs={resumo:'Visão geral',dados:'Dados pessoais',profissional:'Profissional'}
 const path='/cadastros'
 const main=()=>document.getElementById('main-content')
 const count=n=>String(n).padStart(2,'0')
@@ -38,7 +40,7 @@ function Card({title,items}){
   </section>
 }
 
-function Profile({person,tab,data,all,open,edit,back}){
+function Profile({person,tab,data,all,open,edit,back,onSaved}){
   const {value,id}=person
   const index=all.findIndex(r=>r.id===id)
   const listed=index>=0
@@ -48,7 +50,7 @@ function Profile({person,tab,data,all,open,edit,back}){
     if (key==='cpf') return v.slice(0,3)+'.'+v.slice(3,6)+'.'+v.slice(6,9)+'-'+v.slice(9)
     return ['phone','emergency'].includes(key)?displayPhone(v):v
   }
-  const rows=details.slice(0,data.access.full?details.length:1).map(([title,fields])=>
+  const rows=details.slice(0,data.access.full && !person.shared?details.length:1).map(([title,fields])=>
     <Card key={title} title={title} items={fields.map(([key,label])=>[label,display(key,value[key])])}/>)
   return <>
     <div className="p-bar">
@@ -63,21 +65,22 @@ function Profile({person,tab,data,all,open,edit,back}){
       <div className="p-bar"><div className="p-identity"><Face row={value}/><div>
         <h1>{value.name}</h1><p>Código {code(person.code)} · Unidade {data.unit}</p>
         <Badge active={person.active}/></div></div>
-        {data.access.edit && <button onClick={edit}><FiEdit2/>Editar</button>}
+        {!person.shared && data.access.edit && <button onClick={edit}><FiEdit2/>Editar</button>}
       </div>
       <nav aria-label="Perfil da pessoa">{Object.entries(tabs).map(([k,title])=>
         <button key={k} aria-current={tab===k?'page':undefined} onClick={()=>open(id,k)}>{title}</button>)}</nav>
     </section>
+    {tab==='profissional'?<Work key={id} id={id} data={data} onSaved={onSaved}/>:
     <div className="p-grid">{tab==='resumo'?<>
-      {rows[0]}<Card title="Cadastro" items={[[ 'Código',code(person.code)],['Unidade de cadastro',data.unit],
+      {rows[0]}<Card title="Cadastro" items={[[ 'Código',code(person.code)],['Unidade atual',data.unit],
         ['Situação',person.active?'Ativo':'Inativo'],['Versão',String(person.revision)]]}/>
       {data.access.full && <>{rows[2]}{rows[3]}</>}
-    </>:<>{rows}{data.fields.length>0 && <Card title="Campos adicionais"
-      items={data.fields.map(f=>[f.label,value.custom?.[f.id]])}/>}</>}</div>
+    </>:<>{rows}{!person.shared && data.fields.length>0 && <Card title="Campos adicionais"
+      items={data.fields.map(f=>[f.label,value.custom?.[f.id]])}/>}</>}</div>}
   </>
 }
 
-function List({data,view,setView,open,create,searchCpf}) {
+function List({data,view,setView,open,create,searchCpf,onSaved}) {
   const {rows,access}=data
   const {rows:visible,all,current,pages}=pageOf(rows,view)
   const [cpf,setCpf]=useState(view.cpf)
@@ -91,8 +94,13 @@ function List({data,view,setView,open,create,searchCpf}) {
       <div className="p-stats">{stats.map(([key,name,total,Icon])=><button key={key}
         aria-pressed={view.filter===key} onClick={()=>setView({filter:key})}>
         <Icon/><span>{name}<b>{count(total)}</b></span></button>)}</div>
+      {data.sources && <Source data={data} onSaved={onSaved}/>}
       <section className="p-card">
         <div className="p-filters">
+          <label>Função<select value={view.job} onChange={e=>setView({job:e.target.value})}>
+            <option value="">Todas</option>{data.jobs.map(j=><option key={j.id} value={j.id}>{j.name}</option>)}</select></label>
+          <label>Atribuição<select value={view.assignment} onChange={e=>setView({assignment:e.target.value})}>
+            <option value="any">Todas</option><option value="primary">Principal</option><option value="extra">Adicional</option></select></label>
           <label>Pesquisar<input type="search" placeholder="Nome, código ou telefone" value={view.query}
             onChange={e=>setView({query:e.target.value})}/></label>
           <label>Ordenar por<select value={view.sort} onChange={e=>setView({sort:e.target.value})}>
@@ -114,7 +122,7 @@ function List({data,view,setView,open,create,searchCpf}) {
           </form>{warning && <p role="alert">{warning}</p>}</details>}
         <div className="p-row p-head"><span>Pessoa</span><span>Telefone</span><span>Situação</span><span/></div>
         {visible.map(r=><button key={r.id} className="p-row" onClick={()=>open(r.id,'resumo')}>
-          <span className="p-identity"><Face row={r}/><span><b>{r.name}</b><small>{code(r.code)}{r.preferred && ' · '+r.preferred}</small></span></span>
+          <span className="p-identity"><Face row={r}/><span><b>{r.name}</b><small>{code(r.code)} · {data.jobs.find(j=>j.id===r.primary)?.name || 'Sem vínculo'}{r.preferred && ' · '+r.preferred}</small></span></span>
           <span>{displayPhone(r.phone)}</span><Badge active={r.active}/><FiChevronRight/>
         </button>)}
         {!visible.length && <div className="p-empty"><FiUsers/><h3>{rows.length || view.cpf?'Nenhuma pessoa encontrada':'Crie o primeiro cadastro'}</h3>
@@ -132,7 +140,10 @@ function List({data,view,setView,open,create,searchCpf}) {
 export default function People(){
   const {personId,tab='resumo'}=useParams()
   const navigate=useNavigate()
-  const [view,update]=useState(directory.state)
+  const [view,update]=useState(()=>{
+    const job=new URLSearchParams(window.location.search).get('funcao')
+    return job?{...directory.state,job,assignment:'any',query:'',cpf:'',filter:'all',page:0}:directory.state
+  })
   const [data,setData]=useState(null)
   const [editing,edit]=useState(false)
   const [notice,notify]=useState('')
@@ -149,7 +160,8 @@ export default function People(){
       if (!Object.hasOwn(tabs,tab)) throw Object.assign(new Error('tab'),{status:404})
       const list=await request(view.cpf?'/search':'',view.cpf?{cpf:view.cpf}:null,signal)
       const person=personId?await request('/detail',{id:personId},signal):null
-      if (!signal.aborted) setData({...list,person})
+      const team=view.cpf && (tab==='profissional' || list.sources)?(await request('',null,signal)).rows:list.rows
+      if (!signal.aborted) setData({...list,person,team})
     }
     load().catch(e=>{if (!signal.aborted) fail(message(e))})
     return ()=>controller.abort()
@@ -159,7 +171,8 @@ export default function People(){
   },[data,personId])
   function refresh(){setData(null);fail('');retry(n=>n+1)}
   function open(id,key){
-    if (!personId) directory.state.scroll=main()?.scrollTop || 0
+    if (!personId) directory.state={...view,scroll:main()?.scrollTop || 0}
+    notify('')
     navigate(path+'/'+id+'/'+key)
   }
   function saved(row){
@@ -170,18 +183,23 @@ export default function People(){
     } else {notify('Cadastro '+code(row.code)+' salvo.');refresh()}
   }
   function searchCpf(cpf,clear=false){
-    if (clear) directory.reset()
-    setView({cpf,scroll:0})
+    if(clear){directory.reset();update(directory.state);navigate(path,{replace:true})}
+    else setView({cpf,scroll:0})
     if (cpf!==view.cpf) refresh()
   }
-  const back=()=>navigate(path)
+  function onSaved(id){
+    notify('Vínculo salvo. Os acessos permanecem inalterados.')
+    refresh()
+    if(!personId) navigate(path+'/'+id+'/profissional')
+  }
+  const back=()=>{notify('');navigate(path)}
   if (error) return <div className="people"><p role="alert">{error}</p>
     <button onClick={()=>{directory.reset();if (personId) back();else searchCpf('',true);refresh()}}>Voltar à lista</button></div>
   if (!data) return <p role="status">Carregando pessoas…</p>
   return <div className="people">
     {notice && <p role="status">{notice}</p>}
     {data.person?<Profile {...{person:data.person,tab,data,open,back}} all={pageOf(data.rows,view).all}
-      edit={()=>edit(true)}/>:<List {...{data,view,setView,open,searchCpf}} create={()=>edit(true)}/>}
+      onSaved={onSaved} edit={()=>edit(true)}/>:<List onSaved={onSaved} {...{data,view,setView,open,searchCpf}} create={()=>edit(true)}/>}
     {editing && <Editor person={data.person} access={data.access} definitions={data.fields}
       addField={field=>setData({...data,fields:[...data.fields,field]})} onClose={()=>edit(false)} onSave={saved}/>}
   </div>

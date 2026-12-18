@@ -7,10 +7,11 @@
  * @created 2026-12-18
  * @lastModified 2026-12-18
  * @modifiedBy Matheus Rodrigues
- * @version 1.0.0
+ * @version 1.1.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-18 | 1.1.0 | Matheus Rodrigues | FEAT | Team assignments / Vínculos e funções por unidade
  * @history 2026-12-18 | 1.0.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
  */
 
@@ -54,4 +55,12 @@ test('30.1 • limpar busca pessoal e paginação na troca de sessão',()=>{
   assert.equal(directory.state.cpf,'')
   assert.equal(directory.state.query,'')
   assert.equal(directory.state.page,0)
+})
+test('30.2 • separar função principal e adicional, preservar pessoas sem vínculo',()=>{
+  const team=[{...rows[0],primary:'a',extra:['b']},{...rows[1],primary:'b',extra:[]},rows[2]]
+  const find=(job,assignment)=>pageOf(team,{...directory.state,job,assignment}).all.map(p=>p.code)
+  assert.deepEqual(find('b','any'),[1,3])
+  assert.deepEqual(find('b','primary'),[1])
+  assert.deepEqual(find('b','extra'),[3])
+  assert.deepEqual(find('','any'),[2,1,3])
 })

@@ -5,12 +5,13 @@
  * @description EN: Unit categories and job functions / PT: Categorias e funções por unidade
  * @author Matheus Rodrigues
  * @created 2026-12-17
- * @lastModified 2026-12-17
+ * @lastModified 2026-12-18
  * @modifiedBy Matheus Rodrigues
- * @version 0.13.0
+ * @version 0.16.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-18 | 0.16.0 | Matheus Rodrigues | FEAT | Team assignments / Vínculos e funções por unidade
  * @history 2026-12-17 | 0.13.0 | Matheus Rodrigues | FEAT | Unit catalogs / Categorias e funções por unidade
  */
 
@@ -70,6 +71,7 @@ export function prepare(entries, { id, type, value }) {
   if (previous && !value.active && entries.some(e => e.active && (e.parentId === id || e.expenseId === id))) {
     throw new HttpProblem(409);
   }
+  if (job && !value.active && (previous?.primaryCount || previous?.extraCount)) throw new HttpProblem(409);
   const record = { ...value, name, description, type, id: id ?? randomUUID() };
   if (job) record.sector = text(value.sector,80);
   const action = !previous ? 'created' : previous.active === record.active ? 'edited' : record.active ? 'enabled' : 'disabled';

@@ -7,10 +7,11 @@
  * @created 2026-12-18
  * @lastModified 2026-12-18
  * @modifiedBy Matheus Rodrigues
- * @version 0.15.0
+ * @version 0.16.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-18 | 0.16.0 | Matheus Rodrigues | FEAT | Team assignments / Vínculos e funções por unidade
  * @history 2026-12-18 | 0.15.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
  */
 
@@ -46,6 +47,11 @@ export function mountPeople(app,{auth,connections,guard,handle,readToken}) {
   app.post(root+'/search',guard,validateBody({cpf:v=>typeof v==='string' && v.length<=14}),
     run(a=>a.full,(store,{cpf})=>store.directory(cpfNumber(cpf))));
   app.post(root+'/detail',guard,validateBody({id:validId}),run(a=>a.read,(store,{id})=>store.read(id)));
+  app.post(root+'/work',guard,validateBody({id:validId}),run(a=>a.read,(store,{id})=>store.work.view(id)));
+  app.post(root+'/source',guard,validateBody({code:n=>Number.isSafeInteger(n) && n>0}),
+    run(a=>a.full && a.link,(store,{code})=>store.work.source(code)));
+  app.post(root+'/assign',guard,validateBody({id:validId,revision:n=>Number.isSafeInteger(n) && n>=0,value:object}),
+    run(a=>a.link,(store,input,verify)=>store.work.save(input,verify)));
   app.post(root+'/fields',guard,validateBody({label:v=>typeof v==='string'}),
     run(a=>a.fields,(store,{label},verify)=>store.addField(label,verify)));
   app.post(root+'/cep',guard,validateBody({zip:v=>typeof v==='string' && /^\d{8}$/.test(v)}),

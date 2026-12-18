@@ -7,16 +7,18 @@
  * @created 2026-12-18
  * @lastModified 2026-12-18
  * @modifiedBy Matheus Rodrigues
- * @version 0.15.0
+ * @version 0.16.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-18 | 0.16.0 | Matheus Rodrigues | FEAT | Team assignments / Vínculos e funções por unidade
  * @history 2026-12-18 | 0.15.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
  */
 
 import { randomUUID } from 'node:crypto';
 import { HttpProblem } from '../core/http/problem.js';
 import { settingsRepository } from '../settings/repository.js';
+import { workStore } from './work.js';
 import { basic, rights, text, validate } from './model.js';
 
 const writeConcern={w:'majority',j:true};
@@ -45,6 +47,7 @@ export async function peopleStore(connections,ctx) {
   await ensure(db);
   const people=db.collection('people_v1'), fields=db.collection('people_fields_v1');
   const access=rights(ctx);
+  const work=workStore(connections,ctx,db,access);
   async function definitions() {
     if (!access.full) return [];
     const docs=await fields.find(scope,{projection:{label:1}}).sort({label:1}).toArray();
@@ -64,22 +67,29 @@ export async function peopleStore(connections,ctx) {
   }
   // EN: Never return private fields in list responses. PT: A listagem contém somente o resumo autorizado.
   async function directory(cpf) {
-    const query=cpf ? {...local,cpf} : local;
+    const {links,jobs}=access.read ? await work.summary() : {links:new Map(),jobs:[]};
+    const query=cpf ? {...local,cpf} : {...scope,$or:[{unit},{_id:{$in:[...links.keys()]}}]};
     if (cpf) await trail.record('person.read',{actor,deviceId},true);
     const rows=access.read ? await people.find(query,{projection:{code:1,active:1,'value.name':1,
       'value.preferred':1,'value.phone':1,'value.email':1}}).sort({code:1}).toArray() : [];
     const identity=await settingsRepository(connections,ctx,'identity').latest();
     const unitName=identity?.value?.unit || (ctx.labUnit ? 'Laboratório' : unit);
-    return { access,unit:unitName,fields:await definitions(),rows:rows.map(r=>({id:r._id,code:r.code,active:r.active,...r.value})) };
+    return { access,unit:unitName,fields:await definitions(),jobs,sources:!!ctx.sources?.length && access.link,
+      rows:rows.map(r=>({id:r._id,code:r.code,active:r.active,...r.value,...links.get(r._id)})) };
   }
   async function read(id) {
     const projection={code:1,active:1,revision:1};
     if (access.full) projection.value=1;
     else for (const k of Object.keys(basic)) projection['value.'+k]=1;
-    const row=await people.findOne({...local,_id:id},{projection});
+    let row=await people.findOne({...local,_id:id},{projection});
+    const shared=!row;
+    if (shared && (await work.summary()).links.has(id)) {
+      row=await people.findOne({...scope,_id:id},{projection:{code:1,active:1,revision:1,
+        'value.name':1,'value.preferred':1,'value.phone':1,'value.email':1}});
+    }
     if (!row) throw new HttpProblem(404);
     await trail.record('person.read',{actor,deviceId,target:id},true);
-    return {id,code:row.code,active:row.active,revision:row.revision,value:row.value};
+    return {id,shared,code:row.code,active:row.active,revision:row.revision,value:row.value};
   }
   async function save({id,revision,value},verify) {
     if ((id===null)!==(revision===0)) throw new HttpProblem(422);
@@ -118,5 +128,5 @@ export async function peopleStore(connections,ctx) {
     }
     throw new HttpProblem(409);
   }
-  return {directory,read,save,addField};
+  return {directory,read,save,addField,work};
 }

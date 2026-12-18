@@ -7,10 +7,11 @@
  * @created 2026-12-18
  * @lastModified 2026-12-18
  * @modifiedBy Matheus Rodrigues
- * @version 1.0.0
+ * @version 1.1.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-18 | 1.1.0 | Matheus Rodrigues | FEAT | Team assignments / Vínculos e funções por unidade
  * @history 2026-12-18 | 1.0.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
  */
 
@@ -101,3 +102,12 @@
   .p-fields { grid-template-columns:minmax(0,1fr) }
   .p-dialog header,.p-dialog footer,.p-content { padding:12px }
 }
+
+/* EN: Employment panel. PT: Vínculo e histórico no perfil. */
+.p-work,.p-work fieldset { display:grid; gap:16px; min-width:0; overflow-wrap:anywhere }
+.p-work fieldset { border:0; padding:0; margin:0 }
+.p-work button[aria-pressed=true] { border-color:var(--clay); background:#faede6 }
+.p-work button i { width:12px; height:12px; border-radius:50% }
+.p-work article { padding:14px 0; border-top:1px solid var(--border) }
+.p-work select { text-overflow:ellipsis }
+@media(max-width:720px){ .p-work .p-grid { grid-template-columns:minmax(0,1fr) } }
