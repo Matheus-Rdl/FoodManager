@@ -7,10 +7,11 @@
  * @created 2026-12-17
  * @lastModified 2026-12-18
  * @modifiedBy Matheus Rodrigues
- * @version 0.16.0
+ * @version 0.17.0-rc.1
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-18 | 0.17.0-rc.1 | Matheus Rodrigues | FEAT | Parameter API / API de parâmetros por função
  * @history 2026-12-18 | 0.16.0 | Matheus Rodrigues | FEAT | Team assignments / Vínculos e funções por unidade
  * @history 2026-12-18 | 0.14.0 | Matheus Rodrigues | FEAT | Payment settings / Meios de pagamento e maquininhas
  * @history 2026-12-17 | 0.13.0 | Matheus Rodrigues | FEAT | Unit catalogs / Categorias e funções por unidade
@@ -67,5 +68,13 @@ export function catalogStore(connections, context, namespace = '') {
       { projection:{ _id:0, revision:1, action:1, actor:1, at:1, record:1 } })
       .sort({ _id:-1 }).limit(20).toArray();
   }
-  return {load,append,history};
+  // EN: Page snapshots in the original scope. PT: O cursor exclui a última revisão já exibida.
+  async function functionPage(id,before) {
+    const query = { ...filter, 'record.type':'job_function', 'record.id':id };
+    if (before !== null) query.revision = { $lt:before };
+    return (await db()).find(query,{ projection:{
+      _id:0, revision:1, actor:1, at:1, 'record.profile':1,
+    } }).sort({ _id:-1 }).limit(21).toArray();
+  }
+  return {load,append,history,functionPage};
 }

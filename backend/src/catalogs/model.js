@@ -7,10 +7,11 @@
  * @created 2026-12-17
  * @lastModified 2026-12-18
  * @modifiedBy Matheus Rodrigues
- * @version 0.16.0
+ * @version 0.17.0-rc.1
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-18 | 0.17.0-rc.1 | Matheus Rodrigues | FEAT | Parameter API / API de parâmetros por função
  * @history 2026-12-18 | 0.16.0 | Matheus Rodrigues | FEAT | Team assignments / Vínculos e funções por unidade
  * @history 2026-12-17 | 0.13.0 | Matheus Rodrigues | FEAT | Unit catalogs / Categorias e funções por unidade
  */
@@ -19,7 +20,7 @@ import { randomUUID } from 'node:crypto';
 import { HttpProblem } from '../core/http/problem.js';
 
 export const types = ['income_category', 'expense_category', 'product_category', 'purchase_category', 'job_function'];
-const profiles = ['', 'reception', 'attendant', 'production', 'courier'];
+export const profiles = Object.freeze(['', 'reception', 'attendant', 'production', 'courier']);
 const check = condition => { if (!condition) throw new HttpProblem(422); };
 const text = (v, limit) => {
   check(typeof v === 'string' && v.length <= limit && !/\p{Cc}/u.test(v));

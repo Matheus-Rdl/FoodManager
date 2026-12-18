@@ -6,10 +6,11 @@
 @author ERP Company (elaboração assistida)
 @created 2026-12-15
 @lastModified 2026-12-18
-@version 1.12.0
+@version 1.13.0
 @status Development
 @scope MVP
 @erpCore Adaptable
+@history 2026-12-18 | 1.13.0 | ERP Company | DOCS | Parameter API / API de parâmetros
 @history 2026-12-18 | 1.12.0 | ERP Company | DOCS | Team assignments / Vínculos e funções por unidade
 @history 2026-12-18 | 1.11.1 | ERP Company | DOCS | Shared release version / Versão comum dos pacotes no 30.1.1
 @history 2026-12-18 | 1.11.0 | ERP Company | DOCS | People directory / Cadastro de pessoas, segurança e testes do 30.1
@@ -30,7 +31,27 @@
 -->
 # FoodManager — Backend local
 
-**Guia 1.12.0 · Backend 0.16.0 · Entrega 30.2**
+**Guia 1.13.0 · 30.3.1 · 0.17.0-rc.1**
+
+## 30.3.1 · Perfil sugerido por função
+
+A API usa os dados da unidade autenticada. Esta entrega mantém a tela de funções. A aba da central está prevista para 30.3.2. O perfil sugerido não concede login, direitos ou acesso a outra unidade. A versão de pré-lançamento mantém os pacotes alinhados. Não há dependência nova.
+
+### Contrato e manutenção
+
+| Operação | Dados |
+|---|---|
+| GET /api/v1/parameters | Definição, opções, revisão do catálogo, funções da unidade e indicação de acesso ao histórico |
+| POST /api/v1/parameters | Enviar somente key, id, revision e value |
+| POST /api/v1/parameters/history | Enviar key, id e before. Começar com null e continuar com nextBefore até receber null |
+
+Usar a sessão e o dispositivo autorizados. A chave é `people.suggestedProfile`. Copiar o id da função e a revisão do GET. Valores possíveis são `reception`, `attendant`, `production`, `courier` e a string vazia para remover a sugestão. Funções inativas ficam disponíveis para consulta. Uma escrita idêntica não gera nova revisão. Os direitos são `settings.read` e `catalog.functions`. O histórico exige também `settings.history`.
+
+O histórico mostra até 20 versões da função por página, incluindo edições em que o perfil permaneceu igual. Cada linha contém valor anterior, valor registrado, autor, instante e revisão. Não confundir o autor da última edição da função com o da última mudança do perfil. Não há cópia dos outros campos na resposta de histórico.
+
+O módulo em `src/parameters` reutiliza a validação e a sequência de `catalogs_v1`. A auditoria guarda o evento `catalog.edited`. Uma edição concorrente de categoria, vínculo ou função pode causar HTTP 409. Recarregar os dados e revisar a intenção antes de reenviar. Após falha de comunicação, consultar a versão salva. Para desfazer uma mudança, gravar o valor anterior com a revisão atual, preservando as evidências. Para recuar o software, restaurar os arquivos do 30.2 e remover apenas os quatro arquivos novos desta entrega em uma cópia de trabalho. Não apagar eventos nem restaurar o banco.
+
+Executar `npm run check` e `npm test` no backend. Para `npm run test:mongodb`, usar exclusivamente a infraestrutura isolada de testes descrita neste guia, com build normal do frontend. Os testes novos ficam em `tests/parameters.test.js` e `integration/parameters.test.js`. Ainda não existem herança por usuário, concessões ou limites operacionais nesta API.
 
 ## Vínculos e funções por unidade
 
