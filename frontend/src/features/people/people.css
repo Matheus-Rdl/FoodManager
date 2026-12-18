@@ -2,15 +2,16 @@
  * @file src/features/people/people.css
  * @module People
  * @layer UI
- * @description EN: People directory and personal records / PT: Cadastro e consulta de pessoas
+ * @description EN: People directory, personal records and account linking / PT: Cadastro, consulta de pessoas e vinculação de contas
  * @author Matheus Rodrigues
  * @created 2026-12-18
  * @lastModified 2026-12-18
  * @modifiedBy Matheus Rodrigues
- * @version 1.1.0
+ * @version 1.2.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-18 | 1.2.0 | Matheus Rodrigues | FEAT | Account creation and linking / Criação e vinculação de contas
  * @history 2026-12-18 | 1.1.0 | Matheus Rodrigues | FEAT | Team assignments / Vínculos e funções por unidade
  * @history 2026-12-18 | 1.0.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
  */
@@ -111,3 +112,45 @@
 .p-work article { padding:14px 0; border-top:1px solid var(--border) }
 .p-work select { text-overflow:ellipsis }
 @media(max-width:720px){ .p-work .p-grid { grid-template-columns:minmax(0,1fr) } }
+
+/* EN: Account management panel. PT: Painel de gerenciamento da conta de acesso. */
+.p-account,.p-account fieldset { display:grid; gap:16px; min-width:0; overflow-wrap:anywhere }
+.p-account fieldset { border:0; padding:0; margin:0 }
+.p-account h2 { display:flex; align-items:center; gap:9px }
+.p-account h2 svg { color:var(--clay); font-size:22px }
+.p-account dl { margin:0 }
+.p-account form { padding-top:18px; border-top:1px solid var(--border) }
+.p-account form label { max-width:520px }
+.p-account form small { display:block; line-height:1.5 }
+.p-account fieldset:disabled { opacity:.75 }
+.p-account fieldset:disabled input { cursor:default }
+.p-account .p-flex { align-items:center }
+.p-account>p { line-height:1.6 }
+
+/* EN: Temporary credentials panel. PT: Painel de credenciais provisórias. */
+.p-credentials { display:grid; gap:16px; min-width:0; padding:20px; background:#faf7f2; border:1px solid var(--border); border-radius:12px }
+.p-credentials h3 { color:var(--ink) }
+.p-credentials label { max-width:620px }
+.p-credentials .p-flex { align-items:stretch; flex-wrap:nowrap; margin-top:5px }
+.people .p-credentials .p-flex input { flex:1 1 0; margin-top:0; min-width:0 }
+.p-credentials .p-flex button { flex-shrink:0 }
+.people .p-credentials input[readonly] { background:white; font-family:ui-monospace,SFMono-Regular,Consolas,monospace; font-size:.95rem }
+.p-credentials p { line-height:1.6 }
+.p-credentials>button { justify-self:start }
+.p-credentials dl div { border-color:var(--border) }
+
+@media(max-width:650px){
+  .p-account,.p-account fieldset { gap:12px }
+  .p-account h2 { font-size:1.15rem }
+  .p-credentials { padding:14px; gap:12px }
+  .p-account form label,.p-credentials label { max-width:none }
+  .p-account form .p-flex>button { flex:1 1 auto }
+  .p-credentials>button { width:100% }
+  .people .p-credentials input[readonly] { font-size:.85rem }
+}
+
+@media(max-width:380px){
+  .p-credentials .p-flex { flex-wrap:wrap }
+  .people .p-credentials .p-flex input { flex-basis:100% }
+  .p-credentials .p-flex button { width:100% }
+}

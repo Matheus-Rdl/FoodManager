@@ -2,15 +2,16 @@
  * @file src/features/people/model.js
  * @module People
  * @layer Domain
- * @description EN: People directory and personal records / PT: Cadastro e consulta de pessoas
+ * @description EN: People directory, personal records and account linking / PT: Cadastro, consulta de pessoas e vinculação de contas
  * @author Matheus Rodrigues
  * @created 2026-12-18
  * @lastModified 2026-12-18
  * @modifiedBy Matheus Rodrigues
- * @version 1.1.0
+ * @version 1.2.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-18 | 1.2.0 | Matheus Rodrigues | FEAT | Account creation and linking / Criação e vinculação de contas
  * @history 2026-12-18 | 1.1.0 | Matheus Rodrigues | FEAT | Team assignments / Vínculos e funções por unidade
  * @history 2026-12-18 | 1.0.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
  */
@@ -70,6 +71,34 @@ export async function request(path='',payload,signal) {
   return (await response.json()).data
 }
 export const postal=(zip,signal)=>request('/cep',{zip},signal)
+
+// EN: Normalize usernames according to the server contract.
+// PT: Normalizar nomes de usuário conforme o contrato do servidor.
+export const normalizeUsername=value=>typeof value==='string'?value.trim().toLowerCase():''
+export const validUsername=value=>/^[a-z0-9][a-z0-9._-]{2,127}$/.test(normalizeUsername(value))
+
+// EN: Account requests contain only the person identifier and username.
+// PT: Solicitações de conta contêm somente o identificador da pessoa e o nome de usuário.
+export const accountStatus=(id,signal)=>request('/account',{id},signal)
+export async function createAccount(id,username,signal) {
+  if (typeof id!=='string' || !id.trim() || !validUsername(username)) {
+    throw Object.assign(new Error('account'),{status:422})
+  }
+  return request('/account/create',{id,username:normalizeUsername(username)},signal)
+}
+
+// EN: Account-specific messages must not expose authentication secrets.
+// PT: Mensagens específicas da conta não devem expor segredos de autenticação.
+export const accountMessage=e=>({
+  401:'Sessão encerrada. Entre novamente.',
+  403:'Você não possui autorização para gerenciar esta conta.',
+  404:'Pessoa não encontrada nesta unidade.',
+  409:'Nome de usuário indisponível, pessoa já vinculada ou dados alterados. Atualize a situação da conta antes de continuar.',
+  422:'Confira o nome de usuário, a situação da pessoa e a função principal.',
+  429:'Muitas solicitações. Aguarde antes de tentar novamente.',
+  503:'Serviço temporariamente indisponível. Consulte a situação da conta antes de repetir a operação.',
+}[e.status] || 'Não foi possível confirmar a operação. Consulte a situação da conta antes de tentar novamente.')
+
 export const details=[
   ['Identificação',[['name','Nome completo',120],['preferred','Nome de preferência',80],['phone','Telefone / WhatsApp',24,'tel'],['email','E-mail',150,'email']]],
   ['Documentos e nascimento',[['cpf','CPF',14],['rg','RG',30],['birth','Data de nascimento',10,'date']]],

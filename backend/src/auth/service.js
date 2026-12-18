@@ -8,10 +8,11 @@
  * @created 2026-12-16
  * @lastModified 2026-12-18
  * @modifiedBy Matheus Rodrigues
- * @version 0.17.0
+ * @version 0.18.0-rc.1
  * @status Development
  * @scope MVP
  * @erpCore Adaptable
+ * @history 2026-12-18 | 0.18.0-rc.1 | Matheus Rodrigues | FEAT | Account creation / Criação de contas
  * @history 2026-12-18 | 0.17.0 | Matheus Rodrigues | FEAT | Job permissions / Permissões por função
  * @history 2026-12-18 | 0.16.0 | Matheus Rodrigues | FEAT | Team assignments / Vínculos e funções por unidade
  * @history 2026-12-18 | 0.15.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
@@ -166,8 +167,8 @@ export function createAuth({ labUnit, trail, devices, accounts, company, unit, n
       return outcome(async () => {
         await devices.check(device, a.firstGrant);
         audit('password.firstRequired', a);
-        return { token, data: { mustChangePassword: true, expiresAt, serverTime: time } };
-      }, 'password.firstRequired', a.actor, undefined, false, browser.id);
+        return { token, data: { mustChangePassword: true, expiresAt, serverTime: now() } };
+      }, 'password.firstRequired', a.actor, undefined, true, browser.id, expiresAt);
     });
   }
 
@@ -377,6 +378,48 @@ export function createAuth({ labUnit, trail, devices, accounts, company, unit, n
   // EN: Separate purposes. PT: Cadastrar pessoas não concede acesso às configurações.
   const settingsContext = (token, device, required) => scopedContext(token, device, required, false);
   const peopleContext = (token, device, required) => scopedContext(token, device, required, true);
-  const api = { peopleContext, settingsContext, auditPage, manageDevice, login, session, authorize, authorizeById, revoke, issueTemporary, changePassword };
+
+  // EN: Resolve the primary job binding exclusively through a trusted server adapter.
+  // PT: Resolver o vínculo da função principal exclusivamente por adaptador confiável do servidor.
+  async function createAccount(token, device, input, resolveBinding) {
+    const { id, username } = input ?? {};
+    if (typeof id !== 'string' || !id.trim() || typeof username !== 'string') throw new HttpProblem(422);
+    const name = username.trim().toLowerCase();
+    if (!/^[a-z0-9][a-z0-9._-]{2,127}$/.test(name)) throw new HttpProblem(422);
+    if (typeof resolveBinding !== 'function') throw new HttpProblem(503);
+    async function verify() {
+      const ctx = await peopleContext(token, device, ['staff.read', 'staff.private', 'staff.link']);
+      if (!ctx.manageJobs || ctx.actor === id) throw new HttpProblem(403);
+      return ctx;
+    }
+    const ctx = await verify();
+    const binding = await resolveBinding(ctx, id);
+    // EN: Initial rights must come exclusively from the primary job.
+    // PT: Os direitos iniciais devem vir exclusivamente da função principal.
+    if (!binding || binding.unit !== unit ||
+        !Array.isArray(binding.roles) || binding.roles.length !== 0 ||
+        !Array.isArray(binding.grants) ||
+        new Set(binding.grants).size !== binding.grants.length ||
+        !binding.grants.every(action => permission(action)?.delegate && ctx.allow(action)) ||
+        !Array.isArray(binding.denials) || binding.denials.length !== 0 ||
+        !Array.isArray(binding.custom) || binding.custom.length !== 0) throw new HttpProblem(422);
+    if (await accounts.byName(name) || (await accounts.byActor(id)).length) throw new HttpProblem(409);
+    const password = temporaryPassword();
+    const hash = await hashPassword(password);
+    const expiresAt = now() + 24 * 60 * minute;
+    const record = { _id: name, actor: id, company, active: true, member: true,
+      units: [unit], access: [structuredClone(binding)], revision: randomUUID(),
+      temporary: { hash, expiresAt }, sessions: [], failures: [], lockedUntil: 0 };
+    const row = await trail.stage(record, 'account.created', {
+      actor: ctx.actor, target: id, deviceId: ctx.deviceId,
+    }, true);
+    const current = await verify();
+    if (current.rights !== ctx.rights ||
+        JSON.stringify(await resolveBinding(current, id)) !== JSON.stringify(binding)) throw new HttpProblem(409);
+    if (!await accounts.create(record)) throw new HttpProblem(409);
+    await trail.publish('auth_accounts_v1', record, row);
+    return { username: name, password, expiresAt };
+  }
+  const api = { createAccount, peopleContext, settingsContext, auditPage, manageDevice, login, session, authorize, authorizeById, revoke, issueTemporary, changePassword };
   return Object.fromEntries(Object.entries(api).map(([name, operation]) => [name, guarded(operation)]));
 }

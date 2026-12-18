@@ -7,10 +7,11 @@
  * @created 2026-12-17
  * @lastModified 2026-12-18
  * @modifiedBy Matheus Rodrigues
- * @version 0.16.0
+ * @version 0.18.0-rc.1
  * @status Development
  * @scope Test
  * @erpCore Specific
+ * @history 2026-12-18 | 0.18.0-rc.1 | Matheus Rodrigues | FIX | Managed account cleanup / Limpeza de contas gerenciadas
  * @history 2026-12-18 | 0.16.0 | Matheus Rodrigues | FEAT | Team assignments / Vínculos e funções por unidade
  * @history 2026-12-18 | 0.15.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
  * @history 2026-12-18 | 0.14.0 | Matheus Rodrigues | FEAT | Payment settings / Meios de pagamento e maquininhas
@@ -57,6 +58,15 @@ export async function startLab(webRoot = fileURLToPath(new URL('../../frontend/d
         for (const { username, actor } of accounts) {
           await db.collection('auth_accounts_v1').deleteOne({ _id: username, actor, company, units: [unit] });
         }
+
+        // EN: Remove managed accounts created exclusively within this synthetic unit.
+        // PT: Remover contas gerenciadas criadas exclusivamente nesta unidade sintética.
+        await db.collection('auth_accounts_v1').deleteMany({
+          company,
+          units: [unit],
+          managedAccount: true,
+        });
+
         for (const name of ['company_settings_v1', 'unit_settings_v1', 'catalogs_v1', 'people_v1', 'people_fields_v1']) {
           await db.collection(name).deleteMany({ ...scope, labUnit: unit });
         }
@@ -108,7 +118,7 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
   try {
     if (!process.stdout.isTTY) throw new Error('Interactive terminal required');
     const lab = await startLab();
-    console.log('Laboratório 30.2 • janela privativa • ' + lab.origin);
+    console.log('Laboratório 30.4.1 • janela privativa • ' + lab.origin);
     console.log('Configuração inicial • ' + lab.origin + '/configurar');
     console.log('Dados fictícios exclusivos desta execução. Não compartilhe nem registre esta tela.');
     for (const row of lab.accounts) console.log(row.username, ' • ', row.password);

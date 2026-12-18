@@ -7,10 +7,11 @@
  * @created 2026-12-18
  * @lastModified 2026-12-18
  * @modifiedBy Matheus Rodrigues
- * @version 0.17.0
+ * @version 0.18.0-rc.1
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-18 | 0.18.0-rc.1 | Matheus Rodrigues | FEAT | Account permission binding / Vinculação de permissões da conta
  * @history 2026-12-18 | 0.17.0 | Matheus Rodrigues | FEAT | Job permissions / Permissões por função
  */
 
@@ -62,6 +63,23 @@ export function preview(entries,ids) {
   if (!jobs.length || jobs.some(j=>!j)) throw new HttpProblem(422);
   const actions=definitions.filter(d=>jobs.some(j=>j.actions?.includes(d.key)));
   return {actions:actions.map(d=>d.key),menus:[...new Set(actions.map(d=>d.menu).filter(Boolean))]};
+}
+
+// EN: Build initial account rights from the active primary job only.
+// PT: Construir os direitos iniciais da conta somente pela função principal ativa.
+export function accountBinding(job,ctx) {
+  if (!ctx.manageJobs) throw new HttpProblem(403);
+  if (typeof ctx.unit!=='string' || !ctx.unit.trim()) throw new HttpProblem(422);
+  if (!job || !validId(job.id) || job.type!=='job_function' || job.active!==true) throw new HttpProblem(422);
+  const actions=job.actions ?? [];
+  if (!Array.isArray(actions) || actions.length>definitions.length ||
+      new Set(actions).size!==actions.length || actions.some(key=>!definitions.some(d=>d.key===key))) {
+    throw new HttpProblem(422);
+  }
+  if (actions.some(key=>!ctx.allow(key) || !permission(key)?.delegate)) throw new HttpProblem(403);
+  // EN: No implicit role or individual permission. PT: Sem perfil implícito ou permissão individual.
+  return {unit:ctx.unit,roles:[],grants:definitions.map(d=>d.key).filter(key=>actions.includes(key)),
+    denials:[],custom:[]};
 }
 export function historyPage(rows) {
   const versions=rows.slice(0,20).map(({revision,at,actor,action,record},i)=>{

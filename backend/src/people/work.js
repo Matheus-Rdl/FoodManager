@@ -7,10 +7,11 @@
  * @created 2026-12-18
  * @lastModified 2026-12-18
  * @modifiedBy Matheus Rodrigues
- * @version 0.16.0
+ * @version 0.18.0-rc.1
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-18 | 0.18.0-rc.1 | Matheus Rodrigues | FEAT | Account linking / Vinculação de contas de acesso
  * @history 2026-12-18 | 0.16.0 | Matheus Rodrigues | FEAT | Team assignments / Vínculos e funções por unidade
  */
 
@@ -99,5 +100,18 @@ export function workStore(connections,ctx,db,access) {
     await store.append(revision+1,{action:current?'edited':'created',record},verify);
     return {id,revision:revision+1};
   }
-  return {summary,view,save,source};
+
+  // EN: Resolve the active primary job within the current unit.
+  // PT: Resolver a função principal ativa dentro da unidade atual.
+  async function accountJob(id) {
+    requireValid(validId(id));
+    if (!access.full || !access.link || ctx.manageJobs!==true || actor===id) throw new HttpProblem(403);
+    const state=await store.load();
+    const current=await person(id,state);
+    requireValid(current);
+    const primary=state.entries.find(j=>j.id===current.primary && j.type==='job_function' && j.active===true);
+    requireValid(primary);
+    return {id,company,unit,revision:state.revision,primary:structuredClone(primary)};
+  }
+  return {summary,view,save,source,accountJob};
 }

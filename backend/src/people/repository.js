@@ -7,10 +7,11 @@
  * @created 2026-12-18
  * @lastModified 2026-12-18
  * @modifiedBy Matheus Rodrigues
- * @version 0.16.0
+ * @version 0.18.0-rc.1
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-18 | 0.18.0-rc.1 | Matheus Rodrigues | FEAT | Account linking / Vinculação de contas de acesso
  * @history 2026-12-18 | 0.16.0 | Matheus Rodrigues | FEAT | Team assignments / Vínculos e funções por unidade
  * @history 2026-12-18 | 0.15.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
  */
@@ -18,6 +19,7 @@
 import { randomUUID } from 'node:crypto';
 import { HttpProblem } from '../core/http/problem.js';
 import { settingsRepository } from '../settings/repository.js';
+import { mongoAccounts } from '../auth/repository.js';
 import { workStore } from './work.js';
 import { basic, rights, text, validate } from './model.js';
 
@@ -48,6 +50,7 @@ export async function peopleStore(connections,ctx) {
   const people=db.collection('people_v1'), fields=db.collection('people_fields_v1');
   const access=rights(ctx);
   const work=workStore(connections,ctx,db,access);
+  const accounts=mongoAccounts(connections,company);
   async function definitions() {
     if (!access.full) return [];
     const docs=await fields.find(scope,{projection:{label:1}}).sort({label:1}).toArray();
@@ -128,5 +131,32 @@ export async function peopleStore(connections,ctx) {
     }
     throw new HttpProblem(409);
   }
-  return {directory,read,save,addField,work};
+
+  // EN: Account management requires explicit authority.
+  // PT: A gestão de contas exige autorização explícita.
+  function requireAccountAccess() {
+    if (!access.read || !access.full || !access.link || ctx.manageJobs!==true) throw new HttpProblem(403);
+  }
+  async function accountStatus(id) {
+    requireAccountAccess();
+    const person=await read(id);
+    const {links,jobs}=await work.summary();
+    const assignment=links.get(id);
+    const primary=jobs.find(job=>job.id===assignment?.primary && job.active===true);
+    const linked=await accounts.byActor(id);
+    if (linked.length>1) throw new HttpProblem(409);
+    const account=linked[0];
+    const visible=account?.company===company && account.units?.includes(unit);
+    return {id,linked:!!account,available:!account && person.active===true && !!primary && actor!==id,
+      primary:primary ? {id:primary.id,name:primary.name} : null,
+      account:visible ? {username:account._id,active:account.active===true,member:account.member===true,
+        mustChangePassword:!!(account.temporary || account.firstGrant)} : null};
+  }
+  // EN: Resolve the primary job without exposing authentication records.
+  // PT: Resolver a função principal sem expor registros de autenticação.
+  async function accountJob(id) {
+    requireAccountAccess();
+    return work.accountJob(id);
+  }
+  return {directory,read,save,addField,work,accountStatus,accountJob};
 }

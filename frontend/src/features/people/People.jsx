@@ -2,15 +2,16 @@
  * @file src/features/people/People.jsx
  * @module People
  * @layer UI
- * @description EN: People directory and personal records / PT: Cadastro e consulta de pessoas
+ * @description EN: People directory, personal records and account linking / PT: Cadastro, consulta de pessoas e vinculação de contas
  * @author Matheus Rodrigues
  * @created 2026-12-18
  * @lastModified 2026-12-18
  * @modifiedBy Matheus Rodrigues
- * @version 1.1.0
+ * @version 1.2.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-18 | 1.2.0 | Matheus Rodrigues | FEAT | Account creation and linking / Criação e vinculação de contas
  * @history 2026-12-18 | 1.1.0 | Matheus Rodrigues | FEAT | Team assignments / Vínculos e funções por unidade
  * @history 2026-12-18 | 1.0.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
  */
@@ -21,12 +22,19 @@ import { FiPlus, FiEdit2, FiArrowLeft, FiChevronLeft, FiChevronRight, FiUsers, F
 import { displayPhone, directory, code, initials, pageOf, details, request, message, validCpf } from './model.js'
 import Work,{Source} from './Work.jsx'
 import Editor from './Editor.jsx'
+import Account from './Account.jsx'
 import './people.css'
 
-const tabs={resumo:'Visão geral',dados:'Dados pessoais',profissional:'Profissional'}
+const tabs={resumo:'Visão geral',dados:'Dados pessoais',profissional:'Profissional',conta:'Conta de acesso'}
 const path='/cadastros'
 const main=()=>document.getElementById('main-content')
 const count=n=>String(n).padStart(2,'0')
+
+// EN: Account management requires personal records and linking permissions.
+// PT: O gerenciamento de contas exige permissões de dados pessoais e vinculação.
+const canManageAccount=(data,person)=>!!(person && !person.shared &&
+  data.access.read && data.access.full && data.access.link)
+
 function Face({row}){
   return row.photo?<img alt="" className="p-face" src={row.photo}/>:
     <span className="p-face" aria-hidden="true">{initials(row.name)}</span>
@@ -44,6 +52,8 @@ function Profile({person,tab,data,all,open,edit,back,onSaved}){
   const {value,id}=person
   const index=all.findIndex(r=>r.id===id)
   const listed=index>=0
+  const manageAccount=canManageAccount(data,person)
+  const visibleTabs=Object.entries(tabs).filter(([key])=>key!=='conta' || manageAccount)
   const display=(key,v)=>{
     if (!v) return ''
     if (key==='birth') return v.split('-').reverse().join('/')
@@ -67,10 +77,12 @@ function Profile({person,tab,data,all,open,edit,back,onSaved}){
         <Badge active={person.active}/></div></div>
         {!person.shared && data.access.edit && <button onClick={edit}><FiEdit2/>Editar</button>}
       </div>
-      <nav aria-label="Perfil da pessoa">{Object.entries(tabs).map(([k,title])=>
+      <nav aria-label="Perfil da pessoa">{visibleTabs.map(([k,title])=>
         <button key={k} aria-current={tab===k?'page':undefined} onClick={()=>open(id,k)}>{title}</button>)}</nav>
     </section>
-    {tab==='profissional'?<Work key={id} id={id} data={data} onSaved={onSaved}/>:
+    {tab==='conta'?(manageAccount?<Account key={id} id={id}/>:
+      <section className="p-card"><p role="alert">Acesso indisponível para este perfil.</p></section>):
+    tab==='profissional'?<Work key={id} id={id} data={data} onSaved={onSaved}/>:
     <div className="p-grid">{tab==='resumo'?<>
       {rows[0]}<Card title="Cadastro" items={[[ 'Código',code(person.code)],['Unidade atual',data.unit],
         ['Situação',person.active?'Ativo':'Inativo'],['Versão',String(person.revision)]]}/>
@@ -173,6 +185,7 @@ export default function People(){
   function open(id,key){
     if (!personId) directory.state={...view,scroll:main()?.scrollTop || 0}
     notify('')
+    edit(false)
     navigate(path+'/'+id+'/'+key)
   }
   function saved(row){
@@ -195,7 +208,9 @@ export default function People(){
   const back=()=>{notify('');navigate(path)}
   if (error) return <div className="people"><p role="alert">{error}</p>
     <button onClick={()=>{directory.reset();if (personId) back();else searchCpf('',true);refresh()}}>Voltar à lista</button></div>
-  if (!data) return <p role="status">Carregando pessoas…</p>
+  if (!data || (personId && data.person?.id!==personId) || (!personId && data.person)) {
+    return <p role="status">Carregando pessoas…</p>
+  }
   return <div className="people">
     {notice && <p role="status">{notice}</p>}
     {data.person?<Profile {...{person:data.person,tab,data,open,back}} all={pageOf(data.rows,view).all}

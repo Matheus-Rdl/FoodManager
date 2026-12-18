@@ -7,10 +7,11 @@
  * @created 2026-12-18
  * @lastModified 2026-12-18
  * @modifiedBy Matheus Rodrigues
- * @version 0.16.0
+ * @version 0.18.0-rc.1
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-18 | 0.18.0-rc.1 | Matheus Rodrigues | FEAT | Account creation and linking / Criação e vinculação de contas
  * @history 2026-12-18 | 0.16.0 | Matheus Rodrigues | FEAT | Team assignments / Vínculos e funções por unidade
  * @history 2026-12-18 | 0.15.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
  */
@@ -18,6 +19,7 @@
 import { HttpProblem } from '../core/http/problem.js';
 import { sendData, validateBody } from '../core/http/contract.js';
 import { lookupPostal } from '../settings/postal.js';
+import { accountBinding } from '../catalogs/jobRights.js';
 import { cpfNumber, object, rights, validId } from './model.js';
 import { peopleStore } from './repository.js';
 
@@ -52,6 +54,32 @@ export function mountPeople(app,{auth,connections,guard,handle,readToken}) {
     run(a=>a.full && a.link,(store,{code})=>store.work.source(code)));
   app.post(root+'/assign',guard,validateBody({id:validId,revision:n=>Number.isSafeInteger(n) && n>=0,value:object}),
     run(a=>a.link,(store,input,verify)=>store.work.save(input,verify)));
+
+  // EN: Account status is restricted to authorized management.
+  // PT: A situação da conta é restrita à gestão autorizada.
+  app.post(root+'/account',guard,validateBody({id:validId}),
+    run(a=>a.read && a.full && a.link,(store,{id})=>store.accountStatus(id)));
+
+  // EN: Resolve account permissions from the primary job on the server.
+  // PT: Resolver as permissões da conta pela função principal no servidor.
+  app.post(root+'/account/create',guard,validateBody({id:validId,
+    username:v=>typeof v==='string' && /^[a-z0-9][a-z0-9._-]{2,127}$/.test(v.trim().toLowerCase())}),
+    handle(async(req,res)=>{
+      const token=readToken(req,res);
+      const device=res.locals.device;
+      const input=res.locals.input;
+      async function resolveBinding(ctx,id) {
+        const store=await peopleStore(connections,ctx);
+        const job=await store.accountJob(id);
+        if (job.id!==id || job.company!==ctx.company || job.unit!==ctx.unit) throw new HttpProblem(403);
+        return accountBinding(job.primary,ctx);
+      }
+      const data=await auth.createAccount(token,device,input,resolveBinding);
+      // EN: Never cache the provisional password. PT: Nunca armazenar a senha provisória em cache.
+      res.setHeader('Cache-Control','no-store');
+      sendData(res,data);
+    }));
+
   app.post(root+'/fields',guard,validateBody({label:v=>typeof v==='string'}),
     run(a=>a.fields,(store,{label},verify)=>store.addField(label,verify)));
   app.post(root+'/cep',guard,validateBody({zip:v=>typeof v==='string' && /^\d{8}$/.test(v)}),
