@@ -5,12 +5,13 @@
  * @description EN: Unit categories and job functions / PT: Categorias e funções por unidade
  * @author Matheus Rodrigues
  * @created 2026-12-17
- * @lastModified 2026-12-17
+ * @lastModified 2026-12-18
  * @modifiedBy Matheus Rodrigues
- * @version 0.13.0
+ * @version 0.14.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-18 | 0.14.0 | Matheus Rodrigues | FEAT | Payment settings / Meios de pagamento e maquininhas
  * @history 2026-12-17 | 0.13.0 | Matheus Rodrigues | FEAT | Unit catalogs / Categorias e funções por unidade
  */
 
@@ -73,4 +74,65 @@ test('29.1 • interromper gravação se falhar auditoria ou revalidação',asyn
   trail.stage=async()=>({});
   await assert.rejects(store.append(1,prepare([],draft),async()=>{throw Error('denied')}),/denied/);
   assert.equal(writes,0);
+});
+
+import { paymentChange } from '../src/catalogs/payments.js';
+import { evaluate } from '../src/auth/authorization.js';
+
+const pix = { name:'Pix', active:true, position:2, method:'pix', channels:['delivery'] };
+const machine = { code:'mq-01', operator:'Exemplo', name:'Caixa 1', active:true, accepted:['credit','debit'],
+  uses:['counter'], notes:'', serial:'', model:'' };
+const change = (value,entries=[],id=null,deny='') =>
+  paymentChange(value.method ? 'payments' : 'terminals', entries, {id,value}, action=>action!==deny);
+
+test('29.2 • meios, canais e tipo permanente',()=>{
+  const {record}=change(pix);
+  for(const patch of [{method:'cash'},{position:1.5},{position:0},{channels:[]},{channels:['web']},
+    {channels:['delivery','delivery']},{company:'alpha'},{name:' '}]) {
+    assert.throws(()=>change({...pix,...patch},[record],record.id),{status:422});
+  }
+  assert.throws(()=>change({...pix,name:'Outro'},[record]),{status:409});
+  assert.throws(()=>change({...pix,method:'cash',name:'Píx'},[record]),{status:409});
+  const next=change({...pix,name:'Pix QR'},[record],record.id);
+  assert.equal(next.record.id,record.id);
+  assert.equal(next.action,'edited');
+});
+test('29.2 • desativar e reativar preserva código e identidade',()=>{
+  const {record}=change(machine);
+  assert.equal(record.code,'MQ-01');
+  const off=change({...machine,active:false},[record],record.id);
+  assert.equal(off.action,'disabled');
+  assert.throws(()=>change(machine,[off.record]),{status:409});
+  const on=change({...machine,code:'MQ-02'},[off.record],record.id);
+  assert.equal(on.record.id,record.id);
+  assert.equal(on.action,'enabled');
+  assert.throws(()=>change(machine,[on.record]),{status:409});
+});
+test('29.2 • ficha, escopo e conjuntos de opções válidos',()=>{
+  for(const patch of [{operator:' '},{code:'?'},{name:''},{accepted:[]},{accepted:['cash']},{uses:['other']},
+    {active:false},{unit:'x'},{serial:123},{notes:'a'.repeat(301)}]) {
+    assert.throws(()=>change({...machine,...patch}),{status:422});
+  }
+});
+test('29.2 • vetos por operação prevalecem',()=>{
+  for(const [value,create,edit,disable] of [[pix,'payment.configure','payment.configure','payment.disable'],
+    [machine,'terminal.create','terminal.edit','terminal.disable']]) {
+    assert.throws(()=>change(value,[],null,create),{status:403});
+    const {record}=change(value);
+    assert.throws(()=>change(value,[record],record.id,edit),{status:403});
+    assert.throws(()=>change({...value,active:false},[record],record.id,disable),{status:403});
+  }
+});
+test('29.2 • perfis de administração e isolamento de unidade',()=>{
+  for(const action of ['payment.configure','payment.disable','terminal.create','terminal.edit','terminal.disable']) {
+    for(const role of ['manager','owner','supervisor','attendant','courier','production','reception']) {
+      const binding={unit:'A',roles:[role],custom:[],grants:[],denials:[]};
+      const account={actor:'a',company:'alpha',units:['A'],access:[binding],active:true,member:true};
+      const check=unit=>evaluate(account,'alpha',unit,action,{unit,company:'alpha'});
+      assert.equal(check('A'),['manager','owner'].includes(role)?'allow':'deny');
+      assert.equal(check('B'),'deny');
+      binding.denials.push(action);
+      assert.equal(check('A'),'deny');
+    }
+  }
 });

@@ -5,12 +5,13 @@
  * @description EN: Establishment preferences and postal lookup / PT: Preferências do estabelecimento e consulta de CEP
  * @author Matheus Rodrigues
  * @created 2026-12-17
- * @lastModified 2026-12-17
+ * @lastModified 2026-12-18
  * @modifiedBy Matheus Rodrigues
- * @version 0.13.0
+ * @version 0.14.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-18 | 0.14.0 | Matheus Rodrigues | FEAT | Payment settings / Meios de pagamento e maquininhas
  * @history 2026-12-17 | 0.13.0 | Matheus Rodrigues | FEAT | Unit catalogs / Categorias e funções por unidade
  * @history 2026-12-17 | 0.12.0 | Matheus Rodrigues | FEAT | Persistent settings / Configurações persistentes e CEP
  */
@@ -40,7 +41,9 @@ export function mountSettings(app, { connections, auth, guard, handle, readToken
     }
     const fresh = await authorize(req, res);
     if (fresh.rights !== ctx.rights) throw new HttpProblem(403);
-    sendData(res, { groups, categories: fresh.categories, functions: fresh.allow('settings.read') && fresh.allow('catalog.functions') });
+    sendData(res, { groups, categories: fresh.categories,
+      payments: fresh.allow('settings.read') && fresh.allow('payment.configure'),
+      terminals: fresh.allow('settings.read') && ['terminal.create','terminal.edit'].some(fresh.allow), functions: fresh.allow('settings.read') && fresh.allow('catalog.functions') });
   }));
   // EN: Earlier versions stay restricted to their original scope. PT: Histórico separado por escopo.
   app.post(root + '/history', guard, validateBody({

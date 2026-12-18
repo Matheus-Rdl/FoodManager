@@ -6,12 +6,13 @@
  *              PT: Catálogo de permissões.
  * @author Matheus Rodrigues
  * @created 2026-12-17
- * @lastModified 2026-12-17
+ * @lastModified 2026-12-18
  * @modifiedBy Matheus Rodrigues
- * @version 0.13.0
+ * @version 0.14.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-18 | 0.14.0 | Matheus Rodrigues | FEAT | Payment settings / Meios de pagamento e maquininhas
  * @history 2026-12-17 | 0.13.0 | Matheus Rodrigues | FEAT | Unit catalogs / Categorias e funções por unidade
  * @history 2026-12-17 | 0.12.0 | Matheus Rodrigues | FEAT | Persistent settings / Configurações persistentes e CEP
  * @history 2026-12-17 | 0.10.0 | Matheus Rodrigues | FEAT | Scoped navigation / Rotas e menus por acesso
@@ -27,6 +28,11 @@ const leadership = [...management, 'supervisor'];
 const reception = [...leadership, 'reception'];
 const counter = [...reception, 'attendant'];
 const catalog = new Map([
+  ['payment.configure', { id: 485, roles: management }],
+  ['payment.disable', { id: 486, roles: management }],
+  ['terminal.create', { id: 241, roles: management }],
+  ['terminal.edit', { id: 242, roles: management }],
+  ['terminal.disable', { id: 243, roles: management }],
   ['catalog.functions', { id: 1, roles: management }],
   ['catalog.product.create', { id: 129, roles: management }],
   ['catalog.product.edit', { id: 130, roles: management }],

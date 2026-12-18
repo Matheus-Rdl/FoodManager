@@ -6,12 +6,13 @@
  *              PT: Rotas da aplicação.
  * @author Matheus Rodrigues
  * @created unknown / desconhecida
- * @lastModified 2026-12-17
+ * @lastModified 2026-12-18
  * @modifiedBy Matheus Rodrigues
- * @version 1.5.0
+ * @version 1.6.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-18 | 1.6.0 | Matheus Rodrigues | FEAT | Payment settings / Meios de pagamento e maquininhas
  * @history 2026-12-17 | 1.5.0 | Matheus Rodrigues | FEAT | Unit catalogs / Categorias e funções por unidade
  * @history 2026-12-17 | 1.4.0 | Matheus Rodrigues | FEAT | Persistent settings / Configurações persistentes e CEP
  * @history 2026-12-17 | 1.3.0 | Matheus Rodrigues | FEAT | Settings demo / Demonstração de configurações
@@ -51,7 +52,7 @@ export const router = createBrowserRouter([
         handle: { active: id },
       })),
       { path: routePaths.settings, element: <SettingsPage />, handle: { active: 'settings' } },
-      ...['estabelecimento', 'operacao', 'categorias', 'funcoes'].map(section => ({
+      ...['estabelecimento', 'operacao', 'categorias', 'funcoes', 'pagamentos', 'maquininhas'].map(section => ({
         path: routePaths.settings + '/' + section, element: <SettingsPage section={section} />, handle: { active: 'settings' },
       })),
       { path: '*', element: <NotFound />, handle: { active: 'not-found' } },

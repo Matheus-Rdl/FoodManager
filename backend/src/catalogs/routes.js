@@ -5,22 +5,25 @@
  * @description EN: Unit categories and job functions / PT: Categorias e funções por unidade
  * @author Matheus Rodrigues
  * @created 2026-12-17
- * @lastModified 2026-12-17
+ * @lastModified 2026-12-18
  * @modifiedBy Matheus Rodrigues
- * @version 0.13.0
+ * @version 0.14.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-18 | 0.14.0 | Matheus Rodrigues | FEAT | Payment settings / Meios de pagamento e maquininhas
  * @history 2026-12-17 | 0.13.0 | Matheus Rodrigues | FEAT | Unit catalogs / Categorias e funções por unidade
  */
 
 import { HttpProblem } from '../core/http/problem.js';
 import { sendData, validateBody } from '../core/http/contract.js';
 import { catalogRights, prepare, types } from './model.js';
+import { mountPayments } from './paymentRoutes.js';
 import { catalogStore } from './repository.js';
 
 const root = '/api/v1/catalogs';
 export function mountCatalogs(app,{auth,connections,guard,handle,readToken}) {
+  mountPayments(app,{auth,connections,guard,handle,readToken});
   function access(req,res,type) {
     return async () => {
       const ctx = await auth.settingsContext(readToken(req,res),res.locals.device,[]);
