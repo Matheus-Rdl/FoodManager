@@ -6,18 +6,20 @@
  *              PT: Lançamentos financeiros.
  * @author Matheus Rodrigues
  * @created unknown / desconhecida
- * @lastModified 2026-12-16
+ * @lastModified 2026-12-17
  * @modifiedBy Matheus Rodrigues
- * @version 1.2.0
+ * @version 1.3.0
  * @status Development
  * @scope MVP
  * @erpCore Adaptable
+ * @history 2026-12-17 | 1.3.0 | Matheus Rodrigues | FEAT | Unit catalogs / Categorias e funções por unidade
  * @history 2026-12-17 | 1.2.0 | Matheus Rodrigues | FEAT | Scoped navigation / Rotas e menus por acesso
  * @history 2026-12-16 | unknown | Matheus Rodrigues | CHORE |
  *          Identify code owner / Identificar responsável pelo código
  */
 
-import { useContext } from 'react'
+import { useContext, useEffect, useRef } from 'react'
+import { catalogs, financialOptions } from '../../settings/services/catalogs.js'
 import { PageAccess } from '../../auth/services/pageAccess.js'
 import { Link } from 'react-router-dom'
 import { useCategorySession } from '../hooks/useCategorySession.js'
@@ -64,7 +66,32 @@ export default function FinancialLaunches() {
   const [notice, setNotice] = useState('')
   const extraRows = useLaunchSession()
   const extraAccounts = useAccountSession()
-  const extraCategories = useCategorySession()
+  const demoCategories = useCategorySession()
+  const live = import.meta.env.MODE !== 'demonstracao'
+  const [source,setSource] = useState(null)
+  const [loadingCatalog,setLoadingCatalog] = useState(false)
+  const controller = useRef(null)
+  useEffect(() => () => controller.current?.abort(), [])
+  const extraCategories = live ? source?.active ?? [] : demoCategories
+  const categoryLabels = kind => [...new Set([...categoriesForFilter(kind,extraCategories),
+    ...extraRows.filter(r => r.category && (kind === 'all' || r.type === kind)).map(r => r.category)])]
+  async function openLaunch() {
+    if (!live) { setDrawerOpen(true); return }
+    setLoadingCatalog(true)
+    setNotice('')
+    controller.current = new AbortController()
+    try {
+      const data = await catalogs(null,AbortSignal.any([controller.current.signal,AbortSignal.timeout(12000)]))
+      const active = financialOptions(data.entries)
+      setSource({active,revision:data.revision})
+      if (!active.length) {
+        setNotice(data.rights.includes('income_category') ? 'Cadastre uma categoria ativa em Configurações antes de lançar.' : 'Sem acesso às categorias financeiras.')
+        return
+      }
+      setDrawerOpen(true)
+    } catch { setNotice('Não foi possível carregar as categorias da unidade. Confira a conexão e as permissões.') }
+    finally { setLoadingCatalog(false) }
+  }
   const filterSubcategories = getRootCategories(type, extraCategories)
     .filter(({ label }) => filters.category === 'all' || label === filters.category)
     .flatMap((parent) => getSubcategories(parent.id, extraCategories).map((entry) => ({ ...entry, parentLabel: parent.label })))
@@ -91,7 +118,7 @@ export default function FinancialLaunches() {
   }
   function changeType(value) {
     setType(value)
-    setFilters((previous) => ({ ...previous, category: categoriesForFilter(value, extraCategories).includes(previous.category) ? previous.category : 'all', subcategoryId: 'all' }))
+    setFilters((previous) => ({ ...previous, category: categoryLabels(value).includes(previous.category) ? previous.category : 'all', subcategoryId: 'all' }))
     setPage(1)
   }
   function clearFilters() {
@@ -101,8 +128,14 @@ export default function FinancialLaunches() {
     setFilters(newLaunchFilters())
     setPage(1)
   }
-  function saveLaunch(draft) {
-    const result = launchSession.add(draft)
+  async function saveLaunch(draft) {
+    if (live) {
+      const fresh = await catalogs(null,AbortSignal.any([controller.current.signal,AbortSignal.timeout(12000)]))
+      if (fresh.revision !== source.revision || !fresh.rights.includes('income_category')) {
+        return {errors:{category:'O catálogo mudou. Feche e abra o lançamento para revisar as opções.'}}
+      }
+    }
+    const result = launchSession.add(draft,live ? source : demoCategories)
     if (result.row) {
       clearFilters()
       const all = filterLaunchRows(getFinancialLaunchesDemo({ extraRows: launchSession.getSnapshot(), extraAccounts }))
@@ -116,13 +149,13 @@ export default function FinancialLaunches() {
       <Flex align={{ base: 'stretch', sm: 'center' }} direction={{ base: 'column', sm: 'row' }} justify="space-between" gap="3">
         <Box><Text as="h2" fontSize="xl" fontWeight="bold">Lançamentos financeiros</Text><Text color="ink.secondary" fontSize="sm">Receitas, despesas e obrigações do estabelecimento.</Text></Box>
         <Stack align={{ base: 'start', sm: 'end' }} gap="1">
-          <Button type="button" colorPalette="brand" onClick={() => setDrawerOpen(true)}><FiPlus aria-hidden="true" /> Novo lançamento</Button>
+          <Button type="button" colorPalette="brand" disabled={loadingCatalog} onClick={openLaunch}><FiPlus aria-hidden="true" /> Novo lançamento</Button>
           <Text fontSize="xs" color="ink.secondary">Somente em memória, sem dados reais.</Text>
-          {pages.includes('settings') && <Box asChild color="brand.700" fontSize="sm" textDecoration="underline"><Link to="/configuracoes">Gerenciar categorias</Link></Box>}
+          {pages.includes('settings') && <Box asChild color="brand.700" fontSize="sm" textDecoration="underline"><Link to="/configuracoes/categorias">Gerenciar categorias</Link></Box>}
         </Stack>
       </Flex>
       {notice && <Box role="status" bg="#EAF5ED" color="finance.income" borderRadius="md" p="3" fontSize="sm">{notice}</Box>}
-      {drawerOpen && <FinancialLaunchDrawer accounts={accounts} extraCategories={extraCategories} onSave={saveLaunch} onClose={() => setDrawerOpen(false)} />}
+      {drawerOpen && <FinancialLaunchDrawer accounts={accounts} extraCategories={live ? source : demoCategories} onSave={saveLaunch} onClose={() => setDrawerOpen(false)} />}
       <FilterBar label="Filtros de lançamentos" actions={<Button type="button" variant="outline" colorPalette="brand" onClick={clearFilters}>Limpar filtros</Button>}>
         <Stack gap="1" flex="1" minW={{ base: 'full', sm: '240px' }}>
           <Box as="label" htmlFor="launch-search" fontSize="sm" color="ink.secondary">Pesquisar</Box>
@@ -141,7 +174,7 @@ export default function FinancialLaunches() {
           <option value="all">Todos</option>{Object.entries(launchStatusLabels).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
         </SelectField>
         <SelectField id="launch-category" label="Categoria" value={filters.category} onChange={(value) => changeAdvanced('category', value)}>
-          <option value="all">Todas</option>{categoriesForFilter(type, extraCategories).map((category) => <option key={category} value={category}>{category}</option>)}
+          <option value="all">Todas</option>{categoryLabels(type).map((category) => <option key={category} value={category}>{category}</option>)}
         </SelectField>
         <SelectField id="launch-subcategory" label="Subcategoria" value={filters.subcategoryId} onChange={(value) => changeAdvanced('subcategoryId', value)}>
           <option value="all">Todas</option>{filterSubcategories.map(({ id, label, parentLabel }) => <option key={id} value={id}>{filters.category === 'all' ? `${parentLabel} / ${label}` : label}</option>)}

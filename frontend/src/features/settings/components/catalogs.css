@@ -1,0 +1,35 @@
+/* ERP COMPANY — FOODMANAGER
+ * @file src/features/settings/components/catalogs.css
+ * @module Catalogs
+ * @layer UI
+ * @description EN: Unit categories and job functions / PT: Categorias e funções por unidade
+ * @author Matheus Rodrigues
+ * @created 2026-12-17
+ * @lastModified 2026-12-17
+ * @modifiedBy Matheus Rodrigues
+ * @version 1.0.0
+ * @status Development
+ * @scope MVP
+ * @erpCore Specific
+ * @history 2026-12-17 | 1.0.0 | Matheus Rodrigues | FEAT | Unit catalogs / Categorias e funções por unidade
+ */
+
+.cat-list .cat-add,.cat-tabs button[aria-pressed=true]{background:#a83f28;color:white;border-color:#a83f28}
+.cat-list .cat-add:hover,.cat-tabs button[aria-pressed=true]:hover{background:#86321f}
+.cat-tabs,.cat-item,.cat-filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.cat-tabs button,.cat-item button{font-size:.87rem}
+.cat-filters{align-items:flex-end}
+.cat-filters label{flex:1 1 110px}
+.cat-filters label:first-child{flex:2 1 170px}
+.cat-item{border-top:1px solid #eee4dc;padding-top:14px}
+.cat-item>div{flex:1 1 170px;min-width:0}
+.cat-item.child{padding-left:18px;border-left:2px solid #ead8c5}
+.cat-item strong svg{display:inline;vertical-align:middle}
+.cat-item strong span{color:#6d5e55;font-weight:400}
+.cat-item i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:9px}
+.cat-modal{width:min(510px,94vw);max-height:92dvh;margin:auto;border:0;background:white;border-radius:16px;color:#292524;overflow:auto;padding:0}
+.cat-modal::backdrop{background:rgba(45,28,19,.48)}
+.cat-modal .cat-fields{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0}
+.cat-modal .cat-duo{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.cat-modal .cat-duo input[type=color]{padding:4px;cursor:pointer}
+.cat-modal label select:disabled{color:#6d5e55;background:#faf7f2}

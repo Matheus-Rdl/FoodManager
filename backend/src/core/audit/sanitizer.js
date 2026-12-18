@@ -8,10 +8,11 @@
  * @created 2026-12-17
  * @lastModified 2026-12-17
  * @modifiedBy Matheus Rodrigues
- * @version 0.12.0
+ * @version 0.13.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-17 | 0.13.0 | Matheus Rodrigues | FEAT | Unit catalogs / Categorias e funções por unidade
  * @history 2026-12-17 | 0.12.0 | Matheus Rodrigues | FEAT | Persistent settings / Configurações persistentes e CEP
  * @history 2026-12-17 | 0.10.0 | Matheus Rodrigues | FEAT | Scoped navigation / Rotas e menus por acesso
  * @history 2026-12-17 | 0.8.2 | Matheus Rodrigues | FEAT | Single-use grants / Autorizações de uso único
@@ -33,7 +34,8 @@ const refused = new Set(['login.refused', 'login.expired', 'login.locked', 'logi
 const events = new Set([...technical, ...refused, 'login.accepted', 'logout', 'password.firstRequired',
   'password.firstCompleted', 'password.changed', 'password.cancelled', 'revoke.inactive',
   'revoke.membership', 'revoke.all', 'device.request', 'device.approve', 'device.resume',
-  'device.suspend', 'device.revoke', 'device.expire', 'settings.saved']);
+  'device.suspend', 'device.revoke', 'device.expire', 'settings.saved',
+  'catalog.created', 'catalog.edited', 'catalog.disabled', 'catalog.enabled']);
 const knownRoles = new Set(['owner', 'manager', 'supervisor', 'reception', 'attendant', 'production', 'courier', 'technicalAdmin']);
 const states = new Set(['setup', 'pending', 'authorized', 'suspended', 'expired', 'revoked']);
 const id = v => typeof v === 'string' && /^[a-zA-Z0-9_-]{1,80}$/.test(v);

@@ -7,10 +7,11 @@
  * @created 2026-12-17
  * @lastModified 2026-12-17
  * @modifiedBy Matheus Rodrigues
- * @version 0.12.0
+ * @version 0.13.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-17 | 0.13.0 | Matheus Rodrigues | FEAT | Unit catalogs / Categorias e funções por unidade
  * @history 2026-12-17 | 0.12.0 | Matheus Rodrigues | FEAT | Persistent settings / Configurações persistentes e CEP
  */
 
@@ -39,7 +40,7 @@ export function mountSettings(app, { connections, auth, guard, handle, readToken
     }
     const fresh = await authorize(req, res);
     if (fresh.rights !== ctx.rights) throw new HttpProblem(403);
-    sendData(res, { groups, categories: fresh.categories });
+    sendData(res, { groups, categories: fresh.categories, functions: fresh.allow('settings.read') && fresh.allow('catalog.functions') });
   }));
   // EN: Earlier versions stay restricted to their original scope. PT: Histórico separado por escopo.
   app.post(root + '/history', guard, validateBody({

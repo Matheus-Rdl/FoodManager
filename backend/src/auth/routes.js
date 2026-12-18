@@ -8,10 +8,11 @@
  * @created 2026-12-16
  * @lastModified 2026-12-17
  * @modifiedBy Matheus Rodrigues
- * @version 0.12.0
+ * @version 0.13.0
  * @status Development
  * @scope MVP
  * @erpCore Adaptable
+ * @history 2026-12-17 | 0.13.0 | Matheus Rodrigues | FEAT | Unit catalogs / Categorias e funções por unidade
  * @history 2026-12-17 | 0.12.0 | Matheus Rodrigues | FEAT | Persistent settings / Configurações persistentes e CEP
  * @history 2026-12-17 | 0.10.0 | Matheus Rodrigues | FEAT | Scoped navigation / Rotas e menus por acesso
  * @history 2026-12-17 | 0.8.0 | Matheus Rodrigues | FEAT | Persistent audit / Auditoria persistente
@@ -24,6 +25,7 @@ import { mountDevices } from './deviceRoutes.js';
 import { HttpProblem } from '../core/http/problem.js';
 import { validateBody, sendData } from '../core/http/contract.js';
 
+import { mountCatalogs } from '../catalogs/routes.js';
 import { mountSettings } from '../settings/routes.js';
 
 const root = '/api/v1/auth';
@@ -111,6 +113,7 @@ export function mountAuth(app, auth, connections) {
   }), handle(async (req, res) => {
     sendData(res, await auth.auditPage(readToken(req, res), res.locals.device, res.locals.input));
   }));
+  mountCatalogs(app, { connections, auth, guard, handle, readToken });
   mountSettings(app, { connections, auth, guard, handle, readToken });
   mountDevices(app, { auth, root, guard, handle, run, readToken, field });
   const respond = (_req, res) => sendData(res, res.locals.session);

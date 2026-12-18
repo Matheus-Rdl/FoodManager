@@ -6,12 +6,13 @@
  *              PT: Catálogo de categorias.
  * @author Matheus Rodrigues
  * @created unknown / desconhecida
- * @lastModified 2026-12-16
+ * @lastModified 2026-12-17
  * @modifiedBy Matheus Rodrigues
- * @version unknown / desconhecida
+ * @version 1.0.0
  * @status Development
  * @scope MVP
  * @erpCore Adaptable
+ * @history 2026-12-17 | 1.0.0 | Matheus Rodrigues | FEAT | Unit catalogs / Categorias e funções por unidade
  * @history 2026-12-16 | unknown | Matheus Rodrigues | CHORE |
  *          Identify code owner / Identificar responsável pelo código
  */
@@ -28,7 +29,10 @@ const base = [
 ]
 export const defaultCategories = Object.freeze(base.map(([id, type, label, share, color]) => Object.freeze({ id, type, label, share, color, parentId: null })))
 export const categoryTypes = Object.freeze({ income: 'Receitas', expense: 'Despesas' })
-export function getCategoryCatalog(extra = []) { return [...defaultCategories, ...extra] }
+// EN: Live pickers exclude demo labels. PT: Separar o seletor da unidade do histórico fictício.
+export function getCategoryCatalog(extra = []) {
+  return Array.isArray(extra) ? [...defaultCategories, ...extra] : extra.active
+}
 export function getRootCategories(type = 'all', extra = []) {
   return getCategoryCatalog(extra).filter((entry) => entry.parentId === null && (type === 'all' || entry.type === type))
 }

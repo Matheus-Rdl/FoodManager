@@ -6,12 +6,13 @@
  *              PT: Formulário de lançamento.
  * @author Matheus Rodrigues
  * @created unknown / desconhecida
- * @lastModified 2026-12-16
+ * @lastModified 2026-12-17
  * @modifiedBy Matheus Rodrigues
- * @version unknown / desconhecida
+ * @version 1.0.0
  * @status Development
  * @scope MVP
  * @erpCore Adaptable
+ * @history 2026-12-17 | 1.0.0 | Matheus Rodrigues | FEAT | Unit catalogs / Categorias e funções por unidade
  * @history 2026-12-16 | unknown | Matheus Rodrigues | CHORE |
  *          Identify code owner / Identificar responsável pelo código
  */
@@ -37,6 +38,7 @@ export default function FinancialLaunchDrawer({ onClose, onSave, accounts = demo
   const dialog = useRef(null)
   const form = useRef(null)
   const submitted = useRef(false)
+  const [saving, setSaving] = useState(false)
   const [draft, setDraft] = useState(newLaunchDraft)
   const [errors, setErrors] = useState({})
 
@@ -60,14 +62,20 @@ export default function FinancialLaunchDrawer({ onClose, onSave, accounts = demo
       'aria-invalid': Boolean(errors[name]), 'aria-describedby': errors[name] ? `manual-${name}-error` : undefined }
   }
 
-  function submit(event) {
+  async function submit(event) {
     event.preventDefault()
     if (submitted.current) return
-    const result = onSave(draft)
+    submitted.current = true
+    setSaving(true)
+    let result
+    try { result = await onSave(draft) }
+    catch { result = {errors:{category:'Falha ao conferir categorias. Tente novamente.'}} }
     if (!result.row) {
+      setSaving(false)
+      submitted.current = false
       setErrors(result.errors)
       const first = Object.keys(result.errors)[0]
-      form.current.elements.namedItem(first)?.focus()
+      form.current?.elements.namedItem(first)?.focus()
       return
     }
     submitted.current = true
@@ -76,7 +84,7 @@ export default function FinancialLaunchDrawer({ onClose, onSave, accounts = demo
 
   function requestClose(event) {
     event?.preventDefault()
-    onClose()
+    if (!submitted.current) onClose()
   }
 
   const rootCategories = getRootCategories(draft.type, extraCategories)
@@ -85,7 +93,7 @@ export default function FinancialLaunchDrawer({ onClose, onSave, accounts = demo
 
   return (
     <dialog ref={dialog} className="fm-launch-drawer" aria-labelledby="manual-launch-title" onCancel={requestClose}>
-      <form ref={form} className="fm-launch-form" onSubmit={submit} noValidate>
+      <form ref={form} className="fm-launch-form" onSubmit={submit} inert={saving ? true : undefined} noValidate>
         <header className="fm-launch-header">
           <div><h2 id="manual-launch-title">Novo lançamento</h2><p>Registre uma receita ou despesa de demonstração.</p></div>
           <button type="button" className="fm-launch-close" aria-label="Fechar painel" onClick={requestClose}><FiX size={22} aria-hidden="true" /></button>
@@ -112,7 +120,7 @@ export default function FinancialLaunchDrawer({ onClose, onSave, accounts = demo
             </Field>
           </div>
           <Field name="category" label="Categoria *" error={errors.category}>
-            <select {...props('category')} required><option value="">Selecione uma categoria</option>{rootCategories.map(({ id, label }) => <option key={id} value={label}>{label}</option>)}</select>
+            <select {...props('category')} required><option value="">{rootCategories.length ? 'Selecione uma categoria' : 'Sem categorias ativas neste grupo'}</option>{rootCategories.map(({ id, label }) => <option key={id} value={label}>{label}</option>)}</select>
           </Field>
           <Field name="subcategoryId" label="Subcategoria (opcional)" error={errors.subcategoryId}>
             <select {...props('subcategoryId')} disabled={!subcategories.length}><option value="">{subcategories.length ? 'Sem subcategoria' : 'Nenhuma subcategoria cadastrada'}</option>{subcategories.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}</select>
@@ -136,7 +144,7 @@ export default function FinancialLaunchDrawer({ onClose, onSave, accounts = demo
           </Field>
           {Object.values(errors).some(Boolean) && <p className="fm-launch-error" role="alert">Revise os campos indicados antes de salvar.</p>}
         </div>
-        <footer className="fm-launch-footer"><button type="button" onClick={requestClose}>Cancelar</button><button type="submit" className="fm-launch-save">Salvar lançamento</button></footer>
+        <footer className="fm-launch-footer"><button type="button" onClick={requestClose}>Cancelar</button><button type="submit" className="fm-launch-save">{saving ? 'Conferindo…' : 'Salvar lançamento'}</button></footer>
       </form>
     </dialog>
   )

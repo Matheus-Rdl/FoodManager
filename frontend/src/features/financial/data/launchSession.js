@@ -6,12 +6,13 @@
  *              PT: Lançamentos em memória.
  * @author Matheus Rodrigues
  * @created unknown / desconhecida
- * @lastModified 2026-12-16
+ * @lastModified 2026-12-17
  * @modifiedBy Matheus Rodrigues
- * @version 1.2.0
+ * @version 1.3.0
  * @status Development
  * @scope MVP
  * @erpCore Adaptable
+ * @history 2026-12-17 | 1.3.0 | Matheus Rodrigues | FEAT | Unit catalogs / Categorias e funções por unidade
  * @history 2026-12-17 | 1.2.0 | Matheus Rodrigues | FEAT | Scoped navigation / Rotas e menus por acesso
  * @history 2026-12-16 | unknown | Matheus Rodrigues | CHORE |
  *          Identify code owner / Identificar responsável pelo código
@@ -64,8 +65,8 @@ export function createLaunchSession(getExtraAccounts = () => [], getExtraCategor
       for (const listener of listeners) listener()
       return { errors, row: saved }
     },
-    add(draft) {
-      const { errors, row } = validateLaunchDraft(draft, getAccountCatalog(getExtraAccounts()), getExtraCategories())
+    add(draft, source = getExtraCategories()) {
+      const { errors, row } = validateLaunchDraft(draft, getAccountCatalog(getExtraAccounts()), source)
       if (!row) return { errors, row: null }
       const saved = Object.freeze({ ...row, id: `manual-${nextId++}` })
       rows = Object.freeze([saved, ...rows])

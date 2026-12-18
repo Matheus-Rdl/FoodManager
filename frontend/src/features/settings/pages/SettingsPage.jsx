@@ -8,10 +8,11 @@
  * @created unknown / desconhecida
  * @lastModified 2026-12-17
  * @modifiedBy Matheus Rodrigues
- * @version 1.1.0
+ * @version 1.2.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-17 | 1.2.0 | Matheus Rodrigues | FEAT | Unit catalogs / Categorias e funções por unidade
  * @history 2026-12-17 | 1.1.0 | Matheus Rodrigues | FEAT | Persistent settings / Configurações persistentes e CEP
  * @history 2026-12-17 | 1.0.0 | Matheus Rodrigues | FEAT | Settings demo / Demonstração de configurações
  * @history 2026-12-16 | unknown | Matheus Rodrigues | CHORE |
@@ -19,7 +20,8 @@
  */
 import { useEffect, useState } from 'react'
 import { Link, useBlocker } from 'react-router-dom'
-import { FiHome, FiSliders, FiLayers, FiEdit2, FiChevronDown } from 'react-icons/fi'
+import CatalogPanel from '../components/CatalogPanel.jsx'
+import { FiUsers, FiHome, FiSliders, FiLayers, FiEdit2, FiChevronDown } from 'react-icons/fi'
 import { Stack, Text } from '@chakra-ui/react'
 import PageHeader from '../../../components/global/layout/PageHeader.jsx'
 import FinancialCategorySettings from '../../financial/components/FinancialCategorySettings.jsx'
@@ -35,6 +37,7 @@ const sections = {
   estabelecimento: ['Estabelecimento', FiHome, ['identity', 'business', 'contact', 'address', 'hours']],
   operacao: ['Operação', FiSliders, ['service', 'limits', 'audio', 'regional']],
   categorias: ['Categorias', FiLayers, []],
+  funcoes: ['Funções e cargos', FiUsers, []],
 }
 
 function Editor({ section, access }) {
@@ -95,7 +98,7 @@ function Editor({ section, access }) {
   }
 
   const visible = Object.entries(sections).filter(([key, [, , keys]]) =>
-    key === 'categorias' ? access.categories : keys.some(k => records[k]))
+    key === 'funcoes' ? live && access.functions : key === 'categorias' ? access.categories : keys.some(k => records[k]))
   const current = section ?? visible[0]?.[0]
   if (!visible.some(([key]) => key === current)) return <p role="alert">Acesso restrito a esta seção.</p>
   return <>
@@ -111,7 +114,8 @@ function Editor({ section, access }) {
         </div>
       </nav>
       <div className="pref-body">
-        {current === 'categorias' && <FinancialCategorySettings />}
+        {current === 'categorias' && (live ? <CatalogPanel key="categories" jobs={false} /> : <FinancialCategorySettings />)}
+        {current === 'funcoes' && <CatalogPanel key="jobs" jobs />}
         {sections[current][2].filter(key => records[key]).map(key => {
           const active = editing === key
           const { edit, value, changed } = records[key]

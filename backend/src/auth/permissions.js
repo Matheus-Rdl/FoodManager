@@ -8,10 +8,11 @@
  * @created 2026-12-17
  * @lastModified 2026-12-17
  * @modifiedBy Matheus Rodrigues
- * @version 0.12.0
+ * @version 0.13.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-17 | 0.13.0 | Matheus Rodrigues | FEAT | Unit catalogs / Categorias e funções por unidade
  * @history 2026-12-17 | 0.12.0 | Matheus Rodrigues | FEAT | Persistent settings / Configurações persistentes e CEP
  * @history 2026-12-17 | 0.10.0 | Matheus Rodrigues | FEAT | Scoped navigation / Rotas e menus por acesso
  * @history 2026-12-17 | 0.8.0 | Matheus Rodrigues | FEAT | Persistent audit / Auditoria persistente
@@ -26,6 +27,12 @@ const leadership = [...management, 'supervisor'];
 const reception = [...leadership, 'reception'];
 const counter = [...reception, 'attendant'];
 const catalog = new Map([
+  ['catalog.functions', { id: 1, roles: management }],
+  ['catalog.product.create', { id: 129, roles: management }],
+  ['catalog.product.edit', { id: 130, roles: management }],
+  ['catalog.product.disable', { id: 131, roles: management }],
+  ['catalog.purchase.create', { id: 167, roles: management }],
+  ['catalog.purchase.edit', { id: 168, roles: management }],
   ['settings.read', { roles: management }],
   ['settings.name', { id: 473, roles: management }],
   ['settings.legal', { id: 474, roles: ['owner'] }],
