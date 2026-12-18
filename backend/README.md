@@ -5,11 +5,12 @@
 @description EN: Local backend and isolated database testing / PT: Backend local e teste de bancos isolados
 @author ERP Company (elaboração assistida)
 @created 2026-12-15
-@lastModified 2026-12-17
-@version 1.9.0
+@lastModified 2026-12-18
+@version 1.10.0
 @status Development
 @scope MVP
 @erpCore Adaptable
+@history 2026-12-18 | 1.10.0 | ERP Company | DOCS | Integrated guide through 29.2 / Guia integrado até o 29.2
 @history 2026-12-17 | 1.9.0 | ERP Company | DOCS | Scoped navigation / Navegação por acesso
 @history 2026-12-17 | 1.8.1 | ERP Company | DOCS | Login retest / Reteste de acesso
 @history 2026-12-17 | 1.8.0 | ERP Company | DOCS | Local web login / Acesso web local
@@ -24,15 +25,268 @@
 @history 2026-12-16 | 1.1.0 | ERP Company | DOCS | MongoDB test foundation / Fundação de teste MongoDB
 @history 2026-12-15 | 1.0.0 | ERP Company | DOCS | Initial release / Primeira entrega
 -->
-# FoodManager — Backend local (Commit 27.1)
+# FoodManager — Backend local
+
+**Guia 1.10.0 · Entrega documental 29.3 · Backend 0.14.0 · Funcionalidades até 29.2**
+
+O serviço Node.js atende à interface web, autentica operadores e separa os dados de cada empresa e unidade. O ambiente atual é local, voltado ao desenvolvimento e aos testes. Use apenas dados sintéticos. Consulte também o [guia do frontend](../frontend/README.md).
+
+**Já usa o laboratório do 29.2?** Mantenha o ambiente existente e siga o roteiro abaixo. O 29.3 modifica somente os dois README. **Primeiro acesso?** Comece por [Instalação e bancos de teste](#instalação-e-bancos-de-teste).
+
+## Abrir o FoodManager em laboratório
+
+Para testar a aplicação com login, API e dados fictícios, use o PowerShell na raiz do projeto. O caminho abaixo corresponde à instalação de desenvolvimento no Windows. Na primeira instalação, prepare as dependências e o MongoDB antes de prosseguir.
+
+```powershell
+Set-Location C:\Projetos\FoodManager
+Set-Location .\frontend
+npm run build
+if ($LASTEXITCODE -ne 0) { throw "Falha ao compilar a interface." }
+Set-Location ..\backend
+npm run lab:29.2
+```
+
+1. Mantenha aberto o terminal interativo. O laboratório escolhe uma **porta livre a cada execução**. Use os links desta execução.
+2. Em uma janela privativa nova, abra a segunda URL, terminada em `/configurar`. Use a conta de proprietário com o sufixo exibido, os dados temporários e o código de ativação daquela execução. O código vale por 30 minutos. Não compartilhe nem grave a saída do laboratório.
+3. Após ativar o navegador, entre com a mesma conta. Se necessário, abra a primeira URL na mesma janela. Para trocar de operador, use **Sair do Sistema**.
+4. Em **Configurações**, confira **Categorias**, **Funções e cargos**, **Meios de pagamento** e **Maquininhas**. O acesso depende das permissões do perfil.
+5. Para encerrar, pressione Ctrl+C no terminal do laboratório. O encerramento normal limpa os dados do cenário gerado. Uma nova execução cria outra unidade de teste.
+
+A compilação normal grava os arquivos em `frontend/dist`. Repita o build após modificar a interface. O comando `npm run lab:27.2` segue como alias do mesmo laboratório. Use `npm run lab:29.2` para identificar a entrega vigente.
+
+## Escolher o comando certo
+
+| Objetivo | Pasta e comando | Como acessar |
+|---|---|---|
+| Testar a aplicação completa com contas temporárias | backend · `npm run lab:29.2` | URLs dinâmicas impressas pelo laboratório |
+| Abrir um ambiente local já provisionado | backend · `npm run start:web` | [Abrir a interface na porta padrão](http://127.0.0.1:3001/). Se PORT mudou, ajuste o endereço |
+| Executar somente a API | backend · `npm start` ou `npm run dev` | O segundo comando observa alterações no código do servidor |
+| Trabalhar no cliente Vite | frontend · `npm run dev` | URL exibida pelo Vite. O servidor isolado não inicia a API nem configura o login integrado |
+| Inspecionar a compilação estática | frontend · `npm run preview` | URL exibida pelo Vite após o build |
+
+**Se o terminal mostrar apenas `/api/v1/health`**, o link é de diagnóstico. Com `start:web`, abra a raiz do mesmo endereço. Com `npm start`, encerre o processo antes de iniciar `start:web` na mesma porta. Sem empresa, unidade, contas e dispositivo provisionados, prefira o laboratório.
+
+## Instalação e bancos de teste
+
+Use Node 24 como referência. O manifesto aceita versões principais 24 e 26. A validação desta revisão utilizou Node 24.24.0, npm 11.21.3 e MongoDB 7.0.22 em ambiente isolado. O backend usa Express 5.3.0 e o driver MongoDB 7.10.1.
+
+Na primeira instalação, com os arquivos de lock presentes, execute a partir da raiz do FoodManager. O comando `npm ci` reinstala as dependências da pasta indicada.
+
+```powershell
+node --version
+npm --version
+npm ci --prefix frontend
+npm ci --prefix backend
+Set-Location .\backend
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+```
+
+O backend lê o arquivo local `backend/.env`. Variáveis já definidas no processo prevalecem. Não versione o arquivo, registros de acesso, tokens, segredos ou saídas do laboratório.
+
+| Variável | Uso |
+|---|---|
+| `NODE_ENV` | Aceita development ou test. Padrão development |
+| `HOST` e `PORT` | Host fixo 127.0.0.1. Porta HTTP padrão 3001. O laboratório usa porta livre |
+| `FOODMANAGER_DB_REGISTRY` | Lista JSON privada. Cada entrada contém exclusivamente id, username e password. Use valores distintos entre empresas |
+| `FOODMANAGER_AUTH_COMPANY` e `FOODMANAGER_AUTH_UNIT` | Contexto local previamente provisionado. Informar ambos ou omitir ambos. O laboratório cria seu próprio contexto |
+| `FOODMANAGER_TECHNICAL_KEY` | Recurso técnico interno opcional. Manter fora do repositório |
+
+### Isolamento do MongoDB
+
+- A conexão de desenvolvimento usa uma instância dedicada em `127.0.0.1:27018` com autenticação. A porta do MongoDB é independente da porta HTTP.
+- Para o laboratório e os testes de integração, o registro deve conter exatamente as empresas sintéticas alpha e beta. Os bancos são `foodmanager_test_alpha` e `foodmanager_test_beta`. Cada conta de serviço recebe somente readWrite no banco correspondente.
+- Se a instância já está configurada, preserve o conteúdo e pule a criação de usuários. Para uma instalação nova, siga o procedimento abaixo, com MongoDB Community e mongosh. Não reaproveite um banco de clientes.
+
+<details>
+<summary>Primeira instalação no Windows · provisionar uma instância de teste vazia</summary>
+
+Antes de iniciar, confirme que a porta 27018 não está em uso e que a pasta abaixo ainda não existe. Se já existir, preserve seus dados. Use uma pasta nova e vazia dedicada ao teste. Em um PowerShell exclusivo:
+
+```powershell
+New-Item -ItemType Directory -Path C:\Projetos\FoodManager-Mongo-Test
+mongod --dbpath C:\Projetos\FoodManager-Mongo-Test --bind_ip 127.0.0.1 --port 27018 --auth
+```
+
+Mantenha o terminal aberto. Em outro PowerShell, somente para o primeiro provisionamento de uma instância nova:
+
+```powershell
+mongosh --host 127.0.0.1 --port 27018
+```
+
+No shell do MongoDB:
+
+```javascript
+use admin
+db.createUser({user:"foodmanager_test_admin",pwd:passwordPrompt(),roles:[{role:"userAdminAnyDatabase",db:"admin"}]})
+exit
+```
+
+A exceção localhost permite criar o primeiro usuário somente se a instância ainda não tiver usuários/roles. Esse administrador é exclusivo de provisionamento, jamais usado pelo backend. Reconecte usando a senha no prompt:
+
+```powershell
+mongosh --host 127.0.0.1 --port 27018 --authenticationDatabase admin --username foodmanager_test_admin --password
+```
+
+No shell, crie duas credenciais distintas, cada qual com permissão readWrite somente no próprio banco:
+
+```javascript
+use foodmanager_test_alpha
+db.createUser({user:"fm_alpha",pwd:passwordPrompt(),roles:[{role:"readWrite",db:"foodmanager_test_alpha"}]})
+use foodmanager_test_beta
+db.createUser({user:"fm_beta",pwd:passwordPrompt(),roles:[{role:"readWrite",db:"foodmanager_test_beta"}]})
+exit
+```
+
+
+Configure `FOODMANAGER_DB_REGISTRY` no arquivo local com os dois registros descritos na tabela. Use uma lista JSON de objetos, com uma entrada por empresa, em uma única linha. Mantenha os valores reais somente no ambiente local. Volte à pasta backend para executar os testes.
+
+</details>
+
+### Como confirmar que o ambiente está pronto
+
+Na pasta backend, execute `npm run test:mongodb` com a instância dedicada ativa. A suíte inclui testes de isolamento, autenticação, auditoria, dispositivos, concessões técnicas, configurações e catálogos. Aplique o build normal da interface antes de abrir o navegador.
+
+Com `npm run start:web`, a tela inicial usa a raiz do servidor. O processo não cria contas. Somente se o ambiente local já tiver conta e prova de ativação válidas, use `npm run start:web -- --setup` para habilitar a tela de ativação inicial. Encerre esse modo e reinicie com `npm run start:web` após a configuração.
+
+Em outro PowerShell, com o servidor na porta padrão, confira os diagnósticos.
+
+```powershell
+Invoke-RestMethod -Uri http://127.0.0.1:3001/api/v1/health
+Invoke-RestMethod -Uri http://127.0.0.1:3001/api/v1/ready
+```
+
+O primeiro confirma que o processo HTTP responde. O segundo retorna 200 quando há empresas configuradas e todos os bancos respondem ao ping. Um 503 indica indisponibilidade ou registro vazio. Nenhuma dessas respostas comprova o login do operador.
+
+## Índice da API local
+
+Todos os caminhos abaixo incluem o prefixo `/api/v1` na requisição real. As ações protegidas exigem a sessão ou a autorização específica da etapa. O servidor confere a origem de chamadas POST, valida o navegador e aplica os direitos do vínculo. Não inclua parâmetros de consulta nas rotas protegidas.
+
+| Método | Caminho após o prefixo | Operação |
+|---|---|---|
+| GET | `/health`, `/ready` | Processo HTTP e disponibilidade dos bancos |
+| POST | `/auth/login`, `/auth/activity`, `/auth/logout` | Iniciar sessão, registrar atividade e sair |
+| GET | `/auth/session`, `/auth/pages/:page` | Consultar sessão e acesso a uma tela |
+| POST | `/auth/password/first`, `/auth/password/change` | Troca inicial ou alteração pessoal |
+| GET | `/auth/devices` | Consultar dispositivos autorizados conforme o escopo |
+| POST | `/auth/devices/request`, `/auth/devices/activate` | Solicitar e ativar navegador |
+| POST | `/auth/devices/approve`, `/auth/devices/suspend`, `/auth/devices/resume`, `/auth/devices/revoke`, `/auth/devices/history` | Administração de dispositivos |
+| POST | `/auth/audit` | Consulta empresarial restrita de eventos |
+| GET e POST | `/settings` | Ler preferências permitidas e salvar um grupo por revisão |
+| POST | `/settings/history`, `/settings/cep` | Consultar versão e consultar CEP com oito dígitos |
+| GET e POST | `/catalogs` | Categorias e funções profissionais |
+| GET e POST | `/catalogs/payments`, `/catalogs/terminals` | Meios de pagamento e maquininhas |
+| POST | `/catalogs/payments/history`, `/catalogs/terminals/history` | Até 20 versões do item identificado pelo campo id |
+
+### Contratos e permissões dos novos cadastros
+
+O cliente lê o grupo antes de salvar. Para pagamentos e maquininhas, envie somente `id`, `revision` e `value`. Na criação, o identificador é nulo. Na edição, conserve o identificador permanente devolvido pelo servidor. Use sempre a revisão lida daquele grupo. O cadastro legado de categorias e funções exige também `type`. A empresa, a unidade, o operador e a data são definidos pelo serviço.
+
+| Recurso | Campos de value e regras |
+|---|---|
+| Meios de pagamento | `name`, `active`, `method`, `position`, `channels`. Tipos permanentes cash, pix, credit e debit. Posição inteira de 1 a 9999. Canais dineIn, takeaway e delivery |
+| Maquininhas | `name`, `active`, `code`, `operator`, `model`, `serial`, `notes`, `accepted`, `uses`. Enviar texto vazio nos três campos opcionais ausentes. Meios credit e debit. Uso counter, delivery ou ambos |
+
+A criação começa ativa. Códigos de máquinas são únicos na unidade, inclusive os inativos e os substituídos. O código aceita até 32 caracteres, começa com letra ou número e admite letras latinas sem acento, números, ponto, hífen e sublinhado. A API normaliza para maiúsculas. A disponibilidade combina os canais habilitados, os meios ativos e a configuração do equipamento. O resultado serve para conferir a configuração. A autorização de venda e a custódia serão tratadas nos módulos de origem.
+
+- Configuração de meios exige 485. Para inativar, exigir também 486.
+- Criação de terminal exige 241, edição e reativação exigem 242. Inativação exige 242 e 243.
+- A consulta de histórico exige adicionalmente 484. Sem esse direito, o resumo omite operador e horário da alteração.
+- Esses direitos são reservados ao proprietário e gestor autorizados, sujeitos à leitura de configurações e aos vetos do vínculo. A atribuição de uma função profissional não concede login.
+- A sessão comum expira após 30 minutos sem atividade ou 12 horas desde o início, o que ocorrer primeiro. A autorização de troca inicial tem ciclo próprio.
+
+## Estrutura e persistência
+
+| Caminho no backend | Função |
+|---|---|
+| `src/index.js` e `src/app.js` | Ciclo do servidor, API e arquivos compilados quando habilitados |
+| `src/config/`, `src/core/tenancy/`, `src/core/database/` | Ambiente, cadastro permitido de empresas e conexões isoladas |
+| `src/core/http/` | Política de requisições, validação e tratamento de falhas |
+| `src/auth/` | Contas, sessões, dispositivos, páginas e permissões |
+| `src/core/audit/` e `src/core/technical/` | Auditoria, recuperação de eventos e operações técnicas internas |
+| `src/settings/` | Preferências, histórico e consulta de CEP |
+| `src/catalogs/` | Validação, rotas e persistência dos catálogos |
+| `tests/` e `integration/` | Testes locais, integração MongoDB e cenário de laboratório |
+
+Cada banco empresarial reúne as coleções abaixo. A unidade é determinada no servidor. O backend confere a sessão e os direitos novamente antes de gravar.
+
+| Coleções | Responsabilidade |
+|---|---|
+| `auth_accounts_v1`, `auth_devices_v1` | Contas, sessões e dispositivos |
+| `security_audit_v1`, `security_pending_v1` | Registro de eventos e pendências da trilha |
+| `technical_identities_v1`, `technical_grants_v1` | Identidades técnicas e autorizações de uso restrito |
+| `company_settings_v1`, `unit_settings_v1` | Dados empresariais compartilhados e preferências da unidade. O grupo de áudio também distingue o navegador |
+| `catalogs_v1` | Revisões imutáveis por escopo. Categorias e funções compartilham a sequência original. Pagamentos e terminais têm sequências próprias |
+
+### Diagnóstico e recuperação
+
+| Indício | Como proceder |
+|---|---|
+| Porta ocupada | Identifique o processo. Encerre apenas a instância que você iniciou ou ajuste PORT |
+| 401 ou 403 | Confira sessão, dispositivo, origem, perfil e unidade. Não remova os controles para testar |
+| 409 | Confira código, nome ou tipo duplicado e possível edição concorrente. Preserve o rascunho e releia a revisão antes de salvar |
+| 422 | Confira estrutura, tipos, campos extras, listas repetidas e campos obrigatórios |
+| 503 | Confira registro, conexão, contexto, auditoria e sequência de revisões. Verifique a gravação antes de repetir uma operação |
+| CEP indisponível | Preserve as correções do operador e use o endereço manual |
+| Encerramento anormal do laboratório | Confira apenas os registros da execução afetada. Preserve a auditoria e os bancos |
+
+O servidor com contexto de autenticação tenta recuperar a trilha na inicialização e a cada 60 segundos. Não edite revisões, autorizações ou coleções para contornar uma falha. Preserve evidências sanitizadas. Para recuperação de versão funcional, avalie o par compatível de cliente e servidor, o estado do banco e a autorização antes de qualquer reversão. O 29.3 não exige migração. Para desfazer apenas esta documentação, restaure as versões anteriores dos dois README em uma alteração separada.
+
+## Verificações da entrega documental
+
+Na pasta backend, com MongoDB dedicado para o último comando, execute:
+
+```powershell
+npm run check
+npm test
+npm run test:mongodb
+```
+
+O primeiro comando verifica a sintaxe dos arquivos enumerados no manifesto. O backend não declara scripts próprios de lint ou build. `npm run test:unit` e `npm run test:http` exercitam subconjuntos e não substituem a suíte completa.
+
+| Execução em 18/12/2026 | Resultado |
+|---|---|
+| Frontend · npm test | 244 aprovações |
+| Frontend · lint e builds normal e de demonstração | Concluídos |
+| Backend · npm run check | Concluído |
+| Backend · npm test | 160 aprovações |
+| Backend · npm run test:mongodb | 12 aprovações |
+| **Total automatizado** | **416 aprovações, zero falhas e zero ignorados** |
+
+Foram reutilizadas dependências locais da base 29.2 em uma cópia isolada. O Vite informou um pacote acima de 500 kB e o npm avisou sobre a configuração de ambiente http-proxy. Nenhum desses avisos interrompeu a execução.
+
+## Histórico recente e próximos passos
+
+| Entrega | Referência e resultado funcional |
+|---|---|
+| 27.1 · 88a17f8 | Menus e rotas condicionados ao acesso |
+| 27.2 · 42753db | Atividade, expiração de sessão e autorização de navegadores |
+| 28.1 · 9f91e05 | Demonstração de estabelecimento e preferências |
+| 28.2 · 4ba6186 | Persistência das configurações, auditoria e consulta de CEP |
+| 29.1 · 6eac0dd | Categorias e funções. A mensagem do Git mencionava pagamentos, mas os 23 arquivos conferidos pertencem à primeira parte |
+| 29.2 | Meios de pagamento e maquininhas. Aplicação confirmada pelo responsável. Hash Git ainda não informado |
+| 29.3 | Atualização dos dois README. Versões funcionais e dependências preservadas |
+
+O próximo incremento planejado é o 30.1, cadastro e navegação de pessoas. O restante do 30 inclui vínculos, parâmetros, permissões, ciclo profissional e operações coletivas. A homologação manual integrada de 28.2, 29 e 30 está programada para depois do 30, incluindo ViaCEP real, entrada manual, permissões, conflitos de edição e tablet físico. Os testes automatizados não encerram essa etapa.
+
+### Revisão documental em cada entrega
+
+Conferir os dois README em cada incremento. Atualizar os arquivos afetados quando mudarem comandos, requisitos, rotas, contratos, dados, permissões, manutenção ou testes. Registrar versão documental e histórico, separar resultados de laboratório e aplicação local, incluir apenas os documentos alterados no pacote e indicar o impacto nas Fontes. Manter credenciais, tokens, arquivos de ambiente e dados reais fora da documentação.
+
+## Arquivo técnico até o 27.1
+
+<details>
+<summary>Consultar decisões históricas e procedimentos anteriores do backend</summary>
+
+**Material histórico.** Os comandos de versões anteriores, números de testes e instruções de implantação abaixo documentam a evolução do projeto. Para executar a versão atual, siga o guia no início deste arquivo. O exemplo antigo de registro local foi substituído pela referência à configuração segura.
+
 
 Backend 0.10.0. Autenticação local com dados sintéticos e sessões por empresa. Sem dados de negócio, ERP Master ou migração. Não é produção. Drivers Express 5.3.0 e MongoDB 7.10.1 fixados. Node 24 LTS de referência; Node 26 admitido, revalidar no Windows.
 
-## Commit 27.1 · Rotas e menus
+### Commit 27.1 · Rotas e menus
 
-Base informada em `b5842de` após `d946f0b` e `95451f3`. Este trecho prevalece sobre o histórico. Sem nova dependência, migração ou serviço externo. Use o frontend e o backend desta versão juntos. A API devolve a lista de telas permitidas em `data.pages` somente na sessão comum. A autorização de troca obrigatória continua sem esse acesso.
+Base informada em `b5842de` após `d946f0b` e `95451f3`. Referência de época do 27.1. Sem nova dependência, migração ou serviço externo. Use o frontend e o backend desta versão juntos. A API devolve a lista de telas permitidas em `data.pages` somente na sessão comum. A autorização de troca obrigatória continua sem esse acesso.
 
-### Executar em laboratório
+#### Executar em laboratório
 
 Da raiz do projeto, com Node 24 ou 26 e o MongoDB dedicado a testes configurado conforme as seções 2 e 3, execute cada comando no PowerShell. Não use dados de clientes.
 
@@ -62,7 +316,7 @@ Mantenha o terminal interativo aberto. Em uma janela privativa nova abra a segun
 | restrito | Gestor com vetos ao faturamento e à renomeação de categoria, sem painel financeiro, Financeiro, Relatórios ou Configurações |
 | primeiro, cancelar | Atendentes com troca obrigatória de senha |
 
-### Contrato e manutenção
+#### Contrato e manutenção
 
 A aplicação usa createBrowserRouter. A camada HTTP devolve index.html nas navegações HTML de páginas locais com segmentos alfanuméricos ou hífen. API, arquivos e configuração permanecem separados. A raiz aceita links antigos conhecidos com hash. O endereço /financeiro redireciona para a primeira aba disponível. Rota desconhecida após autenticação mostra a tela 404. O servidor local não publica a aplicação na rede.
 
@@ -72,11 +326,11 @@ As chaves screen.* só controlam páginas. Não autorizam operações comerciais
 
 Para recuperar a versão anterior, pare o laboratório e preserve as alterações locais antes de restaurar os arquivos modificados para b5842de. Retire apenas os arquivos novos listados no roteiro, depois de conferir edições. Recompile o frontend e reteste o login com o backend correspondente. Não altere coleções.
 
-## Histórico · Commit 27 · Login web local
+### Histórico · Commit 27 · Login web local
 
 Base informada em `95451f3`. Esta seção prevalece sobre os registros históricos. As telas usam a API real. O painel ainda apresenta dados fictícios. O serviço antigo authDemo permanece isolado para regressão e não participa do login. BrowserRouter, proteção específica por permissão e menus pertencem ao 27.1. A interface consulta a sessão ao iniciar, ao recuperar foco e a cada minuto. A consulta não renova a sessão. Até o 27.2, mesmo com interação, a interface encerra o acesso após 30 minutos sem renovação por atividade. O aviso de dois minutos também fica para o 27.2.
 
-### Correção de QA do 27 · 17/12/2026
+#### Correção de QA do 27 · 17/12/2026
 
 Aplicar sobre o pacote inicial 0.9.0, após registrar sua base. A revisão trata o olho duplicado do Edge, a validação da troca, a disponibilidade da sessão e a separação da ativação. O relato de QA original registra 17 testes aprovados, com ressalvas. Os passos 16.03 e 16.04 não confirmaram a saída offline. O aceite da correção depende do reteste.
 
@@ -88,7 +342,7 @@ O aplicativo solicita que o navegador não memorize os campos. Essa preferência
 
 Para reverter apenas esta correção, encerre o laboratório, preserve alterações locais, restaure os arquivos modificados da base do 27 e retire somente os dois arquivos novos da correção, após conferir o diff. Recompile a interface. Não há migração.
 
-### Exercício local com contas descartáveis
+#### Exercício local com contas descartáveis
 
 Use Node 24, as dependências já instaladas e o MongoDB dedicado a testes na porta 27018 com o registro alpha e beta das seções 2 e 3. Execute da raiz no PowerShell, conferindo o resultado de cada comando antes de continuar.
 
@@ -109,25 +363,25 @@ O laboratório exige terminal interativo. Abra o endereço impresso em uma janel
 
 O script cria uma unidade aleatória exclusiva em foodmanager_test_alpha e prepara o registro inicial de ativação apenas nessa unidade. Não exercita a emissão técnica privilegiada do 26.2. Os endpoints normais validam dispositivo, conta e sessão. A aplicação não recebe rotas extras de configuração. Finalize com Ctrl+C e aguarde a confirmação. O script remove apenas contas, dispositivos e registros sintéticos da própria execução. Uma interrupção forçada pode deixar resíduos no banco de teste. Não apague coleções. Feche a janela privativa e execute `Pop-Location`.
 
-### Servidor sem dados descartáveis
+#### Servidor sem dados descartáveis
 
 Com contexto, usuários e dispositivo de teste já provisionados, `npm run start:web` no backend serve o build em `frontend/dist` na mesma origem local da API. Abra a raiz da URL, sem /api/v1/health. O comando `npm start` continua exclusivo da API. O servidor Vite isolado não fornece a integração. O build exige nova compilação após mudanças. Somente a página, o ícone e os JS/CSS compilados são servidos. A política de conteúdo da API não foi relaxada.
 
 O cookie de sessão continua HttpOnly. Os indicadores no navegador guardam somente prazo da tela de troca e pedido de saída pendente. Sem confirmação de saída, restaure a conexão e tente encerrar novamente antes de trocar de operador. A validação HTTP automatizada importa o cliente do frontend e usa o MongoDB real, sem renderizar React. A conferência de tela é separada.
 
-### Recuperação
+#### Recuperação
 
 Preserve o trabalho local antes de aplicar o ZIP. Se precisar voltar, encerre o laboratório, restaure exclusivamente os caminhos modificados a partir da cópia de 95451f3 e retire apenas os novos arquivos do 27 após confirmar que não há edições locais. Recompile o frontend. Não há mudança de esquema ou dependências.
 
-## Commit 26.2 · Autorizações e recuperação assistida
+### Commit 26.2 · Autorizações e recuperação assistida
 
 Base 26.1 em `aac8ed8` conforme o log fornecido. Os 13 arquivos da entrega anterior foram comparados byte a byte com o ZIP 26.1. Não foi feita consulta ao remoto. Esta seção prevalece sobre as descrições históricas das versões anteriores.
 
-### Validar no laboratório
+#### Validar no laboratório
 
 Use Node 24 e bancos locais de teste alpha e beta, com as credenciais de teste separadas conforme a configuração deste documento. Execute no backend `npm run check` (44 arquivos), `npm test` (139 testes) e `npm run test:mongodb` (6 testes). No frontend execute `npm test`, `npm run lint` e `npm run build`. Os testes geram chaves temporárias. Não use chaves reais. Não aponte testes para bancos de clientes.
 
-### Uso interno
+#### Uso interno
 
 O servidor HTTP permanece isolado. O ponto de entrada administrativo é `operationsFor(connections, { company, unit }, env, ownerKey)` em `src/core/technical/operations.js`. Um processo interno confiável fornece o contexto fixo, as conexões e o ambiente. Sem a chave técnica do 26.1, a fábrica retorna null. Nenhuma rota, CLI, tela ou sessão técnica é criada. A separação evita disponibilizar operações administrativas ao login comercial.
 
@@ -135,7 +389,7 @@ O servidor HTTP permanece isolado. O ponto de entrada administrativo é `operati
 2. Para desistir, use `revoke({ actor, token })` antes do consumo. Para executar, informe o operador do contexto interno e o token em `execute({ actor, token }, { action, name, deviceId, challenge, signature })`. Nunca derive a identidade do operador de campos enviados por navegador. Omitir campos que não se aplicam. A autorização vale cinco minutos, inclusive durante a revisão. Sincronize os relógios do servidor e do MongoDB.
 3. A ação `setup` emite o código inicial somente para titular elegível. A ativação segue o fluxo de 30 minutos do 25. A ação `reset` emite senha provisória de 24 horas e invalida as sessões da conta. Entregue esses valores somente ao destinatário por canal seguro. Os prazos desses valores independem do prazo da autorização.
 
-### Perda dos acessos administrativos
+#### Perda dos acessos administrativos
 
 O proprietário solicita acesso no novo navegador pelo fluxo existente, preservando o cookie pendente. Confirme a identidade e o ID da solicitação por um canal independente. Para `recover`, informe o login do proprietário, deviceId pendente solicitado por ele e um motivo fechado, `lost` para perda, `damaged` para dano ou `unavailable` para indisponibilidade. O motivo fechado reduz o risco de incluir dados pessoais nos eventos.
 
@@ -143,17 +397,17 @@ O adaptador confiável ownerKey recebe company, unit e owner e devolve a chave p
 
 Encaminhe apenas challenge ao titular. O JSON contém domínio, empresa, unidade, operador, titular, dispositivo, motivo, identificador único, vencimento e lista de dispositivos com ID, estado, revisão e validade. O titular deve conferir os campos e os dispositivos, e assinar os bytes UTF-8 exatos desse texto com sua chave privada em ambiente independente. Devolva o texto original e a assinatura em base64url sem preenchimento ao executar. Mudanças na lista exigem nova conferência. O serviço verifica o vínculo do titular e a revisão do navegador pendente, sem conceder sessão. Após entrar, revise os dispositivos e revogue imediatamente os perdidos ou desconhecidos pelo módulo de dispositivos. Os demais permanecem inalterados.
 
-### Persistência e recuperação de falhas
+#### Persistência e recuperação de falhas
 
 A coleção por empresa `technical_grants_v1` usa SHA-256 do token aleatório de 32 bytes como _id. Guarda empresa, unidade, operador, ação, alvo, dispositivo, motivo, nonce, tempos em milissegundos, estado, hash da revisão assinável quando aplicável e fila auditPending. A consulta usa o índice de _id. A expiração é lógica. Sem expurgo, índices adicionais ou migração. Eventos técnicos grant.issued, grant.used, grant.revoked e device.recovered passam pela auditoria do 26. O nonce associa os eventos. Nenhum token, assinatura ou justificativa livre é registrado.
 
 A escrita condicional no MongoDB permite uma única transição de open para used ou revoked. A intenção crítica precisa ser persistida antes da mudança. O resultado é gravado com o documento e reenviado pela fila existente se necessário. Consumo e efeito na conta ou dispositivo são escritas distintas. Uma falha após o consumo pode deixar a autorização usada sem concluir a ação. Confira o evento de resultado e o estado do alvo antes de emitir outra. Nunca reabra uma autorização. Para voltar ao 26.1 em laboratório, pare os processos, preserve evidências e restaure a cópia anterior do código e o ponto de teste correspondente. Não exclua a coleção nem reutilize autorizações antigas.
 
-## Histórico · Commit 26.1 · Identidade técnica e MFA
+### Histórico · Commit 26.1 · Identidade técnica e MFA
 
 Base conferida em `5396d1e` pelos caminhos do Git informados e pela cópia do pacote 26. Para validar, rode `npm run check` (39 arquivos), `npm test` (133 testes) e `npm run test:mongodb` (5 testes nos bancos dedicados alpha e beta). Os totais anteriores neste documento são históricos. Não é preciso instalar aplicativo, cadastrar usuário ou alterar o .env para os testes de MFA. Eles criam chaves e contas sintéticas temporárias.
 
-### Integração interna
+#### Integração interna
 
 O serviço `technicalFor(connections, contexto, ambiente)` em `src/core/technical/service.js` recebe o contexto confiável do servidor. Sem FOODMANAGER_TECHNICAL_KEY retorna null. A inicialização valida o formato quando a variável estiver presente. A chave deve conter 32 bytes aleatórios em 64 caracteres hexadecimais, guardada fora do banco, em gerenciador de segredos. Nunca usar valores de teste em operação real. Não gravar URIs de ativação, chaves, senhas ou códigos em logs, documentos, Git ou capturas.
 
@@ -162,23 +416,23 @@ O serviço `technicalFor(connections, contexto, ambiente)` em `src/core/technica
 3. verify exige senha e TOTP novo. recover exige senha e um código de recuperação ainda disponível. renew exige senha e TOTP novo e invalida toda a lista anterior. Os três recebem os mesmos argumentos de activate. Cinco falhas consecutivas de fatores bloqueiam por 15 minutos. Passados os 15 minutos, tentar novamente. Esses parâmetros técnicos são locais e não alteram o login comercial.
 4. O resultado identifica ator, empresa, unidade e método. Não é token, sessão ou concessão de privilégios. Não aceitar esse objeto vindo do cliente. Não há rotas públicas, painel de cadastro, recuperação excepcional, substituição do autenticador perdido ou emissão privilegiada nesta versão. Não conectar provision a uma rota sem controle de acesso. A integração com ações privilegiadas fica para o 26.2.
 
-### Persistência e recuperação
+#### Persistência e recuperação
 
 A coleção technical_identities_v1 no banco empresarial usa _id composto serializado de empresa, unidade e ator técnico. Guarda estado, vencimento, hash da senha, segredo cifrado com AES-256-GCM vinculado ao _id, último intervalo, hashes SHA-256 de códigos aleatórios de 128 bits, falhas, bloqueio, revisão e fila auditPending. A identidade é local ao escopo. Não há identidade global do ERP Master. Escrita condicional impede consumo simultâneo duplo. O registro prévio é obrigatório para mutações. O canal técnico registra tentativas e resultados sem incluir os fatores. A recuperação da fila usa o ciclo do 26.
 
 Na perda da chave, interromper a autenticação técnica e restaurar a chave original de uma cópia protegida. Não gerar outra sobre os dados existentes. Rotação e recuperação excepcional exigem procedimento separado. Se perder a resposta de renovação, aguardar um novo intervalo e renovar com senha e autenticador. Sem estes fatores, não remover o registro manualmente. Em reversão, suspender o uso técnico, conferir as filas antes de voltar ao código do 26 e preservar a coleção e a chave. O 26 não processa a fila técnica nova.
 
-## Histórico do Commit 26 · Fundação da auditoria persistente
+### Histórico do Commit 26 · Fundação da auditoria persistente
 
 Base do Commit 25 conferida em `aead2d2`. A entrega 0.8.0 cobre a fundação de auditoria. A identidade técnica, o MFA e os códigos de recuperação estão previstos no 26.1. A integração de autorizações privilegiadas e recuperação assistida está prevista no 26.2. A emissão técnica real segue bloqueada. A interface permanece demonstrativa até o 27.
 
-### Onde ficam os registros
+#### Onde ficam os registros
 
 O serviço de inicialização exige um contexto empresarial válido para ativar a autenticação. O serviço de auditoria grava em `security_audit_v1` no banco da empresa. A unidade também é conferida no servidor. As entradas usam UUID, tempo Unix em milissegundos, canal empresarial ou técnico, ação, resultado e identificadores internos disponíveis. Funções reconhecidas, estados anterior e posterior e referência ao histórico do dispositivo são projetados quando aplicáveis. A justificativa permanece no histórico de origem, referenciado pelo ID e índice, sem copiar texto livre para o registro central.
 
 Os eventos cobrem login, recusas, bloqueios, expiração constatada, saída, primeiro acesso, alterações de senha, revogações, decisões negadas de acesso e ciclo de dispositivos. Não há varredura de sessões inativas nem importação retroativa. O sucesso de login indica que a sessão foi gravada, mesmo se houver uma revogação imediata antes da resposta. Uma tentativa técnica sem resultado correlacionado exige conferência e não comprova execução.
 
-### Escrita, indisponibilidade e recuperação
+#### Escrita, indisponibilidade e recuperação
 
 1. A emissão de senha e de código, as trocas de senha, a ativação, a aprovação e a retomada de dispositivo exigem gravação prévia da intenção técnica. Se a gravação falhar, o servidor responde 503 antes de alterar o recurso. Uma nova disputa de revisão pode gerar outra intenção.
 2. A alteração e seu evento são gravados juntos em uma única conta ou dispositivo, no campo auditPending. Essa abordagem funciona no MongoDB local sem depender de transações entre coleções. O resultado é encaminhado com confirmação de maioria e journal. A fila de origem só é limpa após confirmação. Se o registro prévio foi aceito e a publicação final falhar, o resultado fica pendente na origem.
@@ -186,7 +440,7 @@ Os eventos cobrem login, recusas, bloqueios, expiração constatada, saída, pri
 4. O servidor tenta recuperar pendências ao iniciar e a cada 60 segundos no escopo configurado. O reenvio tolera duplicação apenas se o ID e o conteúdo persistido forem idênticos. Não apagar filas manualmente. Ao observar o aviso, verificar a disponibilidade e as permissões da base, restabelecer a gravação, aguardar o ciclo e conferir as filas da unidade. Uma divergência de conteúdo exige investigação.
 5. O histórico não tem rotas de edição ou exclusão e não há descarte automático. A credencial local readWrite não oferece imutabilidade contra administração direta do banco. Antes da produção, validar retenção, permissões de infraestrutura, índices, capacidade das filas e alertas. Evitar indisponibilidade prolongada, pois a fila embutida cresce com o documento.
 
-### Consulta empresarial
+#### Consulta empresarial
 
 POST `/api/v1/auth/audit` usa os dois cookies e as restrições de origem das demais rotas. O servidor exige as permissões 535 e 587 de proprietário ou gestor e relê o vínculo antes da resposta. A própria leitura exige registro técnico. Não há rota de consulta técnica nesta etapa.
 
@@ -196,15 +450,15 @@ POST `/api/v1/auth/audit` usa os dois cookies e as restrições de origem das de
 
 O limite aceita inteiros de 1 a 100. O filtro result aceita null, success ou denied. Use data.next como cursor da próxima página até receber null. A ordenação decresce por horário e ID. O corpo recusa campos adicionais, inclusive empresa e unidade. O catálogo soma 29 ações. Os registros técnicos ficam fora da resposta empresarial.
 
-### Validação e retorno em laboratório
+#### Validação e retorno em laboratório
 
 Use Node 24 e as dependências do 25. Execute npm run check, npm test e npm run test:mongodb nos bancos dedicados alpha e beta. A suíte anterior de contas isola a auditoria com adaptadores de teste. As integrações de dispositivos e auditoria usam persistência real, injeção de falhas de publicação e reconexão. Verifique também a regressão do frontend. Não use dados de produção. Para retornar à referência do 25 em laboratório, interrompa o serviço, preserve os registros, confirme a recuperação de pendências e restaure a cópia de teste correspondente à base. A versão anterior não processa as filas.
 
-## Histórico · Commit 25 · Autorização de navegadores
+### Histórico · Commit 25 · Autorização de navegadores
 
 O servidor exige um navegador autorizado inclusive para o primeiro login. As sessões anteriores sem geração são recusadas. A tela continua demonstrativa até o 27. A emissão inicial real depende do MFA do 26. Neste pacote, teste o fluxo completo com a suíte de integração isolada.
 
-### Decisões D1 a D6 aprovadas em 17/12/2026
+#### Decisões D1 a D6 aprovadas em 17/12/2026
 
 - D1. Identificação da instalação do navegador por cookie HttpOnly e SameSite Strict com duração solicitada de 365 dias. O banco guarda o hash SHA-256 de 32 bytes aleatórios. O reconhecimento termina com a perda do cookie. O vínculo não comprova posse do hardware. Um cookie copiado pode ser reutilizado. O ambiente atual só aceita HTTP local. Exigir HTTPS e Secure antes da exposição externa.
 - D2. A emissão interna devices.issue recebe o identificador do proprietário e a identidade técnica autenticada. Por padrão a emissão é negada e não existe rota pública para emitir códigos. Somente os testes injetam uma autorização técnica. O código de uso único vale 30 minutos, vinculado à empresa, unidade e proprietário. Reemissão antes da ativação invalida o anterior. A revisão do registro inicial impede ativações simultâneas.
@@ -213,7 +467,7 @@ O servidor exige um navegador autorizado inclusive para o primeiro login. As ses
 - D5. Suspender e revogar exigem justificativa. A mudança da geração impede reutilizar sessões antigas mesmo após retomada. A revisão condicional protege alterações concorrentes. A remoção das sessões e dos primeiros acessos daquela geração ocorre após a mudança de estado. Se a limpeza falhar, o estado do dispositivo continua prevalecendo na próxima verificação. Conferir o histórico antes de repetir a operação. A política não desfaz operações já autorizadas nem modifica o caixa.
 - D6. Múltiplos dispositivos sem limite comercial. A autorização do navegador não adiciona direitos. Proprietário e gestor administram conforme o vínculo vigente e os vetos da unidade. A solicitação requer conta ativa com vínculo válido. A aprovação deve ser feita de um navegador já autorizado, após validar a identidade e o ID da solicitação por canal independente.
 
-### API local
+#### API local
 
 Prefixo `/api/v1/auth/devices`. As mesmas restrições de origem e corpo das rotas de sessão continuam valendo. Campos adicionais são recusados. A empresa e a unidade vêm do servidor. Solicitar e ativar exigem identificação, preservam a senha provisória e nunca emitem sessão. Depois da aprovação, realizar novo login.
 
@@ -230,13 +484,13 @@ Prefixo `/api/v1/auth/devices`. As mesmas restrições de origem e corpo das rot
 
 Para todas as operações administrativas, enviar os dois cookies. Erros 401 indicam falha de autenticação ou vínculo de navegador, 403 recusa de autorização, 404 registro ausente no escopo, 409 conflito de estado ou revisão, 422 entrada inválida e 503 indisponibilidade. Os registros de auth_devices_v1 guardam histórico por dispositivo. Não escrever informações pessoais ou credenciais nas justificativas. A auditoria central foi integrada no 26.
 
-### Validação e recuperação
+#### Validação e recuperação
 
 Execute npm run check, npm test e npm run test:mongodb conforme a configuração isolada abaixo. Os testes antigos de conta usam um navegador simulado. A suíte integration/devices.test.js utiliza HTTP, cookies, políticas reais e MongoDB com dados sintéticos e aprovação técnica simulada. Verifica troca inicial, aprovação, isolamento, tentativa de trocar cookies, disputa entre login e revogação, expiração e preservação da outra sessão.
 
 Mantenha outro navegador administrativo disponível antes de suspender ou revogar o último acesso. A recuperação após perda de todos os acessos exigirá procedimento técnico autenticado, ainda indisponível. Não editar registros manualmente. A perda do primeiro acesso durante a troca exige nova emissão de senha provisória. Para retornar à base em laboratório, interrompa o serviço e restaure juntos código e banco de teste do ponto anterior. Nunca execute a versão 0.6.0 contra sessões do 25, pois ela não valida o vínculo. Antes da produção, testar recuperação assistida, controles contra excesso de solicitações, retenção, índices e desempenho com o volume real.
 
-## Permissões por ação, empresa e unidade
+### Permissões por ação, empresa e unidade
 
 D1 a D5 e o núcleo do Commit 24 foram aprovados em 17/12/2026. O catálogo inicial em src/auth/permissions.js cobria 15 ações e recebeu 12 de dispositivos e duas de auditoria. Cada regra aponta para o ID da matriz 1.0.0. Demais ações ficam negadas. O Commit 26 acrescenta a consulta empresarial de auditoria. Os testes usam contas fictícias.
 
@@ -260,7 +514,7 @@ owner = proprietário, manager = gestor, supervisor = gerente, reception = recep
 
 Antes de qualquer escrita futura, revalide o vínculo e as condições do recurso na própria transação. Em erro de leitura, recuse a operação. Para incluir uma ação, associe o ID da matriz, limite a delegação, trate condições específicas e teste casos positivos, negativos e concorrentes.
 
-## Senhas e primeiro acesso
+### Senhas e primeiro acesso
 
 Base de referência 976806a. Conferir a árvore antes de aplicar os nove arquivos na raiz. Preservar alterações locais. Nenhuma exclusão, nova dependência ou migração. Validar apenas em ambiente isolado. A tela demonstrativa não chama esta API.
 
@@ -274,7 +528,7 @@ A aplicação padrão nega a emissão. Não existe rota administrativa. O adapta
 
 **Persistência.** A mesma revisão protege temporary, firstGrant e sessions. A troca condicional do documento impede uso duplo. Apenas os resumos são gravados. firstGrant.previous guarda a derivação da provisória para impedir sua reutilização na troca. Os campos temporários vencidos ficam inertes até reemissão ou revogação. Contas antigas com passwordHash continuam válidas. Não executar versões diferentes do backend simultaneamente.
 
-## Autenticação do Commit 23
+### Autenticação do Commit 23
 
 Para repetir a validação, use a instalação de teste das seções 1 a 3. As dependências permanecem iguais. Com node_modules compatível, não é preciso reinstalar. Execute `npm run check`, `npm test` e `npm run test:mongodb` em backend. O último comando exige o registro das empresas fictícias alpha e beta e a instância dedicada na porta 27018. Espere 114 testes padrão e 2 de integração. Não use bancos de produção.
 
@@ -288,7 +542,7 @@ npm start
 
 Para beta, use outro processo com empresa beta e outra porta, como 3002. O servidor escolhe empresa e unidade. O navegador não escolhe banco. A conexão é restrita ao loopback. Não use esse HTTP local em rede ou produção. Antes de disponibilizar externamente, validar HTTPS, cookie Secure, origens, limites de tráfego, permissões, MFA técnico e auditoria persistente. Não há cadastro por HTTP. O teste integration/auth.test.js mostra o ciclo completo de uma conta temporária, removida no fim. Em caso de interrupção, verifique o identificador de teste antes de qualquer limpeza.
 
-### Contrato de sessão
+#### Contrato de sessão
 
 Prefixo `/api/v1/auth`. POST exige Origin HTTP da mesma origem e porta. GET e POST recusam parâmetros na URL. O cookie de sessão HttpOnly, SameSite Strict, sem Max-Age, tem nome por porta e caminho /api/v1. Sair explicitamente antes de trocar o operador, pois o navegador pode restaurar cookies ao reabrir. As portas locais não constituem uma fronteira de segurança entre aplicações.
 
@@ -305,7 +559,7 @@ As respostas 200 de sessão normal trazem em data o usuário, empresa, unidade e
 
 **Tentativas.** A sexta senha incorreta em uma janela móvel de 15 minutos bloqueia novas entradas por 15 minutos a partir dessa falha. Tentativas durante o bloqueio não ampliam o prazo. Sucesso zera o contador. O bloqueio não encerra sessões já válidas. Usuário inexistente, senha incorreta, conta inativa e bloqueio retornam o mesmo 401. Serviço sem banco responde 503. Até oito verificações de senha simultâneas por processo limitam o uso local de memória. O limite de concorrência não substitui a proteção de rede em produção.
 
-### Manutenção e recuperação
+#### Manutenção e recuperação
 
 - src/auth/password.js deriva a senha por scrypt com sal individual. O identificador aleatório de sessão fica no cookie e apenas seu resumo SHA-256 é gravado.
 - src/auth/repository.js guarda as sessões e tentativas no documento empresarial auth_accounts_v1. A revisão é trocada em escrita condicional para impedir que ações concorrentes restaurem sessões revogadas ou percam falhas. A conta usa o nome em minúsculas sem espaços nas pontas como _id e um identificador interno actor para os eventos. Não reutilizar nomes sem avaliar o histórico. Sessões vencidas são recusadas imediatamente e removidas na próxima entrada bem-sucedida. Avaliar índices, retenção e volume antes da produção.
@@ -313,7 +567,7 @@ As respostas 200 de sessão normal trazem em data o usuário, empresa, unidade e
 - src/auth/routes.js aplica o contexto, valida campos e controla o cookie. Não registrar corpos HTTP. Para diagnosticar, conferir health, ready, contexto e resultados das suítes. Não enviar .env ou registros com segredos.
 - Para reverter, interrompa o serviço e preserve alterações locais. Restaure as seis versões anteriores de README.md, package.json, package-lock.json, src/auth/service.js, tests/auth.test.js e integration/auth.test.js. Retire apenas os três arquivos novos deste pacote, src/auth/permissions.js, src/auth/authorization.js e tests/authorization.test.js. Repita os testes do 23. Não restaure dados nem sessões.
 
-## 1. Pré-requisitos e instalação
+### 1. Pré-requisitos e instalação
 
 - Aplicar somente o ZIP incremental na raiz do FoodManager após verificar branch, HEAD e alterações locais. Referência informada para 23 em main, 976806a.
 - Não sobrescrever o arquivo .env real nem copiar segredos para documentação, chat ou Git.
@@ -332,7 +586,7 @@ npm audit --omit=dev
 
 Resultado esperado: 23 arquivos JS verificados, 114 testes padrão aprovados (105 anteriores e 9 novos). O teste real MongoDB é separado e obrigatório para aceite do isolamento.
 
-## 2. Ambiente local MongoDB exclusivamente de teste
+### 2. Ambiente local MongoDB exclusivamente de teste
 
 **Para quem já validou o Commit 20** — preserve o ambiente de teste existente. Pule o provisionamento e siga para a seção 3 após conferir que a instância é a de teste dedicada. Os passos de criação abaixo são exclusivos de uma instalação nova.
 
@@ -377,13 +631,9 @@ exit
 
 Escolha senhas distintas para os dois usuários e o administrador. Não envie as senhas. Em backend/.env local, mantenha NODE_ENV=development, HOST=127.0.0.1 e PORT=3001 e acrescente uma linha de registro, com valores fictícios abaixo substituídos localmente (usar JSON válido; aspas e barras em senhas devem ser escapadas conforme JSON):
 
-```dotenv
-FOODMANAGER_DB_REGISTRY='[{"id":"alpha","username":"fm_alpha","password":"SUBSTITUIR_LOCALMENTE_ALPHA"},{"id":"beta","username":"fm_beta","password":"SUBSTITUIR_LOCALMENTE_BETA"}]'
-```
+Consulte a tabela de variáveis no início deste guia. O registro admite de zero a oito empresas, IDs simples, nomes de usuário e senhas distintos, bancos derivados somente de IDs registrados com prefixo foodmanager_test_. O ambiente é local e sintético; configuração de produção requer outro escopo. Não imprimir o registro no terminal ou logs.
 
-Não usar as strings de exemplo como senha. O registro admite de zero a oito empresas, IDs simples, nomes de usuário e senhas distintos, bancos derivados somente de IDs registrados com prefixo foodmanager_test_. O ambiente é local e sintético; configuração de produção requer outro escopo. Não imprimir o registro no terminal ou logs.
-
-## 3. Validar isolamento real
+### 3. Validar isolamento real
 
 ```powershell
 npm run test:mongodb
@@ -407,14 +657,14 @@ Invoke-RestMethod http://127.0.0.1:3001/api/v1/ready | ConvertTo-Json
 - Nenhuma rota aceita ID de empresa para operar banco. O gerenciador é interno; a futura camada de autorização deve entregar a identidade empresarial confiável. Nenhuma seleção por cabeçalho ou query.
 - Ctrl+C encerra backend e fecha conexões; depois, encerre exclusivamente a instância de teste iniciada manualmente. Não encerrar processos desconhecidos.
 
-## 4. Validação frontend e Git
+### 4. Validação frontend e Git
 
 Após parar backend, executar npm test, npm run lint e npm run build em frontend. Sem alteração do frontend. Na raiz, conferir git status --short, git log -1 --oneline, git diff --stat, revisar apenas arquivos previstos no manifesto e excluir .env e ZIPs locais do staging. Não usar git add . e não publicar sem autorização. Mensagem proposta:
 feat(auth): valida permissões por ação, empresa e unidade
 
 Após aprovação local e confirmação do commit, atualizar roadmap, changelog e status. Não promover software para 1.0.0; não iniciar Commit 25 automaticamente.
 
-## 5. Manutenção
+### 5. Manutenção
 
 - src/core/tenancy/registry.js: registro local validado e imutável, sem origem HTTP.
 - src/core/database/connections.js: pool por empresa, autenticação restrita, falha segura e encerramento.
@@ -431,7 +681,7 @@ Referências oficiais:
 
 ---
 
-## 6. Contrato HTTP do Commit 21
+### 6. Contrato HTTP do Commit 21
 
 O servidor continua restrito a loopback. As únicas rotas publicadas são as sondas GET e HEAD da seção 3. Seus corpos permanecem inalterados. O identificador UUID gerado a cada tentativa é devolvido em X-Request-Id. Em caso de falha, informar somente horário, identificador e status.
 
@@ -449,7 +699,7 @@ Erros seguem application/problem+json com type, title e status. Use HttpProblem 
 
 **Diagnóstico.** O encerramento da resposta gera uma linha JSON com timestamp UTC, requestId, método, operação cadastrada, status, desfecho e duração em ms. Interrupção recebe status nulo. Para adicionar operação, cadastrar o modelo fixo da rota em policy.js. Nunca registrar URL livre, consulta, cabeçalhos, corpo ou exceção. O log de console não substitui auditoria persistente.
 
-## 7. Idempotência e eventos — contrato para implementação futura
+### 7. Idempotência e eventos — contrato para implementação futura
 
 1. Gerar uma chave aleatória por intenção comercial e reutilizá-la nas tentativas da mesma operação. O middleware valida apenas o formato de Idempotency-Key (16 a 128 letras ASCII, dígitos, hífen ou sublinhado). requestId muda a cada tentativa.
 2. Após autenticar e autorizar, reservar chave por empresa, unidade, ator e operação com índice único no banco empresarial. Associar resumo canônico dos dados validados e versão do contrato. Mesma chave com dados divergentes gera 409. Para operação em andamento, retornar conflito temporário e permitir nova consulta. Para operação concluída, revalidar acesso e devolver o resultado original.
@@ -457,15 +707,15 @@ Erros seguem application/problem+json com type, title e status. Use HttpProblem 
 4. Antes de liberar o pedido no 36, garantir intenção de impressão durável. Consumidor registra tentativas por evento e destino. Resultado físico incerto exige conferência antes de reimprimir. Antes ou junto do 50, conciliar a aprovação de caixa com lançamento único por evento de origem, valor em centavos e moeda. Não criar lançamento definitivo apenas por receber pedido.
 5. Homologar concorrência, repetição após queda, conflito de conteúdo, segregação, recuperação de fila e conciliação de efeitos. Definir retenção antes da implantação. Nenhuma fila, gravação comercial, cobrança ou impressão foi ativada aqui.
 
-## 8. Aplicação e recuperação
+### 8. Aplicação e recuperação
 
 O pacote contém cinco alterações (README.md, package.json, package-lock.json, src/app.js e src/core/http/problem.js) e três adições (src/core/http/contract.js, src/core/http/policy.js e tests/policy.test.js), todas sob backend/. Sem exclusões. Antes de extrair, verificar HEAD, preservar alterações locais e guardar cópia dos cinco originais. Se houver conflito, comparar antes de aplicar. Para reverter antes do commit, parar o servidor, recuperar os cinco originais e retirar apenas os três novos, preservando edições posteriores. Após o commit, revisar a reversão pelo hash real. Repetir check e testes da base 0.2.0 (53 testes). Não alterar .env ou bancos.
 
-## Histórico: instruções do Commit 19 (superadas pela configuração acima)
+### Histórico: instruções do Commit 19 (superadas pela configuração acima)
 
 Versão inicial do pacote backend 0.1.0. Entrega parcial, pendente de instalação, lockfile e testes de integração reais. Não é versão de produção. O frontend continua independente, com dados demonstrativos. Não há banco, autenticação, CORS, parser de payload comercial, auditoria completa ou integração de impressão nesta etapa.
 
-## Autenticação do Commit 22.2
+### Autenticação do Commit 22.2
 
 Para repetir a validação, use a instalação de teste das seções 1 a 3. As dependências permanecem iguais. Com node_modules compatível, não é preciso reinstalar. Execute `npm run check`, `npm test` e `npm run test:mongodb` em backend. O último comando exige o registro das empresas fictícias alpha e beta e a instância dedicada na porta 27018. Espere 95 testes padrão e 2 de integração. Não use bancos de produção.
 
@@ -479,7 +729,7 @@ npm start
 
 Para beta, use outro processo com empresa beta e outra porta, como 3002. O servidor escolhe empresa e unidade. O navegador não escolhe banco. A conexão é restrita ao loopback. Não use esse HTTP local em rede ou produção. Antes de disponibilizar externamente, validar HTTPS, cookie Secure, origens, limites de tráfego, permissões, MFA técnico e auditoria persistente. Não há cadastro por HTTP. O teste integration/auth.test.js mostra o ciclo completo de uma conta temporária, removida no fim. Em caso de interrupção, verifique o identificador de teste antes de qualquer limpeza.
 
-### Contrato de sessão
+#### Contrato de sessão
 
 Prefixo `/api/v1/auth`. POST exige Origin HTTP da mesma origem e porta. GET e POST recusam parâmetros na URL. O cookie de sessão HttpOnly, SameSite Strict, sem Max-Age, tem nome por porta e caminho /api/v1. Sair explicitamente antes de trocar o operador, pois o navegador pode restaurar cookies ao reabrir. As portas locais não constituem uma fronteira de segurança entre aplicações.
 
@@ -494,7 +744,7 @@ As respostas 200 trazem em data o usuário, empresa, unidade e os horários serv
 
 **Tentativas.** A sexta senha incorreta em uma janela móvel de 15 minutos bloqueia novas entradas por 15 minutos a partir dessa falha. Tentativas durante o bloqueio não ampliam o prazo. Sucesso zera o contador. O bloqueio não encerra sessões já válidas. Usuário inexistente, senha incorreta, conta inativa e bloqueio retornam o mesmo 401. Serviço sem banco responde 503. Até oito verificações de senha simultâneas por processo limitam o uso local de memória. O limite de concorrência não substitui a proteção de rede em produção.
 
-### Manutenção e recuperação
+#### Manutenção e recuperação
 
 - src/auth/password.js deriva a senha por scrypt com sal individual. O identificador aleatório de sessão fica no cookie e apenas seu resumo SHA-256 é gravado.
 - src/auth/repository.js guarda as sessões e tentativas no documento empresarial auth_accounts_v1. A revisão é trocada em escrita condicional para impedir que ações concorrentes restaurem sessões revogadas ou percam falhas. A conta usa o nome em minúsculas sem espaços nas pontas como _id e um identificador interno actor para os eventos. Não reutilizar nomes sem avaliar o histórico. Sessões vencidas são recusadas imediatamente e removidas na próxima entrada bem-sucedida. Avaliar índices, retenção e volume antes da produção.
@@ -502,11 +752,11 @@ As respostas 200 trazem em data o usuário, empresa, unidade e os horários serv
 - src/auth/routes.js aplica o contexto, valida campos e controla o cookie. Não registrar corpos HTTP. Para diagnosticar, conferir health, ready, contexto e resultados das suítes. Não enviar .env ou registros com segredos.
 - Para voltar à base anterior, interromper apenas este backend, preservar o trabalho local e restaurar a cópia anterior dos seis arquivos modificados. Retirar da cópia de execução apenas os seis arquivos novos desta entrega. Preservar o banco e o ambiente. Antes de reativar esta versão, revogar as sessões antigas ou aguardar o limite absoluto desde a última entrada. Nenhuma migração faz parte do pacote.
 
-## 1. Pré-requisitos
+### 1. Pré-requisitos
 
 Node 24 LTS é a referência aprovada. O package.json admite também a série 26 (ambiente do responsável, compatibilidade a verificar); os testes unitários isolados desta entrega executaram em Node 22.16.0, fora das séries-alvo. npm 10.9.2 no ambiente de testes; npm 11.20.0 informado localmente. Express 5.3.0 fixado como única dependência direta (referência pública: https://www.npmjs.com/package/express/v/5.3.0). Não atualizar o frontend, instalar dependências globalmente ou trocar Node automaticamente.
 
-## 2. Instalação Windows/PowerShell
+### 2. Instalação Windows/PowerShell
 
 Extrair o ZIP na raiz `C:\Projetos\FoodManager`, após conferir se não há backend existente ou alterações documentais locais a preservar. O arquivo `.env` é opcional; somente criar se não existir. O modelo não tem credenciais. As variáveis do processo prevalecem sobre `.env`.
 
@@ -529,7 +779,7 @@ npm start
 
 `check` é sintaxe, não ESLint. `test:unit` executa 24 testes sem Express; `test:http` executa 8 testes com Express real. A suíte completa deve obter 32 aprovados, sem falhas. Auditoria de dependências e instalação precisam ocorrer localmente. Se houver falha, não registrar o commit antes de corrigir ou aprovar uma exceção. Não há etapa de build do backend JS nesta entrega. `npm run dev` usa watch nativo para desenvolvimento.
 
-## 3. Verificação de funcionamento
+### 3. Verificação de funcionamento
 
 Com o servidor ativo, em outro PowerShell:
 
@@ -545,7 +795,7 @@ Resposta esperada HTTP 200:
 
 Abrir http://127.0.0.1:3001/api/v1/health no navegador é outra opção. Uma rota inexistente deve retornar HTTP 404 e `application/problem+json`; a resposta não revela URL fornecida ou pilha. A rota health verifica somente vitalidade do processo HTTP, não banco nem prontidão de operação. Para encerrar, usar Ctrl+C no terminal do servidor. Se a porta estiver ocupada, escolher outra porta válida em `.env` (ex.: 3002) e testar nela; nunca matar outro processo sem verificar.
 
-## 4. Decisões locais e estrutura
+### 4. Decisões locais e estrutura
 
 - `src/config/environment.js`: configuração imutável, porta 1–65535, ambiente development/test, endereço IPv4 loopback 127.0.0.1. Recusa explicitamente produção, rede pública e dados inválidos; essas restrições são temporárias até a fundação de segurança aprovada.
 - `src/core/http/problem.js`: erros 404/500 genéricos, Problem Details; quando headers enviados, delega ao Express. Logging estruturado, validação de payload, autenticação e demais controles ficam para commits posteriores.
@@ -554,6 +804,8 @@ Abrir http://127.0.0.1:3001/api/v1/health no navegador é outra opção. Uma rot
 - `tests/`: unitários e integração HTTP com Express. Sem mocks de Express para integração. Sem banco ou dados de cliente.
 - `.gitignore`: exclui `.env`, dependências e artefatos locais. `package.json`: JS ESM, Express 5.3.0, scripts; lockfile pendente. Não criar pastas vazias.
 
-## 5. Registro, regressão e próximo passo
+### 5. Registro, regressão e próximo passo
 
 Depois de validar backend, parar servidor e executar `npm test`, `npm run lint`, `npm run build` dentro de `frontend/`. Retornar à raiz, verificar `git status --short`, `git diff --cached --name-status` e enviar evidências. Não usar `git add .`: os ZIPs locais anteriores estão fora do escopo. Selecionar somente caminhos listados no manifesto e `backend/package-lock.json` gerado localmente; conferir staged antes de commitar. Não publicar. Mensagem prevista: `feat: implementa a estrutura inicial do backend do FoodManager`. Commit 20 exige aprovação independente e plano MongoDB/isolamento; não conectar produção.
+
+</details>

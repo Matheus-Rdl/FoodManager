@@ -1,16 +1,139 @@
-# React + Vite
+<!-- ERP COMPANY — FOODMANAGER
+@file frontend/README.md
+@module Documentation
+@layer Documentation
+@description EN: Local web client and integrated testing / PT: Interface local e testes integrados
+@author ERP Company (elaboração assistida)
+@created 2026-12-18
+@lastModified 2026-12-18
+@version 1.0.0
+@status Development
+@scope MVP
+@erpCore Adaptable
+@history 2026-12-18 | 1.0.0 | ERP Company | DOCS | Replace generic template / Substituição do modelo do Vite pelo guia do FoodManager
+-->
+# FoodManager — Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+**Guia 1.0.0 · Entrega documental 29.3 · Aplicação até o 29.2**
 
-Currently, two official plugins are available:
+Interface local para gestão de uma operação de alimentação. O cliente React consome a API do FoodManager na mesma origem. Esta versão é de desenvolvimento e usa ambientes de teste. O pacote frontend ainda declara `0.0.0`. Esse valor é independente da numeração dos commits funcionais.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+**Primeira instalação** — use Node 24 e npm. Na raiz, execute `npm ci --prefix frontend` e `npm ci --prefix backend` em uma instalação nova, com os respectivos arquivos de lock. O comando reinstala as dependências de cada pasta. Prepare o [ambiente local do backend](../backend/README.md) com os bancos de teste alpha e beta. Em instalações existentes preservadas do 29.2, o 29.3 não exige reinstalação.
 
-## React Compiler
+## Abrir o FoodManager em laboratório
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Para testar a aplicação com login, API e dados fictícios, use o PowerShell na raiz do projeto. O caminho abaixo corresponde à instalação de desenvolvimento no Windows. Na primeira instalação, prepare as dependências e o MongoDB antes de prosseguir.
 
-## Expanding the ESLint configuration
+```powershell
+Set-Location C:\Projetos\FoodManager
+Set-Location .\frontend
+npm run build
+if ($LASTEXITCODE -ne 0) { throw "Falha ao compilar a interface." }
+Set-Location ..\backend
+npm run lab:29.2
+```
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+1. Mantenha aberto o terminal interativo. O laboratório escolhe uma **porta livre a cada execução**. Use os links desta execução.
+2. Em uma janela privativa nova, abra a segunda URL, terminada em `/configurar`. Use a conta de proprietário com o sufixo exibido, os dados temporários e o código de ativação daquela execução. O código vale por 30 minutos. Não compartilhe nem grave a saída do laboratório.
+3. Após ativar o navegador, entre com a mesma conta. Se necessário, abra a primeira URL na mesma janela. Para trocar de operador, use **Sair do Sistema**.
+4. Em **Configurações**, confira **Categorias**, **Funções e cargos**, **Meios de pagamento** e **Maquininhas**. O acesso depende das permissões do perfil.
+5. Para encerrar, pressione Ctrl+C no terminal do laboratório. O encerramento normal limpa os dados do cenário gerado. Uma nova execução cria outra unidade de teste.
+
+A compilação normal grava os arquivos em `frontend/dist`. Repita o build após modificar a interface. O comando `npm run lab:27.2` segue como alias do mesmo laboratório. Use `npm run lab:29.2` para identificar a entrega vigente.
+
+## Escolher o comando certo
+
+| Objetivo | Pasta e comando | Como acessar |
+|---|---|---|
+| Testar a aplicação completa com contas temporárias | backend · `npm run lab:29.2` | URLs dinâmicas impressas pelo laboratório |
+| Abrir um ambiente local já provisionado | backend · `npm run start:web` | [Abrir a interface na porta padrão](http://127.0.0.1:3001/). Se PORT mudou, ajuste o endereço |
+| Executar somente a API | backend · `npm start` ou `npm run dev` | O segundo comando observa alterações no código do servidor |
+| Trabalhar no cliente Vite | frontend · `npm run dev` | URL exibida pelo Vite. O servidor isolado não inicia a API nem configura o login integrado |
+| Inspecionar a compilação estática | frontend · `npm run preview` | URL exibida pelo Vite após o build |
+
+**Se o terminal mostrar apenas `/api/v1/health`**, o link é de diagnóstico. Com `start:web`, abra a raiz do mesmo endereço. Com `npm start`, encerre o processo antes de iniciar `start:web` na mesma porta. Sem empresa, unidade, contas e dispositivo provisionados, prefira o laboratório.
+
+## Onde encontrar cada recurso
+
+A navegação usa React Router e caminhos de navegador. Para testar uma URL direta, utilize a mesma origem e o navegador já autorizado. A ausência de uma opção no menu pode indicar falta de permissão.
+
+| Caminho | Uso e limite atual |
+|---|---|
+| `/` | Entrada e início conforme a sessão |
+| `/configurar` | Ativação inicial no laboratório ou no modo de configuração explícito |
+| `/configuracoes` | Primeira seção permitida |
+| `/configuracoes/estabelecimento` | Identidade, empresa, contato, endereço e horários |
+| `/configuracoes/operacao` | Atendimento, limites de tempo, avisos sonoros e região |
+| `/configuracoes/categorias` | Receitas, despesas, produtos e compras conforme autorização |
+| `/configuracoes/funcoes` | Funções, setor, cor e sugestão de perfil. Nenhum login é criado pela função |
+| `/configuracoes/pagamentos` | Dinheiro, Pix, crédito e débito. Configure nome, ordem e disponibilidade para salão, viagem e delivery |
+| `/configuracoes/maquininhas` | Código físico, apelido, operadora, meios aceitos e uso no balcão ou delivery |
+| `/financeiro` | Visões financeiras disponíveis segundo o acesso. Parte dos dados é demonstrativa |
+| `/cadastros` | Área reservada para evolução do módulo de pessoas |
+
+### Conferência rápida do 29.2
+
+Em uma unidade de laboratório, configure crédito para Salão e Viagem. Em seguida, cadastre uma maquininha fictícia que aceite crédito no Balcão. A linha deve indicar os canais compatíveis quando a unidade os tiver habilitado e o operador puder consultar os meios. Recarregue, pesquise pelo código, abra o histórico e confira o comportamento ao tentar repetir o código.
+
+- Os quatro tipos começam sem configuração. O primeiro salvamento ativa o meio. Menores posições aparecem primeiro. Empates seguem a ordem Dinheiro, Pix, Crédito e Débito.
+- O código físico é normalizado para maiúsculas. Mesmo após inativação ou troca de código, outra máquina não pode reutilizar o código reservado.
+- A unidade pode configurar os meios gradualmente. O aviso de modalidade sem meio ativo informa que há uma configuração incompleta.
+- Vendas com pagamento misto, confirmação de Pix, custódia de máquinas e recebíveis dependem de módulos posteriores. Nunca use cartões, dados pessoais ou transações reais em um teste.
+
+## Organização e manutenção
+
+| Caminho relativo a frontend | Responsabilidade |
+|---|---|
+| `src/main.jsx`, `src/App.jsx` e `src/theme/` | Inicialização, composição visual e identidade em terracota e bege |
+| `src/routes/router.jsx` | Rotas e tratamento de páginas ausentes |
+| `src/layouts/components/navigation.js` | Identificadores, caminhos principais e módulos pendentes |
+| `src/components/global/` | Indicadores, filtros, tabelas, gráficos e mensagens reutilizáveis |
+| `src/features/auth/` | Sessão, autorização de navegador, acesso às páginas e troca de senha |
+| `src/features/home/` e `src/features/financial/` | Início, consultas financeiras, componentes e dados de demonstração |
+| `src/features/settings/pages/SettingsPage.jsx` | Seções visíveis, edição e tratamento de conflitos |
+| `src/features/settings/components/` | Preferências, CEP, catálogos, pagamentos e equipamentos |
+| `src/features/settings/services/` | API de preferências e serviços de catálogos e pagamentos |
+| `tests/` | Testes automatizados com o executor do Node |
+
+O frontend usa React 19, Chakra UI 3, Emotion, React Router 7, React Icons, Vite 8 e ESLint 10. Confira as versões resolvidas em `package-lock.json`. A API verifica os direitos do operador a cada ação. O cliente jamais recebe credenciais do MongoDB. A área financeira ainda combina recursos demonstrativos com categorias persistidas. Não use dados exibidos em demonstração para conciliação real.
+
+## Verificação e recuperação
+
+Na pasta frontend, execute separadamente e interrompa em caso de erro.
+
+```powershell
+npm test
+npm run lint
+npm run build -- --mode demonstracao
+npm run build
+```
+
+O modo `demonstracao` altera o comportamento das telas de configuração e lançamentos. Ele não substitui a API de autenticação. Os dois builds usam a mesma saída. Deixe a compilação normal por último para acessar os novos cadastros.
+
+**Laboratório de 18/12/2026** — 244 testes aprovados, ESLint e ambas as compilações concluídas. O Vite sinalizou um pacote acima de 500 kB. A execução anterior do 29.2 em Chromium exercitou 1280, 768 e 390 px. A revisão documental não repetiu o teste visual.
+
+| Sintoma | Procedimento |
+|---|---|
+| Interface antiga ou seção ausente | Confira o perfil, a URL e o modo. Gere o build normal, reinicie o servidor integrado e recarregue |
+| Tela de acesso recusado | Confira a unidade, a sessão e o navegador autorizado. Use a conta apropriada para o teste |
+| Conflito ao salvar | Copie o rascunho antes de atualizar. Confira duplicidades e compare a versão recém-carregada |
+| Falha na busca de CEP | Preencha o endereço manualmente e confira os campos antes de salvar |
+| Falha após atualização do código | Preserve os arquivos locais. Identifique o último par compatível de frontend e backend e recompile antes de validar |
+
+## Histórico recente e próximos passos
+
+| Entrega | Referência e resultado funcional |
+|---|---|
+| 27.1 · 88a17f8 | Menus e rotas condicionados ao acesso |
+| 27.2 · 42753db | Atividade, expiração de sessão e autorização de navegadores |
+| 28.1 · 9f91e05 | Demonstração de estabelecimento e preferências |
+| 28.2 · 4ba6186 | Persistência das configurações, auditoria e consulta de CEP |
+| 29.1 · 6eac0dd | Categorias e funções. A mensagem do Git mencionava pagamentos, mas os 23 arquivos conferidos pertencem à primeira parte |
+| 29.2 | Meios de pagamento e maquininhas. Aplicação confirmada pelo responsável. Hash Git ainda não informado |
+| 29.3 | Atualização dos dois README. Versões funcionais e dependências preservadas |
+
+O próximo incremento planejado é o 30.1, cadastro e navegação de pessoas. O restante do 30 inclui vínculos, parâmetros, permissões, ciclo profissional e operações coletivas. A homologação manual integrada de 28.2, 29 e 30 está programada para depois do 30, incluindo ViaCEP real, entrada manual, permissões, conflitos de edição e tablet físico. Os testes automatizados não encerram essa etapa.
+
+### Revisão documental em cada entrega
+
+Conferir os dois README em cada incremento. Atualizar os arquivos afetados quando mudarem comandos, requisitos, rotas, contratos, dados, permissões, manutenção ou testes. Registrar versão documental e histórico, separar resultados de laboratório e aplicação local, incluir apenas os documentos alterados no pacote e indicar o impacto nas Fontes. Manter credenciais, tokens, arquivos de ambiente e dados reais fora da documentação.
