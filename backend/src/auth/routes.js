@@ -6,12 +6,13 @@
  *              PT: Acesso local e middleware de sessão.
  * @author Matheus Rodrigues
  * @created 2026-12-16
- * @lastModified 2026-12-17
+ * @lastModified 2026-12-18
  * @modifiedBy Matheus Rodrigues
- * @version 0.13.0
+ * @version 0.15.0
  * @status Development
  * @scope MVP
  * @erpCore Adaptable
+ * @history 2026-12-18 | 0.15.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
  * @history 2026-12-17 | 0.13.0 | Matheus Rodrigues | FEAT | Unit catalogs / Categorias e funções por unidade
  * @history 2026-12-17 | 0.12.0 | Matheus Rodrigues | FEAT | Persistent settings / Configurações persistentes e CEP
  * @history 2026-12-17 | 0.10.0 | Matheus Rodrigues | FEAT | Scoped navigation / Rotas e menus por acesso
@@ -25,6 +26,7 @@ import { mountDevices } from './deviceRoutes.js';
 import { HttpProblem } from '../core/http/problem.js';
 import { validateBody, sendData } from '../core/http/contract.js';
 
+import { mountPeople } from '../people/routes.js';
 import { mountCatalogs } from '../catalogs/routes.js';
 import { mountSettings } from '../settings/routes.js';
 
@@ -113,6 +115,7 @@ export function mountAuth(app, auth, connections) {
   }), handle(async (req, res) => {
     sendData(res, await auth.auditPage(readToken(req, res), res.locals.device, res.locals.input));
   }));
+  mountPeople(app, { connections, auth, guard, handle, readToken });
   mountCatalogs(app, { connections, auth, guard, handle, readToken });
   mountSettings(app, { connections, auth, guard, handle, readToken });
   mountDevices(app, { auth, root, guard, handle, run, readToken, field });

@@ -1,0 +1,122 @@
+/* ERP COMPANY — FOODMANAGER
+ * @file src/people/repository.js
+ * @module People
+ * @layer Repository
+ * @description EN: People directory and personal records / PT: Cadastro e consulta de pessoas
+ * @author Matheus Rodrigues
+ * @created 2026-12-18
+ * @lastModified 2026-12-18
+ * @modifiedBy Matheus Rodrigues
+ * @version 0.15.0
+ * @status Development
+ * @scope MVP
+ * @erpCore Specific
+ * @history 2026-12-18 | 0.15.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
+ */
+
+import { randomUUID } from 'node:crypto';
+import { HttpProblem } from '../core/http/problem.js';
+import { settingsRepository } from '../settings/repository.js';
+import { basic, rights, text, validate } from './model.js';
+
+const writeConcern={w:'majority',j:true};
+const indexes=new WeakMap();
+async function ensure(db) {
+  if (!indexes.has(db)) {
+    const scope={company:1,labUnit:1};
+    const promise=Promise.all([
+      db.collection('people_v1').createIndexes([
+        {key:{...scope,code:1},name:'person_code',unique:true},
+        {key:{...scope,cpf:1},name:'person_cpf',unique:true,partialFilterExpression:{cpf:{$type:'string'}}},
+        {key:{...scope,unit:1},name:'directory_unit'},
+      ]),
+      db.collection('people_fields_v1').createIndex({...scope,normalized:1},{unique:true}),
+    ]).catch(error=>{ indexes.delete(db); throw error; });
+    indexes.set(db,promise);
+  }
+  await indexes.get(db);
+}
+
+export async function peopleStore(connections,ctx) {
+  const { company,unit,actor,deviceId,trail }=ctx;
+  const scope={company,labUnit:ctx.labUnit ?? null};
+  const local={...scope,unit};
+  const db=await connections.getDatabase(company);
+  await ensure(db);
+  const people=db.collection('people_v1'), fields=db.collection('people_fields_v1');
+  const access=rights(ctx);
+  async function definitions() {
+    if (!access.full) return [];
+    const docs=await fields.find(scope,{projection:{label:1}}).sort({label:1}).toArray();
+    return docs.map(row=>({id:row._id,label:row.label}));
+  }
+  async function addField(label,verify) {
+    const name=text(label,60);
+    const normalized=name.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
+    if (!normalized) throw new HttpProblem(422);
+    const doc={...local,_id:randomUUID(),label:name,normalized,actor,at:Date.now()};
+    const event=await trail.stage(doc,'person.field',{actor,deviceId,target:doc._id},true);
+    await verify();
+    try { await fields.insertOne(doc,{writeConcern}); }
+    catch (e) { if (e.code===11000) throw new HttpProblem(409); throw e; }
+    await trail.publish('people_fields_v1',doc,event);
+    return {id:doc._id,label:name};
+  }
+  // EN: Never return private fields in list responses. PT: A listagem contém somente o resumo autorizado.
+  async function directory(cpf) {
+    const query=cpf ? {...local,cpf} : local;
+    if (cpf) await trail.record('person.read',{actor,deviceId},true);
+    const rows=access.read ? await people.find(query,{projection:{code:1,active:1,'value.name':1,
+      'value.preferred':1,'value.phone':1,'value.email':1}}).sort({code:1}).toArray() : [];
+    const identity=await settingsRepository(connections,ctx,'identity').latest();
+    const unitName=identity?.value?.unit || (ctx.labUnit ? 'Laboratório' : unit);
+    return { access,unit:unitName,fields:await definitions(),rows:rows.map(r=>({id:r._id,code:r.code,active:r.active,...r.value})) };
+  }
+  async function read(id) {
+    const projection={code:1,active:1,revision:1};
+    if (access.full) projection.value=1;
+    else for (const k of Object.keys(basic)) projection['value.'+k]=1;
+    const row=await people.findOne({...local,_id:id},{projection});
+    if (!row) throw new HttpProblem(404);
+    await trail.record('person.read',{actor,deviceId,target:id},true);
+    return {id,code:row.code,active:row.active,revision:row.revision,value:row.value};
+  }
+  async function save({id,revision,value},verify) {
+    if ((id===null)!==(revision===0)) throw new HttpProblem(422);
+    const data=validate(value,access.full,await definitions());
+    const doc={...local,_id:id ?? randomUUID(),revision:revision+1,actor,at:Date.now()};
+    const event=await trail.stage(doc,id?'person.edited':'person.created',
+      {actor,deviceId,target:doc._id,historyIndex:doc.revision},true);
+    // EN: Retry sequence collisions only. PT: O índice de CPF arbitra duplicidades inclusive entre unidades.
+    for (let attempt=0;attempt<20;attempt++) {
+      try {
+        if (!id) {
+          const latest=await people.findOne(scope,{sort:{code:-1},projection:{code:1}});
+          doc.code=(latest?.code ?? 0)+1;
+          doc.active=true;
+          doc.value=data;
+          if (data.cpf) doc.cpf=data.cpf;
+          await verify();
+          await people.insertOne(doc,{writeConcern});
+        } else {
+          const changes={actor,at:doc.at,revision:doc.revision};
+          for (const [k,v] of Object.entries(data)) changes['value.'+k]=v;
+          if (data.cpf) changes.cpf=data.cpf;
+          await verify();
+          const result=await people.findOneAndUpdate({...local,_id:id,revision},
+            {$set:changes,$push:{auditPending:event},...(data.cpf===''?{$unset:{cpf:1}}:{})},
+            {projection:{code:1},returnDocument:'after',includeResultMetadata:false,writeConcern});
+          if (!result) throw new HttpProblem(409);
+          doc.code=result.code;
+        }
+        await trail.publish('people_v1',doc,event);
+        return {id:doc._id,code:doc.code,revision:doc.revision};
+      } catch (error) {
+        if (error.code!==11000) throw error;
+        if (id || !error.keyPattern?.code) throw new HttpProblem(409);
+      }
+    }
+    throw new HttpProblem(409);
+  }
+  return {directory,read,save,addField};
+}

@@ -1,0 +1,103 @@
+/* ERP COMPANY — FOODMANAGER
+ * @file src/features/people/people.css
+ * @module People
+ * @layer UI
+ * @description EN: People directory and personal records / PT: Cadastro e consulta de pessoas
+ * @author Matheus Rodrigues
+ * @created 2026-12-18
+ * @lastModified 2026-12-18
+ * @modifiedBy Matheus Rodrigues
+ * @version 1.0.0
+ * @status Development
+ * @scope MVP
+ * @erpCore Specific
+ * @history 2026-12-18 | 1.0.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
+ */
+
+.people { --clay:#a83f28; --ink:#382c25; --border:#e7dcd2; --muted:#736359; color:var(--ink); max-width:1180px; margin:auto; display:grid; gap:20px; grid-template-columns:minmax(0,1fr); font-size:.95rem; overflow-wrap:anywhere }
+.people h1 { font-size:1.65rem; letter-spacing:-.04em; font-weight:750; line-height:1.25; margin:4px 0 }
+.people h2 { font-size:1.3rem; font-weight:700 }
+.people h3 { font-size:1.05rem; font-weight:700 }
+.people :is(small,p,dt) { font-size:.87rem; color:var(--muted) }
+.people :is(button,.p-button) { border:1px solid var(--border); padding:9px 14px; background:white; border-radius:10px; display:inline-flex; gap:7px; align-items:center; justify-content:center; min-height:44px; font-size:.9rem; font-weight:600; color:#86321f; cursor:pointer }
+.people svg { flex-shrink:0; font-size:18px }
+.people :is(button,.p-button):hover:not(:disabled) { background:#fdf1e9 }
+.people :is(button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,.p-button:focus-within) { outline:3px solid #86321f; outline-offset:2px }
+.people button:disabled { opacity:.5; cursor:default }
+.people button.p-main { background:var(--clay); color:white; border-color:var(--clay) }
+.people button.p-main:hover:not(:disabled) { background:#86321f }
+.people button.p-link { border:none; background:none; padding-left:0 }
+.p-bar,.p-flex,.p-identity,.p-filters { display:flex; align-items:center; gap:12px; flex-wrap:wrap; min-width:0 }
+.p-bar { justify-content:space-between }
+.p-flex { gap:8px }
+.p-identity { flex-wrap:nowrap }
+.p-identity>span:last-child,.p-identity>div { min-width:0 }
+.p-stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px }
+.people .p-stats button { text-align:left; justify-content:flex-start; padding:18px; gap:14px; border-radius:16px; color:var(--muted); font-size:.88rem }
+.p-stats b { font-size:1.55rem; display:block; color:var(--ink) }
+.p-stats svg { color:var(--clay); width:44px; height:44px; padding:11px; border-radius:14px; background:#f9ede4 }
+.people .p-stats button[aria-pressed=true] { border-color:var(--clay); box-shadow:inset 0 0 0 1px var(--clay) }
+.p-card { padding:22px; background:white; border:1px solid var(--border); border-radius:16px; min-width:0 }
+.p-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px }
+.p-card dl { margin-top:12px }
+.p-card dl div { display:flex; flex-wrap:wrap; justify-content:space-between; padding:11px 0; border-top:1px solid #f2ebe6; gap:6px }
+.p-card dd { font-weight:550; min-width:0 }
+.p-filters,.p-dialog .p-flex,.people details form { align-items:flex-end }
+.p-filters label:first-child { flex:1 1 220px }
+.people label { display:block; font-size:.84rem; font-weight:550; min-width:0; color:#62524a }
+.people :is(input:not([type=file]),select) { margin-top:5px; display:block; width:100%; min-width:0; border:1px solid #c7b8ac; border-radius:9px; padding:9px; min-height:44px; background:white; font-size:1rem; font-weight:400; color:var(--ink) }
+.people summary { color:#86321f; cursor:pointer; padding:13px 0; font-weight:600; font-size:.9rem }
+.people details form { margin-bottom:14px }
+.people .p-row { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(85px,.65fr) 20px; width:100%; align-items:center; gap:12px; padding:14px 10px; text-align:left; font-weight:400; color:var(--ink); border:none; border-radius:0; border-top:1px solid #f0e8e2 }
+.people .p-head { font-weight:600; font-size:.84rem; color:var(--muted); background:#faf7f2; border-radius:8px; padding-block:10px }
+.p-row small { display:block; font-size:.8rem }
+.p-face { display:grid; place-items:center; background:#f3e3d5; color:#88331f; border-radius:50%; width:44px; height:44px; object-fit:cover; flex-shrink:0; font-weight:700 }
+.p-profile .p-face { width:78px; height:78px; font-size:1.45rem }
+.p-profile .p-identity { flex:1 1 300px }
+.p-profile { padding-bottom:0 }
+.p-profile nav { display:flex; margin:18px -22px 0; padding-inline:16px; border-top:1px solid var(--border); overflow:auto }
+.people .p-profile nav button { border:none; border-radius:0; white-space:nowrap; color:var(--muted); min-height:50px }
+.people .p-profile nav [aria-current] { color:var(--clay); box-shadow:inset 0 -3px var(--clay) }
+.p-badge,.p-muted { display:inline-block; width:fit-content; padding:3px 10px; background:#e3f4e8; color:#19663d; font-size:.78rem; font-weight:650; border-radius:20px }
+.p-muted { background:#f5eee8; color:var(--muted) }
+.p-profile .p-badge { margin-top:7px }
+.p-bottom { padding-top:16px; border-top:1px solid var(--border) }
+.p-empty { padding:42px 5px; text-align:center }
+.p-empty svg { margin:0 auto 10px; font-size:32px; color:var(--clay) }
+.p-dialog { width:min(640px,95vw); max-height:94dvh; margin:auto; border-radius:18px; color:var(--ink); padding:0; overflow:auto; background:white }
+.p-dialog::backdrop { background:#2f1f19a6 }
+.p-dialog header,.p-dialog footer { padding:12px 22px; background:white; position:sticky; z-index:1 }
+.p-dialog header { top:0; border-bottom:1px solid var(--border) }
+.p-dialog footer { bottom:0; border-top:1px solid var(--border) }
+.p-dialog footer .p-flex { justify-content:flex-end }
+.p-content { padding:16px 22px; min-width:0; display:grid; gap:12px; grid-template-columns:minmax(0,1fr) }
+.p-content details { border-top:1px solid var(--border) }
+.p-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; padding-bottom:12px }
+.p-fields label:only-child { grid-column:1/-1 }
+.p-file { position:absolute; width:1px; height:1px; opacity:0 }
+.people [role=alert] { color:#a02919; font-weight:550; padding-block:6px }
+.people [role=status] { color:#20613c; padding:8px 12px; background:#eaf6eb; border-radius:9px }
+@media(max-width:860px){
+  .p-stats { gap:8px }
+  .people .p-stats button { padding:12px; gap:6px }
+  .p-stats svg { display:none }
+  .p-grid { grid-template-columns:minmax(0,1fr) }
+}
+@media(max-width:650px){
+  .people { gap:14px }
+  .people h1 { font-size:1.35rem }
+  .people :is(button,.p-button) { padding:8px 10px; font-size:.84rem }
+  .p-card { padding:14px }
+  .p-profile { padding-bottom:0 }
+  .p-profile nav { margin-inline:-14px; padding-inline:6px }
+  .p-profile .p-face { width:54px; height:54px }
+  .people .p-stats button { font-size:.76rem; padding:9px; align-items:flex-start }
+  .p-stats b { font-size:1.25rem }
+  .p-filters label:first-child { flex-basis:100% }
+  .p-filters label { flex-grow:1 }
+  .people .p-row { grid-template-columns:minmax(0,1fr) auto; gap:6px; padding-inline:0 }
+  .p-row .p-identity { grid-column:1/-1 }
+  .people .p-head,.p-row>svg { display:none }
+  .p-fields { grid-template-columns:minmax(0,1fr) }
+  .p-dialog header,.p-dialog footer,.p-content { padding:12px }
+}

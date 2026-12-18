@@ -8,10 +8,11 @@
  * @created 2026-12-17
  * @lastModified 2026-12-18
  * @modifiedBy Matheus Rodrigues
- * @version 0.14.0
+ * @version 0.15.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-18 | 0.15.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
  * @history 2026-12-18 | 0.14.0 | Matheus Rodrigues | FEAT | Payment settings / Meios de pagamento e maquininhas
  * @history 2026-12-17 | 0.13.0 | Matheus Rodrigues | FEAT | Unit catalogs / Categorias e funções por unidade
  * @history 2026-12-17 | 0.12.0 | Matheus Rodrigues | FEAT | Persistent settings / Configurações persistentes e CEP
@@ -90,6 +91,10 @@ const catalog = new Map([
   ['device.revoke', { id: 506, roles: management }],
   ['device.temporary', { id: 509, roles: management }],
   ['device.history', { id: 511, roles: management }],
+  ['staff.read', { id: 37, roles: leadership }],
+  ['staff.edit', { id: 18, roles: leadership }],
+  ['staff.private', { roles: management }],
+  ['staff.fields', { roles: management }],
   ['staff.create', { id: 15, roles: leadership, delegate: true }],
   ['access.edit', { id: 5, roles: management }],
   ['manager.disable', { id: 31, roles: ['owner'] }],

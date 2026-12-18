@@ -6,12 +6,13 @@
  *              PT: Ciclo das sessões e janela móvel de tentativas.
  * @author Matheus Rodrigues
  * @created 2026-12-16
- * @lastModified 2026-12-17
+ * @lastModified 2026-12-18
  * @modifiedBy Matheus Rodrigues
- * @version 0.12.0
+ * @version 0.15.0
  * @status Development
  * @scope MVP
  * @erpCore Adaptable
+ * @history 2026-12-18 | 0.15.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
  * @history 2026-12-17 | 0.12.0 | Matheus Rodrigues | FEAT | Persistent settings / Configurações persistentes e CEP
  * @history 2026-12-17 | 0.11.0 | Matheus Rodrigues | FEAT | Session and browser access / Sessão e acesso do navegador
  * @history 2026-12-17 | 0.10.0 | Matheus Rodrigues | FEAT | Scoped navigation / Rotas e menus por acesso
@@ -344,7 +345,7 @@ export function createAuth({ labUnit, trail, devices, accounts, company, unit, n
     return page;
   }
   // EN: Internal scope only. PT: O contexto interno nunca é enviado ao navegador.
-  async function settingsContext(token, device, required) {
+  async function scopedContext(token, device, required, people) {
     if (!token) deny('session.refused');
     const hash = digest(token);
     const account = await accounts.byToken(hash);
@@ -353,7 +354,8 @@ export function createAuth({ labUnit, trail, devices, accounts, company, unit, n
     inspect(account, hash);
     const allow = action => evaluate(account, company, unit, action, { company, unit }) === 'allow';
     const categories = categoriesAllowed(allow);
-    if ((!allow('settings.read') && !categories) || !required.every(allow)) {
+    const accessible = people ? allow('staff.read') || allow('staff.create') : allow('settings.read') || categories;
+    if (!accessible || !required.every(allow)) {
       const error = new HttpProblem(403);
       error.actor = account.actor;
       throw error;
@@ -361,6 +363,9 @@ export function createAuth({ labUnit, trail, devices, accounts, company, unit, n
     return { company, unit, labUnit, trail, actor: account.actor, deviceId: session.deviceId,
       allow, categories, rights: JSON.stringify([account.actor, account.access]) };
   }
-  const api = { settingsContext, auditPage, manageDevice, login, session, authorize, authorizeById, revoke, issueTemporary, changePassword };
+  // EN: Separate purposes. PT: Cadastrar pessoas não concede acesso às configurações.
+  const settingsContext = (token, device, required) => scopedContext(token, device, required, false);
+  const peopleContext = (token, device, required) => scopedContext(token, device, required, true);
+  const api = { peopleContext, settingsContext, auditPage, manageDevice, login, session, authorize, authorizeById, revoke, issueTemporary, changePassword };
   return Object.fromEntries(Object.entries(api).map(([name, operation]) => [name, guarded(operation)]));
 }

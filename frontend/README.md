@@ -6,19 +6,20 @@
 @author ERP Company (elaboração assistida)
 @created 2026-12-18
 @lastModified 2026-12-18
-@version 1.0.0
+@version 1.1.0
 @status Development
 @scope MVP
 @erpCore Adaptable
+@history 2026-12-18 | 1.1.0 | ERP Company | DOCS | People directory / Cadastro de pessoas, segurança e testes do 30.1
 @history 2026-12-18 | 1.0.0 | ERP Company | DOCS | Replace generic template / Substituição do modelo do Vite pelo guia do FoodManager
 -->
 # FoodManager — Frontend
 
-**Guia 1.0.0 · Entrega documental 29.3 · Aplicação até o 29.2**
+**Guia 1.1.0 · Pessoas · Entrega 30.1**
 
 Interface local para gestão de uma operação de alimentação. O cliente React consome a API do FoodManager na mesma origem. Esta versão é de desenvolvimento e usa ambientes de teste. O pacote frontend ainda declara `0.0.0`. Esse valor é independente da numeração dos commits funcionais.
 
-**Primeira instalação** — use Node 24 e npm. Na raiz, execute `npm ci --prefix frontend` e `npm ci --prefix backend` em uma instalação nova, com os respectivos arquivos de lock. O comando reinstala as dependências de cada pasta. Prepare o [ambiente local do backend](../backend/README.md) com os bancos de teste alpha e beta. Em instalações existentes preservadas do 29.2, o 29.3 não exige reinstalação.
+**Primeira instalação** — use Node 24 e npm. Na raiz, execute `npm ci --prefix frontend` e `npm ci --prefix backend` em uma instalação nova, com os respectivos arquivos de lock. O comando reinstala as dependências de cada pasta. Prepare o [ambiente local do backend](../backend/README.md) com os bancos de teste alpha e beta. O 30.1 não acrescenta dependências à base do 29.3.
 
 ## Abrir o FoodManager em laboratório
 
@@ -30,22 +31,22 @@ Set-Location .\frontend
 npm run build
 if ($LASTEXITCODE -ne 0) { throw "Falha ao compilar a interface." }
 Set-Location ..\backend
-npm run lab:29.2
+npm run lab:30.1
 ```
 
 1. Mantenha aberto o terminal interativo. O laboratório escolhe uma **porta livre a cada execução**. Use os links desta execução.
 2. Em uma janela privativa nova, abra a segunda URL, terminada em `/configurar`. Use a conta de proprietário com o sufixo exibido, os dados temporários e o código de ativação daquela execução. O código vale por 30 minutos. Não compartilhe nem grave a saída do laboratório.
 3. Após ativar o navegador, entre com a mesma conta. Se necessário, abra a primeira URL na mesma janela. Para trocar de operador, use **Sair do Sistema**.
-4. Em **Configurações**, confira **Categorias**, **Funções e cargos**, **Meios de pagamento** e **Maquininhas**. O acesso depende das permissões do perfil.
+4. Abra **Pessoas** no menu principal para testar o cadastro sem login. Em **Configurações**, confira **Categorias**, **Funções e cargos**, **Meios de pagamento** e **Maquininhas**. O acesso depende das permissões do perfil.
 5. Para encerrar, pressione Ctrl+C no terminal do laboratório. O encerramento normal limpa os dados do cenário gerado. Uma nova execução cria outra unidade de teste.
 
-A compilação normal grava os arquivos em `frontend/dist`. Repita o build após modificar a interface. O comando `npm run lab:27.2` segue como alias do mesmo laboratório. Use `npm run lab:29.2` para identificar a entrega vigente.
+A compilação normal grava os arquivos em `frontend/dist`. Repita o build após modificar a interface. Os comandos `npm run lab:27.2` e `npm run lab:29.2` apontam para o mesmo laboratório. Use `npm run lab:30.1` para identificar a entrega vigente.
 
 ## Escolher o comando certo
 
 | Objetivo | Pasta e comando | Como acessar |
 |---|---|---|
-| Testar a aplicação completa com contas temporárias | backend · `npm run lab:29.2` | URLs dinâmicas impressas pelo laboratório |
+| Testar a aplicação completa com contas temporárias | backend · `npm run lab:30.1` | URLs dinâmicas impressas pelo laboratório |
 | Abrir um ambiente local já provisionado | backend · `npm run start:web` | [Abrir a interface na porta padrão](http://127.0.0.1:3001/). Se PORT mudou, ajuste o endereço |
 | Executar somente a API | backend · `npm start` ou `npm run dev` | O segundo comando observa alterações no código do servidor |
 | Trabalhar no cliente Vite | frontend · `npm run dev` | URL exibida pelo Vite. O servidor isolado não inicia a API nem configura o login integrado |
@@ -69,7 +70,21 @@ A navegação usa React Router e caminhos de navegador. Para testar uma URL dire
 | `/configuracoes/pagamentos` | Dinheiro, Pix, crédito e débito. Configure nome, ordem e disponibilidade para salão, viagem e delivery |
 | `/configuracoes/maquininhas` | Código físico, apelido, operadora, meios aceitos e uso no balcão ou delivery |
 | `/financeiro` | Visões financeiras disponíveis segundo o acesso. Parte dos dados é demonstrativa |
-| `/cadastros` | Área reservada para evolução do módulo de pessoas |
+| `/cadastros` | Pessoas da unidade, filtros, ordenação e cadastro sem login |
+| `/cadastros/:personId/resumo` | Visão geral da pessoa, com verificação de acesso |
+| `/cadastros/:personId/dados` | Dados pessoais conforme a permissão do operador |
+
+### Pessoas · roteiro do 30.1
+
+1. Em **Pessoas → Nova pessoa**, informe nome completo e telefone. O cadastro fica ativo, sem vínculo profissional ou conta de usuário. O número sequencial é atribuído pelo servidor.
+2. No perfil de proprietário ou gestor autorizado, expanda documentos, endereço, contato de emergência e campos adicionais. O CPF é opcional. Se informado, precisa ser válido e único na empresa. Informe o CEP ou preencha o endereço manualmente. Uma resposta do ViaCEP não deve substituir campos já editados.
+3. A foto é opcional. Use PNG ou JPEG de até 5 MB. O navegador reduz a imagem para JPEG de até 256 px e 24.000 bytes. A opção Câmera solicita captura em dispositivos compatíveis e pode abrir o seletor de arquivos. A listagem mantém as iniciais e o perfil abre a foto.
+4. Campos personalizados são de texto, com rótulo de até 60 caracteres e valor de até 160. Adicionar um campo grava a definição para toda a empresa imediatamente, mesmo se a ficha for cancelada depois. O valor digitado só é gravado ao salvar a ficha.
+5. Cadastre outras pessoas. Pesquise por nome, preferência, telefone ou código. A busca por CPF completo é separada e restrita. Clique nos indicadores para filtrar, ajuste a ordem e escolha 5, 10, 20 ou 50 por página. A listagem recebe o resumo da unidade e faz a paginação em memória.
+6. Abra **Dados pessoais** e use **Anterior** ou **Próximo**. A ordem e a aba acompanham a navegação. A seta de retorno a Pessoas recupera os filtros e a posição na mesma sessão. O recarregamento mantém a aba pela URL e limpa filtros em memória. Filtros pessoais não são gravados em armazenamento persistente.
+7. Use **Editar** para corrigir dados. Se outra pessoa tiver salvo antes, preserve as mudanças digitadas, feche a ficha e recarregue para conferir a versão atual. Um conflito de CPF também pode gerar a resposta 409.
+
+O gerente tem acesso básico a nome, nome de preferência, telefone e e-mail. A concessão isolada de cadastro não abre a lista nem o perfil. Vínculos, funções por colaborador e concessão de acesso ficam nas entregas seguintes. O modo de demonstração não fornece uma base paralela de pessoas. Use o laboratório integrado com dados sintéticos.
 
 ### Conferência rápida do 29.2
 
@@ -88,6 +103,7 @@ Em uma unidade de laboratório, configure crédito para Salão e Viagem. Em segu
 | `src/routes/router.jsx` | Rotas e tratamento de páginas ausentes |
 | `src/layouts/components/navigation.js` | Identificadores, caminhos principais e módulos pendentes |
 | `src/components/global/` | Indicadores, filtros, tabelas, gráficos e mensagens reutilizáveis |
+| `src/features/people/` | People.jsx controla lista e perfil, Editor.jsx cuida do formulário e model.js agrupa consultas, filtros e validações |
 | `src/features/auth/` | Sessão, autorização de navegador, acesso às páginas e troca de senha |
 | `src/features/home/` e `src/features/financial/` | Início, consultas financeiras, componentes e dados de demonstração |
 | `src/features/settings/pages/SettingsPage.jsx` | Seções visíveis, edição e tratamento de conflitos |
@@ -110,7 +126,7 @@ npm run build
 
 O modo `demonstracao` altera o comportamento das telas de configuração e lançamentos. Ele não substitui a API de autenticação. Os dois builds usam a mesma saída. Deixe a compilação normal por último para acessar os novos cadastros.
 
-**Laboratório de 18/12/2026** — 244 testes aprovados, ESLint e ambas as compilações concluídas. O Vite sinalizou um pacote acima de 500 kB. A execução anterior do 29.2 em Chromium exercitou 1280, 768 e 390 px. A revisão documental não repetiu o teste visual.
+**Laboratório de 18/12/2026** — 250 testes aprovados, ESLint e ambas as compilações concluídas. O Vite sinalizou um pacote acima de 500 kB. No Chromium, a lista e o perfil foram testados em 1280, 768 e 390 px. O teste usou foto por arquivo e resposta simulada do CEP. A câmera física e o serviço externo real permanecem pendentes.
 
 | Sintoma | Procedimento |
 |---|---|
@@ -131,8 +147,9 @@ O modo `demonstracao` altera o comportamento das telas de configuração e lanç
 | 29.1 · 6eac0dd | Categorias e funções. A mensagem do Git mencionava pagamentos, mas os 23 arquivos conferidos pertencem à primeira parte |
 | 29.2 | Meios de pagamento e maquininhas. Aplicação confirmada pelo responsável. Hash Git ainda não informado |
 | 29.3 | Atualização dos dois README. Versões funcionais e dependências preservadas |
+| 30.1 | Cadastro sem login, consulta e edição de pessoas, navegação e campos adicionais. Entrega de laboratório · aplicação local e Git a confirmar |
 
-O próximo incremento planejado é o 30.1, cadastro e navegação de pessoas. O restante do 30 inclui vínculos, parâmetros, permissões, ciclo profissional e operações coletivas. A homologação manual integrada de 28.2, 29 e 30 está programada para depois do 30, incluindo ViaCEP real, entrada manual, permissões, conflitos de edição e tablet físico. Os testes automatizados não encerram essa etapa.
+O próximo incremento planejado é o 30.2. O restante do 30 inclui vínculos, parâmetros, permissões, ciclo profissional e operações coletivas. A homologação manual integrada de 28.2, 29 e 30 está programada para depois do 30, incluindo ViaCEP real, entrada manual, permissões, conflitos de edição e tablet físico. Os testes automatizados não encerram essa etapa.
 
 ### Revisão documental em cada entrega
 

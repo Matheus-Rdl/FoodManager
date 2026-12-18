@@ -7,10 +7,11 @@
  * @created 2026-12-17
  * @lastModified 2026-12-18
  * @modifiedBy Matheus Rodrigues
- * @version 0.14.0
+ * @version 0.15.0
  * @status Development
  * @scope Test
  * @erpCore Specific
+ * @history 2026-12-18 | 0.15.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
  * @history 2026-12-18 | 0.14.0 | Matheus Rodrigues | FEAT | Payment settings / Meios de pagamento e maquininhas
  * @history 2026-12-17 | 0.13.0 | Matheus Rodrigues | FEAT | Unit catalogs / Categorias e funções por unidade
  * @history 2026-12-17 | 0.12.0 | Matheus Rodrigues | FEAT | Persistent settings / Configurações persistentes e CEP
@@ -55,7 +56,7 @@ export async function startLab(webRoot = fileURLToPath(new URL('../../frontend/d
         for (const { username, actor } of accounts) {
           await db.collection('auth_accounts_v1').deleteOne({ _id: username, actor, company, units: [unit] });
         }
-        for (const name of ['company_settings_v1', 'unit_settings_v1', 'catalogs_v1']) {
+        for (const name of ['company_settings_v1', 'unit_settings_v1', 'catalogs_v1', 'people_v1', 'people_fields_v1']) {
           await db.collection(name).deleteMany({ ...scope, labUnit: unit });
         }
         for (const name of ['auth_devices_v1', 'security_audit_v1', 'security_pending_v1']) await db.collection(name).deleteMany(scope);
@@ -106,7 +107,7 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
   try {
     if (!process.stdout.isTTY) throw new Error('Interactive terminal required');
     const lab = await startLab();
-    console.log('Laboratório 29.2 • janela privativa • ' + lab.origin);
+    console.log('Laboratório 30.1 • janela privativa • ' + lab.origin);
     console.log('Configuração inicial • ' + lab.origin + '/configurar');
     console.log('Dados fictícios exclusivos desta execução. Não compartilhe nem registre esta tela.');
     for (const row of lab.accounts) console.log(row.username, ' • ', row.password);

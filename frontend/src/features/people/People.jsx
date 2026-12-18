@@ -1,0 +1,188 @@
+/* ERP COMPANY — FOODMANAGER
+ * @file src/features/people/People.jsx
+ * @module People
+ * @layer UI
+ * @description EN: People directory and personal records / PT: Cadastro e consulta de pessoas
+ * @author Matheus Rodrigues
+ * @created 2026-12-18
+ * @lastModified 2026-12-18
+ * @modifiedBy Matheus Rodrigues
+ * @version 1.0.0
+ * @status Development
+ * @scope MVP
+ * @erpCore Specific
+ * @history 2026-12-18 | 1.0.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
+ */
+
+import { useEffect, useState } from 'react'
+import { useParams, useNavigate } from 'react-router-dom'
+import { FiPlus, FiEdit2, FiArrowLeft, FiChevronLeft, FiChevronRight, FiUsers, FiCheckCircle, FiMail } from 'react-icons/fi'
+import { displayPhone, directory, code, initials, pageOf, details, request, message, validCpf } from './model.js'
+import Editor from './Editor.jsx'
+import './people.css'
+
+const tabs={resumo:'Visão geral',dados:'Dados pessoais'}
+const path='/cadastros'
+const main=()=>document.getElementById('main-content')
+const count=n=>String(n).padStart(2,'0')
+function Face({row}){
+  return row.photo?<img alt="" className="p-face" src={row.photo}/>:
+    <span className="p-face" aria-hidden="true">{initials(row.name)}</span>
+}
+function Badge({active}){
+  return <span className={active?'p-badge':'p-muted'}>{active?'Ativo':'Inativo'}</span>
+}
+function Card({title,items}){
+  return <section className="p-card"><h3>{title}</h3>
+    <dl>{items.map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value || '—'}</dd></div>)}</dl>
+  </section>
+}
+
+function Profile({person,tab,data,all,open,edit,back}){
+  const {value,id}=person
+  const index=all.findIndex(r=>r.id===id)
+  const listed=index>=0
+  const display=(key,v)=>{
+    if (!v) return ''
+    if (key==='birth') return v.split('-').reverse().join('/')
+    if (key==='cpf') return v.slice(0,3)+'.'+v.slice(3,6)+'.'+v.slice(6,9)+'-'+v.slice(9)
+    return ['phone','emergency'].includes(key)?displayPhone(v):v
+  }
+  const rows=details.slice(0,data.access.full?details.length:1).map(([title,fields])=>
+    <Card key={title} title={title} items={fields.map(([key,label])=>[label,display(key,value[key])])}/>)
+  return <>
+    <div className="p-bar">
+      <button className="p-link" onClick={back}><FiArrowLeft/>Pessoas</button>
+      {listed && <div className="p-flex">
+        <button disabled={!index} onClick={()=>open(all[index-1].id,tab)}><FiChevronLeft/>Anterior</button>
+        <small>{index+1} de {all.length}</small>
+        <button disabled={index===all.length-1} onClick={()=>open(all[index+1].id,tab)}>Próximo<FiChevronRight/></button>
+      </div>}
+    </div>
+    <section className="p-card p-profile">
+      <div className="p-bar"><div className="p-identity"><Face row={value}/><div>
+        <h1>{value.name}</h1><p>Código {code(person.code)} · Unidade {data.unit}</p>
+        <Badge active={person.active}/></div></div>
+        {data.access.edit && <button onClick={edit}><FiEdit2/>Editar</button>}
+      </div>
+      <nav aria-label="Perfil da pessoa">{Object.entries(tabs).map(([k,title])=>
+        <button key={k} aria-current={tab===k?'page':undefined} onClick={()=>open(id,k)}>{title}</button>)}</nav>
+    </section>
+    <div className="p-grid">{tab==='resumo'?<>
+      {rows[0]}<Card title="Cadastro" items={[[ 'Código',code(person.code)],['Unidade de cadastro',data.unit],
+        ['Situação',person.active?'Ativo':'Inativo'],['Versão',String(person.revision)]]}/>
+      {data.access.full && <>{rows[2]}{rows[3]}</>}
+    </>:<>{rows}{data.fields.length>0 && <Card title="Campos adicionais"
+      items={data.fields.map(f=>[f.label,value.custom?.[f.id]])}/>}</>}</div>
+  </>
+}
+
+function List({data,view,setView,open,create,searchCpf}) {
+  const {rows,access}=data
+  const {rows:visible,all,current,pages}=pageOf(rows,view)
+  const [cpf,setCpf]=useState(view.cpf)
+  const [warning,warn]=useState('')
+  const stats=[['all','Pessoas',rows.length,FiUsers],['active','Cadastros ativos',rows.filter(r=>r.active).length,FiCheckCircle],
+    ['email','Sem e-mail',rows.filter(r=>!r.email).length,FiMail]]
+  return <>
+    <div className="p-bar"><div><small>FoodManager / Cadastros</small><h1>Pessoas</h1></div>
+      {access.create && <button className="p-main" onClick={create}><FiPlus/>Nova pessoa</button>}</div>
+    {!access.read?<section className="p-card">Seu perfil permite cadastrar pessoas sem consultar a lista.</section>:<>
+      <div className="p-stats">{stats.map(([key,name,total,Icon])=><button key={key}
+        aria-pressed={view.filter===key} onClick={()=>setView({filter:key})}>
+        <Icon/><span>{name}<b>{count(total)}</b></span></button>)}</div>
+      <section className="p-card">
+        <div className="p-filters">
+          <label>Pesquisar<input type="search" placeholder="Nome, código ou telefone" value={view.query}
+            onChange={e=>setView({query:e.target.value})}/></label>
+          <label>Ordenar por<select value={view.sort} onChange={e=>setView({sort:e.target.value})}>
+            <option value="name">Nome A–Z</option><option value="desc">Nome Z–A</option>
+            <option value="recent">Mais recentes</option><option value="code">Código</option>
+          </select></label>
+          <label>Por página<select value={view.size} onChange={e=>setView({size:Number(e.target.value)})}>
+            {[5,10,20,50].map(n=><option key={n}>{n}</option>)}</select></label>
+          <button onClick={()=>{setCpf('');warn('');searchCpf('',true)}}>Limpar filtros</button>
+        </div>
+        {access.full && <details open={!!view.cpf}><summary>Pesquisar por CPF {view.cpf && '· filtro ativo'}</summary>
+          <form className="p-flex" onSubmit={e=>{
+            e.preventDefault()
+            if (!validCpf(cpf.trim())) return warn('CPF inválido.')
+            warn('');searchCpf(cpf.trim())
+          }}>
+            <label>CPF completo<input autoComplete="off" maxLength={14} value={cpf} onChange={e=>setCpf(e.target.value)}/></label>
+            <button>Pesquisar CPF</button>
+          </form>{warning && <p role="alert">{warning}</p>}</details>}
+        <div className="p-row p-head"><span>Pessoa</span><span>Telefone</span><span>Situação</span><span/></div>
+        {visible.map(r=><button key={r.id} className="p-row" onClick={()=>open(r.id,'resumo')}>
+          <span className="p-identity"><Face row={r}/><span><b>{r.name}</b><small>{code(r.code)}{r.preferred && ' · '+r.preferred}</small></span></span>
+          <span>{displayPhone(r.phone)}</span><Badge active={r.active}/><FiChevronRight/>
+        </button>)}
+        {!visible.length && <div className="p-empty"><FiUsers/><h3>{rows.length || view.cpf?'Nenhuma pessoa encontrada':'Crie o primeiro cadastro'}</h3>
+          <p>{rows.length || view.cpf?'Revise a pesquisa ou limpe os filtros.':'O cadastro começa com nome completo e telefone.'}</p></div>}
+        <div className="p-bar p-bottom"><small>{all.length} {all.length===1?'resultado':'resultados'}</small>
+          <div className="p-flex"><button aria-label="Página anterior" disabled={!current} onClick={()=>setView({page:current-1})}><FiChevronLeft/></button>
+            <small>{current+1} de {pages}</small>
+            <button aria-label="Próxima página" disabled={current+1>=pages} onClick={()=>setView({page:current+1})}><FiChevronRight/></button></div>
+        </div>
+      </section>
+    </>}
+  </>
+}
+
+export default function People(){
+  const {personId,tab='resumo'}=useParams()
+  const navigate=useNavigate()
+  const [view,update]=useState(directory.state)
+  const [data,setData]=useState(null)
+  const [editing,edit]=useState(false)
+  const [notice,notify]=useState('')
+  const [error,fail]=useState('')
+  const [version,retry]=useState(0)
+  const setView=patch=>{
+    directory.state={...directory.state,page:0,...patch}
+    update(directory.state)
+  }
+  useEffect(()=>{
+    const controller=new AbortController()
+    const signal=controller.signal
+    async function load(){
+      if (!Object.hasOwn(tabs,tab)) throw Object.assign(new Error('tab'),{status:404})
+      const list=await request(view.cpf?'/search':'',view.cpf?{cpf:view.cpf}:null,signal)
+      const person=personId?await request('/detail',{id:personId},signal):null
+      if (!signal.aborted) setData({...list,person})
+    }
+    load().catch(e=>{if (!signal.aborted) fail(message(e))})
+    return ()=>controller.abort()
+  },[personId,tab,view.cpf,version])
+  useEffect(()=>{
+    if (data && main()) main().scrollTop=personId?0:directory.state.scroll
+  },[data,personId])
+  function refresh(){setData(null);fail('');retry(n=>n+1)}
+  function open(id,key){
+    if (!personId) directory.state.scroll=main()?.scrollTop || 0
+    navigate(path+'/'+id+'/'+key)
+  }
+  function saved(row){
+    edit(false)
+    if (data.access.read) {
+      if (!personId) {directory.reset();navigate(path+'/'+row.id+'/resumo')}
+      else {notify('Alterações salvas.');refresh()}
+    } else {notify('Cadastro '+code(row.code)+' salvo.');refresh()}
+  }
+  function searchCpf(cpf,clear=false){
+    if (clear) directory.reset()
+    setView({cpf,scroll:0})
+    if (cpf!==view.cpf) refresh()
+  }
+  const back=()=>navigate(path)
+  if (error) return <div className="people"><p role="alert">{error}</p>
+    <button onClick={()=>{directory.reset();if (personId) back();else searchCpf('',true);refresh()}}>Voltar à lista</button></div>
+  if (!data) return <p role="status">Carregando pessoas…</p>
+  return <div className="people">
+    {notice && <p role="status">{notice}</p>}
+    {data.person?<Profile {...{person:data.person,tab,data,open,back}} all={pageOf(data.rows,view).all}
+      edit={()=>edit(true)}/>:<List {...{data,view,setView,open,searchCpf}} create={()=>edit(true)}/>}
+    {editing && <Editor person={data.person} access={data.access} definitions={data.fields}
+      addField={field=>setData({...data,fields:[...data.fields,field]})} onClose={()=>edit(false)} onSave={saved}/>}
+  </div>
+}

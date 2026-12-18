@@ -6,12 +6,13 @@
  *              PT: Testes de links de navegação.
  * @author Matheus Rodrigues
  * @created unknown / desconhecida
- * @lastModified 2026-12-16
+ * @lastModified 2026-12-18
  * @modifiedBy Matheus Rodrigues
- * @version 1.2.0
+ * @version 1.3.0
  * @status Development
  * @scope MVP
  * @erpCore Adaptable
+ * @history 2026-12-18 | 1.3.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
  * @history 2026-12-17 | 1.2.0 | Matheus Rodrigues | FEAT | Scoped navigation / Rotas e menus por acesso
  * @history 2026-12-16 | unknown | Matheus Rodrigues | CHORE |
  *          Identify code owner / Identificar responsável pelo código
@@ -72,7 +73,12 @@ test('abas financeiras não são repetidas no menu principal', () => {
   for (const [id] of financeItems) assert.equal(mainIds.has(id), false, id)
 })
 
-const expectedPending = { people: '/cadastros', sales: '/vendas', orders: '/pedidos', deliveries: '/minhas-entregas', products: '/produtos', stock: '/estoque', reports: '/relatorios' }
+test('30.1 • pessoas usa a rota estável e sai dos módulos pendentes', () => {
+  assert.equal(routePaths.people, '/cadastros')
+  assert.ok(!pendingModules.some(row => row.id === 'people'))
+})
+
+const expectedPending = { sales: '/vendas', orders: '/pedidos', deliveries: '/minhas-entregas', products: '/produtos', stock: '/estoque', reports: '/relatorios' }
 
 test('módulos futuros têm páginas reservadas e URLs estáveis', () => {
   assert.deepEqual(pendingModules.map(({ id }) => id), Object.keys(expectedPending))

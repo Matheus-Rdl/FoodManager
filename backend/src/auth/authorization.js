@@ -6,12 +6,13 @@
  *              PT: Decisões por escopo.
  * @author Matheus Rodrigues
  * @created 2026-12-17
- * @lastModified 2026-12-17
+ * @lastModified 2026-12-18
  * @modifiedBy Matheus Rodrigues
- * @version 0.12.0
+ * @version 0.15.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-18 | 0.15.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
  * @history 2026-12-17 | 0.12.0 | Matheus Rodrigues | FEAT | Persistent settings / Configurações persistentes e CEP
  * @history 2026-12-17 | 0.10.0 | Matheus Rodrigues | FEAT | Scoped navigation / Rotas e menus por acesso
  * @history 2026-12-17 | 0.7.0 | Matheus Rodrigues | FEAT | Device authorization / Autorização de dispositivos
@@ -73,7 +74,7 @@ export function allowedPages(account, company, unit) {
   const pages = ['overview'];
   const allow = action => evaluate(account, company, unit, action, { company, unit }) === 'allow';
   const all = (...actions) => actions.every(allow);
-  if (allow('staff.create')) pages.push('people');
+  if (allow('staff.create') || allow('staff.read')) pages.push('people');
   if (['order.dineIn', 'order.takeaway', 'order.delivery'].some(allow)) pages.push('sales');
   const binding = account?.access?.find?.(entry => entry?.unit === unit);
   if (allow('order.current') || (allow('screen.kitchen') && !binding.denials.includes('order.current'))) {

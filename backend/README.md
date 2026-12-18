@@ -6,10 +6,11 @@
 @author ERP Company (elaboração assistida)
 @created 2026-12-15
 @lastModified 2026-12-18
-@version 1.10.0
+@version 1.11.0
 @status Development
 @scope MVP
 @erpCore Adaptable
+@history 2026-12-18 | 1.11.0 | ERP Company | DOCS | People directory / Cadastro de pessoas, segurança e testes do 30.1
 @history 2026-12-18 | 1.10.0 | ERP Company | DOCS | Integrated guide through 29.2 / Guia integrado até o 29.2
 @history 2026-12-17 | 1.9.0 | ERP Company | DOCS | Scoped navigation / Navegação por acesso
 @history 2026-12-17 | 1.8.1 | ERP Company | DOCS | Login retest / Reteste de acesso
@@ -27,11 +28,11 @@
 -->
 # FoodManager — Backend local
 
-**Guia 1.10.0 · Entrega documental 29.3 · Backend 0.14.0 · Funcionalidades até 29.2**
+**Guia 1.11.0 · Backend 0.15.0 · Entrega 30.1**
 
 O serviço Node.js atende à interface web, autentica operadores e separa os dados de cada empresa e unidade. O ambiente atual é local, voltado ao desenvolvimento e aos testes. Use apenas dados sintéticos. Consulte também o [guia do frontend](../frontend/README.md).
 
-**Já usa o laboratório do 29.2?** Mantenha o ambiente existente e siga o roteiro abaixo. O 29.3 modifica somente os dois README. **Primeiro acesso?** Comece por [Instalação e bancos de teste](#instalação-e-bancos-de-teste).
+**Já usa o laboratório do 29.2?** Mantenha o ambiente existente e siga o roteiro abaixo. O 30.1 acrescenta duas coleções no primeiro acesso autorizado e não migra cadastros antigos. **Primeiro acesso?** Comece por [Instalação e bancos de teste](#instalação-e-bancos-de-teste).
 
 ## Abrir o FoodManager em laboratório
 
@@ -43,22 +44,22 @@ Set-Location .\frontend
 npm run build
 if ($LASTEXITCODE -ne 0) { throw "Falha ao compilar a interface." }
 Set-Location ..\backend
-npm run lab:29.2
+npm run lab:30.1
 ```
 
 1. Mantenha aberto o terminal interativo. O laboratório escolhe uma **porta livre a cada execução**. Use os links desta execução.
 2. Em uma janela privativa nova, abra a segunda URL, terminada em `/configurar`. Use a conta de proprietário com o sufixo exibido, os dados temporários e o código de ativação daquela execução. O código vale por 30 minutos. Não compartilhe nem grave a saída do laboratório.
 3. Após ativar o navegador, entre com a mesma conta. Se necessário, abra a primeira URL na mesma janela. Para trocar de operador, use **Sair do Sistema**.
-4. Em **Configurações**, confira **Categorias**, **Funções e cargos**, **Meios de pagamento** e **Maquininhas**. O acesso depende das permissões do perfil.
+4. Abra **Pessoas** no menu principal para testar o cadastro sem login. Em **Configurações**, confira **Categorias**, **Funções e cargos**, **Meios de pagamento** e **Maquininhas**. O acesso depende das permissões do perfil.
 5. Para encerrar, pressione Ctrl+C no terminal do laboratório. O encerramento normal limpa os dados do cenário gerado. Uma nova execução cria outra unidade de teste.
 
-A compilação normal grava os arquivos em `frontend/dist`. Repita o build após modificar a interface. O comando `npm run lab:27.2` segue como alias do mesmo laboratório. Use `npm run lab:29.2` para identificar a entrega vigente.
+A compilação normal grava os arquivos em `frontend/dist`. Repita o build após modificar a interface. Os comandos `npm run lab:27.2` e `npm run lab:29.2` apontam para o mesmo laboratório. Use `npm run lab:30.1` para identificar a entrega vigente.
 
 ## Escolher o comando certo
 
 | Objetivo | Pasta e comando | Como acessar |
 |---|---|---|
-| Testar a aplicação completa com contas temporárias | backend · `npm run lab:29.2` | URLs dinâmicas impressas pelo laboratório |
+| Testar a aplicação completa com contas temporárias | backend · `npm run lab:30.1` | URLs dinâmicas impressas pelo laboratório |
 | Abrir um ambiente local já provisionado | backend · `npm run start:web` | [Abrir a interface na porta padrão](http://127.0.0.1:3001/). Se PORT mudou, ajuste o endereço |
 | Executar somente a API | backend · `npm start` ou `npm run dev` | O segundo comando observa alterações no código do servidor |
 | Trabalhar no cliente Vite | frontend · `npm run dev` | URL exibida pelo Vite. O servidor isolado não inicia a API nem configura o login integrado |
@@ -176,6 +177,23 @@ Todos os caminhos abaixo incluem o prefixo `/api/v1` na requisição real. As a�
 | GET e POST | `/catalogs` | Categorias e funções profissionais |
 | GET e POST | `/catalogs/payments`, `/catalogs/terminals` | Meios de pagamento e maquininhas |
 | POST | `/catalogs/payments/history`, `/catalogs/terminals/history` | Até 20 versões do item identificado pelo campo id |
+| GET | `/people` | Resumo da unidade, direitos e definições autorizadas |
+| POST | `/people` | Cadastrar ou atualizar sem criar usuário |
+| POST | `/people/detail` | Buscar ficha por id, limitado ao escopo |
+| POST | `/people/search` | Buscar CPF exato em corpo JSON, sem identificadores pessoais na URL |
+| POST | `/people/fields` | Adicionar campo de texto à empresa pelo rótulo label |
+| POST | `/people/cep` | Consulta de oito dígitos em zip, sem abrir permissões de Configurações |
+
+### Pessoas · contrato e manutenção do 30.1
+
+No POST de pessoa, informar `id` nulo, `revision` zero e `value` com `name` e `phone` para criar. Para editar, usar o id e a revisão do detalhe. O backend define empresa, unidade, código, situação inicial e autor da operação. Os campos básicos adicionais são preferred e email. O grupo privado admite CPF, RG, data de nascimento, endereço, contato de emergência, foto, observações e custom. Consulte `src/people/model.js` para as chaves e limites. Metadados de acesso, unidade ou perfil no corpo são rejeitados.
+
+- Ação 15, staff.create, cobre o cadastro sem login. A ação 17 fica para o cadastro profissional. A ação 37, staff.read, libera consulta básica. Ação 18, staff.edit, exige também leitura. Gerentes permanecem limitados aos dados básicos. Uma concessão isolada de criação não dá direito à lista.
+- As capacidades internas staff.private e staff.fields separam dados complementares e criação de definições para proprietário e gestor autorizados. A edição limitada altera somente campos recebidos e preserva os dados privados. Não há atribuição automática de função ou acesso.
+- A API mantém as fichas no escopo da unidade que as criou até o trabalho de vínculos do 30.2. Os campos adicionais e a unicidade do CPF abrangem a empresa. Cada laboratório tem um escopo sintético independente.
+- No primeiro acesso autorizado são criados índices nas duas coleções novas. A conta do banco de teste precisa poder criar índices. O próximo código usa o maior número da empresa mais um, com índice único e novas tentativas em caso de concorrência. O CPF é normalizado e o índice único parcial ignora documentos sem CPF. A atualização compara revisão e alvo no mesmo comando. CPF duplicado e versão desatualizada retornam 409.
+- A trilha recebe identificador, ator, dispositivo e revisão nas alterações. Os campos pessoais não são serializados no evento. Intenção e publicação seguem a recuperação da auditoria existente. O 30.1 não disponibiliza um histórico completo dos valores anteriores. Não há exclusão nem inativação nesta etapa.
+- Falha de índice ou banco exige inspeção do ambiente de teste. Não apague dados nem enfraqueça a restrição de unicidade. Se precisar reverter o incremento após aprovação, preserve as novas coleções, encerre o laboratório, restaure o par compatível anterior, recompile e valide os dois projetos. Não execute migração ou limpeza de dados de negócio.
 
 ### Contratos e permissões dos novos cadastros
 
@@ -204,6 +222,7 @@ A criação começa ativa. Códigos de máquinas são únicos na unidade, inclus
 | `src/auth/` | Contas, sessões, dispositivos, páginas e permissões |
 | `src/core/audit/` e `src/core/technical/` | Auditoria, recuperação de eventos e operações técnicas internas |
 | `src/settings/` | Preferências, histórico e consulta de CEP |
+| `src/people/` | Validação de dados pessoais, autorização por operação e persistência |
 | `src/catalogs/` | Validação, rotas e persistência dos catálogos |
 | `tests/` e `integration/` | Testes locais, integração MongoDB e cenário de laboratório |
 
@@ -215,6 +234,7 @@ Cada banco empresarial reúne as coleções abaixo. A unidade é determinada no 
 | `security_audit_v1`, `security_pending_v1` | Registro de eventos e pendências da trilha |
 | `technical_identities_v1`, `technical_grants_v1` | Identidades técnicas e autorizações de uso restrito |
 | `company_settings_v1`, `unit_settings_v1` | Dados empresariais compartilhados e preferências da unidade. O grupo de áudio também distingue o navegador |
+| `people_v1`, `people_fields_v1` | Fichas, revisões atuais e definições de campos adicionais |
 | `catalogs_v1` | Revisões imutáveis por escopo. Categorias e funções compartilham a sequência original. Pagamentos e terminais têm sequências próprias |
 
 ### Diagnóstico e recuperação
@@ -229,9 +249,9 @@ Cada banco empresarial reúne as coleções abaixo. A unidade é determinada no 
 | CEP indisponível | Preserve as correções do operador e use o endereço manual |
 | Encerramento anormal do laboratório | Confira apenas os registros da execução afetada. Preserve a auditoria e os bancos |
 
-O servidor com contexto de autenticação tenta recuperar a trilha na inicialização e a cada 60 segundos. Não edite revisões, autorizações ou coleções para contornar uma falha. Preserve evidências sanitizadas. Para recuperação de versão funcional, avalie o par compatível de cliente e servidor, o estado do banco e a autorização antes de qualquer reversão. O 29.3 não exige migração. Para desfazer apenas esta documentação, restaure as versões anteriores dos dois README em uma alteração separada.
+O servidor com contexto de autenticação tenta recuperar a trilha na inicialização e a cada 60 segundos. Não edite revisões, autorizações ou coleções para contornar uma falha. Preserve evidências sanitizadas. Para recuperação de versão funcional, avalie o par compatível de cliente e servidor, o estado do banco e a autorização antes de qualquer reversão. Preserve os índices e os dados novos no retorno à versão anterior.
 
-## Verificações da entrega documental
+## Verificações do 30.1
 
 Na pasta backend, com MongoDB dedicado para o último comando, execute:
 
@@ -245,14 +265,14 @@ O primeiro comando verifica a sintaxe dos arquivos enumerados no manifesto. O ba
 
 | Execução em 18/12/2026 | Resultado |
 |---|---|
-| Frontend · npm test | 244 aprovações |
+| Frontend · npm test | 250 aprovações |
 | Frontend · lint e builds normal e de demonstração | Concluídos |
 | Backend · npm run check | Concluído |
-| Backend · npm test | 160 aprovações |
-| Backend · npm run test:mongodb | 12 aprovações |
-| **Total automatizado** | **416 aprovações, zero falhas e zero ignorados** |
+| Backend · npm test | 165 aprovações |
+| Backend · npm run test:mongodb | 14 aprovações |
+| **Total automatizado** | **429 aprovações, zero falhas e zero ignorados** |
 
-Foram reutilizadas dependências locais da base 29.2 em uma cópia isolada. O Vite informou um pacote acima de 500 kB e o npm avisou sobre a configuração de ambiente http-proxy. Nenhum desses avisos interrompeu a execução.
+Foram reutilizadas dependências locais da base 29.3 em uma cópia isolada. O Vite informou um pacote acima de 500 kB e o npm avisou sobre a configuração de ambiente http-proxy. Nenhum desses avisos interrompeu a execução.
 
 ## Histórico recente e próximos passos
 

@@ -8,10 +8,11 @@
  * @created unknown / desconhecida
  * @lastModified 2026-12-18
  * @modifiedBy Matheus Rodrigues
- * @version 1.6.0
+ * @version 1.7.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-18 | 1.7.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
  * @history 2026-12-18 | 1.6.0 | Matheus Rodrigues | FEAT | Payment settings / Meios de pagamento e maquininhas
  * @history 2026-12-17 | 1.5.0 | Matheus Rodrigues | FEAT | Unit catalogs / Categorias e funções por unidade
  * @history 2026-12-17 | 1.4.0 | Matheus Rodrigues | FEAT | Persistent settings / Configurações persistentes e CEP
@@ -46,6 +47,8 @@ export const router = createBrowserRouter([
       { index: true, element: <Home />, handle: { active: 'overview' } },
       { path: 'configurar', element: <Navigate to="/" replace />, handle: { active: 'overview' } },
       financialRoute,
+      { path: 'cadastros/:personId?/:tab?', handle: { active:'people' },
+        lazy: async () => ({ Component: (await import('../features/people/People.jsx')).default }) },
       ...pendingModules.map(({ id, label }) => ({
         path: routePaths[id],
         element: <PendingModulePage title={label} />,

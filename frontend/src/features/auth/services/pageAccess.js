@@ -5,17 +5,19 @@
  * @description EN: Scoped navigation / PT: Navegação por acesso
  * @author Matheus Rodrigues
  * @created 2026-12-17
- * @lastModified 2026-12-17
+ * @lastModified 2026-12-18
  * @modifiedBy Matheus Rodrigues
- * @version 1.3.0
+ * @version 1.4.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-18 | 1.4.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
  * @history 2026-12-17 | 1.3.0 | Matheus Rodrigues | FEAT | Settings demo / Demonstração de configurações
  * @history 2026-12-17 | 1.2.0 | Matheus Rodrigues | FEAT | Scoped navigation / Rotas e menus por acesso
  */
 
 import { createContext } from 'react'
+import { directory } from '../../people/model.js'
 import { settingsSession } from '../../settings/services/demo.js'
 import { financeItems, routePaths } from '../../../layouts/components/navigation.js'
 import { launchSession } from '../../financial/data/launchSession.js'
@@ -37,6 +39,7 @@ export function visibleItems(items, pages) {
 }
 
 export function resetWorkspace() {
+  directory.reset()
   settingsSession.reset()
   launchSession.reset()
   accountSession.reset()
