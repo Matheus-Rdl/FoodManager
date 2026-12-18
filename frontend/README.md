@@ -6,10 +6,11 @@
 @author ERP Company (elaboração assistida)
 @created 2026-12-18
 @lastModified 2026-12-18
-@version 1.3.0
+@version 1.4.0
 @status Development
 @scope MVP
 @erpCore Adaptable
+@history 2026-12-18 | 1.4.0 | ERP Company | DOCS | Parameter center / Central de parâmetros
 @history 2026-12-18 | 1.3.0 | ERP Company | DOCS | Parameter API / API de parâmetros
 @history 2026-12-18 | 1.2.0 | ERP Company | DOCS | Team assignments / Vínculos e funções por unidade
 @history 2026-12-18 | 1.1.1 | ERP Company | DOCS | Shared release version / Versão comum dos pacotes no 30.1.1
@@ -18,11 +19,22 @@
 -->
 # FoodManager — Frontend
 
-**Guia 1.3.0 · 30.3.1 · 0.17.0-rc.1**
+**Guia 1.4.0 · 30.3.2 · 0.17.0-rc.2**
+
+## 30.3.2 · Central de parâmetros
+
+Com o build normal, acesse Configurações → Parâmetros, em `/configuracoes/parametros`. A rota também aceita `?funcao=ID` para consultar uma única função da unidade. Em Funções e cargos, clique em Editar e depois em Parâmetros. Salve alterações de cadastro antes de mudar de tela. Uma função precisa estar cadastrada para ter um atalho.
+
+A central apresenta o perfil sugerido. Pesquise por função ou perfil e alterne entre ativas, inativas e todas. Para remover a sugestão, use Restaurar padrão e Salvar. O relógio abre o histórico quando autorizado. Cada versão corresponde a uma edição da função. O perfil pode permanecer igual entre duas versões. A sugestão não cria conta nem concede acesso.
+
+A API e os direitos são os mesmos do 30.3.1. A consulta de funções inativas na central é somente para leitura. Um conflito bloqueia nova gravação. Anote o valor escolhido, descarte o rascunho e atualize antes de tentar de novo. Na demonstração, as áreas integradas de funções e parâmetros permanecem ocultas.
+
+Para testar, edite uma função fictícia nos dois caminhos e confirme o valor ao reabrir. Verifique o histórico, a restauração, o descarte de rascunho e o conflito em duas abas. Para recuar, restaure os nove arquivos alterados do 30.3.1 e retire somente os quatro arquivos novos do 30.3.2 em uma cópia de trabalho. Recompile o frontend e reinicie o servidor. Os valores persistidos continuam no catálogo. Não há migração.
+
 
 ## 30.3.1 · Perfil sugerido por função
 
-A API usa os dados da unidade autenticada. Esta entrega mantém a tela de funções. A aba da central está prevista para 30.3.2. O perfil sugerido não concede login, direitos ou acesso a outra unidade. A versão de pré-lançamento mantém os pacotes alinhados. Não há dependência nova.
+A API usa os dados da unidade autenticada. Esta entrega mantém a tela de funções. O 30.3.2 acrescentou a aba da central. O perfil sugerido não concede login, direitos ou acesso a outra unidade. A versão de pré-lançamento mantém os pacotes alinhados. Não há dependência nova.
 
 
 ## Vínculos e funções por unidade
@@ -40,7 +52,7 @@ A API usa POST em /api/v1/people/work, /source e /assign sob o mesmo prefixo de 
 Para investigar divergências, compare a revisão do catálogo, o último evento de cada pessoa e o histórico de atribuições. Não altere eventos diretamente. Antes de voltar à versão anterior, interrompa escritas de catálogo e vínculos. A anterior desconhece os bloqueios e contagens. Preserve o banco e use uma cópia isolada para validar qualquer recuperação. Não há migração, modificação de credenciais ou dependência nova.
 
 
-Interface local para gestão de uma operação de alimentação. O cliente React consome a API do FoodManager na mesma origem. Esta versão é de desenvolvimento e usa ambientes de teste. O frontend e o backend estão na versão `0.17.0-rc.1`.
+Interface local para gestão de uma operação de alimentação. O cliente React consome a API do FoodManager na mesma origem. Esta versão é de desenvolvimento e usa ambientes de teste. O frontend e o backend estão na versão `0.17.0-rc.2`.
 
 **Primeira instalação** — use Node 24 e npm. Na raiz, execute `npm ci --prefix frontend` e `npm ci --prefix backend` em uma instalação nova, com os respectivos arquivos de lock. O comando reinstala as dependências de cada pasta. Prepare o [ambiente local do backend](../backend/README.md) com os bancos de teste alpha e beta. O 30.1 não acrescenta dependências à base do 29.3.
 

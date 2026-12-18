@@ -7,21 +7,24 @@
  * @created 2026-12-17
  * @lastModified 2026-12-18
  * @modifiedBy Matheus Rodrigues
- * @version 1.1.0
+ * @version 1.2.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-18 | 1.2.0 | Matheus Rodrigues | FEAT | Parameter center / Central de parâmetros
  * @history 2026-12-18 | 1.1.0 | Matheus Rodrigues | FEAT | Team assignments / Vínculos e funções por unidade
  * @history 2026-12-17 | 1.0.0 | Matheus Rodrigues | FEAT | Unit catalogs / Categorias e funções por unidade
  */
 
 import { useEffect, useRef, useState } from 'react'
-import { FiPlus, FiEdit2, FiChevronRight } from 'react-icons/fi'
+import { useNavigate } from 'react-router-dom'
+import { FiSettings, FiPlus, FiEdit2, FiChevronRight } from 'react-icons/fi'
 import { catalogs, draftFor, normalized, ordered, profiles, suggestions, titles, visibleRows } from '../services/catalogs.js'
 import './catalogs.css'
 
 function CatalogForm({ data, form, close, saved }) {
   const dialog = useRef(null)
+  const navigate = useNavigate()
   const { type, item, initial } = form
   const [draft, setDraft] = useState(initial)
   const [error, setError] = useState('')
@@ -88,6 +91,12 @@ function CatalogForm({ data, form, close, saved }) {
           <label>Setor<input type="text" maxLength={80} list="catalog-sectors" {...field('sector')} /></label>
           <datalist id="catalog-sectors">{[...new Set(rows.map(r=>r.sector).filter(Boolean))].map(s=><option key={s}>{s}</option>)}</datalist>
           <label>Perfil sugerido<select {...field('profile')}>{Object.entries(profiles).map(([key,name])=><option key={key} value={key}>{name}</option>)}</select></label>
+          {item && <button type="button" onClick={()=>{
+            if (!changed || window.confirm('Descartar alterações não salvas e abrir os parâmetros desta função?')) {
+              close()
+              navigate('/configuracoes/parametros?funcao='+encodeURIComponent(item.id))
+            }
+          }}><FiSettings/>Parâmetros</button>}
           <small>A sugestão não cria conta nem concede acesso. Perfis protegidos não podem ser sugeridos.</small>
         </>}
         <label>Descrição<input type="text" maxLength={300} {...field('description')} /></label>

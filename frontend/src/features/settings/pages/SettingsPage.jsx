@@ -8,10 +8,11 @@
  * @created unknown / desconhecida
  * @lastModified 2026-12-18
  * @modifiedBy Matheus Rodrigues
- * @version 1.3.0
+ * @version 1.4.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-18 | 1.4.0 | Matheus Rodrigues | FEAT | Parameter center / Central de parâmetros
  * @history 2026-12-18 | 1.3.0 | Matheus Rodrigues | FEAT | Payment settings / Meios de pagamento e maquininhas
  * @history 2026-12-17 | 1.2.0 | Matheus Rodrigues | FEAT | Unit catalogs / Categorias e funções por unidade
  * @history 2026-12-17 | 1.1.0 | Matheus Rodrigues | FEAT | Persistent settings / Configurações persistentes e CEP
@@ -19,11 +20,12 @@
  * @history 2026-12-16 | unknown | Matheus Rodrigues | CHORE |
  *          Identify code owner / Identificar responsável pelo código
  */
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useBlocker } from 'react-router-dom'
+import ParameterPanel from '../components/ParameterPanel.jsx'
 import PaymentPanel from '../components/PaymentPanel.jsx'
 import CatalogPanel from '../components/CatalogPanel.jsx'
-import { FiCreditCard, FiSmartphone, FiUsers, FiHome, FiSliders, FiLayers, FiEdit2, FiChevronDown } from 'react-icons/fi'
+import { FiSettings, FiCreditCard, FiSmartphone, FiUsers, FiHome, FiSliders, FiLayers, FiEdit2, FiChevronDown } from 'react-icons/fi'
 import { Stack, Text } from '@chakra-ui/react'
 import PageHeader from '../../../components/global/layout/PageHeader.jsx'
 import FinancialCategorySettings from '../../financial/components/FinancialCategorySettings.jsx'
@@ -41,6 +43,7 @@ const sections = {
   categorias: ['Categorias', FiLayers, []],
   pagamentos: ['Meios de pagamento', FiCreditCard, []],
   maquininhas: ['Maquininhas', FiSmartphone, []],
+  parametros: ['Parâmetros', FiSettings, []],
   funcoes: ['Funções e cargos', FiUsers, []],
 }
 
@@ -62,7 +65,8 @@ function Editor({ section, access }) {
   const dirty = !!editing && JSON.stringify(draft) !== JSON.stringify(records[editing].value)
   const errors = editing ? validate(editing, draft) : {}
   const discard = () => !busy && (!dirty || window.confirm('Descartar as alterações não salvas?'))
-  useBlocker(() => !discard())
+  const parameterGuard = useRef(null)
+  useBlocker(() => !discard() || parameterGuard.current?.() === false)
   useEffect(() => {
     settingsSession.pending = null
     if (!dirty) return
@@ -103,7 +107,7 @@ function Editor({ section, access }) {
 
   const visible = Object.entries(sections).filter(([key, [, , keys]]) =>
     key === 'pagamentos' ? live && access.payments : key === 'maquininhas' ? live && access.terminals :
-    key === 'funcoes' ? live && access.functions : key === 'categorias' ? access.categories : keys.some(k => records[k]))
+    ['funcoes', 'parametros'].includes(key) ? live && access.functions : key === 'categorias' ? access.categories : keys.some(k => records[k]))
   const current = section ?? visible[0]?.[0]
   if (!visible.some(([key]) => key === current)) return <p role="alert">Acesso restrito a esta seção.</p>
   return <>
@@ -122,6 +126,7 @@ function Editor({ section, access }) {
         {current === 'categorias' && (live ? <CatalogPanel key="categories" jobs={false} /> : <FinancialCategorySettings />)}
         {current === 'pagamentos' && <PaymentPanel key="payments" kind="payments" />}
         {current === 'maquininhas' && <PaymentPanel key="terminals" kind="terminals" />}
+        {current === 'parametros' && <ParameterPanel guardRef={parameterGuard} />}
         {current === 'funcoes' && <CatalogPanel key="jobs" jobs />}
         {sections[current][2].filter(key => records[key]).map(key => {
           const active = editing === key

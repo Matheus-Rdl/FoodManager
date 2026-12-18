@@ -1,6 +1,6 @@
 {
   "name": "foodmanager-backend",
-  "version": "0.17.0-rc.1",
+  "version": "0.17.0-rc.2",
   "private": true,
   "type": "module",
   "description": "FoodManager — fundação local do backend",

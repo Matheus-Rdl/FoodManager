@@ -6,10 +6,11 @@
 @author ERP Company (elaboração assistida)
 @created 2026-12-15
 @lastModified 2026-12-18
-@version 1.13.0
+@version 1.14.0
 @status Development
 @scope MVP
 @erpCore Adaptable
+@history 2026-12-18 | 1.14.0 | ERP Company | DOCS | Parameter center / Central de parâmetros
 @history 2026-12-18 | 1.13.0 | ERP Company | DOCS | Parameter API / API de parâmetros
 @history 2026-12-18 | 1.12.0 | ERP Company | DOCS | Team assignments / Vínculos e funções por unidade
 @history 2026-12-18 | 1.11.1 | ERP Company | DOCS | Shared release version / Versão comum dos pacotes no 30.1.1
@@ -31,11 +32,22 @@
 -->
 # FoodManager — Backend local
 
-**Guia 1.13.0 · 30.3.1 · 0.17.0-rc.1**
+**Guia 1.14.0 · 30.3.2 · 0.17.0-rc.2**
+
+## 30.3.2 · Central de parâmetros
+
+Com o build normal, acesse Configurações → Parâmetros, em `/configuracoes/parametros`. A rota também aceita `?funcao=ID` para consultar uma única função da unidade. Em Funções e cargos, clique em Editar e depois em Parâmetros. Salve alterações de cadastro antes de mudar de tela. Uma função precisa estar cadastrada para ter um atalho.
+
+A central apresenta o perfil sugerido. Pesquise por função ou perfil e alterne entre ativas, inativas e todas. Para remover a sugestão, use Restaurar padrão e Salvar. O relógio abre o histórico quando autorizado. Cada versão corresponde a uma edição da função. O perfil pode permanecer igual entre duas versões. A sugestão não cria conta nem concede acesso.
+
+A API e os direitos são os mesmos do 30.3.1. A consulta de funções inativas na central é somente para leitura. Um conflito bloqueia nova gravação. Anote o valor escolhido, descarte o rascunho e atualize antes de tentar de novo. Na demonstração, as áreas integradas de funções e parâmetros permanecem ocultas.
+
+Para testar, edite uma função fictícia nos dois caminhos e confirme o valor ao reabrir. Verifique o histórico, a restauração, o descarte de rascunho e o conflito em duas abas. Para recuar, restaure os nove arquivos alterados do 30.3.1 e retire somente os quatro arquivos novos do 30.3.2 em uma cópia de trabalho. Recompile o frontend e reinicie o servidor. Os valores persistidos continuam no catálogo. Não há migração.
+
 
 ## 30.3.1 · Perfil sugerido por função
 
-A API usa os dados da unidade autenticada. Esta entrega mantém a tela de funções. A aba da central está prevista para 30.3.2. O perfil sugerido não concede login, direitos ou acesso a outra unidade. A versão de pré-lançamento mantém os pacotes alinhados. Não há dependência nova.
+A API usa os dados da unidade autenticada. Esta entrega mantém a tela de funções. O 30.3.2 acrescentou a aba da central. O perfil sugerido não concede login, direitos ou acesso a outra unidade. A versão de pré-lançamento mantém os pacotes alinhados. Não há dependência nova.
 
 ### Contrato e manutenção
 
