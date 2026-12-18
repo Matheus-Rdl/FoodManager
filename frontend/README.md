@@ -6,18 +6,19 @@
 @author ERP Company (elaboração assistida)
 @created 2026-12-18
 @lastModified 2026-12-18
-@version 1.1.0
+@version 1.1.1
 @status Development
 @scope MVP
 @erpCore Adaptable
+@history 2026-12-18 | 1.1.1 | ERP Company | DOCS | Shared release version / Versão comum dos pacotes no 30.1.1
 @history 2026-12-18 | 1.1.0 | ERP Company | DOCS | People directory / Cadastro de pessoas, segurança e testes do 30.1
 @history 2026-12-18 | 1.0.0 | ERP Company | DOCS | Replace generic template / Substituição do modelo do Vite pelo guia do FoodManager
 -->
 # FoodManager — Frontend
 
-**Guia 1.1.0 · Pessoas · Entrega 30.1**
+**Guia 1.1.1 · Pessoas · Entrega 30.1.1**
 
-Interface local para gestão de uma operação de alimentação. O cliente React consome a API do FoodManager na mesma origem. Esta versão é de desenvolvimento e usa ambientes de teste. O pacote frontend ainda declara `0.0.0`. Esse valor é independente da numeração dos commits funcionais.
+Interface local para gestão de uma operação de alimentação. O cliente React consome a API do FoodManager na mesma origem. Esta versão é de desenvolvimento e usa ambientes de teste. O frontend e o backend estão na versão `0.15.0`.
 
 **Primeira instalação** — use Node 24 e npm. Na raiz, execute `npm ci --prefix frontend` e `npm ci --prefix backend` em uma instalação nova, com os respectivos arquivos de lock. O comando reinstala as dependências de cada pasta. Prepare o [ambiente local do backend](../backend/README.md) com os bancos de teste alpha e beta. O 30.1 não acrescenta dependências à base do 29.3.
 
@@ -148,8 +149,21 @@ O modo `demonstracao` altera o comportamento das telas de configuração e lanç
 | 29.2 | Meios de pagamento e maquininhas. Aplicação confirmada pelo responsável. Hash Git ainda não informado |
 | 29.3 | Atualização dos dois README. Versões funcionais e dependências preservadas |
 | 30.1 | Cadastro sem login, consulta e edição de pessoas, navegação e campos adicionais. Entrega de laboratório · aplicação local e Git a confirmar |
+| 30.1.1 | Alinhamento dos pacotes em 0.15.0, sem mudanças de funcionalidades, scripts ou dependências |
 
 O próximo incremento planejado é o 30.2. O restante do 30 inclui vínculos, parâmetros, permissões, ciclo profissional e operações coletivas. A homologação manual integrada de 28.2, 29 e 30 está programada para depois do 30, incluindo ViaCEP real, entrada manual, permissões, conflitos de edição e tablet físico. Os testes automatizados não encerram essa etapa.
+
+### Versão comum dos pacotes
+
+A partir do 30.1.1, frontend e backend compartilham a versão de entrega. A numeração do roteiro e as versões editoriais dos README continuam independentes. O pacote 30.1.1 alinha o frontend à versão 0.15.0 já usada pelo backend. O laboratório continua com `npm run lab:30.1`.
+
+Antes de cada entrega, confira os dois manifestos e os dois arquivos de lock. Se houver nova versão funcional, alinhe os dois pacotes e os metadados de raiz dos respectivos locks. Preserve dependências fora do escopo. Na raiz do projeto, use este comando de leitura para detectar divergências.
+
+```powershell
+node -e "const versions = ['frontend','backend'].flatMap(d => { const p = require('./'+d+'/package.json'), l = require('./'+d+'/package-lock.json'); return [p.version,l.version,l.packages[''].version] }); console.log(versions); if (!versions[0] || new Set(versions).size !== 1) process.exit(1)"
+```
+
+O resultado esperado para o 30.1.1 é uma lista com seis valores iguais a `0.15.0`. Se houver diferenças, confira os arquivos da entrega antes de instalar ou atualizar qualquer dependência.
 
 ### Revisão documental em cada entrega
 

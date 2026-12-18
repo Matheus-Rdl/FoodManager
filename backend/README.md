@@ -6,10 +6,11 @@
 @author ERP Company (elaboração assistida)
 @created 2026-12-15
 @lastModified 2026-12-18
-@version 1.11.0
+@version 1.11.1
 @status Development
 @scope MVP
 @erpCore Adaptable
+@history 2026-12-18 | 1.11.1 | ERP Company | DOCS | Shared release version / Versão comum dos pacotes no 30.1.1
 @history 2026-12-18 | 1.11.0 | ERP Company | DOCS | People directory / Cadastro de pessoas, segurança e testes do 30.1
 @history 2026-12-18 | 1.10.0 | ERP Company | DOCS | Integrated guide through 29.2 / Guia integrado até o 29.2
 @history 2026-12-17 | 1.9.0 | ERP Company | DOCS | Scoped navigation / Navegação por acesso
@@ -28,7 +29,7 @@
 -->
 # FoodManager — Backend local
 
-**Guia 1.11.0 · Backend 0.15.0 · Entrega 30.1**
+**Guia 1.11.1 · Backend 0.15.0 · Entrega 30.1.1**
 
 O serviço Node.js atende à interface web, autentica operadores e separa os dados de cada empresa e unidade. O ambiente atual é local, voltado ao desenvolvimento e aos testes. Use apenas dados sintéticos. Consulte também o [guia do frontend](../frontend/README.md).
 
@@ -285,8 +286,22 @@ Foram reutilizadas dependências locais da base 29.3 em uma cópia isolada. O Vi
 | 29.1 · 6eac0dd | Categorias e funções. A mensagem do Git mencionava pagamentos, mas os 23 arquivos conferidos pertencem à primeira parte |
 | 29.2 | Meios de pagamento e maquininhas. Aplicação confirmada pelo responsável. Hash Git ainda não informado |
 | 29.3 | Atualização dos dois README. Versões funcionais e dependências preservadas |
+| 30.1 | Cadastro sem login, consulta e edição de pessoas, navegação e campos adicionais. Entrega de laboratório · aplicação local e Git a confirmar |
+| 30.1.1 | Alinhamento dos pacotes em 0.15.0, sem mudanças de funcionalidades, scripts ou dependências |
 
-O próximo incremento planejado é o 30.1, cadastro e navegação de pessoas. O restante do 30 inclui vínculos, parâmetros, permissões, ciclo profissional e operações coletivas. A homologação manual integrada de 28.2, 29 e 30 está programada para depois do 30, incluindo ViaCEP real, entrada manual, permissões, conflitos de edição e tablet físico. Os testes automatizados não encerram essa etapa.
+O próximo incremento planejado é o 30.2. O restante do 30 inclui vínculos, parâmetros, permissões, ciclo profissional e operações coletivas. A homologação manual integrada de 28.2, 29 e 30 está programada para depois do 30, incluindo ViaCEP real, entrada manual, permissões, conflitos de edição e tablet físico. Os testes automatizados não encerram essa etapa.
+
+### Versão comum dos pacotes
+
+A partir do 30.1.1, frontend e backend compartilham a versão de entrega. A numeração do roteiro e as versões editoriais dos README continuam independentes. O pacote 30.1.1 alinha o frontend à versão 0.15.0 já usada pelo backend. O laboratório continua com `npm run lab:30.1`.
+
+Antes de cada entrega, confira os dois manifestos e os dois arquivos de lock. Se houver nova versão funcional, alinhe os dois pacotes e os metadados de raiz dos respectivos locks. Preserve dependências fora do escopo. Na raiz do projeto, use este comando de leitura para detectar divergências.
+
+```powershell
+node -e "const versions = ['frontend','backend'].flatMap(d => { const p = require('./'+d+'/package.json'), l = require('./'+d+'/package-lock.json'); return [p.version,l.version,l.packages[''].version] }); console.log(versions); if (!versions[0] || new Set(versions).size !== 1) process.exit(1)"
+```
+
+O resultado esperado para o 30.1.1 é uma lista com seis valores iguais a `0.15.0`. Se houver diferenças, confira os arquivos da entrega antes de instalar ou atualizar qualquer dependência.
 
 ### Revisão documental em cada entrega
 
