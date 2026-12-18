@@ -8,10 +8,11 @@
  * @created 2026-12-16
  * @lastModified 2026-12-18
  * @modifiedBy Matheus Rodrigues
- * @version 0.16.0
+ * @version 0.17.0
  * @status Development
  * @scope MVP
  * @erpCore Adaptable
+ * @history 2026-12-18 | 0.17.0 | Matheus Rodrigues | FEAT | Job permissions / Permissões por função
  * @history 2026-12-18 | 0.16.0 | Matheus Rodrigues | FEAT | Team assignments / Vínculos e funções por unidade
  * @history 2026-12-18 | 0.15.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
  * @history 2026-12-17 | 0.12.0 | Matheus Rodrigues | FEAT | Persistent settings / Configurações persistentes e CEP
@@ -26,6 +27,7 @@
  */
 
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { permission } from './permissions.js';
 import { evaluate, allowedPages, categoriesAllowed } from './authorization.js';
 import { HttpProblem } from '../core/http/problem.js';
 import { matches, hashPassword, temporaryPassword, acceptable } from './password.js';
@@ -361,11 +363,15 @@ export function createAuth({ labUnit, trail, devices, accounts, company, unit, n
       error.actor = account.actor;
       throw error;
     }
+    const binding = account.access.find(entry=>entry.unit===unit);
     return { company, unit, labUnit, trail, actor: account.actor, deviceId: session.deviceId,
       // EN: Source and destination require authority. PT: Nunca aceitar unidades enviadas pelo cliente.
       sources: people && allow('staff.private') && allow('staff.link') ?
         account.units.filter(other => other !== unit && ['staff.read','staff.private','staff.link'].every(action =>
           evaluate(account,company,other,action,{company,unit:other}) === 'allow')) : [],
+      // EN: Template authority only. PT: Nenhuma concessão individual ou alteração de sessão.
+      manageJobs:allow('catalog.functions') && allow('settings.read') &&
+        binding.roles.some(role=>permission('access.edit').roles.includes(role)) && !binding.denials.includes('access.edit'),
       allow, categories, rights: JSON.stringify([account.actor, account.access, account.units]) };
   }
   // EN: Separate purposes. PT: Cadastrar pessoas não concede acesso às configurações.

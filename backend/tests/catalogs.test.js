@@ -7,10 +7,11 @@
  * @created 2026-12-17
  * @lastModified 2026-12-18
  * @modifiedBy Matheus Rodrigues
- * @version 0.17.0-rc.3
+ * @version 0.17.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-18 | 0.17.0 | Matheus Rodrigues | FEAT | Job permissions / Permissões por função
  * @history 2026-12-18 | 0.17.0-rc.3 | Matheus Rodrigues | REFACTOR | Retire parameter center / Retirar central e sugestão de perfil
  * @history 2026-12-18 | 0.14.0 | Matheus Rodrigues | FEAT | Payment settings / Meios de pagamento e maquininhas
  * @history 2026-12-17 | 0.13.0 | Matheus Rodrigues | FEAT | Unit catalogs / Categorias e funções por unidade
@@ -147,4 +148,41 @@ test('30.3.3 • edição preserva sugestão antiga sem permitir alteração pel
   assert.equal(record.name,'Equipe');
   assert.equal(old.name,'Balcão');
   assert.throws(()=>prepare([old],{...input,value:{...value,profile:''}}),{status:422});
+});
+
+import { jobChange,preview,historyPage,jobOptions } from '../src/catalogs/jobRights.js';
+const jobA={name:'A',type:'job_function',id:'a',active:true,actions:['staff.create','order.dineIn']};
+const jobB={...jobA,name:'B',id:'b',actions:['staff.create','sales.total']};
+const team=[jobA,jobB];
+const manager={allow:()=>true,manageJobs:true};
+const jobInput={id:'a',type:'job_function',value:{name:'Equipe',sector:'Loja',description:'',color:'#111111',position:1,active:true}};
+test('30.3.4 • união sem duplicação e remoção somente de direitos exclusivos',()=>{
+  assert.deepEqual(preview(team,['a','b']),{menus:['Pessoas','Vendas / PDV'],actions:['staff.create','order.dineIn','sales.total']});
+  assert.deepEqual(preview(team,['b']),{menus:['Pessoas'],actions:['staff.create','sales.total']});
+  assert.deepEqual(preview([{...jobB,actions:['sales.total']}],['b']).menus,[]);
+});
+test('30.3.4 • recusar função ausente, inativa ou de outro tipo',()=>{
+  for(const entry of [{...jobA,active:false},{...jobA,type:'expense_category'},jobB]){
+    assert.throws(()=>preview([entry],['a']),{status:422});
+  }
+});
+test('30.3.4 • ações vedadas ou inválidas e duplicatas',()=>{
+  const update=(actions,ctx=manager)=>jobChange(team,{...jobInput,value:{...jobInput.value,actions}},ctx);
+  for(const list of [['access.edit'],['staff.create','staff.create'],['manager.disable'],null,'']) {
+    assert.throws(()=>update(list),{status:422});
+  }
+  assert.throws(()=>update([],{...manager,manageJobs:false}),{status:403});
+  assert.throws(()=>update([],{...manager,allow:k=>k!=='staff.create'}),{status:403});
+  assert.throws(()=>update(['sales.total'],{...manager,allow:k=>k!=='sales.total'}),{status:403});
+  assert.deepEqual(update([]).record.actions,[]);
+  assert.deepEqual(jobChange(team,jobInput,manager).record.actions,jobA.actions);
+  assert.equal(jobOptions({manageJobs:false}),null);
+});
+test('30.3.4 • fronteira do histórico e privacidade de campos antigos',()=>{
+  const rows=Array.from({length:21},(_,i)=>({revision:25-i,record:{...(i===20?jobB:jobA),profile:'legacy'}}));
+  const page=historyPage(rows);
+  assert.equal(page.next,6);
+  assert.deepEqual(page.versions.at(-1).removed,['sales.total']);
+  assert.deepEqual(page.versions.at(-1).added,['order.dineIn']);
+  assert.equal(JSON.stringify(page).includes('legacy'),false);
 });

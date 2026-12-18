@@ -7,10 +7,11 @@
  * @created 2026-12-17
  * @lastModified 2026-12-18
  * @modifiedBy Matheus Rodrigues
- * @version 0.17.0-rc.3
+ * @version 0.17.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-18 | 0.17.0 | Matheus Rodrigues | FEAT | Job permissions / Permissões por função
  * @history 2026-12-18 | 0.17.0-rc.3 | Matheus Rodrigues | REFACTOR | Retire parameter center / Retirar central e sugestão de perfil
  * @history 2026-12-18 | 0.17.0-rc.1 | Matheus Rodrigues | FEAT | Parameter API / API de parâmetros por função
  * @history 2026-12-18 | 0.16.0 | Matheus Rodrigues | FEAT | Team assignments / Vínculos e funções por unidade
@@ -64,10 +65,11 @@ export function catalogStore(connections, context, namespace = '') {
     await trail.publish(source,doc,event);
   }
   // EN: Bound the response to one item. PT: Restringir versões ao item desta unidade.
-  async function history(id) {
-    return (await db()).find({ ...filter, 'record.id':id },
+  async function history(id, before = null, jobs = false) {
+    return (await db()).find({ ...filter, 'record.id':id,
+        ...(jobs ? {'record.type':'job_function'} : {}), ...(before ? {revision:{$lt:before}} : {}) },
       { projection:{ _id:0, revision:1, action:1, actor:1, at:1, record:1 } })
-      .sort({ _id:-1 }).limit(20).toArray();
+      .sort({ _id:-1 }).limit(jobs ? 21 : 20).toArray();
   }
   return {load,append,history};
 }

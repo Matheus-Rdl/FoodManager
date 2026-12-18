@@ -1,0 +1,32 @@
+/* ERP COMPANY — FOODMANAGER
+ * @file src/features/settings/components/jobRights.css
+ * @module Catalogs
+ * @layer UI
+ * @description EN: Job permission sets / PT: Conjuntos de permissões por função
+ * @author Matheus Rodrigues
+ * @created 2026-12-18
+ * @lastModified 2026-12-18
+ * @modifiedBy Matheus Rodrigues
+ * @version 1.0.0
+ * @status Development
+ * @scope MVP
+ * @erpCore Specific
+ * @history 2026-12-18 | 1.0.0 | Matheus Rodrigues | FEAT | Job permissions / Permissões por função
+ */
+
+.cat-modal.job-modal {width:min(660px,95vw)}
+.job-modal .cat-tabs {gap:6px}
+.job-modal .cat-tabs button {flex:1 1 auto;justify-content:center;font-size:.86rem;padding:8px}
+.job-modal .cat-fields[hidden] {display:none}
+.job-rights {display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.job-info {padding:12px 14px;background:#faf3ed;border-radius:10px;border-left:3px solid #ab432b}
+.job-line {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.job-group {border:1px solid #e7dcd4;border-radius:12px;padding:8px 14px;min-width:0}
+.job-group summary {font-weight:650;padding:6px 0}
+.job-group button,.job-line button {font-size:.84rem}
+.job-group .pref-toggle {color:#302820;gap:10px}
+.job-group .pref-toggle input {flex-shrink:0}
+.job-choice {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:4px}
+.job-modal .pref-actions {bottom:-1px;z-index:1}
+.job-modal .job-rights {padding-bottom:6px}
+@media(max-width:490px){.job-modal .cat-tabs button {font-size:.79rem;padding:6px}.job-modal .pref-card {gap:11px;padding:12px}.job-group {padding:8px}}

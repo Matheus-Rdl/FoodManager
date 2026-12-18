@@ -7,10 +7,11 @@
  * @created 2026-12-17
  * @lastModified 2026-12-18
  * @modifiedBy Matheus Rodrigues
- * @version 0.17.0-rc.3
+ * @version 0.17.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-18 | 0.17.0 | Matheus Rodrigues | FEAT | Job permissions / Permissões por função
  * @history 2026-12-18 | 0.17.0-rc.3 | Matheus Rodrigues | REFACTOR | Retire parameter center / Retirar central e sugestão de perfil
  * @history 2026-12-18 | 0.16.0 | Matheus Rodrigues | FEAT | Team assignments / Vínculos e funções por unidade
  * @history 2026-12-18 | 0.14.0 | Matheus Rodrigues | FEAT | Payment settings / Meios de pagamento e maquininhas
@@ -23,12 +24,19 @@ import { catalogRights, prepare, types } from './model.js';
 import { mountPayments } from './paymentRoutes.js';
 import { catalogStore } from './repository.js';
 
+import { jobOptions, jobChange, mountJobReads } from './jobRights.js';
+
 const root = '/api/v1/catalogs';
 export function mountCatalogs(app,{auth,connections,guard,handle,readToken}) {
+  mountJobReads(app,{auth,connections,guard,handle,readToken});
   mountPayments(app,{auth,connections,guard,handle,readToken});
   function access(req,res,type) {
+    let original;
     return async () => {
       const ctx = await auth.settingsContext(readToken(req,res),res.locals.device,[]);
+      if (original && (ctx.rights!==original.rights || ctx.unit!==original.unit ||
+          ctx.company!==original.company || ctx.deviceId!==original.deviceId)) throw new HttpProblem(403);
+      original=ctx;
       const rights = catalogRights(ctx);
       if (!rights.length || (type && !rights.includes(type))) {
         await ctx.trail.record('access.denied',{actor:ctx.actor,deviceId:ctx.deviceId});
@@ -43,14 +51,18 @@ export function mountCatalogs(app,{auth,connections,guard,handle,readToken}) {
     if (fresh.rights !== ctx.rights) throw new HttpProblem(403);
     const rights = catalogRights(fresh);
     const visible = entries.filter(e => rights.includes(e.type)).map(entry => {
-      if (entry.type === 'job_function') delete entry.profile;
+      if (entry.type === 'job_function') {
+        delete entry.profile;
+        if (!fresh.manageJobs) delete entry.actions;
+        else entry.actions ??= [];
+      }
       if (!fresh.allow('settings.history')) {
         delete entry.changedAt;
         delete entry.changedBy;
       }
       return entry;
     });
-    return {revision, rights, entries:visible,canList:fresh.allow('staff.read')};
+    return {revision, rights, entries:visible,jobOptions:jobOptions(fresh),canList:fresh.allow('staff.read')};
   }
   app.get(root,guard,handle(async (req,res) => {
     const verify = access(req,res);
@@ -68,7 +80,7 @@ export function mountCatalogs(app,{auth,connections,guard,handle,readToken}) {
     const store = catalogStore(connections,ctx);
     const {entries,revision} = await store.load();
     if (revision !== input.revision) throw new HttpProblem(409);
-    const change = prepare(entries,input);
+    const change = input.type === 'job_function' ? jobChange(entries,input,ctx) : prepare(entries,input);
     await store.append(revision+1,change,verify);
     sendData(res,await view(ctx,verify));
   }));

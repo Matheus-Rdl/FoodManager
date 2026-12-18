@@ -6,10 +6,11 @@
 @author ERP Company (elaboração assistida)
 @created 2026-12-18
 @lastModified 2026-12-18
-@version 1.5.0
+@version 1.6.0
 @status Development
 @scope MVP
 @erpCore Adaptable
+@history 2026-12-18 | 1.6.0 | ERP Company | DOCS | Job permissions / Permissões por função
 @history 2026-12-18 | 1.5.0 | ERP Company | DOCS | Job functions / Retirada da central de parâmetros
 @history 2026-12-18 | 1.4.0 | ERP Company | DOCS | Parameter center / Central de parâmetros
 @history 2026-12-18 | 1.3.0 | ERP Company | DOCS | Parameter API / API de parâmetros
@@ -20,7 +21,30 @@
 -->
 # FoodManager — Frontend
 
-**Guia 1.5.0 · 30.3.3 · 0.17.0-rc.3**
+**Guia 1.6.0 · 30.3.4 · 0.17.0**
+
+## 30.3.4 · Menus e permissões por função
+
+Em Configurações → Funções e cargos, use Editar → Permissões. Pesquise uma ação, marque as desejadas, confira os menus previstos e confirme o resumo ao salvar. A seleção em grupo age sobre as opções visíveis e editáveis do grupo. Limpar seleção atinge todas as editáveis. Para uma função inativa, salve a reativação antes de editar permissões. Em Histórico, consulte versões da função, operador, data, campos alterados e ações incluídas ou retiradas.
+
+Em Simular combinação de funções, selecione funções ativas já salvas. A simulação calcula a união das ações na unidade da sessão. Uma ação presente em duas funções conta uma vez. Ao desmarcar uma, são retiradas apenas as ações que perderam sua última origem. Não há alteração das contas ou dos menus de quem já está conectado. A autorização inicial por conta pertence ao 30.4. O cadastro de uma função não habilita login.
+
+### Contrato e limites
+
+O catálogo recebe actions na propriedade value da função. Omitir o campo preserva as escolhas da versão anterior. Uma lista vazia remove todas as escolhas se o operador tiver autoridade. Entradas antigas sem o campo representam conjunto vazio. A sequência de revisões compartilhada em catalogs_v1 protege a edição simultânea. Em conflito, anote as mudanças, cancele, atualize e revise. A trilha usa eventos catalog.created e catalog.edited nas respectivas operações.
+
+O servidor exige settings.read, catalog.functions e perfil de gestão com direito de administrar acessos sem veto. Mudanças só podem atingir ações delegáveis permitidas ao operador. A lista inicial contém staff.create, order.dineIn, order.takeaway, order.delivery e sales.total. As quatro primeiras indicam os menus Pessoas ou Vendas / PDV. Consultar o faturamento não abre uma tela financeira completa e segue sujeito às regras de conferência cega. A lista de modelos não implementa o PDV. Não usar a simulação para autorizar requisições.
+
+POST /api/v1/catalogs/jobs/preview recebe ids. POST /api/v1/catalogs/jobs/history exige também settings.history e recebe id e before. Comece com before nulo e repita com next até receber null. São 20 registros por página, com uma versão adicional interna para comparar a última linha. A configuração é por função e unidade. Nunca aceitar a unidade informada pelo cliente.
+
+### Verificação e recuperação
+
+Aplicar sobre o 30.3.3. No frontend, executar npm test, npm run lint e npm run build. No backend, executar npm run check e npm test. Reservar npm run test:mongodb ao banco isolado. Reiniciar o servidor e recarregar o navegador. Confirmar a combinação de duas funções com uma ação comum, remover uma, recarregar e consultar o histórico. Para desfazer uma escolha, salve novamente a seleção anterior. Para recuar o software, reverta o commit em uma cópia, recompile e reinicie. O 30.3.3 não preserva actions em novas edições. Suspenda edições de funções durante o recuo e restaure a versão compatível antes de retomá-las. Não apagar o histórico.
+
+## Histórico de entregas anteriores
+
+Os comandos de exclusão do 30.3.3 são históricos. O 30.3.4 não exige exclusões.
+
 
 ## 30.3.3 · Funções e cargos
 
@@ -72,7 +96,7 @@ A API usa POST em /api/v1/people/work, /source e /assign sob o mesmo prefixo de 
 Para investigar divergências, compare a revisão do catálogo, o último evento de cada pessoa e o histórico de atribuições. Não altere eventos diretamente. Antes de voltar à versão anterior, interrompa escritas de catálogo e vínculos. A anterior desconhece os bloqueios e contagens. Preserve o banco e use uma cópia isolada para validar qualquer recuperação. Não há migração, modificação de credenciais ou dependência nova.
 
 
-Interface local para gestão de uma operação de alimentação. O cliente React consome a API do FoodManager na mesma origem. Esta versão é de desenvolvimento e usa ambientes de teste. O frontend e o backend estão na versão `0.17.0-rc.3`.
+Interface local para gestão de uma operação de alimentação. O cliente React consome a API do FoodManager na mesma origem. Esta versão é de desenvolvimento e usa ambientes de teste. O frontend e o backend estão na versão `0.17.0`.
 
 **Primeira instalação** — use Node 24 e npm. Na raiz, execute `npm ci --prefix frontend` e `npm ci --prefix backend` em uma instalação nova, com os respectivos arquivos de lock. O comando reinstala as dependências de cada pasta. Prepare o [ambiente local do backend](../backend/README.md) com os bancos de teste alpha e beta. O 30.1 não acrescenta dependências à base do 29.3.
 

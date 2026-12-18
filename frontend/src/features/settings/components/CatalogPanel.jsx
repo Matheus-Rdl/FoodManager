@@ -7,10 +7,11 @@
  * @created 2026-12-17
  * @lastModified 2026-12-18
  * @modifiedBy Matheus Rodrigues
- * @version 1.3.0
+ * @version 1.4.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-18 | 1.4.0 | Matheus Rodrigues | FEAT | Job permissions / Permissões por função
  * @history 2026-12-18 | 1.3.0 | Matheus Rodrigues | REFACTOR | Retire parameter center / Retirar central e sugestão de perfil
  * @history 2026-12-18 | 1.2.0 | Matheus Rodrigues | FEAT | Parameter center / Central de parâmetros
  * @history 2026-12-18 | 1.1.0 | Matheus Rodrigues | FEAT | Team assignments / Vínculos e funções por unidade
@@ -21,6 +22,8 @@ import { useEffect, useRef, useState } from 'react'
 import { FiPlus, FiEdit2, FiChevronRight } from 'react-icons/fi'
 import { catalogs, draftFor, normalized, ordered, suggestions, titles, visibleRows } from '../services/catalogs.js'
 import './catalogs.css'
+import { JobRights, JobHistory, JobPreview } from './JobRights.jsx'
+import { summary } from '../services/jobRights.js'
 
 function CatalogForm({ data, form, close, saved }) {
   const dialog = useRef(null)
@@ -29,13 +32,19 @@ function CatalogForm({ data, form, close, saved }) {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const job = type === 'job_function'
+  const options = job && data.jobOptions
+  const [tab,setTab] = useState('Dados gerais')
+  const [actions,setActions] = useState(item?.actions ?? [])
+  const diff = options && summary(options.choices,item?.actions ?? [],actions)
+  const rightsChanged = !!(diff && (diff.added.length || diff.removed.length))
   const label = job ? 'função' : 'categoria'
   const rows = data.entries.filter(r => r.type === type)
   const byId = id => data.entries.find(r => r.id === id)
-  const changed = JSON.stringify(initial) !== JSON.stringify(draft)
+  const changed = rightsChanged || JSON.stringify(initial) !== JSON.stringify(draft)
   const duplicate = rows.some(r => r.id !== item?.id && r.parentId === draft.parentId && normalized(r.name) === normalized(draft.name))
   const dependencies = item && data.entries.filter(r => r.active && (r.parentId === item.id || r.expenseId === item.id))
-  const conflict = duplicate ? 'Já existe um cadastro com esse nome neste grupo e nível.' :
+  const conflict = rightsChanged && !draft.active ? 'Salve as permissões antes de inativar a função.' :
+    duplicate ? 'Já existe um cadastro com esse nome neste grupo e nível.' :
     !draft.active && (item?.primaryCount || item?.extraCount) ? 'Transfira os vínculos ativos antes de inativar esta função.' :
     !draft.active && dependencies?.length ? 'Vínculos ativos impedem a inativação. Confira ' + dependencies.map(r => r.name).join(', ') + '.' :
     draft.active && draft.parentId && !byId(draft.parentId)?.active ? 'Reative primeiro a categoria principal.' :
@@ -62,9 +71,16 @@ function CatalogForm({ data, form, close, saved }) {
     e.preventDefault()
     if (busy || conflict || !draft.name.trim()) return
     if (initial.active && !draft.active && !window.confirm('Inativar este cadastro e manter o histórico?')) return
+    if (rightsChanged) {
+      const lines = ['Confirmar permissões de '+draft.name+'?']
+      if (diff.added.length) lines.push('Incluir · '+diff.added.join(', '))
+      if (diff.removed.length) lines.push('Remover · '+diff.removed.join(', '))
+      lines.push('As contas atuais permanecem iguais.')
+      if (!window.confirm(lines.join('\n'))) return
+    }
     setBusy(true)
     try {
-      const result = await catalogs({ type, id:item?.id ?? null, revision:data.revision, value:{...draft,position:Number(draft.position)} })
+      const result = await catalogs({ type, id:item?.id ?? null, revision:data.revision, value:{...draft,...(rightsChanged?{actions}:{}),position:Number(draft.position)} })
       saved(result, draft.name)
     } catch (failure) {
       setError(({409:'Houve uma alteração simultânea ou conflito de cadastro. Copie seu rascunho, cancele e use Atualizar antes de tentar novamente.',
@@ -72,10 +88,19 @@ function CatalogForm({ data, form, close, saved }) {
         'Gravação não confirmada. Confira a conexão e atualize a lista antes de repetir.')
     } finally { setBusy(false) }
   }
-  return <dialog className="cat-modal" ref={dialog} aria-labelledby="cat-title" onCancel={e=>{e.preventDefault();cancel()}}>
+  return <dialog className={job?'cat-modal job-modal':'cat-modal'} ref={dialog} aria-labelledby="cat-title" onCancel={e=>{e.preventDefault();cancel()}}>
     <form className="pref-card" onSubmit={submit}>
       <div><small>{titles[type]}</small><h2 id="cat-title">{item ? 'Editar ' : 'Nova '}{label}</h2></div>
-      <fieldset disabled={busy} className="cat-fields">
+      {options && <div className="cat-tabs" role="group" aria-label="Seções da função">
+        {['Dados gerais','Permissões',...(item && options.history?['Histórico']:[])].map(name=>
+          <button key={name} type="button" disabled={busy} aria-pressed={tab===name}
+            onClick={()=>setTab(name)}>{name}</button>)}
+      </div>}
+      {tab==='Permissões' && <JobRights choices={options.choices} initial={item?.actions ?? []}
+        disabled={busy || !draft.active || item?.active===false} value={actions} onChange={setActions}/>}
+      {tab==='Histórico' && <JobHistory id={item.id} choices={options.choices}/>}
+      <fieldset hidden={tab!=='Dados gerais'} disabled={busy} className="cat-fields"
+        onInvalidCapture={()=>setTab('Dados gerais')}>
         <label>Nome *<input type="text" required maxLength={80} {...field('name')} /></label>
         {!job && <label>Categoria principal<select disabled={!!item} {...field('parentId')}>
           <option value="">Nenhuma · primeiro nível</option>
@@ -95,8 +120,8 @@ function CatalogForm({ data, form, close, saved }) {
         <label>Cor<input type="color" {...field('color')} /></label></div>
         {item && <label className="pref-toggle"><input type="checkbox" checked={draft.active} onChange={e=>setDraft({...draft,active:e.target.checked})} />Cadastro ativo</label>}
       </fieldset>
-      {item && <small>Código interno · {item.id}</small>}
-      {item?.changedAt && <small>Última alteração · {new Date(item.changedAt).toLocaleString('pt-BR')} · Operador {item.changedBy}</small>}
+      {tab==='Dados gerais' && item && <small>Código interno · {item.id}</small>}
+      {tab==='Dados gerais' && item?.changedAt && <small>Última alteração · {new Date(item.changedAt).toLocaleString('pt-BR')} · Operador {item.changedBy}</small>}
       {(conflict || error) && <small role="alert">{conflict || error}</small>}
       <div className="pref-actions"><button type="button" onClick={cancel} disabled={busy}>Cancelar</button>
         <button type="submit" disabled={busy || !!conflict || !normalized(draft.name) || (item && !changed)}>{busy?'Salvando…':'Salvar'}</button></div>
@@ -134,6 +159,7 @@ export default function CatalogPanel({ jobs }) {
     <div className="pref-header"><div><h2>{jobs?'Funções e cargos':'Categorias'}</h2>
       <p>{jobs?'Organize as funções por setor. O vínculo profissional não concede acesso ao sistema.':'Cadastros da unidade · Até dois níveis por grupo.'}</p></div>
       <button className="cat-add" onClick={()=>open()}><FiPlus/>{jobs?'Nova função':'Nova categoria'}</button></div>
+    {jobs && data.jobOptions && rows.some(r=>r.active) && <JobPreview key={data.revision} rows={rows} choices={data.jobOptions.choices}/>}
     {!jobs && <div className="cat-tabs">{data.rights.filter(k=>k!=='job_function').map(k=><button key={k} aria-pressed={type===k}
       onClick={()=>{setType(k);filters();setNotice('')}}>{titles[k]}</button>)}</div>}
     <div className="cat-filters"><label>Pesquisar<input type="search" placeholder={jobs?'Nome ou setor':'Nome ou descrição'} value={query} onChange={e=>setQuery(e.target.value)}/></label>
@@ -148,6 +174,7 @@ export default function CatalogPanel({ jobs }) {
         <small>{row.active?'Ativo':'Inativo'} · Ordem {row.position}{jobs?' · '+(row.sector||'Sem setor'):''}
           {row.expenseId?' · Despesa: '+nameOf(row.expenseId):''}</small>  {jobs && <small>Principal · {row.primaryCount} · Adicional · {row.extraCount} · Total · {row.primaryCount+row.extraCount}
             {data.canList && (row.primaryCount+row.extraCount)>0 && <a style={{textDecoration:'underline',marginLeft:10}} href={'/cadastros?funcao='+row.id}>Ver pessoas</a>}</small>}
+          {jobs && data.jobOptions && <small>Permissões selecionadas · {row.actions.length}</small>}
           {row.description && <p>{row.description}</p>}</div>
       {!jobs && !row.parentId && row.active && <button aria-label={'Adicionar subcategoria em '+row.name} onClick={()=>open(null,'',row.id)}><FiPlus/>Subcategoria</button>}
       <button aria-label={'Editar '+row.name} onClick={()=>open(row)}><FiEdit2/>Editar</button>
