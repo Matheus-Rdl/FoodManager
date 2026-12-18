@@ -7,10 +7,11 @@
  * @created 2026-12-17
  * @lastModified 2026-12-18
  * @modifiedBy Matheus Rodrigues
- * @version 0.14.0
+ * @version 0.17.0-rc.3
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-18 | 0.17.0-rc.3 | Matheus Rodrigues | REFACTOR | Retire parameter center / Retirar central e sugestão de perfil
  * @history 2026-12-18 | 0.14.0 | Matheus Rodrigues | FEAT | Payment settings / Meios de pagamento e maquininhas
  * @history 2026-12-17 | 0.13.0 | Matheus Rodrigues | FEAT | Unit catalogs / Categorias e funções por unidade
  */
@@ -53,10 +54,10 @@ test('29.1 • compra se vincula somente a despesa ativa e protege sua referênc
   assert.throws(()=>prepare([],buy),{status:422});
 });
 test('29.1 • nome da função não delega autoridade e campos adicionais são recusados',()=>{
-  const job={id:null,type:'job_function',value:{name:'Administrador',profile:'',sector:'Loja',description:'',position:1,color:'#a83f28',active:true}};
+  const job={id:null,type:'job_function',value:{name:'Administrador',sector:'Loja',description:'',position:1,color:'#a83f28',active:true}};
   const record=prepare([],job).record;
   assert.equal(record.profile,'');
-  for(const patch of [{profile:'owner'},{profile:'technicalAdmin'},{roles:[]},{name:'   '},{color:'red'},{position:0}]){
+  for(const patch of [{profile:'attendant'},{profile:'owner'},{profile:'technicalAdmin'},{roles:[]},{name:'   '},{color:'red'},{position:0}]){
     assert.throws(()=>prepare([],{...job,value:{...job.value,...patch}}),{status:422});
   }
   assert.throws(()=>prepare([record],{...job,value:{...job.value,name:'administrador'}}),{status:409});
@@ -135,4 +136,15 @@ test('29.2 • perfis de administração e isolamento de unidade',()=>{
       assert.equal(check('A'),'deny');
     }
   }
+});
+
+test('30.3.3 • edição preserva sugestão antiga sem permitir alteração pelo cliente',()=>{
+  const value={name:'Equipe',sector:'Loja',description:'',active:true,color:'#987654',position:1};
+  const old={...value,type:'job_function',name:'Balcão',id:'job',profile:'reception'};
+  const input={type:old.type,id:old.id,value};
+  const {record}=prepare([old],input);
+  assert.equal(record.profile,'reception');
+  assert.equal(record.name,'Equipe');
+  assert.equal(old.name,'Balcão');
+  assert.throws(()=>prepare([old],{...input,value:{...value,profile:''}}),{status:422});
 });

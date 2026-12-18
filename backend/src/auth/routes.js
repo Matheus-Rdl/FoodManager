@@ -8,10 +8,11 @@
  * @created 2026-12-16
  * @lastModified 2026-12-18
  * @modifiedBy Matheus Rodrigues
- * @version 0.17.0-rc.1
+ * @version 0.17.0-rc.3
  * @status Development
  * @scope MVP
  * @erpCore Adaptable
+ * @history 2026-12-18 | 0.17.0-rc.3 | Matheus Rodrigues | REFACTOR | Retire parameter center / Retirar central e sugestão de perfil
  * @history 2026-12-18 | 0.17.0-rc.1 | Matheus Rodrigues | FEAT | Parameter API / API de parâmetros por função
  * @history 2026-12-18 | 0.15.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
  * @history 2026-12-17 | 0.13.0 | Matheus Rodrigues | FEAT | Unit catalogs / Categorias e funções por unidade
@@ -27,7 +28,6 @@ import { mountDevices } from './deviceRoutes.js';
 import { HttpProblem } from '../core/http/problem.js';
 import { validateBody, sendData } from '../core/http/contract.js';
 
-import { mountParameters } from '../parameters/routes.js';
 import { mountPeople } from '../people/routes.js';
 import { mountCatalogs } from '../catalogs/routes.js';
 import { mountSettings } from '../settings/routes.js';
@@ -117,7 +117,6 @@ export function mountAuth(app, auth, connections) {
   }), handle(async (req, res) => {
     sendData(res, await auth.auditPage(readToken(req, res), res.locals.device, res.locals.input));
   }));
-  mountParameters(app, { connections, auth, guard, handle, readToken });
   mountPeople(app, { connections, auth, guard, handle, readToken });
   mountCatalogs(app, { connections, auth, guard, handle, readToken });
   mountSettings(app, { connections, auth, guard, handle, readToken });

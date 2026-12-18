@@ -7,24 +7,23 @@
  * @created 2026-12-17
  * @lastModified 2026-12-18
  * @modifiedBy Matheus Rodrigues
- * @version 1.2.0
+ * @version 1.3.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-18 | 1.3.0 | Matheus Rodrigues | REFACTOR | Retire parameter center / Retirar central e sugestão de perfil
  * @history 2026-12-18 | 1.2.0 | Matheus Rodrigues | FEAT | Parameter center / Central de parâmetros
  * @history 2026-12-18 | 1.1.0 | Matheus Rodrigues | FEAT | Team assignments / Vínculos e funções por unidade
  * @history 2026-12-17 | 1.0.0 | Matheus Rodrigues | FEAT | Unit catalogs / Categorias e funções por unidade
  */
 
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { FiSettings, FiPlus, FiEdit2, FiChevronRight } from 'react-icons/fi'
-import { catalogs, draftFor, normalized, ordered, profiles, suggestions, titles, visibleRows } from '../services/catalogs.js'
+import { FiPlus, FiEdit2, FiChevronRight } from 'react-icons/fi'
+import { catalogs, draftFor, normalized, ordered, suggestions, titles, visibleRows } from '../services/catalogs.js'
 import './catalogs.css'
 
 function CatalogForm({ data, form, close, saved }) {
   const dialog = useRef(null)
-  const navigate = useNavigate()
   const { type, item, initial } = form
   const [draft, setDraft] = useState(initial)
   const [error, setError] = useState('')
@@ -90,14 +89,6 @@ function CatalogForm({ data, form, close, saved }) {
         {job && <>
           <label>Setor<input type="text" maxLength={80} list="catalog-sectors" {...field('sector')} /></label>
           <datalist id="catalog-sectors">{[...new Set(rows.map(r=>r.sector).filter(Boolean))].map(s=><option key={s}>{s}</option>)}</datalist>
-          <label>Perfil sugerido<select {...field('profile')}>{Object.entries(profiles).map(([key,name])=><option key={key} value={key}>{name}</option>)}</select></label>
-          {item && <button type="button" onClick={()=>{
-            if (!changed || window.confirm('Descartar alterações não salvas e abrir os parâmetros desta função?')) {
-              close()
-              navigate('/configuracoes/parametros?funcao='+encodeURIComponent(item.id))
-            }
-          }}><FiSettings/>Parâmetros</button>}
-          <small>A sugestão não cria conta nem concede acesso. Perfis protegidos não podem ser sugeridos.</small>
         </>}
         <label>Descrição<input type="text" maxLength={300} {...field('description')} /></label>
         <div className="cat-duo"><label>Ordem<input required type="number" min="1" max="9999" {...field('position')} /></label>
@@ -141,7 +132,7 @@ export default function CatalogPanel({ jobs }) {
   const open = (item=null,name='',parent='') => setForm({type,item,initial:draftFor(type,rows,item,name,parent)})
   return <section className="pref-card cat-list">
     <div className="pref-header"><div><h2>{jobs?'Funções e cargos':'Categorias'}</h2>
-      <p>{jobs?'Organize as funções por setor. Sugerir um perfil não concede acesso.':'Cadastros da unidade · Até dois níveis por grupo.'}</p></div>
+      <p>{jobs?'Organize as funções por setor. O vínculo profissional não concede acesso ao sistema.':'Cadastros da unidade · Até dois níveis por grupo.'}</p></div>
       <button className="cat-add" onClick={()=>open()}><FiPlus/>{jobs?'Nova função':'Nova categoria'}</button></div>
     {!jobs && <div className="cat-tabs">{data.rights.filter(k=>k!=='job_function').map(k=><button key={k} aria-pressed={type===k}
       onClick={()=>{setType(k);filters();setNotice('')}}>{titles[k]}</button>)}</div>}
@@ -154,7 +145,7 @@ export default function CatalogPanel({ jobs }) {
     {!shown.length && <p>{rows.length?'Nenhum resultado para estes filtros.':'Sem cadastros neste grupo. Crie um item ou escolha uma sugestão.'}</p>}
     {shown.map(row=><div key={row.id} className={'cat-item'+(row.parentId?' child':'')}>
       <div><strong><i style={{background:row.color}}/>{row.parentId && <><span>{nameOf(row.parentId)}</span> <FiChevronRight/> </>}{row.name}</strong>
-        <small>{row.active?'Ativo':'Inativo'} · Ordem {row.position}{jobs?' · '+(row.sector||'Sem setor')+' · Perfil sugerido: '+profiles[row.profile]:''}
+        <small>{row.active?'Ativo':'Inativo'} · Ordem {row.position}{jobs?' · '+(row.sector||'Sem setor'):''}
           {row.expenseId?' · Despesa: '+nameOf(row.expenseId):''}</small>  {jobs && <small>Principal · {row.primaryCount} · Adicional · {row.extraCount} · Total · {row.primaryCount+row.extraCount}
             {data.canList && (row.primaryCount+row.extraCount)>0 && <a style={{textDecoration:'underline',marginLeft:10}} href={'/cadastros?funcao='+row.id}>Ver pessoas</a>}</small>}
           {row.description && <p>{row.description}</p>}</div>

@@ -5,21 +5,19 @@
  * @description EN: Unit categories and job functions / PT: Categorias e funções por unidade
  * @author Matheus Rodrigues
  * @created 2026-12-17
- * @lastModified 2026-12-17
+ * @lastModified 2026-12-18
  * @modifiedBy Matheus Rodrigues
- * @version 1.0.0
+ * @version 1.1.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-18 | 1.1.0 | Matheus Rodrigues | REFACTOR | Retire parameter center / Retirar central e sugestão de perfil
  * @history 2026-12-17 | 1.0.0 | Matheus Rodrigues | FEAT | Unit catalogs / Categorias e funções por unidade
  */
 
 export const titles = {
   income_category: 'Receitas', expense_category: 'Despesas', product_category: 'Produtos',
   purchase_category: 'Compras', job_function: 'Funções',
-}
-export const profiles = {
-  '': 'Nenhum', attendant: 'Atendimento', reception: 'Recepção', production: 'Produção', courier: 'Entregador',
 }
 export const suggestions = {
   income_category: ['Vendas', 'Outras receitas'],
@@ -35,7 +33,7 @@ export const ordered = rows => [...rows].sort((a,b) => a.position - b.position |
 export function draftFor(type, list, item, name = '', parentId = '') {
   const defaults = { name, active: true, color: list.find(r => r.id === parentId)?.color ?? '#a83f28',
     position: Math.min(9999, 1 + Math.max(0,...list.filter(r => (r.parentId ?? '') === parentId).map(r => r.position))),
-    description: '', ...(type === 'job_function' ? { sector:'', profile:'' } : { parentId, expenseId:'' }) }
+    description: '', ...(type === 'job_function' ? { sector:'' } : { parentId, expenseId:'' }) }
   return item ? Object.fromEntries(Object.keys(defaults).map(k => [k,item[k]])) : defaults
 }
 export function visibleRows(rows, query, status, sector) {

@@ -7,10 +7,11 @@
  * @created 2026-12-17
  * @lastModified 2026-12-18
  * @modifiedBy Matheus Rodrigues
- * @version 0.16.0
+ * @version 0.17.0-rc.3
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-18 | 0.17.0-rc.3 | Matheus Rodrigues | REFACTOR | Retire parameter center / Retirar central e sugestão de perfil
  * @history 2026-12-18 | 0.16.0 | Matheus Rodrigues | FEAT | Team assignments / Vínculos e funções por unidade
  * @history 2026-12-18 | 0.14.0 | Matheus Rodrigues | FEAT | Payment settings / Meios de pagamento e maquininhas
  * @history 2026-12-17 | 0.13.0 | Matheus Rodrigues | FEAT | Unit catalogs / Categorias e funções por unidade
@@ -42,6 +43,7 @@ export function mountCatalogs(app,{auth,connections,guard,handle,readToken}) {
     if (fresh.rights !== ctx.rights) throw new HttpProblem(403);
     const rights = catalogRights(fresh);
     const visible = entries.filter(e => rights.includes(e.type)).map(entry => {
+      if (entry.type === 'job_function') delete entry.profile;
       if (!fresh.allow('settings.history')) {
         delete entry.changedAt;
         delete entry.changedBy;

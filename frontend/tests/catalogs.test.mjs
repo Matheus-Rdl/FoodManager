@@ -7,17 +7,18 @@
  * @created 2026-12-17
  * @lastModified 2026-12-18
  * @modifiedBy Matheus Rodrigues
- * @version 1.1.0
+ * @version 1.2.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-18 | 1.2.0 | Matheus Rodrigues | REFACTOR | Retire parameter center / Retirar central e sugestão de perfil
  * @history 2026-12-18 | 1.1.0 | Matheus Rodrigues | FEAT | Payment settings / Meios de pagamento e maquininhas
  * @history 2026-12-17 | 1.0.0 | Matheus Rodrigues | FEAT | Unit catalogs / Categorias e funções por unidade
  */
 
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { draftFor, visibleRows, financialOptions, profiles } from '../src/features/settings/services/catalogs.js'
+import { draftFor, visibleRows, financialOptions } from '../src/features/settings/services/catalogs.js'
 
 const root = { ...draftFor('income_category', [], null, 'Balcão'), id:'a', type:'income_category', color:'#121212' }
 const child = { ...draftFor(root.type, [root], null, 'Retirada',root.id), type:root.type, id:'b' }
@@ -30,10 +31,10 @@ test('Subcategoria herda cor e mantém sequência própria', () => {
   assert.deepEqual(visibleRows([child,root],' BALCAO ','all',''),[root])
 })
 
-test('Função aceita filtro de setor e não oferece perfil privilegiado', () => {
+test('Função aceita filtro de setor e não envia sugestões antigas', () => {
   const job = {...draftFor('job_function',[],null,'Chefe'),sector:'Produção',active:false,id:'j'}
-  assert.equal(job.profile,'')
-  assert.deepEqual(Object.keys(profiles).sort(),['','attendant','courier','production','reception'])
+  assert.equal(Object.hasOwn(job,'profile'),false)
+  assert.equal(Object.hasOwn(draftFor('job_function',[],{...job,profile:'production'}),'profile'),false)
   assert.deepEqual(visibleRows([job],'CHE','inactive','producao'),[job])
   assert.deepEqual(visibleRows([job],'','active',''),[])
 })

@@ -7,10 +7,11 @@
  * @created 2026-12-17
  * @lastModified 2026-12-18
  * @modifiedBy Matheus Rodrigues
- * @version 0.17.0-rc.1
+ * @version 0.17.0-rc.3
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-18 | 0.17.0-rc.3 | Matheus Rodrigues | REFACTOR | Retire parameter center / Retirar central e sugestão de perfil
  * @history 2026-12-18 | 0.17.0-rc.1 | Matheus Rodrigues | FEAT | Parameter API / API de parâmetros por função
  * @history 2026-12-18 | 0.16.0 | Matheus Rodrigues | FEAT | Team assignments / Vínculos e funções por unidade
  * @history 2026-12-17 | 0.13.0 | Matheus Rodrigues | FEAT | Unit catalogs / Categorias e funções por unidade
@@ -20,7 +21,6 @@ import { randomUUID } from 'node:crypto';
 import { HttpProblem } from '../core/http/problem.js';
 
 export const types = ['income_category', 'expense_category', 'product_category', 'purchase_category', 'job_function'];
-export const profiles = Object.freeze(['', 'reception', 'attendant', 'production', 'courier']);
 const check = condition => { if (!condition) throw new HttpProblem(422); };
 const text = (v, limit) => {
   check(typeof v === 'string' && v.length <= limit && !/\p{Cc}/u.test(v));
@@ -39,13 +39,13 @@ export function catalogRights({ categories, allow }) {
   return rights;
 }
 
-// EN: Only a suggestion, never an account grant. PT: O perfil apenas orienta o cadastro futuro.
+// EN: Only editable fields cross the API. PT: Dados históricos ficam sob controle do servidor.
 export function prepare(entries, { id, type, value }) {
   check(types.includes(type) && value && typeof value === 'object' && !Array.isArray(value));
   const previous = entries.find(e => e.id === id);
   check(id === null || previous?.type === type);
   const job = type === 'job_function';
-  const fields = ['name','description','color','position','active', ...(job ? ['sector','profile'] : ['parentId','expenseId'])];
+  const fields = ['name','description','color','position','active', ...(job ? ['sector'] : ['parentId','expenseId'])];
   check(Object.keys(value).length === fields.length && fields.every(k => Object.hasOwn(value,k)));
   const name = text(value.name,80);
   const description = text(value.description,300);
@@ -53,9 +53,7 @@ export function prepare(entries, { id, type, value }) {
   check(typeof value.color === 'string' && /^#[0-9a-f]{6}$/i.test(value.color));
   check(Number.isInteger(value.position) && value.position >= 1 && value.position <= 9999);
   check(previous || value.active);
-  if (job) {
-    check(profiles.includes(value.profile));
-  } else {
+  if (!job) {
     check(typeof value.parentId === 'string' && typeof value.expenseId === 'string');
     if (previous) check(previous.parentId === value.parentId);
     if (value.parentId) {
@@ -74,7 +72,11 @@ export function prepare(entries, { id, type, value }) {
   }
   if (job && !value.active && (previous?.primaryCount || previous?.extraCount)) throw new HttpProblem(409);
   const record = { ...value, name, description, type, id: id ?? randomUUID() };
-  if (job) record.sector = text(value.sector,80);
+  if (job) {
+    record.sector = text(value.sector,80);
+    // EN: Preserve stored suggestions for rollback. PT: Manter o legado sem usá-lo para conceder acesso.
+    record.profile = previous?.profile ?? '';
+  }
   const action = !previous ? 'created' : previous.active === record.active ? 'edited' : record.active ? 'enabled' : 'disabled';
   return { record, action };
 }

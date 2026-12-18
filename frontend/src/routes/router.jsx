@@ -8,10 +8,11 @@
  * @created unknown / desconhecida
  * @lastModified 2026-12-18
  * @modifiedBy Matheus Rodrigues
- * @version 1.8.0
+ * @version 1.9.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-18 | 1.9.0 | Matheus Rodrigues | REFACTOR | Retire parameter center / Retirar central e sugestão de perfil
  * @history 2026-12-18 | 1.8.0 | Matheus Rodrigues | FEAT | Parameter center / Central de parâmetros
  * @history 2026-12-18 | 1.7.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
  * @history 2026-12-18 | 1.6.0 | Matheus Rodrigues | FEAT | Payment settings / Meios de pagamento e maquininhas
@@ -56,7 +57,7 @@ export const router = createBrowserRouter([
         handle: { active: id },
       })),
       { path: routePaths.settings, element: <SettingsPage />, handle: { active: 'settings' } },
-      ...['estabelecimento', 'operacao', 'categorias', 'funcoes', 'parametros', 'pagamentos', 'maquininhas'].map(section => ({
+      ...['estabelecimento', 'operacao', 'categorias', 'funcoes', 'pagamentos', 'maquininhas'].map(section => ({
         path: routePaths.settings + '/' + section, element: <SettingsPage section={section} />, handle: { active: 'settings' },
       })),
       { path: '*', element: <NotFound />, handle: { active: 'not-found' } },

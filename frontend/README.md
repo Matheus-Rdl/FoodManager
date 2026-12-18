@@ -6,10 +6,11 @@
 @author ERP Company (elaboração assistida)
 @created 2026-12-18
 @lastModified 2026-12-18
-@version 1.4.0
+@version 1.5.0
 @status Development
 @scope MVP
 @erpCore Adaptable
+@history 2026-12-18 | 1.5.0 | ERP Company | DOCS | Job functions / Retirada da central de parâmetros
 @history 2026-12-18 | 1.4.0 | ERP Company | DOCS | Parameter center / Central de parâmetros
 @history 2026-12-18 | 1.3.0 | ERP Company | DOCS | Parameter API / API de parâmetros
 @history 2026-12-18 | 1.2.0 | ERP Company | DOCS | Team assignments / Vínculos e funções por unidade
@@ -19,7 +20,26 @@
 -->
 # FoodManager — Frontend
 
-**Guia 1.4.0 · 30.3.2 · 0.17.0-rc.2**
+**Guia 1.5.0 · 30.3.3 · 0.17.0-rc.3**
+
+## 30.3.3 · Funções e cargos
+
+Em Configurações → Funções e cargos, cadastre ou edite funções. A aba, o atalho, a rota e a API da antiga central foram retirados. O catálogo não recebe nem exibe o perfil sugerido. O servidor preserva o valor antigo em edições, sem usá-lo para conceder acesso. O histórico de vínculos continua disponível em Pessoas → Profissional.
+
+Aplique os dois pacotes juntos, recompile o frontend com npm run build, reinicie o servidor e recarregue as abas. Clientes antigos podem receber HTTP 422 ao enviar o campo profile. O GET e os dois POST da antiga API de parâmetros devem responder 404. A lista de exclusões a seguir complementa o ZIP. Confira a base d418c99 antes de executar na raiz.
+
+```powershell
+git rm -- backend/src/parameters/model.js backend/src/parameters/routes.js backend/tests/parameters.test.js backend/integration/parameters.test.js frontend/src/features/settings/components/ParameterPanel.jsx frontend/src/features/settings/components/parameters.css frontend/src/features/settings/services/parameters.js frontend/tests/parameters.test.mjs
+```
+
+Confira git status --short. Execute npm run check e npm test no backend, npm test, npm run lint e npm run build no frontend. No laboratório isolado, rode npm run test:mongodb. Valide uma função com vínculo ativo, edite o nome e confira contagens e histórico. Nenhuma migração é necessária. Para recuar após o commit, reverta apenas o commit 30.3.3 com git revert, recompile e reinicie a versão anterior em ambiente de teste. Preserve o banco.
+
+Os direitos efetivos permanecem como estavam. A próxima proposta é administrar menus e ações por função na unidade. Parâmetros técnicos e personalizações por usuário foram adiados.
+
+## Histórico dos incrementos retirados
+
+As orientações dos itens 30.3.2 e 30.3.1 abaixo são apenas históricas.
+
 
 ## 30.3.2 · Central de parâmetros
 
@@ -52,7 +72,7 @@ A API usa POST em /api/v1/people/work, /source e /assign sob o mesmo prefixo de 
 Para investigar divergências, compare a revisão do catálogo, o último evento de cada pessoa e o histórico de atribuições. Não altere eventos diretamente. Antes de voltar à versão anterior, interrompa escritas de catálogo e vínculos. A anterior desconhece os bloqueios e contagens. Preserve o banco e use uma cópia isolada para validar qualquer recuperação. Não há migração, modificação de credenciais ou dependência nova.
 
 
-Interface local para gestão de uma operação de alimentação. O cliente React consome a API do FoodManager na mesma origem. Esta versão é de desenvolvimento e usa ambientes de teste. O frontend e o backend estão na versão `0.17.0-rc.2`.
+Interface local para gestão de uma operação de alimentação. O cliente React consome a API do FoodManager na mesma origem. Esta versão é de desenvolvimento e usa ambientes de teste. O frontend e o backend estão na versão `0.17.0-rc.3`.
 
 **Primeira instalação** — use Node 24 e npm. Na raiz, execute `npm ci --prefix frontend` e `npm ci --prefix backend` em uma instalação nova, com os respectivos arquivos de lock. O comando reinstala as dependências de cada pasta. Prepare o [ambiente local do backend](../backend/README.md) com os bancos de teste alpha e beta. O 30.1 não acrescenta dependências à base do 29.3.
 

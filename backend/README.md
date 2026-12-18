@@ -6,10 +6,11 @@
 @author ERP Company (elaboração assistida)
 @created 2026-12-15
 @lastModified 2026-12-18
-@version 1.14.0
+@version 1.15.0
 @status Development
 @scope MVP
 @erpCore Adaptable
+@history 2026-12-18 | 1.15.0 | ERP Company | DOCS | Job functions / Retirada da central de parâmetros
 @history 2026-12-18 | 1.14.0 | ERP Company | DOCS | Parameter center / Central de parâmetros
 @history 2026-12-18 | 1.13.0 | ERP Company | DOCS | Parameter API / API de parâmetros
 @history 2026-12-18 | 1.12.0 | ERP Company | DOCS | Team assignments / Vínculos e funções por unidade
@@ -32,7 +33,26 @@
 -->
 # FoodManager — Backend local
 
-**Guia 1.14.0 · 30.3.2 · 0.17.0-rc.2**
+**Guia 1.15.0 · 30.3.3 · 0.17.0-rc.3**
+
+## 30.3.3 · Funções e cargos
+
+Em Configurações → Funções e cargos, cadastre ou edite funções. A aba, o atalho, a rota e a API da antiga central foram retirados. O catálogo não recebe nem exibe o perfil sugerido. O servidor preserva o valor antigo em edições, sem usá-lo para conceder acesso. O histórico de vínculos continua disponível em Pessoas → Profissional.
+
+Aplique os dois pacotes juntos, recompile o frontend com npm run build, reinicie o servidor e recarregue as abas. Clientes antigos podem receber HTTP 422 ao enviar o campo profile. O GET e os dois POST da antiga API de parâmetros devem responder 404. A lista de exclusões a seguir complementa o ZIP. Confira a base d418c99 antes de executar na raiz.
+
+```powershell
+git rm -- backend/src/parameters/model.js backend/src/parameters/routes.js backend/tests/parameters.test.js backend/integration/parameters.test.js frontend/src/features/settings/components/ParameterPanel.jsx frontend/src/features/settings/components/parameters.css frontend/src/features/settings/services/parameters.js frontend/tests/parameters.test.mjs
+```
+
+Confira git status --short. Execute npm run check e npm test no backend, npm test, npm run lint e npm run build no frontend. No laboratório isolado, rode npm run test:mongodb. Valide uma função com vínculo ativo, edite o nome e confira contagens e histórico. Nenhuma migração é necessária. Para recuar após o commit, reverta apenas o commit 30.3.3 com git revert, recompile e reinicie a versão anterior em ambiente de teste. Preserve o banco.
+
+Os direitos efetivos permanecem como estavam. A próxima proposta é administrar menus e ações por função na unidade. Parâmetros técnicos e personalizações por usuário foram adiados.
+
+## Histórico dos incrementos retirados
+
+As orientações dos itens 30.3.2 e 30.3.1 abaixo são apenas históricas.
+
 
 ## 30.3.2 · Central de parâmetros
 

@@ -7,10 +7,11 @@
  * @created 2026-12-18
  * @lastModified 2026-12-18
  * @modifiedBy Matheus Rodrigues
- * @version 0.16.0
+ * @version 0.17.0-rc.3
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-18 | 0.17.0-rc.3 | Matheus Rodrigues | REFACTOR | Retire parameter center / Retirar central e sugestão de perfil
  * @history 2026-12-18 | 0.16.0 | Matheus Rodrigues | FEAT | Team assignments / Vínculos e funções por unidade
  * @history 2026-12-18 | 0.15.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
  */
@@ -69,8 +70,14 @@ test('30.1–30.2 • vínculo, contagens, concorrência, cadastro sem login, CP
   const catalog=async()=> (await (await request('/api/v1/catalogs')).json()).data;
   const job=(revision,name,key=null)=>request('/api/v1/catalogs',{method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({id:key,type:'job_function',revision,value:{name,active:!key,description:'',color:'#123456',
-      position:1,sector:'Teste',profile:''}})});
+      position:1,sector:'Teste'}})});
+  const retired='/api/v1/parameters';
+  assert.equal((await request(retired)).status,404);
+  for(const path of [retired,retired+'/history']){
+    assert.equal((await request(path,{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})).status,404);
+  }
   assert.equal((await job(0,'Caixa')).status,200);
+  assert.equal(Object.hasOwn((await catalog()).entries[0],'profile'),false);
   assert.equal((await job(1,'Produção')).status,200);
   const [first,second]=(await catalog()).entries.map(e=>e.id);
   const assignment={id,revision:2,value:{kind:'CLT',start:'2026-12-18',primary:first,extra:[second],manager:null}};
