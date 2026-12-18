@@ -8,10 +8,11 @@
  * @created 2026-12-16
  * @lastModified 2026-12-17
  * @modifiedBy Matheus Rodrigues
- * @version 0.10.0
+ * @version 0.12.0
  * @status Development
  * @scope MVP
  * @erpCore Adaptable
+ * @history 2026-12-17 | 0.12.0 | Matheus Rodrigues | FEAT | Persistent settings / Configurações persistentes e CEP
  * @history 2026-12-17 | 0.10.0 | Matheus Rodrigues | FEAT | Scoped navigation / Rotas e menus por acesso
  * @history 2026-12-17 | 0.8.0 | Matheus Rodrigues | FEAT | Persistent audit / Auditoria persistente
  * @history 2026-12-17 | 0.7.0 | Matheus Rodrigues | FEAT | Device authorization / Autorização de dispositivos
@@ -22,6 +23,8 @@
 import { mountDevices } from './deviceRoutes.js';
 import { HttpProblem } from '../core/http/problem.js';
 import { validateBody, sendData } from '../core/http/contract.js';
+
+import { mountSettings } from '../settings/routes.js';
 
 const root = '/api/v1/auth';
 const credentials = validateBody({
@@ -79,7 +82,7 @@ export function sessionGuard(auth) {
   return { guard, options, handle, protectedAction };
 }
 
-export function mountAuth(app, auth) {
+export function mountAuth(app, auth, connections) {
   let busy = 0;
   const { guard, options, handle, protectedAction } = sessionGuard(auth);
   const run = (operation, enroll = false) => handle(async (req, res) => {
@@ -108,6 +111,7 @@ export function mountAuth(app, auth) {
   }), handle(async (req, res) => {
     sendData(res, await auth.auditPage(readToken(req, res), res.locals.device, res.locals.input));
   }));
+  mountSettings(app, { connections, auth, guard, handle, readToken });
   mountDevices(app, { auth, root, guard, handle, run, readToken, field });
   const respond = (_req, res) => sendData(res, res.locals.session);
   app.get(root + '/pages/:page', guard, handle(async (req, res) => {

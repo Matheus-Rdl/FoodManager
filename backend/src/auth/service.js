@@ -8,10 +8,11 @@
  * @created 2026-12-16
  * @lastModified 2026-12-17
  * @modifiedBy Matheus Rodrigues
- * @version 0.11.0
+ * @version 0.12.0
  * @status Development
  * @scope MVP
  * @erpCore Adaptable
+ * @history 2026-12-17 | 0.12.0 | Matheus Rodrigues | FEAT | Persistent settings / Configurações persistentes e CEP
  * @history 2026-12-17 | 0.11.0 | Matheus Rodrigues | FEAT | Session and browser access / Sessão e acesso do navegador
  * @history 2026-12-17 | 0.10.0 | Matheus Rodrigues | FEAT | Scoped navigation / Rotas e menus por acesso
  * @history 2026-12-17 | 0.8.2 | Matheus Rodrigues | FEAT | Single-use grants / Autorizações de uso único
@@ -23,7 +24,7 @@
  */
 
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import { evaluate, allowedPages } from './authorization.js';
+import { evaluate, allowedPages, categoriesAllowed } from './authorization.js';
 import { HttpProblem } from '../core/http/problem.js';
 import { matches, hashPassword, temporaryPassword, acceptable } from './password.js';
 
@@ -32,7 +33,7 @@ const windowMs = 15 * minute;
 const digest = value => createHash('sha256').update(value).digest('hex');
 const deadline = s => Math.min(s.started + 720 * minute, s.last + 30 * minute);
 
-export function createAuth({ trail, devices, accounts, company, unit, now = Date.now, write = console.log, authorizeReset = () => false }) {
+export function createAuth({ labUnit, trail, devices, accounts, company, unit, now = Date.now, write = console.log, authorizeReset = () => false }) {
   if (!trail) throw new TypeError('Audit required');
   if (!devices) throw new TypeError('Device policy required');
   function audit(event, account, operator) {
@@ -342,6 +343,24 @@ export function createAuth({ trail, devices, accounts, company, unit, now = Date
     await verify();
     return page;
   }
-  const api = { auditPage, manageDevice, login, session, authorize, authorizeById, revoke, issueTemporary, changePassword };
+  // EN: Internal scope only. PT: O contexto interno nunca é enviado ao navegador.
+  async function settingsContext(token, device, required) {
+    if (!token) deny('session.refused');
+    const hash = digest(token);
+    const account = await accounts.byToken(hash);
+    const session = inspect(account, hash);
+    await devices.check(device, session);
+    inspect(account, hash);
+    const allow = action => evaluate(account, company, unit, action, { company, unit }) === 'allow';
+    const categories = categoriesAllowed(allow);
+    if ((!allow('settings.read') && !categories) || !required.every(allow)) {
+      const error = new HttpProblem(403);
+      error.actor = account.actor;
+      throw error;
+    }
+    return { company, unit, labUnit, trail, actor: account.actor, deviceId: session.deviceId,
+      allow, categories, rights: JSON.stringify([account.actor, account.access]) };
+  }
+  const api = { settingsContext, auditPage, manageDevice, login, session, authorize, authorizeById, revoke, issueTemporary, changePassword };
   return Object.fromEntries(Object.entries(api).map(([name, operation]) => [name, guarded(operation)]));
 }

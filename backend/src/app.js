@@ -8,10 +8,11 @@
  * @created 2026-12-15
  * @lastModified 2026-12-17
  * @modifiedBy Matheus Rodrigues
- * @version 0.10.0
+ * @version 0.12.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-17 | 0.12.0 | Matheus Rodrigues | FEAT | Persistent settings / Configurações persistentes e CEP
  * @history 2026-12-17 | 0.10.0 | Matheus Rodrigues | FEAT | Scoped navigation / Rotas e menus por acesso
  * @history 2026-12-17 | 0.9.1 | Matheus Rodrigues | FIX | Login QA / Ajustes de acesso após QA
  * @history 2026-12-17 | 0.9.0 | Matheus Rodrigues | FEAT | Web login / Login web integrado
@@ -51,7 +52,7 @@ export function createApp({ connections, writeLog, auth, webRoot, setup = false 
     response.status(ready ? 200 : 503).json({ status: ready ? 'ready' : 'unavailable' });
   });
 
-  mountAuth(app, auth);
+  mountAuth(app, auth, connections);
   // EN: Only built UI assets, never API fallbacks. PT: Servir apenas a interface compilada, sem interceptar a API.
   if (webRoot) {
     const files = express.static(webRoot, { redirect: false, etag: false, cacheControl: false });

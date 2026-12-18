@@ -7,10 +7,11 @@
  * @created 2026-12-17
  * @lastModified 2026-12-17
  * @modifiedBy Matheus Rodrigues
- * @version 0.11.0
+ * @version 0.12.0
  * @status Development
  * @scope Test
  * @erpCore Specific
+ * @history 2026-12-17 | 0.12.0 | Matheus Rodrigues | FEAT | Persistent settings / Configurações persistentes e CEP
  * @history 2026-12-17 | 0.11.0 | Matheus Rodrigues | FEAT | Session and browser access / Sessão e acesso do navegador
  * @history 2026-12-17 | 0.10.0 | Matheus Rodrigues | FEAT | Scoped navigation / Rotas e menus por acesso
  * @history 2026-12-17 | 0.9.1 | Matheus Rodrigues | FIX | Login QA / Ajustes de acesso após QA
@@ -120,7 +121,7 @@ test('27 • cliente web e MongoDB • ativação, sessão, troca, saída e canc
     if (label !== 'gestor') {
       assert.ok(page.restricted);
       assert.ok(!page.pages.includes('dashboard'));
-      assert.ok(!page.pages.includes('settings'));
+      assert.equal(page.pages.includes('settings'), label === 'restrito');
     }
     assert.ok((await client.logout()).ended);
   }

@@ -8,10 +8,11 @@
  * @created 2026-12-17
  * @lastModified 2026-12-17
  * @modifiedBy Matheus Rodrigues
- * @version 0.10.0
+ * @version 0.12.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-17 | 0.12.0 | Matheus Rodrigues | FEAT | Persistent settings / Configurações persistentes e CEP
  * @history 2026-12-17 | 0.10.0 | Matheus Rodrigues | FEAT | Scoped navigation / Rotas e menus por acesso
  * @history 2026-12-17 | 0.6.0 | Matheus Rodrigues | TEST | Scoped authorization / Autorização por escopo
  */
@@ -116,9 +117,9 @@ test('27.1 • proprietário e gestor têm painel financeiro, gerente não receb
     }
   }
 });
-test('27.1 • veto financeiro bloqueia totais derivados e veto de categoria fecha configurações', () => {
+test('27.1 • veto financeiro bloqueia totais derivados e veto de categoria preserva as demais configurações', () => {
   const pages = screens(['manager'], { denials: ['finance.gross', 'category.rename'] });
-  assert.deepEqual(pages.sort(), ['orders', 'overview', 'people', 'products', 'sales', 'stock']);
+  assert.deepEqual(pages.sort(), ['orders', 'overview', 'people', 'products', 'sales', 'settings', 'stock']);
 });
 test('27.1 • funções personalizadas, concessão direta, veto e perfil combinado', () => {
   assert.deepEqual(screens([], { grants: ['staff.create'], custom: [['order.delivery']] }), ['overview', 'people', 'sales']);

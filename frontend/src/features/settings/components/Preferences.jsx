@@ -7,14 +7,16 @@
  * @created 2026-12-17
  * @lastModified 2026-12-17
  * @modifiedBy Matheus Rodrigues
- * @version 1.0.0
+ * @version 1.1.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-17 | 1.1.0 | Matheus Rodrigues | FEAT | Persistent settings / Configurações persistentes e CEP
  * @history 2026-12-17 | 1.0.0 | Matheus Rodrigues | FEAT | Settings demo / Demonstração de configurações
  */
 
-import { useState } from 'react'
+import PostalCode from './PostalCode.jsx'
+import { useState, useRef } from 'react'
 import { fields, days, modes } from '../services/demo.js'
 import { copyDay } from '../utils/rules.js'
 
@@ -41,16 +43,22 @@ function Logo({ value, change }) {
     try {
       const image = await createImageBitmap(file)
       const canvas = document.createElement('canvas')
-      const scale = Math.min(1, 320 / Math.max(image.width, image.height))
-      canvas.width = Math.max(1, Math.round(image.width * scale))
-      canvas.height = Math.max(1, Math.round(image.height * scale))
-      canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height)
+      let scale = Math.min(1, 320 / Math.max(image.width, image.height))
+      let logo
+      do {
+        canvas.width = Math.max(1, Math.round(image.width * scale))
+        canvas.height = Math.max(1, Math.round(image.height * scale))
+        canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height)
+        logo = canvas.toDataURL()
+        scale *= 0.75
+      } while (logo.length > 57000)
       image.close()
-      if (input.isConnected) change({ logo: canvas.toDataURL() })
+      if (input.isConnected) change({ logo })
     } catch { setError('Não foi possível abrir esta imagem.') }
   }
   return <div>
     {value.logo && <img width="80" alt="Logotipo da unidade" src={value.logo} />}
+    {change && value.logo && <button type="button" onClick={() => change({ logo: '' })}>Remover logotipo</button>}
     {change && <label>Logotipo · PNG ou JPEG até 1 MB<input type="file" accept="image/png,image/jpeg" onChange={select} /></label>}
     {error && <small role="alert">{error}</small>}
   </div>
@@ -91,7 +99,10 @@ function Week({ value, change, errors }) {
   </>
 }
 
-export default function Preferences({ group, value, change, errors }) {
+export default function Preferences({ group, value, change, errors, live = false }) {
+  const touched = useRef(new Set())
+  const [postal, setPostal] = useState(null)
+  if (group === 'audio') return <Toggle checked={value.sound} change={change && (sound => change({ sound }))}>Som neste dispositivo</Toggle>
   if (group === 'hours') return <Week {...{ value, change, errors }} />
   if (group === 'service') return <>
     <fieldset><legend>Modalidades disponíveis</legend>
@@ -119,17 +130,23 @@ export default function Preferences({ group, value, change, errors }) {
       </label>)}
       {errors[i] && <small role="alert">{errors[i]}</small>}
     </div>)}
-    <Toggle checked={value.sound} change={change && (sound => change({ sound }))}>Som neste dispositivo</Toggle>
+    {!live && <Toggle checked={value.sound} change={change && (sound => change({ sound }))}>Som neste dispositivo</Toggle>}
     <p>Os avisos visuais permanecem ativos mesmo sem som.</p>
   </>
-  return <>{group === 'identity' && <Logo value={value} change={change} />}<div className="pref-grid">{fields[group].map(([key, label, kind]) => (
+  return <>{group === 'identity' && <Logo value={value} change={change} />}
+    {live && change && group === 'address' && <PostalCode key={postal} zip={postal ?? ''} change={change} touched={touched} />}
+    <div className="pref-grid">{fields[group].filter(([key]) => Object.hasOwn(value, key)).map(([key, label, kind]) => (
     <label key={key}>{label}{change && kind === 'required' && ' *'}
       {!change || kind === 'locked' ? <strong>{value[key] || 'Não informado'}</strong>
         : kind === 'zone' ? <select value={value.zone} onChange={e => change({ zone: e.target.value })}>
           {Intl.supportedValuesOf('timeZone').map(zone => <option key={zone}>{zone}</option>)}
         </select> : <input type={['email', 'tel', 'url'].includes(kind) ? kind : 'text'} maxLength={150}
           required={kind === 'required'} value={value[key]} aria-invalid={!!errors[key]}
-          onChange={e => change({ [key]: key === 'uf' ? e.target.value.toUpperCase() : e.target.value })} />}
+          onChange={e => {
+            if (key === 'zip') setPostal(e.target.value)
+            touched.current.add(key)
+            change({ [key]: key === 'uf' ? e.target.value.toUpperCase() : e.target.value })
+          }} />}
       {errors[key] && <small role="alert">{errors[key]}</small>}
     </label>
   ))}</div></>

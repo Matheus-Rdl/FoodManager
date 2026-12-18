@@ -8,10 +8,11 @@
  * @created 2026-12-17
  * @lastModified 2026-12-17
  * @modifiedBy Matheus Rodrigues
- * @version 0.10.0
+ * @version 0.12.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-17 | 0.12.0 | Matheus Rodrigues | FEAT | Persistent settings / Configurações persistentes e CEP
  * @history 2026-12-17 | 0.10.0 | Matheus Rodrigues | FEAT | Scoped navigation / Rotas e menus por acesso
  * @history 2026-12-17 | 0.8.0 | Matheus Rodrigues | FEAT | Persistent audit / Auditoria persistente
  * @history 2026-12-17 | 0.7.0 | Matheus Rodrigues | FEAT | Device authorization / Autorização de dispositivos
@@ -25,6 +26,19 @@ const leadership = [...management, 'supervisor'];
 const reception = [...leadership, 'reception'];
 const counter = [...reception, 'attendant'];
 const catalog = new Map([
+  ['settings.read', { roles: management }],
+  ['settings.name', { id: 473, roles: management }],
+  ['settings.legal', { id: 474, roles: ['owner'] }],
+  ['settings.logo', { id: 476, roles: management }],
+  ['settings.address', { id: 477, roles: management }],
+  ['settings.contact', { id: 478, roles: management }],
+  ['settings.hours', { id: 479, roles: management }],
+  ['settings.days', { id: 480, roles: management }],
+  ['settings.history', { id: 484, roles: management }],
+  ['settings.service', { roles: management }],
+  ['settings.limits', { id: 487, roles: management }],
+  ['settings.alerts', { id: 488, roles: management }],
+  ['settings.region', { roles: management }],
   ['order.current', { id: 48, roles: counter }],
   ['product.create', { id: 127, roles: management }],
   ['report.finance', { id: 436, roles: management }],

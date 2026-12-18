@@ -7,10 +7,11 @@
  * @created 2026-12-17
  * @lastModified 2026-12-17
  * @modifiedBy Matheus Rodrigues
- * @version 1.0.0
+ * @version 1.1.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-17 | 1.1.0 | Matheus Rodrigues | FEAT | Persistent settings / Configurações persistentes e CEP
  * @history 2026-12-17 | 1.0.0 | Matheus Rodrigues | FEAT | Settings demo / Demonstração de configurações
  */
 
@@ -58,4 +59,15 @@ test('valida limites por modalidade e exige ordem crescente', () => {
     limits.rows[2].critical = critical
     assert.deepEqual(Object.keys(validate('limits', limits)), ['2'])
   }
+})
+
+test('28.2 • CEP preserva campos manuais, número e complemento', async () => {
+  const { mergeAddress } = await import('../src/features/settings/services/api.js')
+  const source = { street: 'Praça da Sé', district: 'Sé', city: 'São Paulo', uf: 'SP', number: '1', extra: 'sala' }
+  assert.deepEqual(mergeAddress(source, new Set(['district'])), { street: 'Praça da Sé', city: 'São Paulo', uf: 'SP' })
+})
+test('28.2 • empresa exige razão social e limites numéricos compatíveis com a API', () => {
+  assert.ok(validate('business', { legal:' ' }).legal)
+  assert.deepEqual(validate('business', { legal:'Empresa Modelo' }), {})
+  assert.ok(validate('limits', { rows:[{attention:'01', critical:'40'}] })[0])
 })

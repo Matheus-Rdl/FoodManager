@@ -8,10 +8,11 @@
  * @created 2026-12-17
  * @lastModified 2026-12-17
  * @modifiedBy Matheus Rodrigues
- * @version 0.10.0
+ * @version 0.12.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-17 | 0.12.0 | Matheus Rodrigues | FEAT | Persistent settings / Configurações persistentes e CEP
  * @history 2026-12-17 | 0.10.0 | Matheus Rodrigues | FEAT | Scoped navigation / Rotas e menus por acesso
  * @history 2026-12-17 | 0.7.0 | Matheus Rodrigues | FEAT | Device authorization / Autorização de dispositivos
  * @history 2026-12-17 | 0.6.0 | Matheus Rodrigues | FEAT | Scoped authorization / Autorização por escopo
@@ -65,6 +66,9 @@ export function evaluate(account, company, unit, action, resource) {
 
 // EN: A composite screen requires all the data it displays. No client-supplied scope.
 // PT: Uma tela composta exige todos os dados que exibe. Escopo definido pelo servidor.
+export const categoriesAllowed = allow => ['category.income', 'category.expense', 'category.child',
+  'category.rename', 'category.disable', 'category.enable'].every(allow);
+
 export function allowedPages(account, company, unit) {
   const pages = ['overview'];
   const allow = action => evaluate(account, company, unit, action, { company, unit }) === 'allow';
@@ -78,8 +82,7 @@ export function allowedPages(account, company, unit) {
   if (allow('screen.ownDeliveries')) pages.push('deliveries');
   if (allow('product.create')) pages.push('products');
   if (allow('screen.stock')) pages.push('stock');
-  if (all('category.income', 'category.expense', 'category.child', 'category.rename',
-    'category.disable', 'category.enable')) pages.push('settings');
+  if (allow('settings.read') || categoriesAllowed(allow)) pages.push('settings');
   // EN: Avoid reconstructing totals through another tab. PT: Evitar reconstrução de totais por outra aba.
   if (all('finance.overview', 'finance.gross', 'finance.received', 'finance.paid',
     'finance.result', 'finance.payables', 'finance.receivables')) {

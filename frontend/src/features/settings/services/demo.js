@@ -7,16 +7,19 @@
  * @created 2026-12-17
  * @lastModified 2026-12-17
  * @modifiedBy Matheus Rodrigues
- * @version 1.0.0
+ * @version 1.1.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-17 | 1.1.0 | Matheus Rodrigues | FEAT | Persistent settings / Configurações persistentes e CEP
  * @history 2026-12-17 | 1.0.0 | Matheus Rodrigues | FEAT | Settings demo / Demonstração de configurações
  */
 
 export const days = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo']
 export const modes = ['Salão', 'Viagem', 'Delivery']
 export const groups = {
+  business: ['Empresa', 'Razão social compartilhada entre unidades. CNPJ e código protegidos.'],
+  audio: ['Avisos sonoros', 'Preferência exclusiva deste navegador autorizado.'],
   identity: ['Identidade', 'Dados comerciais desta unidade.'],
   contact: ['Contatos', 'Canais de atendimento ao cliente.'],
   address: ['Endereço', 'Local de atendimento e retirada.'],
@@ -27,6 +30,7 @@ export const groups = {
 }
 // EN: Fields use stable keys. PT: Rótulos podem mudar sem alterar as chaves.
 export const fields = {
+  business: [['legal', 'Razão social', 'required'], ['tax', 'CNPJ', 'locked'], ['id', 'Código interno', 'locked']],
   identity: [
     ['name', 'Nome fantasia', 'required'], ['unit', 'Unidade', 'required'],
     ['legal', 'Razão social', 'locked'], ['tax', 'CNPJ', 'locked'], ['id', 'Código interno', 'locked'],

@@ -7,10 +7,11 @@
  * @created 2026-12-17
  * @lastModified 2026-12-17
  * @modifiedBy Matheus Rodrigues
- * @version 1.0.0
+ * @version 1.1.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-17 | 1.1.0 | Matheus Rodrigues | FEAT | Persistent settings / Configurações persistentes e CEP
  * @history 2026-12-17 | 1.0.0 | Matheus Rodrigues | FEAT | Settings demo / Demonstração de configurações
  */
 
@@ -20,6 +21,7 @@ export function copyDay(week, source, targets) {
 
 export function validate(group, data) {
   const errors = {}
+  if (group === 'business' && data.legal.trim().length < 2) errors.legal = 'Informe a razão social.'
   if (group === 'identity') {
     for (const key of ['name', 'unit']) if (!data[key]?.trim()) errors[key] = 'Preencha este campo.'
   }
@@ -36,11 +38,11 @@ export function validate(group, data) {
   }
   if (group === 'hours') data.week.forEach(({ open, from, to }, i) => {
     const time = /^([01]\d|2[0-3]):[0-5]\d$/
-    if (open && (!time.test(from) || !time.test(to) || from === to)) errors[i] = 'Informe horários válidos e diferentes.'
+    if (!time.test(from) || !time.test(to) || (open && from === to)) errors[i] = 'Informe horários válidos e diferentes.'
   })
   if (group === 'service' && !data.enabled[data.preferred]) errors.preferred = 'Ative ao menos uma modalidade e escolha uma opção ativa.'
   if (group === 'limits') data.rows.forEach(({ attention, critical }, i) => {
-    if (![attention, critical].every(n => /^\d+$/.test(n) && Number.isSafeInteger(+n) && +n > 0) ||
+    if (![attention, critical].every(n => /^[1-9]\d{0,7}$/.test(n) && Number.isSafeInteger(+n) && +n > 0) ||
         +attention >= +critical) errors[i] = 'Use minutos inteiros positivos. O limite crítico deve ser maior.'
   })
   return errors
