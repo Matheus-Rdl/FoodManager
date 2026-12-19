@@ -5,12 +5,13 @@
  * @description EN: Isolated login lab / PT: Laboratório de acesso isolado
  * @author Matheus Rodrigues
  * @created 2026-12-17
- * @lastModified 2026-12-18
+ * @lastModified 2026-12-19
  * @modifiedBy Matheus Rodrigues
- * @version 0.18.0-rc.1
+ * @version 0.18.0-rc.2
  * @status Development
  * @scope Test
  * @erpCore Specific
+ * @history 2026-12-19 | 0.18.0-rc.2 | Matheus Rodrigues | FIX | Effective job permissions / Permissões efetivas da função
  * @history 2026-12-18 | 0.18.0-rc.1 | Matheus Rodrigues | FIX | Managed account cleanup / Limpeza de contas gerenciadas
  * @history 2026-12-18 | 0.16.0 | Matheus Rodrigues | FEAT | Team assignments / Vínculos e funções por unidade
  * @history 2026-12-18 | 0.15.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
@@ -39,6 +40,7 @@ import { createDevices } from '../src/auth/devices.js';
 import { mongoDevices } from '../src/auth/deviceRepository.js';
 import { createAudit } from '../src/core/audit/service.js';
 import { mongoAudit } from '../src/core/audit/repository.js';
+import { createJobRightsResolver } from '../src/people/jobRightsResolver.js';
 
 // EN: Test-only fixture, no public provisioning route. PT: Dados isolados, sem rota pública de provisionamento.
 export async function startLab(webRoot = fileURLToPath(new URL('../../frontend/dist/', import.meta.url))) {
@@ -104,7 +106,8 @@ export async function startLab(webRoot = fileURLToPath(new URL('../../frontend/d
       codeHash: createHash('sha256').update(code).digest('hex'), expiresAt: Date.now() + 1800000 });
     const trail = createAudit({ ...scope, store: mongoAudit(connections, company, unit) });
     const devices = createDevices({ ...scope, trail, store: mongoDevices(connections, company, unit) });
-    const auth = createAuth({ ...scope, labUnit: unit, trail, devices, accounts: mongoAccounts(connections, company), write() {} });
+    const auth = createAuth({ ...scope, labUnit: unit, trail, devices, accounts: mongoAccounts(connections, company),
+      resolveJobRights: createJobRightsResolver(connections, { ...scope, labUnit: unit }), write() {} });
     server = createApp({ webRoot, setup: true, auth, connections, writeLog() {} }).listen(0, '127.0.0.1');
     await once(server, 'listening');
     return { origin: 'http://127.0.0.1:' + server.address().port, accounts, code, close };
@@ -118,7 +121,7 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
   try {
     if (!process.stdout.isTTY) throw new Error('Interactive terminal required');
     const lab = await startLab();
-    console.log('Laboratório 30.4.1 • janela privativa • ' + lab.origin);
+    console.log('Laboratório 30.4.2 • janela privativa • ' + lab.origin);
     console.log('Configuração inicial • ' + lab.origin + '/configurar');
     console.log('Dados fictícios exclusivos desta execução. Não compartilhe nem registre esta tela.');
     for (const row of lab.accounts) console.log(row.username, ' • ', row.password);

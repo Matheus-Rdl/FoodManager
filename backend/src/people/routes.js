@@ -5,12 +5,15 @@
  * @description EN: People directory and personal records / PT: Cadastro e consulta de pessoas
  * @author Matheus Rodrigues
  * @created 2026-12-18
- * @lastModified 2026-12-18
- * @modifiedBy Matheus Rodrigues
- * @version 0.18.0-rc.1
+ * @lastModified 2026-12-19
+ * @modifiedBy ERP Company (elaboração assistida)
+ * @version 0.18.0-rc.2
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-19 | 0.18.0-rc.2 | ERP Company | FIX | Technical reset boundary / Limite da redefinição técnica
+ * @history 2026-12-19 | 0.18.0-rc.2 | Matheus Rodrigues | FIX | Account lifecycle routes and validation / Rotas e validação do ciclo de vida das contas
+ * @history 2026-12-18 | 0.18.0-rc.2 | Matheus Rodrigues | FEAT | Account management routes / Rotas de gerenciamento de contas
  * @history 2026-12-18 | 0.18.0-rc.1 | Matheus Rodrigues | FEAT | Account creation and linking / Criação e vinculação de contas
  * @history 2026-12-18 | 0.16.0 | Matheus Rodrigues | FEAT | Team assignments / Vínculos e funções por unidade
  * @history 2026-12-18 | 0.15.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
@@ -58,7 +61,7 @@ export function mountPeople(app,{auth,connections,guard,handle,readToken}) {
   // EN: Account status is restricted to authorized management.
   // PT: A situação da conta é restrita à gestão autorizada.
   app.post(root+'/account',guard,validateBody({id:validId}),
-    run(a=>a.read && a.full && a.link,(store,{id})=>store.accountStatus(id)));
+    run(a=>a.manageAccount===true,async(store,{id})=>store.accountStatus(id)));
 
   // EN: Resolve account permissions from the primary job on the server.
   // PT: Resolver as permissões da conta pela função principal no servidor.
@@ -68,15 +71,44 @@ export function mountPeople(app,{auth,connections,guard,handle,readToken}) {
       const token=readToken(req,res);
       const device=res.locals.device;
       const input=res.locals.input;
+      // EN: Never cache account creation responses.
+      // PT: Nunca armazenar respostas de criação de contas em cache.
+      res.setHeader('Cache-Control','no-store');
       async function resolveBinding(ctx,id) {
+        if (rights(ctx).manageAccount!==true) throw new HttpProblem(403);
         const store=await peopleStore(connections,ctx);
         const job=await store.accountJob(id);
         if (job.id!==id || job.company!==ctx.company || job.unit!==ctx.unit) throw new HttpProblem(403);
         return accountBinding(job.primary,ctx);
       }
       const data=await auth.createAccount(token,device,input,resolveBinding);
-      // EN: Never cache the provisional password. PT: Nunca armazenar a senha provisória em cache.
+      sendData(res,data);
+    }));
+
+  // EN: Validate account lifecycle operations against the current person and unit.
+  // PT: Validar operações do ciclo da conta conforme a pessoa e a unidade atuais.
+  app.post(root+'/account/manage',guard,validateBody({id:validId,
+    action:v=>typeof v==='string' &&
+      ['suspend','reactivate','resetPassword','revokeSessions','terminate'].includes(v)}),
+    handle(async(req,res)=>{
+      const token=readToken(req,res);
+      const device=res.locals.device;
+      const input=res.locals.input;
+      // EN: Never cache account management; password resets remain technical-only.
+      // PT: Não armazenar gestão de contas em cache; redefinição permanece exclusiva do técnico.
       res.setHeader('Cache-Control','no-store');
+      async function resolveTarget(ctx,id,action) {
+        if (rights(ctx).manageAccount!==true) throw new HttpProblem(403);
+        const store=await peopleStore(connections,ctx);
+        const target=await store.accountTarget(id,action);
+        if (!target || target.id!==id || target.company!==ctx.company || target.unit!==ctx.unit ||
+            typeof target.username!=='string' || !target.username ||
+            target.action!==action) throw new HttpProblem(403);
+        return target;
+      }
+      // EN: The authentication service revalidates the trusted target before each write.
+      // PT: O serviço de autenticação revalida o vínculo confiável antes de cada gravação.
+      const data=await auth.manageAccount(token,device,input,resolveTarget);
       sendData(res,data);
     }));
 

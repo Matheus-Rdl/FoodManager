@@ -2,15 +2,17 @@
  * @file tests/people.test.mjs
  * @module People
  * @layer Tests
- * @description EN: People directory, professional assignments and account creation / PT: Cadastro de pessoas, vínculos profissionais e criação de contas
+ * @description EN: People directory, professional assignments and account lifecycle / PT: Cadastro de pessoas, vínculos profissionais e ciclo de vida das contas
  * @author Matheus Rodrigues
  * @created 2026-12-18
- * @lastModified 2026-12-18
- * @modifiedBy Matheus Rodrigues
- * @version 1.2.0
+ * @lastModified 2026-12-19
+ * @modifiedBy ERP Company (elaboração assistida)
+ * @version 1.3.1
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-19 | 1.3.1 | ERP Company | FIX | Technical reset regression / Regressão de redefinição técnica
+ * @history 2026-12-19 | 1.3.0 | Matheus Rodrigues | TEST | Account authorization and lifecycle management / Autorização e gerenciamento do ciclo de vida das contas
  * @history 2026-12-18 | 1.2.0 | Matheus Rodrigues | TEST | Account creation and linking / Criação e vinculação de contas
  * @history 2026-12-18 | 1.1.0 | Matheus Rodrigues | FEAT | Team assignments / Vínculos e funções por unidade
  * @history 2026-12-18 | 1.0.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
@@ -21,6 +23,8 @@ import assert from 'node:assert/strict'
 import {
   pageOf, code, initials, validCpf, directory, message,
   normalizeUsername, validUsername, accountStatus, createAccount, accountMessage,
+  canManageAccount, validAccountAction, canAccountAction, manageAccount,
+  accountState, accountSuccess,
 } from '../src/features/people/model.js'
 import { resetWorkspace } from '../src/features/auth/services/pageAccess.js'
 
@@ -243,4 +247,313 @@ test('30.4.1 • orientar consulta da situação após falha desconhecida',()=>{
   assert.match(accountMessage({}),/situação da conta/)
   assert.match(accountMessage({status:500}),/situação da conta/)
   assert.match(accountMessage({status:503}),/situação da conta/)
+})
+
+// EN: Account authorization and lifecycle management.
+// PT: Autorização e gerenciamento do ciclo de vida das contas.
+
+const accountPermissions={
+  read:true,
+  full:true,
+  link:true,
+  manageAccount:true,
+}
+const localPerson={id:'person-01',shared:false}
+const lifecycleActions=['suspend','reactivate','revokeSessions','terminate']
+
+const linkedAccount={
+  id:'person-01',
+  linked:true,
+  available:false,
+  primary:{id:'job-01',name:'Atendente'},
+  account:{
+    username:'ana.silva',
+    active:true,
+    member:true,
+    manageable:true,
+    mustChangePassword:false,
+    requiresReset:false,
+    actions:{
+      suspend:true,
+      reactivate:false,
+      resetPassword:true,
+      revokeSessions:true,
+      terminate:true,
+    },
+  },
+}
+
+test('30.4.2 • permitir aba de conta somente com autorização explícita',()=>{
+  assert.equal(canManageAccount({access:accountPermissions},localPerson),true)
+  for (const key of Object.keys(accountPermissions)) {
+    assert.equal(canManageAccount({
+      access:{...accountPermissions,[key]:false},
+    },localPerson),false)
+  }
+})
+test('30.4.2 • não presumir autorização de gerenciamento ausente',()=>{
+  assert.equal(canManageAccount({
+    access:{read:true,full:true,link:true},
+  },localPerson),false)
+  assert.equal(canManageAccount({
+    access:{...accountPermissions,manageAccount:1},
+  },localPerson),false)
+  assert.equal(canManageAccount({
+    access:{...accountPermissions,manageAccount:'true'},
+  },localPerson),false)
+})
+test('30.4.2 • impedir gerenciamento de pessoas compartilhadas',()=>{
+  assert.equal(canManageAccount({
+    access:accountPermissions,
+  },{...localPerson,shared:true}),false)
+})
+test('30.4.2 • impedir abertura da aba sem pessoa ou permissões',()=>{
+  assert.equal(canManageAccount(null,localPerson),false)
+  assert.equal(canManageAccount({},localPerson),false)
+  assert.equal(canManageAccount({access:accountPermissions},null),false)
+  assert.equal(canManageAccount({access:accountPermissions},undefined),false)
+})
+test('30.4.2 • reconhecer somente operações previstas de gerenciamento',()=>{
+  for (const action of lifecycleActions) {
+    assert.equal(validAccountAction(action),true)
+  }
+  for (const action of [
+    '',null,undefined,123,'delete','grant','owner',
+    'syncPermissions','Suspend',' suspend ',
+    '__proto__','constructor',{},
+  ]) {
+    assert.equal(validAccountAction(action),false)
+  }
+})
+test('30.4.2 • exibir somente ações autorizadas pelo servidor',()=>{
+  assert.equal(canAccountAction(linkedAccount,'suspend'),true)
+  assert.equal(canAccountAction(linkedAccount,'reactivate'),false)
+  assert.equal(canAccountAction(linkedAccount,'resetPassword'),false)
+  assert.equal(canAccountAction(linkedAccount,'revokeSessions'),true)
+  assert.equal(canAccountAction(linkedAccount,'terminate'),true)
+  assert.equal(canAccountAction(linkedAccount,'delete'),false)
+})
+test('30.4.2 • impedir operações em contas não gerenciáveis',()=>{
+  const status={
+    ...linkedAccount,
+    account:{...linkedAccount.account,manageable:false},
+  }
+  for (const action of lifecycleActions) {
+    assert.equal(canAccountAction(status,action),false)
+  }
+})
+test('30.4.2 • não presumir ações quando a autorização estiver ausente',()=>{
+  for (const status of [
+    null,
+    undefined,
+    {},
+    {linked:false,account:null},
+    {linked:true,account:null},
+    {...linkedAccount,linked:false},
+    {...linkedAccount,account:{...linkedAccount.account,manageable:undefined}},
+    {...linkedAccount,account:{...linkedAccount.account,actions:undefined}},
+    {...linkedAccount,account:{...linkedAccount.account,actions:{suspend:1}}},
+    {...linkedAccount,account:{...linkedAccount.account,actions:{suspend:'true'}}},
+  ]) {
+    assert.equal(canAccountAction(status,'suspend'),false)
+  }
+})
+test('30.4.2 • distinguir conta inexistente, restrita e desconhecida',()=>{
+  assert.equal(accountState(null).key,'unknown')
+  assert.equal(accountState({linked:false,account:null}).key,'unlinked')
+  assert.equal(accountState({linked:true,account:null}).key,'restricted')
+  assert.equal(accountState({linked:true,account:{}}).key,'unknown')
+})
+test('30.4.2 • identificar conta ativa e primeiro acesso pendente',()=>{
+  assert.deepEqual(accountState(linkedAccount),{
+    key:'active',
+    label:'Conta ativa',
+  })
+  const status={
+    ...linkedAccount,
+    account:{...linkedAccount.account,mustChangePassword:true},
+  }
+  assert.deepEqual(accountState(status),{
+    key:'temporary',
+    label:'Primeiro acesso pendente',
+  })
+})
+test('30.4.2 • identificar necessidade de redefinição da senha',()=>{
+  const status={
+    ...linkedAccount,
+    account:{
+      ...linkedAccount.account,
+      mustChangePassword:true,
+      requiresReset:true,
+    },
+  }
+  assert.deepEqual(accountState(status),{
+    key:'reset',
+    label:'Redefinição de senha necessária',
+  })
+})
+test('30.4.2 • distinguir suspensão de encerramento do vínculo',()=>{
+  const suspended={
+    ...linkedAccount,
+    account:{...linkedAccount.account,active:false,member:true},
+  }
+  const terminated={
+    ...linkedAccount,
+    account:{...linkedAccount.account,active:false,member:false},
+  }
+  assert.deepEqual(accountState(suspended),{
+    key:'suspended',
+    label:'Conta suspensa',
+  })
+  assert.deepEqual(accountState(terminated),{
+    key:'terminated',
+    label:'Vínculo encerrado',
+  })
+})
+test('30.4.2 • priorizar vínculo encerrado sobre outros estados',()=>{
+  const status={
+    ...linkedAccount,
+    account:{
+      ...linkedAccount.account,
+      active:true,
+      member:false,
+      requiresReset:true,
+      mustChangePassword:true,
+    },
+  }
+  assert.equal(accountState(status).key,'terminated')
+})
+test('30.4.2 • consultar estado e permissões sem alterar os dados originais',()=>{
+  const original=structuredClone(linkedAccount)
+  accountState(linkedAccount)
+  for (const action of lifecycleActions) {
+    canAccountAction(linkedAccount,action)
+  }
+  assert.deepEqual(linkedAccount,original)
+})
+test('30.4.2 • enviar somente identificador e operação ao gerenciar conta',async t=>{
+  const calls=[]
+  const data={active:false,requiresReset:false}
+  t.mock.method(globalThis,'fetch',async(url,options)=>{
+    calls.push({url,options})
+    return new Response(JSON.stringify({data}),{status:200})
+  })
+  const result=await manageAccount('person-01','suspend')
+  assert.deepEqual(result,data)
+  assert.equal(calls.length,1)
+  assert.equal(calls[0].url,'/api/v1/people/account/manage')
+  assert.equal(calls[0].options.method,'POST')
+  assert.equal(calls[0].options.cache,'no-store')
+  assert.equal(calls[0].options.credentials,'same-origin')
+  assert.equal(calls[0].options.redirect,'error')
+  assert.deepEqual(JSON.parse(calls[0].options.body),{
+    id:'person-01',
+    action:'suspend',
+  })
+})
+test('30.4.2 • manter o mesmo contrato de requisição para todas as operações',async t=>{
+  const calls=[]
+  t.mock.method(globalThis,'fetch',async(url,options)=>{
+    calls.push({url,body:JSON.parse(options.body)})
+    return new Response(JSON.stringify({data:{}}),{status:200})
+  })
+  for (const action of lifecycleActions) {
+    await manageAccount('person-01',action)
+  }
+  assert.deepEqual(calls,lifecycleActions.map(action=>({
+    url:'/api/v1/people/account/manage',
+    body:{id:'person-01',action},
+  })))
+})
+test('30.4.2 • rejeitar operações inválidas antes da comunicação',async t=>{
+  const fetchMock=t.mock.method(globalThis,'fetch',async()=>{
+    assert.fail('A requisição não deveria ser executada')
+  })
+  for (const [id,action] of [
+    ['','suspend'],
+    [' ','suspend'],
+    [null,'suspend'],
+    [undefined,'suspend'],
+    [123,'suspend'],
+    ['person-01',''],
+    ['person-01',null],
+    ['person-01',undefined],
+    ['person-01','delete'],
+    ['person-01','grant'],
+    ['person-01','syncPermissions'],
+    ['person-01',{action:'suspend'}],
+  ]) {
+    await assert.rejects(
+      ()=>manageAccount(id,action),
+      error=>error.status===422,
+    )
+  }
+  assert.equal(fetchMock.mock.callCount(),0)
+})
+test('30.4.2 • preservar erros de gerenciamento retornados pelo servidor',async t=>{
+  for (const status of [401,403,404,409,422,429,503]) {
+    const mock=t.mock.method(globalThis,'fetch',async()=>{
+      return new Response(JSON.stringify({error:{status}}),{status})
+    })
+    try {
+      await assert.rejects(
+        ()=>manageAccount('person-01','suspend'),
+        error=>error.status===status,
+      )
+      assert.equal(mock.mock.callCount(),1)
+    } finally {
+      mock.mock.restore()
+    }
+  }
+})
+test('30.4.2 • não repetir operações em caso de falha de comunicação',async t=>{
+  const fetchMock=t.mock.method(globalThis,'fetch',async()=>{
+    throw new TypeError('Network error')
+  })
+  for (const action of lifecycleActions) {
+    await assert.rejects(()=>manageAccount('person-01',action))
+  }
+  assert.equal(fetchMock.mock.callCount(),lifecycleActions.length)
+})
+test('30.4.2 • respeitar cancelamento da solicitação de gerenciamento',async t=>{
+  const controller=new AbortController()
+  const fetchMock=t.mock.method(globalThis,'fetch',async(url,options)=>{
+    assert.equal(options.signal.aborted,true)
+    throw options.signal.reason
+  })
+  controller.abort()
+  await assert.rejects(
+    ()=>manageAccount('person-01','suspend',controller.signal),
+    error=>error.name==='AbortError',
+  )
+  assert.equal(fetchMock.mock.callCount(),1)
+})
+test('30.4.2 • redefinição técnica não pode ser solicitada pela gestão de pessoas',async t=>{
+  const fetchMock=t.mock.method(globalThis,'fetch',async()=>{
+    assert.fail('A redefinição técnica não deve utilizar esta rota')
+  })
+  const original=structuredClone(directory.state)
+  await assert.rejects(()=>manageAccount('person-01','resetPassword'),{status:422})
+  assert.equal(fetchMock.mock.callCount(),0)
+  assert.deepEqual(directory.state,original)
+})
+test('30.4.2 • apresentar mensagens específicas das operações concluídas',()=>{
+  assert.match(accountSuccess('suspend'),/suspensa/)
+  assert.match(accountSuccess('reactivate'),/reativada/)
+  assert.match(accountSuccess('revokeSessions'),/Sessões encerradas/)
+  assert.match(accountSuccess('terminate'),/Vínculo/)
+})
+test('30.4.2 • não expor informações sensíveis nas mensagens de erro',()=>{
+  const error={
+    status:403,
+    message:'Senha-Ficticia-123!',
+    password:'Senha-Ficticia-123!',
+    passwordHash:'hash-ficticio',
+    token:'token-ficticio',
+  }
+  const result=accountMessage(error)
+  assert.match(result,/autorização/)
+  assert.equal(result.includes(error.password),false)
+  assert.equal(result.includes(error.passwordHash),false)
+  assert.equal(result.includes(error.token),false)
 })

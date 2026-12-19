@@ -2,31 +2,53 @@
  * @file src/features/people/Account.jsx
  * @module People
  * @layer UI
- * @description EN: Account creation and linking / PT: Criação e vinculação de contas de acesso
+ * @description EN: Account creation, linking and lifecycle management / PT: Criação, vinculação e gerenciamento de contas de acesso
  * @author Matheus Rodrigues
  * @created 2026-12-18
- * @lastModified 2026-12-18
- * @modifiedBy Matheus Rodrigues
- * @version 1.0.0
+ * @lastModified 2026-12-19
+ * @modifiedBy ERP Company (elaboração assistida)
+ * @version 1.1.1
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-19 | 1.1.1 | ERP Company | FIX | Technical reset guidance / Orientação de redefinição técnica
+ * @history 2026-12-19 | 1.1.0 | Matheus Rodrigues | FEAT | Account lifecycle management / Gerenciamento do ciclo de vida das contas
  * @history 2026-12-18 | 1.0.0 | Matheus Rodrigues | FEAT | Account creation and linking / Criação e vinculação de contas
  */
 
 import { useEffect, useRef, useState } from 'react'
-import { FiUserPlus, FiShield, FiRefreshCw, FiEye, FiEyeOff } from 'react-icons/fi'
-import { accountStatus, createAccount, accountMessage, normalizeUsername, validUsername } from './model.js'
+import { FiUserPlus, FiShield, FiRefreshCw, FiEye, FiEyeOff, FiLock, FiUnlock, FiLogOut, FiUserX } from 'react-icons/fi'
+import { accountStatus, createAccount, accountMessage, normalizeUsername, validUsername,
+  manageAccount, canAccountAction, accountState, accountSuccess } from './model.js'
 
 const date = value => new Date(value).toLocaleString('pt-BR')
 
+// EN: Account actions require explicit confirmation and server authorization.
+// PT: As ações da conta exigem confirmação explícita e autorização do servidor.
+const actions = [
+  { key: 'suspend', label: 'Suspender acesso', icon: FiLock,
+    confirm: 'Suspender o acesso desta pessoa? As sessões serão encerradas, mas o vínculo profissional será preservado.' },
+  { key: 'reactivate', label: 'Reativar acesso', icon: FiUnlock,
+    confirm: 'Reativar o acesso desta pessoa? Será necessário realizar um novo login.' },
+  { key: 'revokeSessions', label: 'Encerrar sessões', icon: FiLogOut,
+    confirm: 'Encerrar todas as sessões desta conta? A pessoa precisará entrar novamente no sistema.' },
+  { key: 'terminate', label: 'Encerrar vínculo da conta', icon: FiUserX,
+    confirm: 'Encerrar o vínculo desta conta de acesso? O acesso será bloqueado e as sessões serão encerradas. O histórico será preservado.' },
+]
+
 export default function Account({ id }) {
+  return <AccountPanel key={id} id={id} />
+}
+
+function AccountPanel({ id }) {
   const [account, set] = useState(null)
   const [username, change] = useState('')
   const [credentials, issued] = useState(null)
   const [visible, show] = useState(false)
   const [error, fail] = useState('')
+  const [success, notify] = useState('')
   const [busy, wait] = useState(false)
+  const [operation, performing] = useState('')
   const [attempt, retry] = useState(0)
   const pending = useRef(null)
 
@@ -52,6 +74,7 @@ export default function Account({ id }) {
   function refresh() {
     if (pending.current || credentials) return
     fail('')
+    notify('')
     set(null)
     retry(n => n + 1)
   }
@@ -63,11 +86,12 @@ export default function Account({ id }) {
     if (!window.confirm('Criar a conta de acesso para esta pessoa com o usuário ' + name + '?')) return
     const c = new AbortController()
     pending.current = c
-    wait(true); fail('')
+    performing('create')
+    wait(true); fail(''); notify('')
     try {
       const result = await createAccount(id, name, c.signal)
       if (c.signal.aborted) return
-      issued(result)
+      issued({ ...result, action: 'create' })
       show(false)
       change('')
       set(current => ({
@@ -90,7 +114,48 @@ export default function Account({ id }) {
       }
     } finally {
       if (pending.current === c) pending.current = null
-      if (!c.signal.aborted) wait(false)
+      if (!c.signal.aborted) {
+        wait(false)
+        performing('')
+      }
+    }
+  }
+
+  // EN: Execute only actions explicitly authorized by the current account status.
+  // PT: Executar somente ações autorizadas explicitamente pela situação atual da conta.
+  async function execute(action) {
+    if (pending.current || busy || credentials || !canAccountAction(account, action.key)) return
+    if (!window.confirm(action.confirm)) return
+    const c = new AbortController()
+    pending.current = c
+    performing(action.key)
+    wait(true); fail(''); notify('')
+    try {
+      await manageAccount(id, action.key, c.signal)
+      if (c.signal.aborted) return
+
+      notify(accountSuccess(action.key))
+      set(null)
+
+      // EN: Refresh authoritative state without repeating the operation.
+      // PT: Atualizar a situação oficial sem repetir a operação.
+      try {
+        const current = await accountStatus(id, c.signal)
+        if (!c.signal.aborted) set(current)
+      } catch (e) {
+        if (!c.signal.aborted) fail(accountMessage(e))
+      }
+    } catch (e) {
+      if (!c.signal.aborted) {
+        fail(accountMessage(e))
+        set(null)
+      }
+    } finally {
+      if (pending.current === c) pending.current = null
+      if (!c.signal.aborted) {
+        wait(false)
+        performing('')
+      }
     }
   }
 
@@ -100,41 +165,47 @@ export default function Account({ id }) {
     issued(null)
     show(false)
     fail('')
+    notify('')
     set(null)
     retry(n => n + 1)
   }
 
   if (!account && error && !credentials) return <section className="p-card p-account">
     <h2>Conta de acesso</h2>
+    {success && <p role="status">{success}</p>}
     <p role="alert">{error}</p>
     <button type="button" disabled={busy} onClick={refresh}><FiRefreshCw />Consultar situação da conta</button>
   </section>
 
   if (!account && !credentials) return <section className="p-card p-account">
     <h2>Conta de acesso</h2>
+    {success && <p role="status">{success}</p>}
     <p role="status">Consultando conta de acesso…</p>
   </section>
 
   const linked = account?.account
+  const state = accountState(account)
+  const availableActions = actions.filter(action => canAccountAction(account, action.key))
 
-  return <section className="p-card p-account">
+  return <section className="p-card p-account" aria-busy={busy}>
     <div className="p-bar">
       <h2><FiShield /> Conta de acesso</h2>
-      <span className={account?.linked ? 'p-badge' : 'p-muted'}>
-        {account?.linked ? 'Conta vinculada' : 'Sem conta'}
+      <span className={account?.linked ? 'p-badge' : 'p-muted'} data-state={state.key}>
+        {state.label}
       </span>
     </div>
 
-    <p>As permissões iniciais são definidas pela função principal da pessoa nesta unidade.</p>
+    <p>Nas contas gerenciadas, os acessos seguem a função principal atual, respeitando os vetos existentes.</p>
 
     <dl>
       <div><dt>Função principal</dt><dd>{account?.primary?.name || 'Não definida'}</dd></div>
-      <div><dt>Situação da conta</dt><dd>{account?.linked ? 'Vinculada' : 'Não criada'}</dd></div>
+      <div><dt>Situação da conta</dt><dd>{state.label}</dd></div>
       {linked && <>
         <div><dt>Nome de usuário</dt><dd>{linked.username}</dd></div>
         <div><dt>Acesso</dt><dd>{linked.active ? 'Ativo' : 'Inativo'}</dd></div>
         <div><dt>Vínculo</dt><dd>{linked.member ? 'Ativo' : 'Inativo'}</dd></div>
-        <div><dt>Senha</dt><dd>{linked.mustChangePassword ? 'Alteração obrigatória' : 'Sem alteração obrigatória'}</dd></div>
+        <div><dt>Senha</dt><dd>{linked.requiresReset ? 'Redefinição necessária' :
+          linked.mustChangePassword ? 'Alteração obrigatória' : 'Sem alteração obrigatória'}</dd></div>
       </>}
     </dl>
 
@@ -157,12 +228,42 @@ export default function Account({ id }) {
         <p>A senha provisória será gerada automaticamente e terá validade de 24 horas.</p>
         <div className="p-flex">
           <button className="p-main" disabled={busy || !validUsername(username)}>
-            <FiUserPlus />{busy ? 'Criando conta…' : 'Criar conta'}
+            <FiUserPlus />{operation === 'create' ? 'Criando conta…' : 'Criar conta'}
           </button>
           <button type="button" disabled={busy} onClick={() => change('')}>Limpar</button>
         </div>
       </fieldset>
     </form>}
+
+    {linked && !credentials && linked.manageable !== true && <p className="p-muted">
+      Esta conta não pode ser gerenciada por seu perfil nesta unidade.
+    </p>}
+
+    {linked && !credentials && linked.manageable === true && <section className="p-account-actions">
+      <h3>Gerenciamento da conta</h3>
+      <p>As operações disponíveis dependem da situação da conta e das suas permissões.</p>
+
+      {linked.active === false && linked.member === true && <p>
+        O acesso está suspenso. O cadastro e o vínculo profissional permanecem preservados.
+      </p>}
+
+      {linked.requiresReset === true && <p>
+        A conta necessita de uma nova senha provisória. Solicite a redefinição ao administrador técnico.
+      </p>}
+
+      {availableActions.length > 0 ? <div className="p-flex">
+        {availableActions.map(action => {
+          const Icon = action.icon
+          return <button key={action.key} type="button"
+            className={action.key === 'terminate' ? 'p-account-danger' :
+              action.key === 'reactivate' ? 'p-main' : undefined}
+            disabled={busy}
+            onClick={() => execute(action)}>
+            <Icon />{operation === action.key ? 'Processando…' : action.label}
+          </button>
+        })}
+      </div> : <p className="p-muted">Nenhuma operação disponível para a situação atual da conta.</p>}
+    </section>}
 
     {credentials && <section className="p-credentials" aria-label="Credenciais provisórias">
       <h3>Conta criada com sucesso</h3>
@@ -182,11 +283,13 @@ export default function Account({ id }) {
       </label>
       <dl>
         <div><dt>Válida até</dt><dd>{date(credentials.expiresAt)}</dd></div>
-        <div><dt>Primeiro acesso</dt><dd>Alteração obrigatória da senha</dd></div>
+        <div><dt>Próximo acesso</dt><dd>Alteração obrigatória da senha</dd></div>
       </dl>
       <p>Por segurança, a senha não será exibida novamente após fechar esta seção ou sair da página.</p>
       <button className="p-main" type="button" disabled={busy} onClick={dismiss}>Concluir</button>
     </section>}
+
+    {success && !credentials && <p className="p-account-success" role="status">{success}</p>}
 
     {error && <p role="alert">{error}</p>}
 

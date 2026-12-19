@@ -6,12 +6,15 @@
  *              PT: Criação de contas, primeiro acesso e limpeza isolada.
  * @author Matheus Rodrigues
  * @created 2026-12-18
- * @lastModified 2026-12-18
- * @modifiedBy Matheus Rodrigues
- * @version 0.18.0-rc.1
+ * @lastModified 2026-12-19
+ * @modifiedBy ERP Company (elaboração assistida)
+ * @version 0.18.0-rc.2
  * @status Development
  * @scope Test
  * @erpCore Specific
+ * @history 2026-12-19 | 0.18.0-rc.2 | ERP Company | FIX | Preserve authorized browser in integration test / Preservar navegador autorizado no teste de integração
+ * @history 2026-12-19 | 0.18.0-rc.2 | ERP Company | FIX | Promotion and session regression / Regressão de promoção e sessões
+ * @history 2026-12-19 | 0.18.0-rc.2 | Matheus Rodrigues | TEST | Account suspension and reactivation / Suspensão e reativação de contas
  * @history 2026-12-18 | 0.18.0-rc.1 | Matheus Rodrigues | TEST | First access and isolated cleanup / Primeiro acesso e limpeza isolada
  * @history 2026-12-18 | 0.18.0-rc.1 | Matheus Rodrigues | TEST | Account creation and linking / Criação e vinculação de contas
  */
@@ -81,6 +84,15 @@ test('30.4.1 • criação de conta, autorização, duplicidade e primeiro acess
 	const auth = createAuthApi(request);
 	const enter = ({ username, password }, pin) => auth.login(username, password, pin);
 
+	// EN: Switch operators without revoking the browser or the saved session.
+	// PT: Alternar operadores sem revogar o navegador ou a sessão preservada.
+	function forgetSessionCookie() {
+		assert.ok([...cookies.keys()].some(key => key.startsWith('fm_device_')));
+		for (const key of cookies.keys()) {
+			if (key.startsWith('fm_session_')) cookies.delete(key);
+		}
+	}
+
 	const post = (path, data) => request(path, {
 		method: 'POST',
 		headers: { 'Content-Type': 'application/json' },
@@ -90,6 +102,7 @@ test('30.4.1 • criação de conta, autorização, duplicidade e primeiro acess
 	const people = (path, data) => post('/api/v1/people' + path, data);
 	const status = id => people('/account', { id });
 	const create = (id, username) => people('/account/create', { id, username });
+	const manage = (id, action) => people('/account/manage', { id, action });
 
 	const catalog = async () => {
 		const response = await request('/api/v1/catalogs');
@@ -162,6 +175,7 @@ test('30.4.1 • criação de conta, autorização, duplicidade e primeiro acess
 	// EN: Anonymous requests must fail closed.
 	// PT: Solicitações anônimas devem ser recusadas.
 	assert.equal((await create(randomUUID(), username)).status, 401);
+	assert.equal((await manage(randomUUID(), 'suspend')).status, 401);
 
 	assert.ok((await enter(accounts[0], code)).activated);
 
@@ -236,6 +250,8 @@ test('30.4.1 • criação de conta, autorização, duplicidade e primeiro acess
 
 	assert.equal((await status(person.id)).status, 403);
 	assert.equal((await create(person.id, username)).status, 403);
+	assert.equal((await manage(person.id, 'suspend')).status, 403);
+	assert.equal((await manage(person.id, 'reactivate')).status, 403);
 
 	assert.ok((await auth.logout()).ended);
 	assert.equal((await enter(accounts[0])).operator, accounts[0].username);
@@ -287,6 +303,11 @@ test('30.4.1 • criação de conta, autorização, duplicidade e primeiro acess
 	assert.equal(linkedData.account.active, true);
 	assert.equal(linkedData.account.member, true);
 	assert.equal(linkedData.account.mustChangePassword, true);
+	assert.equal(linkedData.account.manageable, true);
+	assert.equal(linkedData.account.actions.suspend, true);
+	assert.equal(linkedData.account.actions.reactivate, false);
+	assert.equal(linkedData.account.actions.resetPassword, false);
+	assert.equal((await manage(person.id, 'resetPassword')).status, 403);
 
 	// EN: Account status must not expose authentication secrets.
 	// PT: A situação da conta não deve expor segredos de autenticação.
@@ -399,6 +420,8 @@ test('30.4.1 • criação de conta, autorização, duplicidade e primeiro acess
 	// PT: Uma conta recém-criada não pode gerenciar outras contas.
 	assert.equal((await status(person.id)).status, 403);
 	assert.equal((await create(second.id, duplicate)).status, 403);
+	assert.equal((await manage(person.id, 'suspend')).status, 403);
+	assert.equal((await manage(second.id, 'suspend')).status, 403);
 
 	assert.ok((await auth.page('settings')).restricted);
 	assert.ok((await auth.page('financial-overview')).restricted);
@@ -437,7 +460,11 @@ test('30.4.1 • criação de conta, autorização, duplicidade e primeiro acess
 	assert.ok(!stored.includes(created.password));
 	assert.ok(!stored.includes(permanent));
 
-	assert.ok((await auth.logout()).ended);
+	// EN: Preserve an authenticated session for remote revocation checks.
+	// PT: Preservar uma sessão autenticada para verificar a revogação remota.
+	const employeeCookies = new Map(cookies);
+
+	forgetSessionCookie();
 
 	// EN: Administrative status reflects the completed first access.
 	// PT: A situação administrativa reflete o primeiro acesso concluído.
@@ -452,7 +479,185 @@ test('30.4.1 • criação de conta, autorização, duplicidade e primeiro acess
 	assert.equal(completedData.linked, true);
 	assert.equal(completedData.account.username, created.username);
 	assert.equal(completedData.account.mustChangePassword, false);
+	assert.equal(completedData.account.manageable, true);
+	assert.equal(completedData.account.requiresReset, false);
 
+	// EN: Reject invalid operations and client-supplied authentication fields.
+	// PT: Recusar operações inválidas e campos de autenticação enviados pelo cliente.
+	assert.equal((await manage(person.id, 'invalid')).status, 422);
+	assert.equal((await manage(person.id, 'reactivate')).status, 409);
+
+	for (const fields of [
+		{ active: false },
+		{ member: false },
+		{ password: 'InvalidPassword!123' },
+		{ roles: ['owner'] },
+		{ grants: ['access.edit'] },
+		{ company: 'beta' },
+		{ unit: 'other' },
+	]) {
+		const response = await people('/account/manage', {
+			id: person.id,
+			action: 'suspend',
+			...fields,
+		});
+
+		assert.equal(response.status, 422);
+	}
+
+	// EN: Suspend access without removing the professional relationship.
+	// PT: Suspender o acesso sem remover o vínculo profissional.
+	const suspended = await manage(person.id, 'suspend');
+
+	assert.equal(suspended.status, 200);
+	assert.equal(suspended.headers.get('cache-control'), 'no-store');
+
+	const suspendedData = (await suspended.json()).data;
+
+	assert.equal(suspendedData.active, false);
+
+	const suspendedRecord = await repository.byName(created.username);
+
+	assert.equal(suspendedRecord.active, false);
+	assert.equal(suspendedRecord.member, true);
+	assert.equal(suspendedRecord.managedAccount, true);
+	assert.equal(suspendedRecord.actor, person.id);
+	assert.equal(suspendedRecord.company, owner.company);
+	assert.equal(suspendedRecord.passwordHash, updated.passwordHash);
+
+	assert.deepEqual(suspendedRecord.units, updated.units);
+	assert.deepEqual(suspendedRecord.access, updated.access);
+	assert.deepEqual(suspendedRecord.sessions, []);
+	assert.ok(!suspendedRecord.firstGrant);
+
+	const suspendedStatus = await status(person.id);
+
+	assert.equal(suspendedStatus.status, 200);
+
+	const suspendedAccount = (await suspendedStatus.json()).data;
+
+	assert.equal(suspendedAccount.linked, true);
+	assert.equal(suspendedAccount.available, false);
+	assert.equal(suspendedAccount.primary.id, primary.id);
+	assert.equal(suspendedAccount.account.active, false);
+	assert.equal(suspendedAccount.account.member, true);
+	assert.equal(suspendedAccount.account.manageable, true);
+	assert.equal(suspendedAccount.account.actions.suspend, false);
+	assert.equal(suspendedAccount.account.actions.reactivate, true);
+
+	assert.equal((await manage(person.id, 'suspend')).status, 409);
+
+	// EN: A previously authenticated session must no longer grant access.
+	// PT: Uma sessão autenticada anteriormente não deve mais conceder acesso.
+	const ownerCookies = new Map(cookies);
+
+	cookies.clear();
+
+	for (const [key, value] of employeeCookies) {
+		cookies.set(key, value);
+	}
+
+	assert.ok((await auth.read()).denied);
+	assert.ok((await auth.page('overview')).denied);
+
+	assert.ok((await auth.login(
+		created.username,
+		permanent,
+	)).denied);
+
+	cookies.clear();
+
+	for (const [key, value] of ownerCookies) {
+		cookies.set(key, value);
+	}
+
+	assert.equal((await auth.read()).operator, accounts[0].username);
+
+	// EN: Reactivation must preserve identity, credentials and permissions.
+	// PT: A reativação deve preservar identidade, credenciais e permissões.
+	const reactivated = await manage(person.id, 'reactivate');
+
+	assert.equal(reactivated.status, 200);
+	assert.equal(reactivated.headers.get('cache-control'), 'no-store');
+
+	const reactivatedData = (await reactivated.json()).data;
+
+	assert.equal(reactivatedData.active, true);
+	assert.equal(reactivatedData.requiresReset, false);
+
+	const reactivatedRecord = await repository.byName(created.username);
+
+	assert.equal(reactivatedRecord.active, true);
+	assert.equal(reactivatedRecord.member, true);
+	assert.equal(reactivatedRecord.managedAccount, true);
+	assert.equal(reactivatedRecord.actor, person.id);
+	assert.equal(reactivatedRecord.passwordHash, updated.passwordHash);
+
+	assert.deepEqual(reactivatedRecord.units, updated.units);
+	assert.deepEqual(reactivatedRecord.access, updated.access);
+	assert.deepEqual(reactivatedRecord.sessions, []);
+	assert.ok(!reactivatedRecord.firstGrant);
+	assert.ok(!reactivatedRecord.temporary);
+
+	const reactivatedStatus = await status(person.id);
+
+	assert.equal(reactivatedStatus.status, 200);
+
+	const reactivatedAccount = (await reactivatedStatus.json()).data;
+
+	assert.equal(reactivatedAccount.linked, true);
+	assert.equal(reactivatedAccount.account.active, true);
+	assert.equal(reactivatedAccount.account.actions.suspend, true);
+	assert.equal(reactivatedAccount.account.actions.reactivate, false);
+	assert.equal(reactivatedAccount.account.mustChangePassword, false);
+
+	assert.equal((await manage(person.id, 'reactivate')).status, 409);
+
+	assert.ok((await auth.logout()).ended);
+
+	// EN: Reactivation must never restore a revoked session.
+	// PT: A reativação nunca deve restaurar uma sessão revogada.
+	cookies.clear();
+
+	for (const [key, value] of employeeCookies) {
+		cookies.set(key, value);
+	}
+
+	assert.ok((await auth.read()).denied);
+
+	// EN: A new login is required after reactivation.
+	// PT: Um novo login é obrigatório após a reativação.
+	const restored = await auth.login(created.username, permanent);
+
+	assert.equal(restored.operator, created.username);
+	assert.equal(restored.company, owner.company);
+	assert.equal(restored.unit, owner.unit);
+	assert.equal(restored.first, undefined);
+
+	assert.ok((await auth.page('settings')).restricted);
+	assert.ok((await auth.page('financial-overview')).restricted);
+
+	// EN: Promote the additional job while a session is open; stored credentials stay unchanged.
+	// PT: Promover a função adicional durante sessão aberta; credenciais armazenadas permanecem.
+	const restoredCookies = new Map(cookies);
+	forgetSessionCookie();
+	assert.equal((await enter(accounts[0])).operator, accounts[0].username);
+	await assign(person.id, extra.id, [primary.id]);
+	const promotedStatus = await status(person.id);
+	assert.equal((await promotedStatus.json()).data.primary.id, extra.id);
+	const managerCookies = new Map(cookies);
+	cookies.clear();
+	for (const [key,value] of restoredCookies) cookies.set(key,value);
+	assert.ok((await auth.page('people')).restricted);
+	assert.ok((await auth.page('sales')).pages.includes('sales'));
+	cookies.clear();
+	for (const [key,value] of managerCookies) cookies.set(key,value);
+	assert.equal((await manage(person.id,'revokeSessions')).status,200);
+	assert.equal((await manage(person.id,'terminate')).status,200);
+	const ended = await repository.byName(created.username);
+	assert.equal(ended.member,false);
+	assert.equal(ended.passwordHash,undefined);
+	assert.deepEqual(ended.sessions,[]);
 	assert.ok((await auth.logout()).ended);
 });
 
@@ -512,6 +717,7 @@ test('30.4.1 • limpeza de contas gerenciadas e preservação de outra unidade'
 				}],
 				active: true,
 				member: true,
+				managedAccount: true,
 				passwordHash: await hashPassword(password),
 				sessions: [],
 				failures: [],

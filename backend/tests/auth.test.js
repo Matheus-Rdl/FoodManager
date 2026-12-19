@@ -433,3 +433,157 @@ test('27.2 • atividade não recupera sessão vencida durante consulta do dispo
   await assert.rejects(delayed.session(token, 'activity'), refused);
   await assert.rejects(f.auth.session(token), refused);
 });
+
+// EN: Managed accounts resolve current job rights on every authenticated request.
+// PT: Contas gerenciadas resolvem os direitos atuais da função em cada requisição autenticada.
+function managedFixture() {
+  const f = fixture();
+  let actions = ['order.dineIn'];
+  const account = f.account();
+  account.managedAccount = true;
+  account.access = [{ unit: 'loja', roles: [], grants: ['order.dineIn'], custom: [], denials: [] }];
+  const resolveJobRights = async scope => {
+    assert.equal(scope.company, 'alpha');
+    assert.equal(scope.unit, 'loja');
+    assert.equal(scope.actor, account.actor);
+    return [...actions];
+  };
+  const config = { ...f.config, resolveJobRights };
+  return { ...f, config, auth: createAuth(config), setActions: next => { actions = [...next]; } };
+}
+
+test('30.4.2 • concessão profissional aparece na sessão existente sem novo login', async () => {
+  const f = managedFixture();
+  const scope = { company: 'alpha', unit: 'loja' };
+  const { token, data } = await f.auth.login(input);
+  assert.ok(data.pages.includes('sales'));
+  assert.ok(!data.pages.includes('people'));
+  assert.equal(await f.auth.authorize(token, 'staff.create', scope), 'deny');
+  f.setActions(['order.dineIn', 'staff.create']);
+  const current = await f.auth.session(token);
+  assert.ok(current.pages.includes('sales'));
+  assert.ok(current.pages.includes('people'));
+  assert.equal(current.expiresAt, data.expiresAt);
+  assert.equal(await f.auth.authorize(token, 'staff.create', scope), 'allow');
+  assert.deepEqual(f.account().access[0].grants, ['order.dineIn']);
+});
+
+test('30.4.2 • retirada profissional remove menu e autorização da sessão existente', async () => {
+  const f = managedFixture();
+  const scope = { company: 'alpha', unit: 'loja' };
+  f.setActions(['order.dineIn', 'staff.create']);
+  const { token } = await f.auth.login(input);
+  assert.equal(await f.auth.authorize(token, 'staff.create', scope), 'allow');
+  f.setActions(['order.dineIn']);
+  assert.ok(!(await f.auth.session(token)).pages.includes('people'));
+  assert.equal(await f.auth.authorize(token, 'staff.create', scope), 'deny');
+  await assert.rejects(f.auth.session(token, 'read', undefined, 'people'), { status: 403 });
+  f.setActions([]);
+  assert.ok(!(await f.auth.session(token)).pages.includes('sales'));
+  assert.equal(await f.auth.authorize(token, 'order.dineIn', scope), 'deny');
+});
+
+test('30.4.2 • veto individual prevalece sobre a permissão profissional atual', async () => {
+  const f = managedFixture();
+  const scope = { company: 'alpha', unit: 'loja' };
+  f.account().access[0].denials.push('staff.create');
+  f.setActions(['order.dineIn', 'staff.create']);
+  const { token, data } = await f.auth.login(input);
+  assert.ok(!data.pages.includes('people'));
+  assert.equal(await f.auth.authorize(token, 'staff.create', scope), 'deny');
+  assert.equal(await f.auth.authorize(token, 'order.dineIn', scope), 'allow');
+});
+
+test('30.4.2 • faturamento acumulado não concede acesso ao financeiro completo', async () => {
+  const f = managedFixture();
+  const scope = { company: 'alpha', unit: 'loja' };
+  f.setActions(['sales.total']);
+  const { token, data } = await f.auth.login(input);
+  assert.equal(await f.auth.authorize(token, 'sales.total', scope), 'allow');
+  assert.deepEqual(data.pages, ['overview']);
+  for (const action of ['finance.overview', 'finance.gross', 'finance.result']) {
+    assert.equal(await f.auth.authorize(token, action, scope), 'deny');
+  }
+});
+
+test('30.4.2 • conta gerenciada sem resolvedor não utiliza concessões antigas', async () => {
+  const f = managedFixture();
+  const auth = createAuth({ ...f.config, resolveJobRights: undefined });
+  await assert.rejects(auth.login(input), { status: 503 });
+  assert.deepEqual(f.account().sessions, []);
+});
+
+test('30.4.2 • resolvedor inválido não concede direitos nem cria sessão', async () => {
+  for (const actions of [null, {}, ['invalid.permission'], ['order.dineIn', 'order.dineIn']]) {
+    const f = managedFixture();
+    const auth = createAuth({ ...f.config, resolveJobRights: async () => actions });
+    await assert.rejects(auth.login(input), { status: 503 });
+    assert.deepEqual(f.account().sessions, []);
+  }
+});
+
+test('30.4.2 • falha do resolvedor durante sessão impede autorização', async () => {
+  const f = managedFixture();
+  const { token } = await f.auth.login(input);
+  const auth = createAuth({ ...f.config, resolveJobRights: async () => null });
+  await assert.rejects(auth.session(token), { status: 503 });
+  await assert.rejects(auth.authorize(token, 'order.dineIn', {
+    company: 'alpha', unit: 'loja',
+  }), { status: 503 });
+});
+
+test('30.4.2 • revogação durante resolução profissional invalida leitura da sessão', async () => {
+  const f = managedFixture();
+  const { token } = await f.auth.login(input);
+  const auth = createAuth({ ...f.config, resolveJobRights: async () => {
+    await f.auth.revoke(input.username, 'inactive');
+    return ['order.dineIn'];
+  } });
+  await assert.rejects(auth.session(token), refused);
+  assert.equal(f.account().active, false);
+  assert.deepEqual(f.account().sessions, []);
+});
+
+test('30.4.2 • revogação durante resolução profissional impede autorização', async () => {
+  const f = managedFixture();
+  const { token } = await f.auth.login(input);
+  const auth = createAuth({ ...f.config, resolveJobRights: async () => {
+    await f.auth.revoke(input.username, 'all');
+    return ['order.dineIn'];
+  } });
+  await assert.rejects(auth.authorize(token, 'order.dineIn', {
+    company: 'alpha', unit: 'loja',
+  }), refused);
+  assert.deepEqual(f.account().sessions, []);
+});
+
+test('30.4.2 • alteração concorrente da revisão exige nova resolução profissional', async () => {
+  const f = managedFixture();
+  const { token } = await f.auth.login(input);
+  let calls = 0;
+  const auth = createAuth({ ...f.config, resolveJobRights: async () => {
+    calls++;
+    if (calls === 1) {
+      f.account().revision = randomUUID();
+      f.account().access[0].denials.push('order.dineIn');
+    }
+    return ['order.dineIn'];
+  } });
+  assert.equal(await auth.authorize(token, 'order.dineIn', {
+    company: 'alpha', unit: 'loja',
+  }), 'deny');
+  assert.equal(calls, 2);
+});
+
+test('30.4.2 • contas anteriores preservam autorização sem resolvedor profissional', async () => {
+  const f = fixture();
+  f.account().access = [{ unit: 'loja', roles: ['attendant'], grants: [], custom: [], denials: [] }];
+  const auth = createAuth({ ...f.config, resolveJobRights: async () => {
+    assert.fail('Conta anterior não deve consultar direitos profissionais');
+  } });
+  const { token, data } = await auth.login(input);
+  assert.ok(data.pages.includes('sales'));
+  assert.equal(await auth.authorize(token, 'order.dineIn', {
+    company: 'alpha', unit: 'loja',
+  }), 'allow');
+});

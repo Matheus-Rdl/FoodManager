@@ -5,12 +5,14 @@
  * @description EN: People directory, personal records and account linking / PT: Cadastro, consulta de pessoas e vinculação de contas
  * @author Matheus Rodrigues
  * @created 2026-12-18
- * @lastModified 2026-12-18
- * @modifiedBy Matheus Rodrigues
- * @version 1.2.0
+ * @lastModified 2026-12-19
+ * @modifiedBy ERP Company (elaboração assistida)
+ * @version 1.3.1
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-19 | 1.3.1 | ERP Company | FIX | Restrict business account actions / Restringir operações comerciais de contas
+ * @history 2026-12-19 | 1.3.0 | Matheus Rodrigues | FEAT | Account lifecycle management / Gerenciamento do ciclo de vida das contas
  * @history 2026-12-18 | 1.2.0 | Matheus Rodrigues | FEAT | Account creation and linking / Criação e vinculação de contas
  * @history 2026-12-18 | 1.1.0 | Matheus Rodrigues | FEAT | Team assignments / Vínculos e funções por unidade
  * @history 2026-12-18 | 1.0.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
@@ -87,17 +89,65 @@ export async function createAccount(id,username,signal) {
   return request('/account/create',{id,username:normalizeUsername(username)},signal)
 }
 
+// EN: Account management requires explicit authority from the server.
+// PT: O gerenciamento de contas exige autorização explícita do servidor.
+export const canManageAccount=(data,person)=>!!(person && !person.shared &&
+  data?.access?.read===true && data.access.full===true &&
+  data.access.link===true && data.access.manageAccount===true)
+
+// EN: Known lifecycle actions. The server remains responsible for authorization.
+// PT: Ações conhecidas do ciclo de vida. O servidor permanece responsável pela autorização.
+const accountActions=new Set(['suspend','reactivate','revokeSessions','terminate'])
+export const validAccountAction=action=>accountActions.has(action)
+
+export const canAccountAction=(status,action)=>validAccountAction(action) &&
+  status?.linked===true && status.account?.manageable===true &&
+  status.account.actions?.[action]===true
+
+// EN: Never send credentials, permissions or scope in account management requests.
+// PT: Nunca enviar credenciais, permissões ou escopo nas solicitações de gerenciamento.
+export async function manageAccount(id,action,signal) {
+  if (typeof id!=='string' || !id.trim() || !validAccountAction(action)) {
+    throw Object.assign(new Error('account'),{status:422})
+  }
+  return request('/account/manage',{id,action},signal)
+}
+
+// EN: Display account state without inferring access permissions.
+// PT: Exibir a situação da conta sem presumir permissões de acesso.
+export function accountState(status) {
+  if (!status) return {key:'unknown',label:'Situação indisponível'}
+  if (status.linked===false) return {key:'unlinked',label:'Sem conta de acesso'}
+  if (status.linked!==true || !status.account) return {key:'restricted',label:'Conta vinculada — acesso restrito'}
+  const account=status.account
+  if (account.member===false) return {key:'terminated',label:'Vínculo encerrado'}
+  if (account.active===false) return {key:'suspended',label:'Conta suspensa'}
+  if (account.active!==true || account.member!==true) return {key:'unknown',label:'Situação indisponível'}
+  if (account.requiresReset===true) return {key:'reset',label:'Redefinição de senha necessária'}
+  if (account.mustChangePassword===true) return {key:'temporary',label:'Primeiro acesso pendente'}
+  return {key:'active',label:'Conta ativa'}
+}
+
 // EN: Account-specific messages must not expose authentication secrets.
 // PT: Mensagens específicas da conta não devem expor segredos de autenticação.
 export const accountMessage=e=>({
   401:'Sessão encerrada. Entre novamente.',
   403:'Você não possui autorização para gerenciar esta conta.',
   404:'Pessoa não encontrada nesta unidade.',
-  409:'Nome de usuário indisponível, pessoa já vinculada ou dados alterados. Atualize a situação da conta antes de continuar.',
-  422:'Confira o nome de usuário, a situação da pessoa e a função principal.',
+  409:'Nome de usuário indisponível, pessoa já vinculada ou situação da conta alterada. Atualize os dados antes de continuar.',
+  422:'Confira o nome de usuário, a operação solicitada, a situação da pessoa e a função principal.',
   429:'Muitas solicitações. Aguarde antes de tentar novamente.',
   503:'Serviço temporariamente indisponível. Consulte a situação da conta antes de repetir a operação.',
 }[e.status] || 'Não foi possível confirmar a operação. Consulte a situação da conta antes de tentar novamente.')
+
+// EN: Lifecycle messages describe confirmed operations only.
+// PT: Mensagens do ciclo de vida descrevem somente operações confirmadas.
+export const accountSuccess=action=>({
+  suspend:'Conta suspensa com sucesso. As sessões anteriores foram encerradas.',
+  reactivate:'Conta reativada com sucesso. Um novo login será necessário.',
+  revokeSessions:'Sessões encerradas com sucesso. Um novo login será necessário.',
+  terminate:'Vínculo da conta encerrado com sucesso.',
+}[action] || 'Operação concluída com sucesso.')
 
 export const details=[
   ['Identificação',[['name','Nome completo',120],['preferred','Nome de preferência',80],['phone','Telefone / WhatsApp',24,'tel'],['email','E-mail',150,'email']]],

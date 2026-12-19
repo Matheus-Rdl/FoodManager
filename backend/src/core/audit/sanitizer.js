@@ -8,10 +8,11 @@
  * @created 2026-12-17
  * @lastModified 2026-12-18
  * @modifiedBy Matheus Rodrigues
- * @version 0.18.0-rc.1
+ * @version 0.18.0-rc.2
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-18 | 0.18.0-rc.2 | Matheus Rodrigues | FEAT | Account lifecycle audit / Auditoria do ciclo de vida das contas
  * @history 2026-12-18 | 0.18.0-rc.1 | Matheus Rodrigues | FEAT | Account creation audit / Auditoria da criação de contas
  * @history 2026-12-18 | 0.16.0 | Matheus Rodrigues | FEAT | Team assignments / Vínculos e funções por unidade
  * @history 2026-12-18 | 0.15.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
@@ -33,15 +34,19 @@ const technical = new Set(['grant.issued', 'grant.used', 'grant.revoked', 'devic
   'mfa.setup', 'mfa.active', 'mfa.verified', 'mfa.recovered', 'mfa.renewed', 'mfa.denied']);
 const refused = new Set(['login.refused', 'login.expired', 'login.locked', 'login.blocked',
   'session.refused', 'session.expired', 'password.refused', 'access.denied', 'device.refused',
-  'technical.refused', 'mfa.denied', 'password.issueDenied', 'password.issueRefused']);
+  'technical.refused', 'mfa.denied', 'password.issueDenied', 'password.issueRefused',
+  'account.manageDenied']);
 const events = new Set([...technical, ...refused, 'login.accepted', 'logout', 'password.firstRequired',
   'password.firstCompleted', 'password.changed', 'password.cancelled', 'revoke.inactive',
   'revoke.membership', 'revoke.all', 'device.request', 'device.approve', 'device.resume',
   'device.suspend', 'device.revoke', 'device.expire', 'settings.saved',
   'person.linked', 'person.created', 'person.edited', 'person.field', 'person.read', 'catalog.created', 'catalog.edited', 'catalog.disabled', 'catalog.enabled',
-  'account.created']);
+  'account.created', 'account.suspended', 'account.reactivated', 'account.passwordReset',
+  'account.sessionsRevoked', 'account.terminated', 'account.permissionsChanged']);
 const knownRoles = new Set(['owner', 'manager', 'supervisor', 'reception', 'attendant', 'production', 'courier', 'technicalAdmin']);
 const states = new Set(['setup', 'pending', 'authorized', 'suspended', 'expired', 'revoked']);
+const accountStates = new Set(['active', 'suspended', 'terminated']);
+const accountActions = new Set(['suspend', 'reactivate', 'resetPassword', 'revokeSessions', 'terminate', 'syncPermissions']);
 const id = v => typeof v === 'string' && /^[a-zA-Z0-9_-]{1,80}$/.test(v);
 export function entry(company, unit, at, event, facts = {}) {
   if (!events.has(event) || !id(company) || !id(unit) || !Number.isSafeInteger(at)) throw new TypeError();
@@ -60,6 +65,15 @@ export function entry(company, unit, at, event, facts = {}) {
     if (id(facts.nonce)) row.nonce = facts.nonce;
     if (['setup', 'reset', 'recover'].includes(facts.action)) row.action = facts.action;
     if (['lost', 'damaged', 'unavailable'].includes(facts.reason)) row.reason = facts.reason;
+  }
+  // EN: Allow only known account actions and states. Never project credentials or session identifiers.
+  // PT: Permitir somente ações e estados conhecidos da conta. Nunca projetar credenciais ou identificadores de sessões.
+  if (event.startsWith('account.')) {
+    if (accountActions.has(facts.action)) row.action = facts.action;
+    for (const key of ['before', 'after']) {
+      delete row[key];
+      if (accountStates.has(facts[key])) row[key] = facts[key];
+    }
   }
   return row;
 }

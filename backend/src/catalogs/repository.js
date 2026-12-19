@@ -5,12 +5,13 @@
  * @description EN: Unit categories and job functions / PT: Categorias e funções por unidade
  * @author Matheus Rodrigues
  * @created 2026-12-17
- * @lastModified 2026-12-18
- * @modifiedBy Matheus Rodrigues
- * @version 0.17.0
+ * @lastModified 2026-12-19
+ * @modifiedBy ERP Company (elaboração assistida)
+ * @version 0.18.0-rc.2
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-19 | 0.18.0-rc.2 | ERP Company | FIX | Explicit laboratory scope / Escopo explícito do laboratório
  * @history 2026-12-18 | 0.17.0 | Matheus Rodrigues | FEAT | Job permissions / Permissões por função
  * @history 2026-12-18 | 0.17.0-rc.3 | Matheus Rodrigues | REFACTOR | Retire parameter center / Retirar central e sugestão de perfil
  * @history 2026-12-18 | 0.17.0-rc.1 | Matheus Rodrigues | FEAT | Parameter API / API de parâmetros por função
@@ -26,7 +27,7 @@ export function catalogStore(connections, context, namespace = '') {
   const source = 'catalogs_v1';
   const prefix = JSON.stringify(namespace ? [company, unit, namespace] : [company, unit]) + ':';
   const db = async () => (await connections.getDatabase(company)).collection(source);
-  const filter = { company, unit, _id: { $gte: prefix, $lt: prefix + '~' } };
+  const filter = { company, unit, labUnit: labUnit ?? null, _id: { $gte: prefix, $lt: prefix + '~' } };
   // EN: Ordered immutable events, one version per unit. PT: Cada revisão guarda só o item alterado.
   async function load(personId) {
     const rows = new Map();

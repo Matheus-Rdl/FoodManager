@@ -1,3 +1,4 @@
+
 /* ERP COMPANY — FOODMANAGER
  * @file src/catalogs/jobRights.js
  * @module Catalogs
@@ -5,12 +6,14 @@
  * @description EN: Job permission sets / PT: Conjuntos de permissões por função
  * @author Matheus Rodrigues
  * @created 2026-12-18
- * @lastModified 2026-12-18
+ * @lastModified 2026-12-19
  * @modifiedBy Matheus Rodrigues
- * @version 0.18.0-rc.1
+ * @version 0.18.0-rc.2
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-19 | 0.18.0-rc.2 | Matheus Rodrigues | FIX | Preserve preview compatibility / Preservar compatibilidade da simulação
+ * @history 2026-12-18 | 0.18.0-rc.2 | Matheus Rodrigues | FEAT | Permission selection and validation / Seleção e validação de permissões
  * @history 2026-12-18 | 0.18.0-rc.1 | Matheus Rodrigues | FEAT | Account permission binding / Vinculação de permissões da conta
  * @history 2026-12-18 | 0.17.0 | Matheus Rodrigues | FEAT | Job permissions / Permissões por função
  */
@@ -30,10 +33,34 @@ const definitions = [
   ['sales.total','Caixa','Consultar faturamento acumulado',null],
 ].map(([key,group,label,menu])=>({key,group,label,menu})).filter(d=>permission(d.key)?.delegate);
 const validId = v => typeof v==='string' && /^[a-f0-9-]{36}$/.test(v);
+
+// EN: Validate and normalize permission sets against the delegation matrix.
+// PT: Validar e normalizar conjuntos de permissões conforme a matriz de delegação.
+function normalizeActions(actions) {
+  if (!Array.isArray(actions) || actions.length>definitions.length ||
+      new Set(actions).size!==actions.length || actions.some(key=>!definitions.some(d=>d.key===key))) {
+    throw new HttpProblem(422);
+  }
+  return definitions.map(d=>d.key).filter(key=>actions.includes(key));
+}
+
+// EN: Return every available permission, including those not granted to the job.
+// PT: Retornar todas as permissões disponíveis, inclusive as não concedidas à função.
 export function jobOptions(ctx) {
   if (!ctx.manageJobs) return null;
   return {history:ctx.allow('settings.history'),choices:definitions.map(d=>({...d,editable:ctx.allow(d.key)}))};
 }
+
+// EN: Selection reflects the stored job rights, never the operator's own permissions.
+// PT: A seleção reflete os direitos da função, nunca as permissões do próprio operador.
+export function jobSelection(job,ctx) {
+  if (!ctx.manageJobs) throw new HttpProblem(403);
+  if (!job || !validId(job.id) || job.type!=='job_function') throw new HttpProblem(422);
+  const actions=normalizeActions(job.actions ?? []);
+  return definitions.map(d=>({...d,checked:actions.includes(d.key),
+    editable:job.active===true && ctx.allow(d.key)}));
+}
+
 export function jobChange(entries,input,ctx) {
   const {actions,...fields}=input.value;
   const old=entries.find(e=>e.id===input.id && e.type==='job_function');
@@ -44,23 +71,25 @@ export function jobChange(entries,input,ctx) {
     return change;
   }
   if (!ctx.manageJobs) throw new HttpProblem(403);
-  if (!Array.isArray(actions) || actions.length>definitions.length ||
-      new Set(actions).size!==actions.length || actions.some(key=>!definitions.some(d=>d.key===key))) {
-    throw new HttpProblem(422);
-  }
-  for (const key of new Set([...previous,...actions])) {
-    if (actions.includes(key)===previous.includes(key)) continue;
+  const selected=normalizeActions(actions);
+  for (const key of new Set([...previous,...selected])) {
+    if (selected.includes(key)===previous.includes(key)) continue;
     if (!ctx.allow(key) || !permission(key)?.delegate) throw new HttpProblem(403);
     if (!fields.active || old?.active===false) throw new HttpProblem(409);
   }
-  change.record.actions=definitions.map(d=>d.key).filter(key=>actions.includes(key));
+  change.record.actions=selected;
   return change;
 }
 
 // EN: Preview, never an account grant. PT: Recalcular do zero ao retirar uma função.
 export function preview(entries,ids) {
+  // EN: UUID format is validated at the HTTP boundary.
+  // PT: O formato UUID é validado na fronteira HTTP.
+  if (!Array.isArray(ids) || !ids.length ||
+      !ids.every(id=>typeof id==='string' && id.trim()) ||
+      new Set(ids).size!==ids.length) throw new HttpProblem(422);
   const jobs=ids.map(id=>entries.find(e=>e.id===id && e.type==='job_function' && e.active));
-  if (!jobs.length || jobs.some(j=>!j)) throw new HttpProblem(422);
+  if (jobs.some(j=>!j)) throw new HttpProblem(422);
   const actions=definitions.filter(d=>jobs.some(j=>j.actions?.includes(d.key)));
   return {actions:actions.map(d=>d.key),menus:[...new Set(actions.map(d=>d.menu).filter(Boolean))]};
 }
@@ -71,16 +100,21 @@ export function accountBinding(job,ctx) {
   if (!ctx.manageJobs) throw new HttpProblem(403);
   if (typeof ctx.unit!=='string' || !ctx.unit.trim()) throw new HttpProblem(422);
   if (!job || !validId(job.id) || job.type!=='job_function' || job.active!==true) throw new HttpProblem(422);
-  const actions=job.actions ?? [];
-  if (!Array.isArray(actions) || actions.length>definitions.length ||
-      new Set(actions).size!==actions.length || actions.some(key=>!definitions.some(d=>d.key===key))) {
-    throw new HttpProblem(422);
-  }
+  const actions=normalizeActions(job.actions ?? []);
   if (actions.some(key=>!ctx.allow(key) || !permission(key)?.delegate)) throw new HttpProblem(403);
   // EN: No implicit role or individual permission. PT: Sem perfil implícito ou permissão individual.
-  return {unit:ctx.unit,roles:[],grants:definitions.map(d=>d.key).filter(key=>actions.includes(key)),
-    denials:[],custom:[]};
+  return {unit:ctx.unit,roles:[],grants:actions,denials:[],custom:[]};
 }
+
+// EN: Compare effective job rights without modifying accounts.
+// PT: Comparar os direitos efetivos da função sem modificar contas.
+export function jobRightsChanged(previous,current) {
+  const before=normalizeActions(previous?.actions ?? []);
+  const after=normalizeActions(current?.actions ?? []);
+  return {changed:before.length!==after.length || before.some(key=>!after.includes(key)),
+    added:after.filter(key=>!before.includes(key)),removed:before.filter(key=>!after.includes(key))};
+}
+
 export function historyPage(rows) {
   const versions=rows.slice(0,20).map(({revision,at,actor,action,record},i)=>{
     const old=rows[i+1]?.record;

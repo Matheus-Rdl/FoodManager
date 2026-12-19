@@ -5,12 +5,15 @@
  * @description EN: People directory and personal records / PT: Cadastro e consulta de pessoas
  * @author Matheus Rodrigues
  * @created 2026-12-18
- * @lastModified 2026-12-18
- * @modifiedBy Matheus Rodrigues
- * @version 0.18.0-rc.1
+ * @lastModified 2026-12-19
+ * @modifiedBy ERP Company (elaboração assistida)
+ * @version 0.18.0-rc.2
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-19 | 0.18.0-rc.2 | ERP Company | FIX | Shared effective account authority / Autoridade efetiva compartilhada de contas
+ * @history 2026-12-19 | 0.18.0-rc.2 | Matheus Rodrigues | FIX | Account lifecycle authorization / Autorização do ciclo de vida das contas
+ * @history 2026-12-18 | 0.18.0-rc.2 | Matheus Rodrigues | FEAT | Account management status / Situação e gerenciamento de contas
  * @history 2026-12-18 | 0.18.0-rc.1 | Matheus Rodrigues | FEAT | Account linking / Vinculação de contas de acesso
  * @history 2026-12-18 | 0.16.0 | Matheus Rodrigues | FEAT | Team assignments / Vínculos e funções por unidade
  * @history 2026-12-18 | 0.15.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
@@ -20,6 +23,8 @@ import { randomUUID } from 'node:crypto';
 import { HttpProblem } from '../core/http/problem.js';
 import { settingsRepository } from '../settings/repository.js';
 import { mongoAccounts } from '../auth/repository.js';
+import { canManageProfessionalAccount, managedBinding } from '../auth/managedAccount.js';
+import { createJobRightsResolver } from './jobRightsResolver.js';
 import { workStore } from './work.js';
 import { basic, rights, text, validate } from './model.js';
 
@@ -135,28 +140,77 @@ export async function peopleStore(connections,ctx) {
   // EN: Account management requires explicit authority.
   // PT: A gestão de contas exige autorização explícita.
   function requireAccountAccess() {
-    if (!access.read || !access.full || !access.link || ctx.manageJobs!==true) throw new HttpProblem(403);
+    if (access.manageAccount!==true || access.read!==true ||
+        access.full!==true || access.link!==true || ctx.manageJobs!==true) throw new HttpProblem(403);
   }
+  // EN: Protect administrative, foreign and multi-unit accounts.
+  // PT: Proteger contas administrativas, externas e de múltiplas unidades.
+  async function canManageAccount(account,id) {
+    if (!managedBinding(account,ctx) || account.actor!==id || actor===id) return false;
+    const actions=await createJobRightsResolver(connections,ctx)({company,unit,actor:id,labUnit:ctx.labUnit});
+    return canManageProfessionalAccount(account,ctx,id,actions);
+  }
+  // EN: Return account status without exposing credentials or sessions.
+  // PT: Retornar a situação da conta sem expor credenciais ou sessões.
   async function accountStatus(id) {
     requireAccountAccess();
+    if (typeof id!=='string' || !id.trim()) throw new HttpProblem(422);
     const person=await read(id);
+    if (person.shared) throw new HttpProblem(403);
     const {links,jobs}=await work.summary();
     const assignment=links.get(id);
     const primary=jobs.find(job=>job.id===assignment?.primary && job.active===true);
     const linked=await accounts.byActor(id);
     if (linked.length>1) throw new HttpProblem(409);
     const account=linked[0];
-    const visible=account?.company===company && account.units?.includes(unit);
-    return {id,linked:!!account,available:!account && person.active===true && !!primary && actor!==id,
+    const visible=account?.company===company && account.actor===id &&
+      Array.isArray(account.units) && account.units.includes(unit);
+    const manageable=!!visible && await canManageAccount(account,id);
+    const active=visible && account.active===true;
+    const member=visible && account.member===true;
+    const eligible=person.active===true && !!primary;
+    const time=Date.now();
+    const hasPassword=visible && typeof account.passwordHash==='string' && account.passwordHash.length>0;
+    const hasTemporary=visible && Number.isFinite(account.temporary?.expiresAt) &&
+      account.temporary.expiresAt>time;
+    const hasFirstGrant=visible && account.firstGrant?.unit===unit &&
+      Number.isFinite(account.firstGrant?.expiresAt) && account.firstGrant.expiresAt>time;
+    // EN: Restrict restoration and credential issuance to eligible local personnel.
+    // PT: Restringir reativação e emissão de credenciais a pessoas locais elegíveis.
+    const actions={
+      suspend:manageable && active,
+      reactivate:manageable && account?.active===false && eligible,
+      resetPassword:false, // EN: Technical flow only. PT: Somente fluxo técnico.
+      revokeSessions:manageable && active,
+      terminate:manageable,
+    };
+    return {id,linked:!!account,available:!account && eligible && actor!==id,
       primary:primary ? {id:primary.id,name:primary.name} : null,
-      account:visible ? {username:account._id,active:account.active===true,member:account.member===true,
-        mustChangePassword:!!(account.temporary || account.firstGrant)} : null};
+      account:visible ? {username:account._id,active,member,
+        manageable,mustChangePassword:member && !!(hasTemporary || hasFirstGrant),
+        requiresReset:member && !(hasPassword || hasTemporary || hasFirstGrant),
+        actions} : null};
   }
   // EN: Resolve the primary job without exposing authentication records.
   // PT: Resolver a função principal sem expor registros de autenticação.
   async function accountJob(id) {
     requireAccountAccess();
+    if (typeof id!=='string' || !id.trim()) throw new HttpProblem(422);
+    const person=await read(id);
+    if (person.shared || person.active!==true || actor===id) throw new HttpProblem(403);
     return work.accountJob(id);
   }
-  return {directory,read,save,addField,work,accountStatus,accountJob};
+  // EN: Validate account operations against the current personal record.
+  // PT: Validar operações da conta conforme o cadastro atual da pessoa.
+  async function accountTarget(id,action) {
+    requireAccountAccess();
+    if (typeof id!=='string' || !id.trim() ||
+        !['suspend','reactivate','resetPassword','revokeSessions','terminate'].includes(action)) throw new HttpProblem(422);
+    if (actor===id || action==='resetPassword') throw new HttpProblem(403);
+    const status=await accountStatus(id);
+    if (!status.account?.manageable) throw new HttpProblem(403);
+    if (status.account.actions[action]!==true) throw new HttpProblem(409);
+    return {id,company,unit,username:status.account.username,action};
+  }
+  return {directory,read,save,addField,work,accountStatus,accountJob,accountTarget};
 }

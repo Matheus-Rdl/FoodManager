@@ -6,12 +6,17 @@
  *              PT: Ciclo das sessões e janela móvel de tentativas.
  * @author Matheus Rodrigues
  * @created 2026-12-16
- * @lastModified 2026-12-18
- * @modifiedBy Matheus Rodrigues
- * @version 0.18.0-rc.1
+ * @lastModified 2026-12-19
+ * @modifiedBy ERP Company (elaboração assistida)
+ * @version 0.18.0-rc.2
  * @status Development
  * @scope MVP
  * @erpCore Adaptable
+ * @history 2026-12-19 | 0.18.0-rc.2 | ERP Company | FIX | Current rights and technical reset / Direitos atuais e redefinição técnica
+ * @history 2026-12-19 | 0.18.0-rc.2 | Matheus Rodrigues | FIX | Session revalidation / Revalidação das sessões
+ * @history 2026-12-19 | 0.18.0-rc.2 | Matheus Rodrigues | FIX | Effective job permissions / Permissões efetivas da função
+ * @history 2026-12-19 | 0.18.0-rc.2 | Matheus Rodrigues | FIX | Managed account lifecycle and target validation / Ciclo de vida das contas gerenciadas e validação do vínculo
+ * @history 2026-12-18 | 0.18.0-rc.2 | Matheus Rodrigues | FEAT | Managed account suspension and reactivation / Suspensão e reativação de contas gerenciadas
  * @history 2026-12-18 | 0.18.0-rc.1 | Matheus Rodrigues | FEAT | Account creation / Criação de contas
  * @history 2026-12-18 | 0.17.0 | Matheus Rodrigues | FEAT | Job permissions / Permissões por função
  * @history 2026-12-18 | 0.16.0 | Matheus Rodrigues | FEAT | Team assignments / Vínculos e funções por unidade
@@ -29,6 +34,7 @@
 
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { permission } from './permissions.js';
+import { managedBinding, validJobGrants, canManageProfessionalAccount, withPersonAccess } from './managedAccount.js';
 import { evaluate, allowedPages, categoriesAllowed } from './authorization.js';
 import { HttpProblem } from '../core/http/problem.js';
 import { matches, hashPassword, temporaryPassword, acceptable } from './password.js';
@@ -38,7 +44,7 @@ const windowMs = 15 * minute;
 const digest = value => createHash('sha256').update(value).digest('hex');
 const deadline = s => Math.min(s.started + 720 * minute, s.last + 30 * minute);
 
-export function createAuth({ labUnit, trail, devices, accounts, company, unit, now = Date.now, write = console.log, authorizeReset = () => false }) {
+export function createAuth({ labUnit, trail, devices, accounts, company, unit, now = Date.now, write = console.log, authorizeReset = () => false, resolveJobRights }) {
   if (!trail) throw new TypeError('Audit required');
   if (!devices) throw new TypeError('Device policy required');
   function audit(event, account, operator) {
@@ -52,6 +58,7 @@ export function createAuth({ labUnit, trail, devices, accounts, company, unit, n
     if (account?.company === company && account.units?.includes(unit)) error.actor = account.actor;
     throw error;
   }
+
   // EN: Collect denials at the public service boundary, never retain request data.
   // PT: Registrar recusas na fronteira do serviço, sem guardar o conteúdo da requisição.
   const guarded = operation => async (...args) => {
@@ -63,6 +70,7 @@ export function createAuth({ labUnit, trail, devices, accounts, company, unit, n
       throw error;
     }
   };
+
   function outcome(finish, event, actor, target, critical = false, deviceId, validUntil = Infinity) {
     return Object.assign(finish, { event, facts: { actor, target, deviceId }, critical, validUntil });
   }
@@ -70,6 +78,19 @@ export function createAuth({ labUnit, trail, devices, accounts, company, unit, n
     return a?.active === true && a.company === company && a.member === true &&
       Array.isArray(a.units) && a.units.includes(unit);
   }
+
+  // EN: Resolve current professional rights without modifying stored credentials.
+  // PT: Resolver direitos profissionais atuais sem modificar credenciais armazenadas.
+  async function effectiveAccount(a) {
+    if (a?.managedAccount !== true) return a;
+    const binding = managedBinding(a, { company, unit });
+    if (!binding) throw new HttpProblem(403);
+    if (typeof resolveJobRights !== 'function') throw new HttpProblem(503);
+    const actions = await resolveJobRights({ company, unit, actor: a.actor, labUnit });
+    if (!validJobGrants(actions)) throw new HttpProblem(503);
+    return { ...a, access: [{ ...binding, grants: actions }] };
+  }
+
   // EN: Retry from the latest state after concurrent writes, including revocation.
   // PT: Reavaliar o estado atual após escritas concorrentes, inclusive revogação.
   async function change(read, decide) {
@@ -92,15 +113,17 @@ export function createAuth({ labUnit, trail, devices, accounts, company, unit, n
     }
     throw new HttpProblem(503);
   }
-  function view(a, s) {
+
+  async function view(a, s, account) {
+    account ??= await effectiveAccount(a);
     const expiresAt = deadline(s);
-    const allowed = action => evaluate(a, company, unit, 'device.' + action, { company, unit }) === 'allow';
+    const allowed = action => evaluate(account, company, unit, 'device.' + action, { company, unit }) === 'allow';
     const controls = allowed('list') ? {
       current: s.deviceId,
       approve: ['approve', 'name', 'bind', 'purpose'].every(allowed),
       revoke: allowed('revoke'),
     } : undefined;
-    return { username: a._id, company, unit, controls, pages: allowedPages(a, company, unit), expiresAt, warnAt: expiresAt - 2 * minute, serverTime: now() };
+    return { username: a._id, company, unit, controls, pages: allowedPages(account, company, unit), expiresAt, warnAt: expiresAt - 2 * minute, serverTime: now() };
   }
 
   function failure(a, time) {
@@ -120,7 +143,10 @@ export function createAuth({ labUnit, trail, devices, accounts, company, unit, n
     }, event, a.actor);
   }
 
-  function issueSession(a, time, event, device, generation, deviceId) {
+  async function issueSession(a, time, event, device, generation, deviceId) {
+    // EN: Validate professional rights before persisting a new session.
+    // PT: Validar direitos profissionais antes de persistir uma nova sessão.
+    await effectiveAccount(a);
     const token = randomBytes(32).toString('base64url');
     const session = { hash: digest(token), unit, generation, deviceId, started: time, last: time };
     a.sessions = a.sessions.filter(s => deadline(s) > time);
@@ -128,9 +154,9 @@ export function createAuth({ labUnit, trail, devices, accounts, company, unit, n
     a.failures = [];
     a.lockedUntil = 0;
     return outcome(async () => {
-      await devices.check(device, session);
+      const current = await currentSession(session.hash, device);
       audit(event, a);
-      return { token, data: view(a, session) };
+      return { token, data: await view(current.stored, current.session, current.account) };
     }, event, a.actor, undefined, event !== 'login.accepted', deviceId);
   }
 
@@ -173,10 +199,28 @@ export function createAuth({ labUnit, trail, devices, accounts, company, unit, n
   }
 
   function inspect(a, hash) {
-    const s = a?.sessions.find(item => item.hash === hash && item.unit === unit);
+    const s = a?.sessions?.find(item => item.hash === hash && item.unit === unit);
     if (!s || !eligible(a) || a.firstGrant || a.temporary) deny('session.refused', a);
     if (deadline(s) <= now()) deny('session.expired', a);
     return s;
+  }
+
+  // EN: Re-read the stored account after resolving asynchronous permissions.
+  // PT: Reler a conta armazenada após resolver permissões assíncronas.
+  async function currentSession(hash, device) {
+    for (let i = 0; i < 32; i++) {
+      const stored = await accounts.byToken(hash);
+      const session = inspect(stored, hash);
+      const revision = stored.revision;
+      await devices.check(device, session);
+      const account = await effectiveAccount(stored);
+      const latest = await accounts.byToken(hash);
+      const current = inspect(latest, hash);
+      if (latest._id !== stored._id || latest.actor !== stored.actor ||
+          latest.revision !== revision) continue;
+      return { stored: latest, session: current, account };
+    }
+    throw new HttpProblem(503);
   }
 
   async function session(token, action = 'read', device, page) {
@@ -184,10 +228,10 @@ export function createAuth({ labUnit, trail, devices, accounts, company, unit, n
     const hash = digest(token);
     // EN: Polling never renews inactivity. PT: Consultas automáticas não renovam a sessão.
     if (action === 'read') {
-      const a = await accounts.byToken(hash);
-      const s = inspect(a, hash);
-      await devices.check(device, s);
-      const data = view(a, s);
+      const current = await currentSession(hash, device);
+      const a = current.stored;
+      const s = current.session;
+      const data = await view(a, s, current.account);
       if (page !== undefined && !data.pages.includes(page)) {
         await trail.record('access.denied', { actor: a.actor, deviceId: s.deviceId });
         throw new HttpProblem(403);
@@ -214,7 +258,10 @@ export function createAuth({ labUnit, trail, devices, accounts, company, unit, n
       const time = now();
       if (deadline(s) <= time) deny('session.expired', a);
       s.last = time;
-      return () => view(a, s);
+      return async () => {
+        const current = await currentSession(hash, device);
+        return view(current.stored, current.session, current.account);
+      };
     });
   }
 
@@ -223,11 +270,11 @@ export function createAuth({ labUnit, trail, devices, accounts, company, unit, n
   async function authorize(token, action, resource, device) {
     if (typeof token !== 'string' || !token) deny('session.refused');
     const hash = digest(token);
-    const account = await accounts.byToken(hash);
-    await devices.check(device, inspect(account, hash));
+    const current = await currentSession(hash, device);
+    const account = current.account;
     const decision = evaluate(account, company, unit, action, resource);
     if (decision === 'deny') await trail.record('access.denied', {
-      actor: account.actor, deviceId: account.sessions.find(s => s.hash === hash)?.deviceId,
+      actor: account.actor, deviceId: current.session.deviceId,
     });
     return decision;
   }
@@ -322,21 +369,20 @@ export function createAuth({ labUnit, trail, devices, accounts, company, unit, n
       return outcome(() => audit('revoke.' + reason, a), 'revoke.' + reason, 'system', a.actor);
     });
   }
+
   async function manageDevice(token, device, action, input) {
     if (!token) deny('session.refused');
     const hash = digest(token);
-    const account = await accounts.byToken(hash);
-    await devices.check(device, inspect(account, hash));
-    inspect(account, hash);
-    return devices.manage(account, action, input);
+    const current = await currentSession(hash, device);
+    return devices.manage(current.account, action, input);
   }
   async function auditPage(token, device, input) {
     if (!token) deny('session.refused');
     const hash = digest(token);
     async function verify() {
-      const a = await accounts.byToken(hash);
-      const s = inspect(a, hash);
-      await devices.check(device, s);
+      const current = await currentSession(hash, device);
+      const a = current.account;
+      const s = current.session;
       for (const action of ['audit.business', 'audit.attempts']) {
         if (evaluate(a, company, unit, action, { company, unit }) !== 'allow') throw new HttpProblem(403);
       }
@@ -348,14 +394,14 @@ export function createAuth({ labUnit, trail, devices, accounts, company, unit, n
     await verify();
     return page;
   }
+
   // EN: Internal scope only. PT: O contexto interno nunca é enviado ao navegador.
   async function scopedContext(token, device, required, people) {
     if (!token) deny('session.refused');
     const hash = digest(token);
-    const account = await accounts.byToken(hash);
-    const session = inspect(account, hash);
-    await devices.check(device, session);
-    inspect(account, hash);
+    const current = await currentSession(hash, device);
+    const account = current.account;
+    const session = current.session;
     const allow = action => evaluate(account, company, unit, action, { company, unit }) === 'allow';
     const categories = categoriesAllowed(allow);
     const accessible = people ? allow('staff.read') || allow('staff.create') : allow('settings.read') || categories;
@@ -375,6 +421,7 @@ export function createAuth({ labUnit, trail, devices, accounts, company, unit, n
         binding.roles.some(role=>permission('access.edit').roles.includes(role)) && !binding.denials.includes('access.edit'),
       allow, categories, rights: JSON.stringify([account.actor, account.access, account.units]) };
   }
+
   // EN: Separate purposes. PT: Cadastrar pessoas não concede acesso às configurações.
   const settingsContext = (token, device, required) => scopedContext(token, device, required, false);
   const peopleContext = (token, device, required) => scopedContext(token, device, required, true);
@@ -407,7 +454,9 @@ export function createAuth({ labUnit, trail, devices, accounts, company, unit, n
     const password = temporaryPassword();
     const hash = await hashPassword(password);
     const expiresAt = now() + 24 * 60 * minute;
-    const record = { _id: name, actor: id, company, active: true, member: true,
+    // EN: Identify accounts created through the managed people workflow.
+    // PT: Identificar contas criadas pelo fluxo gerenciado de pessoas.
+    const record = { _id: name, actor: id, company, active: true, member: true, managedAccount: true,
       units: [unit], access: [structuredClone(binding)], revision: randomUUID(),
       temporary: { hash, expiresAt }, sessions: [], failures: [], lockedUntil: 0 };
     const row = await trail.stage(record, 'account.created', {
@@ -420,6 +469,110 @@ export function createAuth({ labUnit, trail, devices, accounts, company, unit, n
     await trail.publish('auth_accounts_v1', record, row);
     return { username: name, password, expiresAt };
   }
-  const api = { createAccount, peopleContext, settingsContext, auditPage, manageDevice, login, session, authorize, authorizeById, revoke, issueTemporary, changePassword };
+
+  // EN: Manage only ordinary accounts exclusively assigned to the current unit.
+  // PT: Gerenciar apenas contas comuns vinculadas exclusivamente à unidade atual.
+  async function manageAccount(token, device, input, resolveTarget) {
+    const { id, action } = input ?? {};
+    const events = {
+      suspend: 'account.suspended',
+      reactivate: 'account.reactivated',
+      resetPassword: 'account.passwordReset',
+      revokeSessions: 'account.sessionsRevoked',
+      terminate: 'account.terminated',
+    };
+    if (typeof id !== 'string' || !id.trim() || typeof action !== 'string' ||
+        !Object.hasOwn(events, action)) throw new HttpProblem(422);
+    if (typeof resolveTarget !== 'function') throw new HttpProblem(503);
+
+    function refused(ctx) {
+      const error = new HttpProblem(403);
+      error.event = 'account.manageDenied';
+      error.actor = ctx?.actor;
+      throw error;
+    }
+    async function verify() {
+      const ctx = await peopleContext(token, device, ['staff.read', 'staff.private', 'staff.link']);
+      if (ctx.manageJobs !== true || ctx.actor === id || action === 'resetPassword') refused(ctx);
+      return ctx;
+    }
+    async function checkTarget(a, ctx) {
+      if (!managedBinding(a, ctx) || a.actor !== id) refused(ctx);
+      const effective = await effectiveAccount(a);
+      if (!canManageProfessionalAccount(a, ctx, id, effective.access[0].grants)) refused(ctx);
+    }
+    // EN: Revalidate the person and account using the trusted server adapter.
+    // PT: Revalidar a pessoa e a conta utilizando o adaptador confiável do servidor.
+    async function verifyTarget(ctx, name) {
+      const target = await resolveTarget(ctx, id, action);
+      if (!target || target.id !== id || target.company !== company ||
+          target.unit !== unit || target.username !== name ||
+          target.action !== action) refused(ctx);
+      return target;
+    }
+    const ctx = await verify();
+    const linked = await accounts.byActor(id);
+    if (linked.length !== 1) throw new HttpProblem(linked.length ? 409 : 404);
+    const name = linked[0]._id;
+    await checkTarget(linked[0], ctx);
+    await verifyTarget(ctx, name);
+
+    return change(() => accounts.byName(name), async a => {
+      const current = await verify();
+      await checkTarget(a, current);
+      if (a._id !== name) refused(current);
+      await verifyTarget(current, name);
+
+      const confirmed = await verify();
+      if (confirmed.actor !== current.actor || confirmed.rights !== current.rights) {
+        throw new HttpProblem(409);
+      }
+      await checkTarget(a, confirmed);
+
+      const before = a.active ? 'active' : 'suspended';
+      if (action === 'suspend') {
+        if (a.active !== true) throw new HttpProblem(409);
+        a.active = false;
+      }
+      if (action === 'reactivate') {
+        if (a.active !== false) throw new HttpProblem(409);
+        a.active = true;
+      }
+      if (action === 'revokeSessions') {
+        if (a.active !== true) throw new HttpProblem(409);
+      }
+      if (action === 'terminate') {
+        // EN: Preserve identity and history while permanently removing account eligibility.
+        // PT: Preservar identidade e histórico, removendo a elegibilidade da conta.
+        a.active = false;
+        a.member = false;
+        delete a.passwordHash;
+        delete a.temporary;
+      }
+
+      // EN: Invalidate previous sessions and never restore a consumed first-access credential.
+      // PT: Invalidar sessões anteriores e nunca restaurar credencial de primeiro acesso consumida.
+      a.sessions = [];
+      delete a.firstGrant;
+
+      const after = !a.member ? 'terminated' : a.active ? 'active' : 'suspended';
+      const event = events[action];
+      const finish = outcome(() => {
+        audit(event, a, confirmed.actor);
+        return { active: a.active, member: a.member,
+          requiresReset: a.member && !a.passwordHash && !(a.temporary?.expiresAt > now()) };
+      }, event, confirmed.actor, a.actor, true, confirmed.deviceId);
+      Object.assign(finish.facts, { action, before, after });
+      return finish;
+    });
+  }
+
+  // EN: Use the same per-person queue as professional assignment writes.
+  // PT: Usar a mesma fila por pessoa das gravações de vínculos profissionais.
+  const serialized = operation => (token, device, input, resolve) =>
+    typeof input?.id === 'string' && input.id.trim() ?
+      withPersonAccess(company, input.id, () => operation(token, device, input, resolve)) :
+      operation(token, device, input, resolve);
+  const api = { manageAccount: serialized(manageAccount), createAccount: serialized(createAccount), peopleContext, settingsContext, auditPage, manageDevice, login, session, authorize, authorizeById, revoke, issueTemporary, changePassword };
   return Object.fromEntries(Object.entries(api).map(([name, operation]) => [name, guarded(operation)]));
 }

@@ -5,11 +5,12 @@
 @description EN: Local web client and integrated testing / PT: Interface local e testes integrados
 @author ERP Company (elaboração assistida)
 @created 2026-12-18
-@lastModified 2026-12-18
-@version 1.6.0
+@lastModified 2026-12-19
+@version 1.7.0
 @status Development
 @scope MVP
 @erpCore Adaptable
+@history 2026-12-19 | 1.7.0 | ERP Company | DOCS | Managed account consolidation / Consolidação de contas gerenciadas
 @history 2026-12-18 | 1.6.0 | ERP Company | DOCS | Job permissions / Permissões por função
 @history 2026-12-18 | 1.5.0 | ERP Company | DOCS | Job functions / Retirada da central de parâmetros
 @history 2026-12-18 | 1.4.0 | ERP Company | DOCS | Parameter center / Central de parâmetros
@@ -21,7 +22,19 @@
 -->
 # FoodManager — Frontend
 
-**Guia 1.6.0 · 30.3.4 · 0.17.0**
+**Guia 1.7.0 · 30.4.2 · 0.18.0-rc.2**
+
+## 30.4.2 · Consolidação técnica de contas — 0.18.0-rc.2
+
+O perfil individual mantém a estrutura de Pessoas já existente. A etapa visual aprovada permanece reservada para 30.4.3; a interface desta entrega apenas integra as decisões de autorização. A conta é criada explicitamente com senha provisória de 24 horas. Para contas gerenciadas, as permissões seguem a função principal atual; funções adicionais não acumulam acessos e os vetos legados prevalecem. A simulação do catálogo não concede direitos. Contas sem marcador de gerenciamento não são convertidas automaticamente.
+
+A aba de conta oferece suspensão, reativação, revogação de sessões e encerramento somente quando autorizado pelo servidor. A redefinição de senha não é uma operação comercial: solicitar ao administrador técnico pelo procedimento existente. O modelo e a interface não enviam resetPassword, mesmo se uma API antiga indicar disponibilidade. As credenciais iniciais continuam apenas em memória do componente.
+
+Usar Node 24/26 compatível com o projeto e instalar dependências exatamente dos lockfiles. Executar `npm test`, `npm run lint`, `npm run build` e `npm run build -- --mode demonstracao`. Para testar o módulo com o backend, usar o build normal e o laboratório `lab:30.4.2` do backend. Verificar mudanças de permissões durante sessão, ações disponíveis e erros sem repetir gravação. A versão visual aprovada não foi implementada nesta etapa. Não houve confirmação de aplicação local, homologação ou produção.
+
+---
+
+## Referências anteriores preservadas
 
 ## 30.3.4 · Menus e permissões por função
 

@@ -5,11 +5,12 @@
 @description EN: Local backend and isolated database testing / PT: Backend local e teste de bancos isolados
 @author ERP Company (elaboração assistida)
 @created 2026-12-15
-@lastModified 2026-12-18
-@version 1.16.0
+@lastModified 2026-12-19
+@version 1.17.0
 @status Development
 @scope MVP
 @erpCore Adaptable
+@history 2026-12-19 | 1.17.0 | ERP Company | DOCS | Managed account consolidation / Consolidação de contas gerenciadas
 @history 2026-12-18 | 1.16.0 | ERP Company | DOCS | Job permissions / Permissões por função
 @history 2026-12-18 | 1.15.0 | ERP Company | DOCS | Job functions / Retirada da central de parâmetros
 @history 2026-12-18 | 1.14.0 | ERP Company | DOCS | Parameter center / Central de parâmetros
@@ -34,7 +35,23 @@
 -->
 # FoodManager — Backend local
 
-**Guia 1.16.0 · 30.3.4 · 0.17.0**
+**Guia 1.17.0 · 30.4.2 · 0.18.0-rc.2**
+
+## 30.4.2 · Consolidação técnica de contas — 0.18.0-rc.2
+
+Base Git: 38e987a (30.4.1), com coleta local de 19/12/2026 16:07. Desenvolvimento autorizado após revisão. Esta revisão não confirma homologação ou publicação.
+
+Contas marcadas como gerenciadas (`managedAccount: true`) resolvem os direitos da função principal ativa no servidor a cada verificação de sessão/autorização. Funções adicionais são profissionais; a prévia acumulada não concede acesso. Os `grants` armazenados são preservados como dados compatíveis, mas não determinam autoridade da conta gerenciada. Vetos existentes permanecem; nenhum editor de exceções novo. A situação e a operação de gestão usam a mesma política de autoridade sobre os direitos atuais. Contas antigas sem marcador, administrativas e multiunidade mantêm a proteção anterior; não há migração automática.
+
+A mudança de função principal de conta gerenciada ativa ou suspensa exige autoridade sobre a função anterior e a nova, além de impedir autoalteração. O servidor revalida a autorização antes de gravar, e a revisão do catálogo impede perda de atualização. Uma fila local por empresa/pessoa serializa criação de conta, gestão e alteração profissional neste processo; ela não é uma trava distribuída. Antes de executar com vários processos, validar coordenação persistente. O laboratório e o catálogo são explicitamente separados pelo escopo `labUnit`.
+
+POST `/api/v1/people/account/manage` aceita as operações comerciais suspend, reactivate, revokeSessions e terminate. A solicitação legada resetPassword é recusada pelo serviço com HTTP 403 para usuário autenticado. A emissão inicial permanece no fluxo de criação e a redefinição de senha esquecida permanece exclusiva do mecanismo técnico de autorização de uso único/MFA. Não existe rota pública nova para redefinição. Suspensão preserva o vínculo profissional, reativação exige novo login, encerramento conserva registro e remove credenciais; recontratação permanece no 30.5.
+
+Verificação: usar Node 24 ou 26 e as versões dos lockfiles; executar `npm run check`, `npm test` e, somente no MongoDB isolado alpha/beta, `npm run test:mongodb` depois do build normal do frontend. O resolvedor novo e a política compartilhada devem acompanhar o commit. Executar `npm run lab:30.4.2` para revisão manual após configurar o ambiente de testes. Verificar promoção durante sessão, vetos, escopo e revogação. Não executar migração ou teste em produção. Preservar os dois pacotes juntos. Em recuo, guardar os arquivos atuais e dados de laboratório; não apagar eventos ou credenciais para resolver conflitos.
+
+---
+
+## Referências anteriores preservadas
 
 ## 30.3.4 · Menus e permissões por função
 

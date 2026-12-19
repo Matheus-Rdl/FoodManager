@@ -1,3 +1,4 @@
+
 /* ERP COMPANY — FOODMANAGER
  * @file src/people/model.js
  * @module People
@@ -7,10 +8,11 @@
  * @created 2026-12-18
  * @lastModified 2026-12-18
  * @modifiedBy Matheus Rodrigues
- * @version 0.16.0
+ * @version 0.18.0-rc.2
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-18 | 0.18.0-rc.2 | Matheus Rodrigues | FIX | Effective account management permission / Permissão efetiva de gerenciamento de contas
  * @history 2026-12-18 | 0.16.0 | Matheus Rodrigues | FEAT | Team assignments / Vínculos e funções por unidade
  * @history 2026-12-18 | 0.15.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
  */
@@ -64,9 +66,13 @@ function checkPhoto(url) {
   }
   check(false);
 }
-export function rights({allow}) {
+export function rights({allow,manageJobs}) {
   const read=allow('staff.read'), edit=read && allow('staff.edit'), full=read && allow('staff.private');
-  return {read, edit, full, link:read && allow('staff.link'), multiple:read && allow('staff.multiple'), create:allow('staff.create'), fields:edit && full && allow('staff.fields')};
+  const link=read && allow('staff.link');
+  // EN: Account management requires the effective authorization used by the backend.
+  // PT: O gerenciamento de contas exige a autorização efetiva utilizada pelo backend.
+  return {read, edit, full, link, multiple:read && allow('staff.multiple'), create:allow('staff.create'),
+    fields:edit && full && allow('staff.fields'), manageAccount:read && full && link && manageJobs===true};
 }
 export function validate(value, full, fields) {
   const keys=full ? {...basic,...personal} : basic;

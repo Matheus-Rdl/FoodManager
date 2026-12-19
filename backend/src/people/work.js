@@ -5,12 +5,14 @@
  * @description EN: Employment and functions / PT: Vínculos profissionais e funções
  * @author Matheus Rodrigues
  * @created 2026-12-18
- * @lastModified 2026-12-18
- * @modifiedBy Matheus Rodrigues
- * @version 0.18.0-rc.1
+ * @lastModified 2026-12-19
+ * @modifiedBy ERP Company (elaboração assistida)
+ * @version 0.18.0-rc.2
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-19 | 0.18.0-rc.2 | ERP Company | FIX | Authorized primary job changes / Mudança autorizada da função principal
+ * @history 2026-12-18 | 0.18.0-rc.2 | Matheus Rodrigues | FEAT | Account and employment safeguards / Proteção de contas e vínculos profissionais
  * @history 2026-12-18 | 0.18.0-rc.1 | Matheus Rodrigues | FEAT | Account linking / Vinculação de contas de acesso
  * @history 2026-12-18 | 0.16.0 | Matheus Rodrigues | FEAT | Team assignments / Vínculos e funções por unidade
  */
@@ -18,6 +20,9 @@
 import { HttpProblem } from '../core/http/problem.js';
 import { catalogStore } from '../catalogs/repository.js';
 import { normalize } from '../catalogs/model.js';
+import { mongoAccounts } from '../auth/repository.js';
+import { managedBinding, canManageProfessionalAccount, withPersonAccess } from '../auth/managedAccount.js';
+import { accountBinding } from '../catalogs/jobRights.js';
 import { text, validId } from './model.js';
 
 const defaults=['CLT','PJ/MEI','Autônomo','Freelancer','Temporário','Estagiário','Sócio/proprietário','Outro'];
@@ -40,6 +45,7 @@ export function workStore(connections,ctx,db,access) {
   const scope={company,labUnit:ctx.labUnit ?? null};
   const people=db.collection('people_v1');
   const store=catalogStore(connections,ctx);
+  const accounts=mongoAccounts(connections,company);
   const functions=state=>state.entries.filter(j=>j.type==='job_function' && j.active)
     .sort((a,b)=>a.position-b.position).map(({id,name,color,sector,active})=>({id,name,color,sector,active}));
   async function summary() {
@@ -75,6 +81,21 @@ export function workStore(connections,ctx,db,access) {
     return {revision:state.revision,value,jobs:functions(state),kinds:await kinds(),
       history:state.changes.reverse(),editable:access.link && (!current || access.edit)};
   }
+  // EN: A primary job change modifies live access; require authority over both sets.
+  // PT: Alterar a função principal modifica acessos atuais; exigir autoridade sobre ambos os conjuntos.
+  async function verifyAccountAssignment(id,current,data,state,fresh=ctx) {
+    if (current?.primary===data.primary) return;
+    const linked=await accounts.byActor(id);
+    if (linked.length>1) throw new HttpProblem(409);
+    const account=linked[0];
+    if (!account || account.member!==true || !account.units?.includes(unit)) return;
+    // EN: Preserve old and privileged account policies until a specific migration is approved.
+    // PT: Preservar contas antigas e privilegiadas até autorização de migração específica.
+    if (!managedBinding(account,fresh)) throw new HttpProblem(409);
+    if (!current || !canManageProfessionalAccount(account,fresh,id,
+        accountBinding(state.entries.find(j=>j.id===current.primary),fresh).grants)) throw new HttpProblem(403);
+    accountBinding(state.entries.find(j=>j.id===data.primary),fresh);
+  }
   async function save({id,revision,value},verify) {
     const state=await store.load();
     if (revision!==state.revision) throw new HttpProblem(409);
@@ -83,6 +104,7 @@ export function workStore(connections,ctx,db,access) {
     const jobs=functions(state);
     const data=validateWork(value,jobs);
     if (!access.multiple && (data.extra.length || current?.extra.length)) throw new HttpProblem(403);
+    await verifyAccountAssignment(id,current,data,state);
     const known=(await kinds()).find(k=>normalize(k)===normalize(data.kind));
     if (!known && !access.fields) throw new HttpProblem(403);
     data.kind=known || data.kind;
@@ -97,7 +119,11 @@ export function workStore(connections,ctx,db,access) {
     const snapshot={kind:data.kind,start:data.start,primary:name(data.primary),extra:data.extra.map(name),manager:data.manager};
     // EN: Never touch auth accounts. PT: O identificador estável da pessoa é único nesta unidade.
     const record={id,type:'assignment',...data,snapshot};
-    await store.append(revision+1,{action:current?'edited':'created',record},verify);
+    async function verifyAssignment() {
+      const fresh=await verify();
+      await verifyAccountAssignment(id,current,data,state,fresh ?? ctx);
+    }
+    await store.append(revision+1,{action:current?'edited':'created',record},verifyAssignment);
     return {id,revision:revision+1};
   }
 
@@ -106,6 +132,8 @@ export function workStore(connections,ctx,db,access) {
   async function accountJob(id) {
     requireValid(validId(id));
     if (!access.full || !access.link || ctx.manageJobs!==true || actor===id) throw new HttpProblem(403);
+    const local=await people.findOne({...scope,unit,_id:id,active:true},{projection:{_id:1}});
+    if (!local) throw new HttpProblem(404);
     const state=await store.load();
     const current=await person(id,state);
     requireValid(current);
@@ -113,5 +141,9 @@ export function workStore(connections,ctx,db,access) {
     requireValid(primary);
     return {id,company,unit,revision:state.revision,primary:structuredClone(primary)};
   }
-  return {summary,view,save,source,accountJob};
+  const saveSerialized=(input,verify)=>withPersonAccess(company,input.id,async()=>{
+    await verify();
+    return save(input,verify);
+  });
+  return {summary,view,save:saveSerialized,source,accountJob};
 }

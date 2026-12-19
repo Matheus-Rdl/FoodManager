@@ -5,12 +5,14 @@
  * @description EN: People directory, personal records and account linking / PT: Cadastro, consulta de pessoas e vinculação de contas
  * @author Matheus Rodrigues
  * @created 2026-12-18
- * @lastModified 2026-12-18
+ * @lastModified 2026-12-19
  * @modifiedBy Matheus Rodrigues
- * @version 1.2.0
+ * @version 1.3.1
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-19 | 1.3.1 | Matheus Rodrigues | FIX | Repeated tab navigation / Navegação repetida entre abas
+ * @history 2026-12-19 | 1.3.0 | Matheus Rodrigues | FIX | Account tab authorization and profile navigation / Autorização da aba de conta e navegação entre perfis
  * @history 2026-12-18 | 1.2.0 | Matheus Rodrigues | FEAT | Account creation and linking / Criação e vinculação de contas
  * @history 2026-12-18 | 1.1.0 | Matheus Rodrigues | FEAT | Team assignments / Vínculos e funções por unidade
  * @history 2026-12-18 | 1.0.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
@@ -19,7 +21,7 @@
 import { useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { FiPlus, FiEdit2, FiArrowLeft, FiChevronLeft, FiChevronRight, FiUsers, FiCheckCircle, FiMail } from 'react-icons/fi'
-import { displayPhone, directory, code, initials, pageOf, details, request, message, validCpf } from './model.js'
+import { displayPhone, directory, code, initials, pageOf, details, request, message, validCpf, canManageAccount } from './model.js'
 import Work,{Source} from './Work.jsx'
 import Editor from './Editor.jsx'
 import Account from './Account.jsx'
@@ -29,11 +31,6 @@ const tabs={resumo:'Visão geral',dados:'Dados pessoais',profissional:'Profissio
 const path='/cadastros'
 const main=()=>document.getElementById('main-content')
 const count=n=>String(n).padStart(2,'0')
-
-// EN: Account management requires personal records and linking permissions.
-// PT: O gerenciamento de contas exige permissões de dados pessoais e vinculação.
-const canManageAccount=(data,person)=>!!(person && !person.shared &&
-  data.access.read && data.access.full && data.access.link)
 
 function Face({row}){
   return row.photo?<img alt="" className="p-face" src={row.photo}/>:
@@ -52,6 +49,8 @@ function Profile({person,tab,data,all,open,edit,back,onSaved}){
   const {value,id}=person
   const index=all.findIndex(r=>r.id===id)
   const listed=index>=0
+  // EN: Use the same account authorization contract as the server.
+  // PT: Utilizar o mesmo contrato de autorização de contas do servidor.
   const manageAccount=canManageAccount(data,person)
   const visibleTabs=Object.entries(tabs).filter(([key])=>key!=='conta' || manageAccount)
   const display=(key,v)=>{
@@ -81,7 +80,8 @@ function Profile({person,tab,data,all,open,edit,back,onSaved}){
         <button key={k} aria-current={tab===k?'page':undefined} onClick={()=>open(id,k)}>{title}</button>)}</nav>
     </section>
     {tab==='conta'?(manageAccount?<Account key={id} id={id}/>:
-      <section className="p-card"><p role="alert">Acesso indisponível para este perfil.</p></section>):
+      <section className="p-card"><p role="alert">Acesso indisponível para este perfil.</p>
+        <button onClick={()=>open(id,'resumo')}><FiArrowLeft/>Voltar à visão geral</button></section>):
     tab==='profissional'?<Work key={id} id={id} data={data} onSaved={onSaved}/>:
     <div className="p-grid">{tab==='resumo'?<>
       {rows[0]}<Card title="Cadastro" items={[[ 'Código',code(person.code)],['Unidade atual',data.unit],
@@ -173,19 +173,36 @@ export default function People(){
       const list=await request(view.cpf?'/search':'',view.cpf?{cpf:view.cpf}:null,signal)
       const person=personId?await request('/detail',{id:personId},signal):null
       const team=view.cpf && (tab==='profissional' || list.sources)?(await request('',null,signal)).rows:list.rows
-      if (!signal.aborted) setData({...list,person,team})
+      if (!signal.aborted) {
+        // EN: Never open the account panel without current server authorization.
+        // PT: Nunca abrir o painel da conta sem autorização atual do servidor.
+        if (person && tab==='conta' && !canManageAccount(list,person)) {
+          setData(null)
+          navigate(path+'/'+person.id+'/resumo',{replace:true})
+          return
+        }
+        fail('')
+        setData({...list,person,team})
+      }
     }
     load().catch(e=>{if (!signal.aborted) fail(message(e))})
     return ()=>controller.abort()
-  },[personId,tab,view.cpf,version])
+  },[personId,tab,view.cpf,version,navigate])
   useEffect(()=>{
     if (data && main()) main().scrollTop=personId?0:directory.state.scroll
   },[data,personId])
   function refresh(){setData(null);fail('');retry(n=>n+1)}
   function open(id,key){
+    // EN: Reopening the current tab must not discard its loaded state.
+    // PT: Reabrir a aba atual não deve descartar seu estado carregado.
+    if (id===personId && key===tab) return
     if (!personId) directory.state={...view,scroll:main()?.scrollTop || 0}
     notify('')
     edit(false)
+    fail('')
+    // EN: Discard the previous profile before opening another account panel.
+    // PT: Descartar o perfil anterior antes de abrir outro painel de conta.
+    if (id!==personId || key==='conta') setData(null)
     navigate(path+'/'+id+'/'+key)
   }
   function saved(row){
@@ -201,7 +218,7 @@ export default function People(){
     if (cpf!==view.cpf) refresh()
   }
   function onSaved(id){
-    notify('Vínculo salvo. Os acessos permanecem inalterados.')
+    notify('Vínculo profissional salvo.')
     refresh()
     if(!personId) navigate(path+'/'+id+'/profissional')
   }
