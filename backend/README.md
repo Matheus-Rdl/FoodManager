@@ -6,10 +6,11 @@
 @author ERP Company (elaboração assistida)
 @created 2026-12-15
 @lastModified 2026-12-19
-@version 1.17.0
+@version 1.18.0
 @status Development
 @scope MVP
 @erpCore Adaptable
+@history 2026-12-19 | 1.18.0 | ERP Company | DOCS | Sticky profile / Navegação fixa do perfil
 @history 2026-12-19 | 1.17.0 | ERP Company | DOCS | Managed account consolidation / Consolidação de contas gerenciadas
 @history 2026-12-18 | 1.16.0 | ERP Company | DOCS | Job permissions / Permissões por função
 @history 2026-12-18 | 1.15.0 | ERP Company | DOCS | Job functions / Retirada da central de parâmetros
@@ -35,7 +36,16 @@
 -->
 # FoodManager — Backend local
 
-**Guia 1.17.0 · 30.4.2 · 0.18.0-rc.2**
+**Guia 1.18.0 · 30.4.3 · 0.18.0-rc.3**
+
+## 30.4.3 · Perfil individual e aba Acesso
+
+Somente sincronização de versão e documentação. Nenhuma alteração de código de autenticação, APIs, banco, permissões ou dependências. A interface utiliza a consulta existente de catálogo e o contrato de contas do 30.4.2.
+
+Validação local completa, homologação integrada e implantação pendentes nesta entrega.
+
+---
+
 
 ## 30.4.2 · Consolidação técnica de contas — 0.18.0-rc.2
 

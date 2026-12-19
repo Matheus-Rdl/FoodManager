@@ -7,19 +7,22 @@
  * @created 2026-12-18
  * @lastModified 2026-12-19
  * @modifiedBy ERP Company (elaboração assistida)
- * @version 1.1.1
+ * @version 1.2.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-19 | 1.2.0 | ERP Company | FEAT | Access profile presentation / Apresentação da aba Acesso
  * @history 2026-12-19 | 1.1.1 | ERP Company | FIX | Technical reset guidance / Orientação de redefinição técnica
  * @history 2026-12-19 | 1.1.0 | Matheus Rodrigues | FEAT | Account lifecycle management / Gerenciamento do ciclo de vida das contas
  * @history 2026-12-18 | 1.0.0 | Matheus Rodrigues | FEAT | Account creation and linking / Criação e vinculação de contas
  */
 
 import { useEffect, useRef, useState } from 'react'
-import { FiUserPlus, FiShield, FiRefreshCw, FiEye, FiEyeOff, FiLock, FiUnlock, FiLogOut, FiUserX } from 'react-icons/fi'
+import { FiUserPlus, FiShield, FiRefreshCw, FiEye, FiEyeOff, FiLock, FiUnlock, FiLogOut, FiUserX, FiCheckCircle } from 'react-icons/fi'
 import { accountStatus, createAccount, accountMessage, normalizeUsername, validUsername,
-  manageAccount, canAccountAction, accountState, accountSuccess } from './model.js'
+  manageAccount, canAccountAction, accountState, accountSuccess, primaryJobPermissions } from './model.js'
+
+import { catalogs } from '../settings/services/catalogs.js'
 
 const date = value => new Date(value).toLocaleString('pt-BR')
 
@@ -35,6 +38,40 @@ const actions = [
   { key: 'terminate', label: 'Encerrar vínculo da conta', icon: FiUserX,
     confirm: 'Encerrar o vínculo desta conta de acesso? O acesso será bloqueado e as sessões serão encerradas. O histórico será preservado.' },
 ]
+
+// EN: The existing catalog API independently authorizes this read. Never expose
+// simulated access or infer legacy denials from the configured function.
+// PT: A API existente do catálogo autoriza esta leitura independentemente.
+// Não exibir acesso simulado nem inferir vetos legados pelo conjunto da função.
+function JobPermissionSummary({primary}) {
+  const [result,setResult]=useState(null)
+  const [attempt,retry]=useState(0)
+  const primaryId=primary?.id
+  useEffect(()=>{
+    if (!primaryId) return
+    const controller=new AbortController()
+    catalogs(undefined,AbortSignal.any([controller.signal,AbortSignal.timeout(12000)]))
+      .then(data=>{
+        if (!controller.signal.aborted) setResult({items:primaryJobPermissions(data,primaryId)})
+      }).catch(error=>{
+        if (!controller.signal.aborted) setResult({restricted:error.status===403 || error.status===401,items:null})
+      })
+    return ()=>controller.abort()
+  },[primaryId,attempt])
+  return <section className="p-job-summary" aria-label="Permissões por função">
+    <h3>Permissões por função{Array.isArray(result?.items) && ' · '+result.items.length}</h3>
+    <p>Função principal: <strong>{primary?.name || 'Não definida'}</strong></p>
+    {!primary?.id?<p>Defina uma função principal ativa na aba Profissional.</p>:
+      !result?<p>Consultando permissões configuradas…</p>:
+      result.items===null?<>
+        <p>{result.restricted?'Seu perfil não tem autorização para consultar este conjunto no catálogo.':'Não foi possível consultar o conjunto de permissões da função.'}</p>
+        {!result.restricted && <button type="button" onClick={()=>{setResult(null);retry(n=>n+1)}}>Tentar novamente</button>}
+      </>:result.items.length?<ul>{result.items.map(item=><li key={item.key}>
+        <FiCheckCircle aria-hidden="true"/><span>{item.label}</span><small>{primary.name}</small>
+      </li>)}</ul>:<p>Nenhuma ação configurada nesta função.</p>}
+    <p className="p-job-note">Conjunto configurado, não confirmação de acesso efetivo. Funções adicionais não ampliam acessos automaticamente. Vetos existentes, situação da conta e demais controles do servidor continuam prevalecendo. Atribuir uma função não cria login.</p>
+  </section>
+}
 
 export default function Account({ id }) {
   return <AccountPanel key={id} id={id} />
@@ -171,14 +208,14 @@ function AccountPanel({ id }) {
   }
 
   if (!account && error && !credentials) return <section className="p-card p-account">
-    <h2>Conta de acesso</h2>
+    <h2>Acesso ao sistema</h2>
     {success && <p role="status">{success}</p>}
     <p role="alert">{error}</p>
     <button type="button" disabled={busy} onClick={refresh}><FiRefreshCw />Consultar situação da conta</button>
   </section>
 
   if (!account && !credentials) return <section className="p-card p-account">
-    <h2>Conta de acesso</h2>
+    <h2>Acesso ao sistema</h2>
     {success && <p role="status">{success}</p>}
     <p role="status">Consultando conta de acesso…</p>
   </section>
@@ -189,25 +226,27 @@ function AccountPanel({ id }) {
 
   return <section className="p-card p-account" aria-busy={busy}>
     <div className="p-bar">
-      <h2><FiShield /> Conta de acesso</h2>
-      <span className={account?.linked ? 'p-badge' : 'p-muted'} data-state={state.key}>
-        {state.label}
-      </span>
+      <h2><FiShield /> Acesso ao sistema</h2>
+      {!linked && <span className="p-muted" data-state={state.key}>{state.label}</span>}
     </div>
 
     <p>Nas contas gerenciadas, os acessos seguem a função principal atual, respeitando os vetos existentes.</p>
+
+    {linked && <div className="p-account-identity"><span><strong>{linked.username}</strong><small>Conta de acesso</small></span>
+      <span className={account?.linked ? 'p-badge' : 'p-muted'} data-state={state.key}>{state.label}</span></div>}
 
     <dl>
       <div><dt>Função principal</dt><dd>{account?.primary?.name || 'Não definida'}</dd></div>
       <div><dt>Situação da conta</dt><dd>{state.label}</dd></div>
       {linked && <>
-        <div><dt>Nome de usuário</dt><dd>{linked.username}</dd></div>
         <div><dt>Acesso</dt><dd>{linked.active ? 'Ativo' : 'Inativo'}</dd></div>
         <div><dt>Vínculo</dt><dd>{linked.member ? 'Ativo' : 'Inativo'}</dd></div>
         <div><dt>Senha</dt><dd>{linked.requiresReset ? 'Redefinição necessária' :
           linked.mustChangePassword ? 'Alteração obrigatória' : 'Sem alteração obrigatória'}</dd></div>
       </>}
     </dl>
+
+    {account && <JobPermissionSummary key={account.primary?.id || 'none'} primary={account.primary}/>}
 
     {account?.linked && !linked && <p>Existe uma conta vinculada, mas seus dados não estão disponíveis nesta unidade.</p>}
 
@@ -239,8 +278,8 @@ function AccountPanel({ id }) {
       Esta conta não pode ser gerenciada por seu perfil nesta unidade.
     </p>}
 
-    {linked && !credentials && linked.manageable === true && <section className="p-account-actions">
-      <h3>Gerenciamento da conta</h3>
+    {linked && !credentials && linked.manageable === true && <details className="p-account-actions" open>
+      <summary>Gerenciar acesso</summary>
       <p>As operações disponíveis dependem da situação da conta e das suas permissões.</p>
 
       {linked.active === false && linked.member === true && <p>
@@ -263,7 +302,7 @@ function AccountPanel({ id }) {
           </button>
         })}
       </div> : <p className="p-muted">Nenhuma operação disponível para a situação atual da conta.</p>}
-    </section>}
+    </details>}
 
     {credentials && <section className="p-credentials" aria-label="Credenciais provisórias">
       <h3>Conta criada com sucesso</h3>

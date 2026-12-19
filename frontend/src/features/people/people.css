@@ -6,11 +6,13 @@
  * @author Matheus Rodrigues
  * @created 2026-12-18
  * @lastModified 2026-12-19
- * @modifiedBy Matheus Rodrigues
- * @version 1.3.0
+ * @modifiedBy ERP Company (elaboração assistida)
+ * @version 1.4.1
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-19 | 1.4.1 | ERP Company | FIX | Match canvas color and remove indicators / Alinha cor do fundo e remove indicadores
+ * @history 2026-12-19 | 1.4.0 | ERP Company | FEAT | Sticky profile and access panel / Perfil fixo e painel de acesso
  * @history 2026-12-19 | 1.3.0 | Matheus Rodrigues | FEAT | Account lifecycle styles and responsive actions / Estilos do ciclo de vida das contas e ações responsivas
  * @history 2026-12-18 | 1.2.0 | Matheus Rodrigues | FEAT | Account creation and linking / Criação e vinculação de contas
  * @history 2026-12-18 | 1.1.0 | Matheus Rodrigues | FEAT | Team assignments / Vínculos e funções por unidade
@@ -35,11 +37,6 @@
 .p-flex { gap:8px }
 .p-identity { flex-wrap:nowrap }
 .p-identity>span:last-child,.p-identity>div { min-width:0 }
-.p-stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px }
-.people .p-stats button { text-align:left; justify-content:flex-start; padding:18px; gap:14px; border-radius:16px; color:var(--muted); font-size:.88rem }
-.p-stats b { font-size:1.55rem; display:block; color:var(--ink) }
-.p-stats svg { color:var(--clay); width:44px; height:44px; padding:11px; border-radius:14px; background:#f9ede4 }
-.people .p-stats button[aria-pressed=true] { border-color:var(--clay); box-shadow:inset 0 0 0 1px var(--clay) }
 .p-card { padding:22px; background:white; border:1px solid var(--border); border-radius:16px; min-width:0 }
 .p-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px }
 .p-card dl { margin-top:12px }
@@ -55,15 +52,8 @@
 .people .p-head { font-weight:600; font-size:.84rem; color:var(--muted); background:#faf7f2; border-radius:8px; padding-block:10px }
 .p-row small { display:block; font-size:.8rem }
 .p-face { display:grid; place-items:center; background:#f3e3d5; color:#88331f; border-radius:50%; width:44px; height:44px; object-fit:cover; flex-shrink:0; font-weight:700 }
-.p-profile .p-face { width:78px; height:78px; font-size:1.45rem }
-.p-profile .p-identity { flex:1 1 300px }
-.p-profile { padding-bottom:0 }
-.p-profile nav { display:flex; margin:18px -22px 0; padding-inline:16px; border-top:1px solid var(--border); overflow:auto }
-.people .p-profile nav button { border:none; border-radius:0; white-space:nowrap; color:var(--muted); min-height:50px }
-.people .p-profile nav [aria-current] { color:var(--clay); box-shadow:inset 0 -3px var(--clay) }
 .p-badge,.p-muted { display:inline-block; width:fit-content; padding:3px 10px; background:#e3f4e8; color:#19663d; font-size:.78rem; font-weight:650; border-radius:20px }
 .p-muted { background:#f5eee8; color:var(--muted) }
-.p-profile .p-badge { margin-top:7px }
 .p-bottom { padding-top:16px; border-top:1px solid var(--border) }
 .p-empty { padding:42px 5px; text-align:center }
 .p-empty svg { margin:0 auto 10px; font-size:32px; color:var(--clay) }
@@ -81,9 +71,6 @@
 .people [role=alert] { color:#a02919; font-weight:550; padding-block:6px }
 .people [role=status] { color:#20613c; padding:8px 12px; background:#eaf6eb; border-radius:9px }
 @media(max-width:860px){
-  .p-stats { gap:8px }
-  .people .p-stats button { padding:12px; gap:6px }
-  .p-stats svg { display:none }
   .p-grid { grid-template-columns:minmax(0,1fr) }
 }
 @media(max-width:650px){
@@ -91,11 +78,6 @@
   .people h1 { font-size:1.35rem }
   .people :is(button,.p-button) { padding:8px 10px; font-size:.84rem }
   .p-card { padding:14px }
-  .p-profile { padding-bottom:0 }
-  .p-profile nav { margin-inline:-14px; padding-inline:6px }
-  .p-profile .p-face { width:54px; height:54px }
-  .people .p-stats button { font-size:.76rem; padding:9px; align-items:flex-start }
-  .p-stats b { font-size:1.25rem }
   .p-filters label:first-child { flex-basis:100% }
   .p-filters label { flex-grow:1 }
   .people .p-row { grid-template-columns:minmax(0,1fr) auto; gap:6px; padding-inline:0 }
@@ -177,4 +159,71 @@
   .p-credentials .p-flex { flex-wrap:wrap }
   .people .p-credentials .p-flex input { flex-basis:100% }
   .p-credentials .p-flex button { width:100% }
+}
+/* EN: The main workspace owns vertical scrolling. PT: A área principal controla a rolagem vertical. */
+/* EN: Avoid the workspace padding gap above the sticky bar. PT: Evitar conteúdo visível acima da barra fixa. */
+#main-content:has(.people.p-profile-page) { padding-top:0; scroll-padding-top:52px }
+.people.p-profile-page { max-width:1390px }
+.p-profile { min-width:0; container-type:inline-size; overflow:visible }
+.p-profile-nav { position:sticky; top:0; z-index:6; height:52px; min-height:52px; box-sizing:border-box;
+  display:flex; align-items:center; gap:14px; background:var(--chakra-colors-surface-canvas, #faf7f2); box-shadow:0 1px #ded7d1; min-width:0 }
+.people .p-profile-back { background:transparent; border:0; border-right:1px solid #d4c9bf; border-radius:0; padding:0 15px 0 0; flex-shrink:0 }
+.p-profile-name { font-size:15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:23%; min-width:0 }
+.p-profile-nav nav { display:flex; flex:0 1 auto; min-width:0; height:52px; align-items:stretch; gap:22px;
+  margin:0 auto; padding:0 10px; overflow-x:auto; overflow-y:hidden; scrollbar-width:none }
+.p-profile-nav nav::-webkit-scrollbar { display:none }
+.people .p-profile-nav nav button { flex-shrink:0; height:100%; min-height:0; padding:0; border:0;
+  border-radius:0; white-space:nowrap; font-size:13px; font-weight:500; color:var(--muted); background:transparent }
+.people .p-profile-nav nav button[aria-current="page"] { color:var(--clay); font-weight:700; box-shadow:inset 0 -3px var(--clay) }
+.people .p-profile-nav nav button:focus-visible { outline-offset:-3px }
+.people .p-profile-edit { flex-shrink:0; min-height:36px }
+.p-profile-head { display:flex; align-items:center; justify-content:space-between; gap:18px;
+  margin-top:8px; padding:17px 19px; border-radius:9px }
+.p-profile-head .p-identity { flex:1; min-width:0 }
+.p-profile-head .p-face { width:60px; height:60px; font-size:1.2rem }
+.p-profile-head h1 { margin:0 0 3px; font-size:21px; line-height:1.25; overflow-wrap:anywhere }
+.p-profile-head .p-badge,.p-profile-head .p-muted { margin-top:4px; font-size:10px; letter-spacing:.03em; text-transform:uppercase }
+.p-profile-stepper { display:flex; align-items:center; gap:9px; flex-shrink:0 }
+.people .p-profile-stepper button { width:36px; min-height:36px; padding:0; border-radius:7px }
+.p-profile-stepper small { white-space:nowrap }
+.p-profile-body { min-width:0; margin-top:13px; scroll-margin-top:60px }
+.p-profile-body .p-card { border-radius:9px; padding:18px }
+.p-profile-body :is(input,select,summary,button) { scroll-margin-top:60px }
+.p-account-identity { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;
+  background:#faf6f1; border-radius:12px; padding:13px 15px }
+.p-account-identity small { display:block }
+.p-job-summary { background:#f3f9f6; color:#24573f; border:1px solid #d6eadd; border-radius:10px; padding:15px; min-width:0; display:grid; gap:8px }
+.p-job-summary h3 { margin:0; font-size:1rem }
+.p-job-summary ul { padding:0; margin:0; list-style:none }
+.p-job-summary li { border-top:1px solid #dceae1; display:flex; align-items:center; flex-wrap:wrap; gap:9px; padding:9px 0 }
+.p-job-summary li small { margin-left:auto; color:#466758 }
+.p-job-summary .p-job-note { line-height:1.5 }
+.p-account-actions summary { padding:0; font-size:1rem }
+.p-account-actions:not([open]) { display:block }
+@container (max-width:840px) {
+  .p-profile-nav { gap:7px }
+  .people .p-profile-back { padding:0 8px }
+  .p-profile-back span { display:none }
+  .p-profile-nav nav { gap:14px; padding:0 3px }
+}
+@container (max-width:580px) {
+  .p-profile-nav { gap:3px }
+  .p-profile-name { display:none }
+  .p-profile-nav nav { flex:1 1 auto; gap:10px; padding:0 2px }
+  .people .p-profile-nav nav button { font-size:12px }
+  .people :is(.p-profile-back,.p-profile-edit) { width:34px; padding:0; min-height:36px; border:0 }
+  .p-profile-edit span { display:none }
+  .p-profile-head { padding:13px 11px; gap:8px }
+  .p-profile-head .p-face { width:48px; height:48px; font-size:14px }
+  .p-profile-head h1 { font-size:17px }
+  .p-profile-stepper { gap:4px }
+  .p-profile-stepper small { display:none }
+  .people .p-profile-stepper button { width:32px; min-height:36px }
+  .p-profile-body .p-card { padding:14px }
+  .p-job-summary li small { width:100%; padding-left:27px }
+}
+@container (max-width:360px) {
+  .p-profile-nav nav { gap:7px }
+  .people .p-profile-nav nav button { font-size:11px }
+  .p-profile-head .p-face { width:40px; height:40px }
 }

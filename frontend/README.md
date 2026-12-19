@@ -6,10 +6,11 @@
 @author ERP Company (elaboração assistida)
 @created 2026-12-18
 @lastModified 2026-12-19
-@version 1.7.0
+@version 1.8.0
 @status Development
 @scope MVP
 @erpCore Adaptable
+@history 2026-12-19 | 1.8.0 | ERP Company | DOCS | Sticky profile / Navegação fixa do perfil
 @history 2026-12-19 | 1.7.0 | ERP Company | DOCS | Managed account consolidation / Consolidação de contas gerenciadas
 @history 2026-12-18 | 1.6.0 | ERP Company | DOCS | Job permissions / Permissões por função
 @history 2026-12-18 | 1.5.0 | ERP Company | DOCS | Job functions / Retirada da central de parâmetros
@@ -22,7 +23,16 @@
 -->
 # FoodManager — Frontend
 
-**Guia 1.7.0 · 30.4.2 · 0.18.0-rc.2**
+**Guia 1.8.0 · 30.4.3 · 0.18.0-rc.3**
+
+## 30.4.3 · Perfil individual e aba Acesso
+
+A barra de navegação de 52 px permanece visível durante a rolagem da área principal, com abas horizontais, identificação compacta, retorno à equipe e edição conforme autorização. A rota /conta é mantida; o rótulo passa a Acesso. O cadastro, o editor, os vínculos profissionais e as operações de conta permanecem integrados às APIs reais. O painel consulta apenas o conjunto configurado da função principal via catálogo autorizado; não representa direitos efetivos, e não expõe vetos individuais. Se a consulta for recusada ou indisponível, não presume permissões. Sem impressão ou redefinição comercial de senha. Dados pessoais e histórico profissional existente são preservados; histórico geral permanece no 30.5.
+
+Validação local completa, homologação integrada e implantação pendentes nesta entrega.
+
+---
+
 
 ## 30.4.2 · Consolidação técnica de contas — 0.18.0-rc.2
 

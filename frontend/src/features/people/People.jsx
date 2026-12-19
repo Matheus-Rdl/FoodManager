@@ -6,11 +6,13 @@
  * @author Matheus Rodrigues
  * @created 2026-12-18
  * @lastModified 2026-12-19
- * @modifiedBy Matheus Rodrigues
- * @version 1.3.1
+ * @modifiedBy ERP Company (elaboração assistida)
+ * @version 1.4.1
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-19 | 1.4.1 | ERP Company | FIX | Simplify directory without removing filters / Simplifica listagem sem remover filtros
+ * @history 2026-12-19 | 1.4.0 | ERP Company | FEAT | Sticky profile navigation / Navegação fixa do perfil
  * @history 2026-12-19 | 1.3.1 | Matheus Rodrigues | FIX | Repeated tab navigation / Navegação repetida entre abas
  * @history 2026-12-19 | 1.3.0 | Matheus Rodrigues | FIX | Account tab authorization and profile navigation / Autorização da aba de conta e navegação entre perfis
  * @history 2026-12-18 | 1.2.0 | Matheus Rodrigues | FEAT | Account creation and linking / Criação e vinculação de contas
@@ -18,19 +20,17 @@
  * @history 2026-12-18 | 1.0.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
  */
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import { FiPlus, FiEdit2, FiArrowLeft, FiChevronLeft, FiChevronRight, FiUsers, FiCheckCircle, FiMail } from 'react-icons/fi'
-import { displayPhone, directory, code, initials, pageOf, details, request, message, validCpf, canManageAccount } from './model.js'
+import { FiPlus, FiEdit2, FiArrowLeft, FiChevronLeft, FiChevronRight, FiUsers } from 'react-icons/fi'
+import { displayPhone, directory, code, initials, pageOf, details, request, message, validCpf, canManageAccount, profileTabs, visibleProfileTabs } from './model.js'
 import Work,{Source} from './Work.jsx'
 import Editor from './Editor.jsx'
 import Account from './Account.jsx'
 import './people.css'
 
-const tabs={resumo:'Visão geral',dados:'Dados pessoais',profissional:'Profissional',conta:'Conta de acesso'}
 const path='/cadastros'
 const main=()=>document.getElementById('main-content')
-const count=n=>String(n).padStart(2,'0')
 
 function Face({row}){
   return row.photo?<img alt="" className="p-face" src={row.photo}/>:
@@ -52,7 +52,19 @@ function Profile({person,tab,data,all,open,edit,back,onSaved}){
   // EN: Use the same account authorization contract as the server.
   // PT: Utilizar o mesmo contrato de autorização de contas do servidor.
   const manageAccount=canManageAccount(data,person)
-  const visibleTabs=Object.entries(tabs).filter(([key])=>key!=='conta' || manageAccount)
+  const visibleTabs=visibleProfileTabs(data,person)
+  const navigation=useRef(null)
+  // EN: Reveal the selected tab without moving the main scroll container.
+  // PT: Exibir a aba selecionada sem deslocar a rolagem principal.
+  useEffect(()=>{
+    const nav=navigation.current
+    const selected=nav?.querySelector('[aria-current="page"]')
+    if (!selected) return
+    const item=selected.getBoundingClientRect(), area=nav.getBoundingClientRect()
+    if (item.left<area.left) nav.scrollLeft+=item.left-area.left
+    else if (item.right>area.right) nav.scrollLeft+=item.right-area.right
+  },[tab,id,manageAccount])
+  const primary=listed?data.jobs.find(job=>job.id===all[index].primary)?.name:null
   const display=(key,v)=>{
     if (!v) return ''
     if (key==='birth') return v.split('-').reverse().join('/')
@@ -61,24 +73,30 @@ function Profile({person,tab,data,all,open,edit,back,onSaved}){
   }
   const rows=details.slice(0,data.access.full && !person.shared?details.length:1).map(([title,fields])=>
     <Card key={title} title={title} items={fields.map(([key,label])=>[label,display(key,value[key])])}/>)
-  return <>
-    <div className="p-bar">
-      <button className="p-link" onClick={back}><FiArrowLeft/>Pessoas</button>
-      {listed && <div className="p-flex">
-        <button disabled={!index} onClick={()=>open(all[index-1].id,tab)}><FiChevronLeft/>Anterior</button>
-        <small>{index+1} de {all.length}</small>
-        <button disabled={index===all.length-1} onClick={()=>open(all[index+1].id,tab)}>Próximo<FiChevronRight/></button>
-      </div>}
+  return <article className="p-profile" aria-label={'Perfil de '+value.name}>
+    <div className="p-profile-nav">
+      <button type="button" className="p-profile-back" aria-label="Voltar à equipe" title="Voltar à equipe" onClick={back}>
+        <FiArrowLeft aria-hidden="true"/><span>Voltar à equipe</span>
+      </button>
+      <strong className="p-profile-name" title={value.name}>{value.name}</strong>
+      <nav ref={navigation} aria-label="Seções do perfil">{visibleTabs.map(([k,title])=>
+        <button type="button" key={k} aria-current={tab===k?'page':undefined} onClick={()=>open(id,k)}>{title}</button>)}</nav>
+      {!person.shared && data.access.edit && <button type="button" className="p-main p-profile-edit"
+        aria-label="Editar pessoa" title="Editar pessoa" onClick={edit}><FiEdit2 aria-hidden="true"/><span>Editar</span></button>}
     </div>
-    <section className="p-card p-profile">
-      <div className="p-bar"><div className="p-identity"><Face row={value}/><div>
-        <h1>{value.name}</h1><p>Código {code(person.code)} · Unidade {data.unit}</p>
+    <section className="p-card p-profile-head">
+      <div className="p-identity"><Face row={value}/><div>
+        <h1>{value.name}</h1><p>Código {code(person.code)} · Unidade {data.unit}{primary && ' · '+primary}</p>
         <Badge active={person.active}/></div></div>
-        {!person.shared && data.access.edit && <button onClick={edit}><FiEdit2/>Editar</button>}
-      </div>
-      <nav aria-label="Perfil da pessoa">{visibleTabs.map(([k,title])=>
-        <button key={k} aria-current={tab===k?'page':undefined} onClick={()=>open(id,k)}>{title}</button>)}</nav>
+      {listed && <div className="p-profile-stepper" aria-label="Navegação entre pessoas">
+        <button type="button" aria-label="Pessoa anterior" title="Anterior" disabled={!index}
+          onClick={()=>open(all[index-1].id,tab)}><FiChevronLeft aria-hidden="true"/></button>
+        <small>{index+1} de {all.length}</small>
+        <button type="button" aria-label="Próxima pessoa" title="Próximo" disabled={index===all.length-1}
+          onClick={()=>open(all[index+1].id,tab)}><FiChevronRight aria-hidden="true"/></button>
+      </div>}
     </section>
+    <div className="p-profile-body">
     {tab==='conta'?(manageAccount?<Account key={id} id={id}/>:
       <section className="p-card"><p role="alert">Acesso indisponível para este perfil.</p>
         <button onClick={()=>open(id,'resumo')}><FiArrowLeft/>Voltar à visão geral</button></section>):
@@ -89,7 +107,8 @@ function Profile({person,tab,data,all,open,edit,back,onSaved}){
       {data.access.full && <>{rows[2]}{rows[3]}</>}
     </>:<>{rows}{!person.shared && data.fields.length>0 && <Card title="Campos adicionais"
       items={data.fields.map(f=>[f.label,value.custom?.[f.id]])}/>}</>}</div>}
-  </>
+    </div>
+  </article>
 }
 
 function List({data,view,setView,open,create,searchCpf,onSaved}) {
@@ -97,15 +116,10 @@ function List({data,view,setView,open,create,searchCpf,onSaved}) {
   const {rows:visible,all,current,pages}=pageOf(rows,view)
   const [cpf,setCpf]=useState(view.cpf)
   const [warning,warn]=useState('')
-  const stats=[['all','Pessoas',rows.length,FiUsers],['active','Cadastros ativos',rows.filter(r=>r.active).length,FiCheckCircle],
-    ['email','Sem e-mail',rows.filter(r=>!r.email).length,FiMail]]
   return <>
     <div className="p-bar"><div><small>FoodManager / Cadastros</small><h1>Pessoas</h1></div>
       {access.create && <button className="p-main" onClick={create}><FiPlus/>Nova pessoa</button>}</div>
     {!access.read?<section className="p-card">Seu perfil permite cadastrar pessoas sem consultar a lista.</section>:<>
-      <div className="p-stats">{stats.map(([key,name,total,Icon])=><button key={key}
-        aria-pressed={view.filter===key} onClick={()=>setView({filter:key})}>
-        <Icon/><span>{name}<b>{count(total)}</b></span></button>)}</div>
       {data.sources && <Source data={data} onSaved={onSaved}/>}
       <section className="p-card">
         <div className="p-filters">
@@ -113,6 +127,9 @@ function List({data,view,setView,open,create,searchCpf,onSaved}) {
             <option value="">Todas</option>{data.jobs.map(j=><option key={j.id} value={j.id}>{j.name}</option>)}</select></label>
           <label>Atribuição<select value={view.assignment} onChange={e=>setView({assignment:e.target.value})}>
             <option value="any">Todas</option><option value="primary">Principal</option><option value="extra">Adicional</option></select></label>
+          <label>Cadastros<select value={view.filter} onChange={e=>setView({filter:e.target.value})}>
+            <option value="all">Todos</option><option value="active">Ativos</option>
+            <option value="email">Sem e-mail</option></select></label>
           <label>Pesquisar<input type="search" placeholder="Nome, código ou telefone" value={view.query}
             onChange={e=>setView({query:e.target.value})}/></label>
           <label>Ordenar por<select value={view.sort} onChange={e=>setView({sort:e.target.value})}>
@@ -169,7 +186,7 @@ export default function People(){
     const controller=new AbortController()
     const signal=controller.signal
     async function load(){
-      if (!Object.hasOwn(tabs,tab)) throw Object.assign(new Error('tab'),{status:404})
+      if (!Object.hasOwn(profileTabs,tab)) throw Object.assign(new Error('tab'),{status:404})
       const list=await request(view.cpf?'/search':'',view.cpf?{cpf:view.cpf}:null,signal)
       const person=personId?await request('/detail',{id:personId},signal):null
       const team=view.cpf && (tab==='profissional' || list.sources)?(await request('',null,signal)).rows:list.rows
@@ -228,7 +245,7 @@ export default function People(){
   if (!data || (personId && data.person?.id!==personId) || (!personId && data.person)) {
     return <p role="status">Carregando pessoas…</p>
   }
-  return <div className="people">
+  return <div className={data.person?"people p-profile-page":"people"}>
     {notice && <p role="status">{notice}</p>}
     {data.person?<Profile {...{person:data.person,tab,data,open,back}} all={pageOf(data.rows,view).all}
       onSaved={onSaved} edit={()=>edit(true)}/>:<List onSaved={onSaved} {...{data,view,setView,open,searchCpf}} create={()=>edit(true)}/>}

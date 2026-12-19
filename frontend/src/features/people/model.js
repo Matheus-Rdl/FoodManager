@@ -7,10 +7,11 @@
  * @created 2026-12-18
  * @lastModified 2026-12-19
  * @modifiedBy ERP Company (elaboração assistida)
- * @version 1.3.1
+ * @version 1.4.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-19 | 1.4.0 | ERP Company | FEAT | Profile tabs and configured job permissions / Abas e permissões configuradas da função
  * @history 2026-12-19 | 1.3.1 | ERP Company | FIX | Restrict business account actions / Restringir operações comerciais de contas
  * @history 2026-12-19 | 1.3.0 | Matheus Rodrigues | FEAT | Account lifecycle management / Gerenciamento do ciclo de vida das contas
  * @history 2026-12-18 | 1.2.0 | Matheus Rodrigues | FEAT | Account creation and linking / Criação e vinculação de contas
@@ -19,6 +20,12 @@
  */
 
 const defaults = { job:'',assignment:'any',query:'', filter:'all', sort:'name', size:10, page:0, scroll:0, cpf:'' }
+// EN: Profile labels are independent from their established route identifiers.
+// PT: Rótulos do perfil independem dos identificadores de rota existentes.
+export const profileTabs=Object.freeze({resumo:'Visão geral',dados:'Dados pessoais',profissional:'Profissional',conta:'Acesso'})
+export const visibleProfileTabs=(data,person)=>Object.entries(profileTabs)
+  .filter(([key])=>key!=='conta' || canManageAccount(data,person))
+
 // EN: Session memory only. PT: Limpar a busca na troca de operador. Nada de dados pessoais na URL.
 export const directory = { state:{...defaults}, reset(){ this.state={...defaults} } }
 export const displayPhone = value=>value.replace(/^(\d{2})(\d{4,5})(\d{4})$/, '($1) $2-$3')
@@ -94,6 +101,19 @@ export async function createAccount(id,username,signal) {
 export const canManageAccount=(data,person)=>!!(person && !person.shared &&
   data?.access?.read===true && data.access.full===true &&
   data.access.link===true && data.access.manageAccount===true)
+
+// EN: Read configured rights, not effective account authorization or simulated grants.
+// PT: Ler direitos configurados, não a autorização efetiva da conta ou concessões simuladas.
+export function primaryJobPermissions(catalog,primaryId) {
+  if (typeof primaryId!=='string' || !primaryId || !Array.isArray(catalog?.entries) ||
+      !Array.isArray(catalog?.jobOptions?.choices)) return null
+  const job=catalog.entries.find(entry=>entry.id===primaryId && entry.type==='job_function' && entry.active===true)
+  if (!Array.isArray(job?.actions) || new Set(job.actions).size!==job.actions.length) return null
+  const choices=catalog.jobOptions.choices
+  const selected=job.actions.map(key=>choices.find(choice=>choice.key===key))
+  if (selected.some(choice=>typeof choice?.label!=='string' || typeof choice?.key!=='string')) return null
+  return selected.map(({key,label})=>({key,label}))
+}
 
 // EN: Known lifecycle actions. The server remains responsible for authorization.
 // PT: Ações conhecidas do ciclo de vida. O servidor permanece responsável pela autorização.
