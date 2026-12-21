@@ -11,6 +11,7 @@
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-21 | 0.19.0 | Matheus Rodrigues | FEAT | Controlled lifecycle access / Acesso controlado no ciclo profissional
  * @history 2026-12-21 | 0.19.0 | ERP Company | FEAT | Absence integration / Integração de ausências
  * @history 2026-12-19 | 0.18.0-rc.2 | ERP Company | FIX | Explicit laboratory scope / Escopo explícito do laboratório
  * @history 2026-12-18 | 0.17.0 | Matheus Rodrigues | FEAT | Job permissions / Permissões por função
@@ -49,8 +50,8 @@ export function catalogStore(connections, context, namespace = '') {
     }
     const assignments=[...links.values()];
     for (const job of rows.values()) if (job.type==='job_function') {
-      job.primaryCount=assignments.filter(a=>a.primary===job.id).length;
-      job.extraCount=assignments.filter(a=>a.extra.includes(job.id)).length;
+      job.primaryCount=assignments.filter(a=>a.lifecycle?.status!=='terminated' && a.primary===job.id).length;
+      job.extraCount=assignments.filter(a=>a.lifecycle?.status!=='terminated' && a.extra.includes(job.id)).length;
     }
     return { revision, entries:[...rows.values()], assignments, changes };
   }

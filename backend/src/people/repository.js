@@ -11,6 +11,7 @@
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-21 | 0.19.0 | Matheus Rodrigues | FEAT | Controlled lifecycle access / Acesso controlado no ciclo profissional
  * @history 2026-12-21 | 0.19.0 | ERP Company | FEAT | Absence integration / Integração de ausências
  * @history 2026-12-21 | 0.19.0-rc.1 | ERP Company | FEAT | Team and combined permissions / Equipe e permissões acumuladas
  * @history 2026-12-19 | 0.18.0-rc.2 | ERP Company | FIX | Shared effective account authority / Autoridade efetiva compartilhada de contas
@@ -186,7 +187,7 @@ export async function peopleStore(connections,ctx) {
     const manageable=!!visible && await canManageAccount(account,id);
     const active=visible && account.active===true;
     const member=visible && account.member===true;
-    const eligible=person.active===true && assigned.length>0 && !assignment.review && assigned.length===assignment.jobIds.length;
+    const eligible=person.active===true && assigned.length>0 && !assignment.review && assigned.length===assignment.jobIds.length && assignment.accessBlocked!==true;
     const time=Date.now();
     const hasPassword=visible && typeof account.passwordHash==='string' && account.passwordHash.length>0;
     const hasTemporary=visible && Number.isFinite(account.temporary?.expiresAt) &&
@@ -200,7 +201,7 @@ export async function peopleStore(connections,ctx) {
       reactivate:manageable && account?.active===false && eligible,
       resetPassword:false, // EN: Technical flow only. PT: Somente fluxo técnico.
       revokeSessions:manageable && active,
-      terminate:manageable,
+      terminate:manageable && assignment?.professionalStatus!=='terminated',
     };
     return {id,linked:!!account,available:!account && eligible && actor!==id,
       jobs:assigned.map(({id,name})=>({id,name})),review:!!assignment?.review,

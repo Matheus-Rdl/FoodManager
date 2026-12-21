@@ -11,6 +11,7 @@
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-21 | 0.19.0 | Matheus Rodrigues | FEAT | Controlled lifecycle access / Acesso controlado no ciclo profissional
  * @history 2026-12-21 | 0.19.0 | ERP Company | FEAT | Absence integration / Integração de ausências
  * @history 2026-12-21 | 0.19.0-rc.1 | ERP Company | FEAT | Team and combined permissions / Equipe e permissões acumuladas
  * @history 2026-12-19 | 0.18.0-rc.2 | ERP Company | FIX | Authorized primary job changes / Mudança autorizada da função principal
@@ -19,16 +20,19 @@
  * @history 2026-12-18 | 0.16.0 | Matheus Rodrigues | FEAT | Team assignments / Vínculos e funções por unidade
  */
 
+import { randomUUID } from 'node:crypto';
 import { HttpProblem } from '../core/http/problem.js';
 import { catalogStore } from '../catalogs/repository.js';
 import { normalize } from '../catalogs/model.js';
 import { mongoAccounts } from '../auth/repository.js';
 import { managedBinding, canManageProfessionalAccount, withPersonAccess } from '../auth/managedAccount.js';
 import { grantsFor, linkedJobs, needsReview } from './jobRightsResolver.js';
-import { text, validId } from './model.js';
+import { text, validId, rights } from './model.js';
 import { settingsRepository } from '../settings/repository.js';
 import { defaults as settingsDefaults } from '../settings/model.js';
 import { stateOf, civilDate, canChangeAbsence, absenceProjection, absenceEvent, preserveLifecycle } from './absence.js';
+import { transitionLifecycle } from './lifecycle.js';
+import { lifecycleAccessBlocked, mayManageLifecycleAccess, isolatedLifecycleLab, hasLocalResponsibilities, lifecycleAccount, suspendLifecycleAccount } from './lifecycleAccess.js';
 
 const defaults=['CLT','PJ/MEI','Autônomo','Freelancer','Temporário','Estagiário','Sócio/proprietário','Outro'];
 const requireValid=ok=>{ if (!ok) throw new HttpProblem(422); };
@@ -64,7 +68,7 @@ export function workStore(connections,ctx,db,access) {
     .sort((a,b)=>a.position-b.position).map(({id,name,color,sector,active})=>({id,name,color,sector,active}));
   async function summary() {
     const state=await store.load();
-    return {jobs:functions(state),links:new Map(state.assignments.map(a=>[a.id,{jobIds:linkedJobs(a),review:needsReview(a),professionalStatus:stateOf(a).status}]))};
+    return {jobs:functions(state),links:new Map(state.assignments.map(a=>[a.id,{jobIds:linkedJobs(a),review:needsReview(a),professionalStatus:stateOf(a).status,accessBlocked:lifecycleAccessBlocked(stateOf(a))}]))};
   }
   const audit=id=>trail.record('person.read',{actor,deviceId,target:id},true);
   async function source(code) {
@@ -90,6 +94,22 @@ export function workStore(connections,ctx,db,access) {
     const regional=await settingsRepository(connections,ctx,'regional').latest();
     return civilDate(regional?.value?.zone ?? settingsDefaults(company).regional.zone);
   }
+  async function capabilities(id,state,current,fresh=ctx) {
+    if (!current || !canChangeAbsence(fresh) || !mayManageLifecycleAccess(fresh,id)) return {};
+    let account;
+    try { account=lifecycleAccount(await accounts.byActor(id),fresh,id,state,current); }
+    catch(error) {
+      if (error instanceof HttpProblem && [403,409].includes(error.status)) return {terminationBlock:'protectedAccount'};
+      throw error;
+    }
+    const professional=stateOf(current);
+    const lab=isolatedLifecycleLab(fresh);
+    const pending=hasLocalResponsibilities(state,id);
+    return {suspend:professional.status==='active' && !!account,
+      terminate:lab && !pending && professional.status!=='terminated',
+      rehire:lab && professional.status==='terminated' && (!account || account.active===false),
+      terminationBlock:professional.status==='terminated'?undefined:!lab?'pendingProviders':pending?'responsibilities':undefined};
+  }
   async function view(id) {
     const state=await store.load(id);
     const current=await person(id,state);
@@ -97,7 +117,7 @@ export function workStore(connections,ctx,db,access) {
     const value=current ? {kind:current.kind,start:current.start,jobIds:linkedJobs(current)} : null;
     return {revision:state.revision,value,jobs:functions(state),kinds:await kinds(),review:needsReview(current),
       history:state.changes.reverse(),editable:access.link && (!current || access.edit),
-      lifecycle:current ? absenceProjection(stateOf(current),await today(),canChangeAbsence(ctx)) : null,
+      lifecycle:current ? absenceProjection(stateOf(current),await today(),canChangeAbsence(ctx),await capabilities(id,state,current)) : null,
       startLocked:!!current && Object.hasOwn(current,'lifecycle')};
   }
   // EN: Recheck the entire set before writing, including a change of just one job.
@@ -158,13 +178,54 @@ export function workStore(connections,ctx,db,access) {
       if (revision!==state.revision) throw new HttpProblem(409);
       const current=await person(id,state);
       const day=await today();
-      const record=absenceEvent(current,command,day,fresh ?? ctx);
-      await store.append(revision+1,{action:'edited',record},async()=>{
-        const latest=await verify();
-        if (!canChangeAbsence(latest ?? ctx)) throw new HttpProblem(403);
-        await person(id,state);
-        if (await today()!==day) throw new HttpProblem(409);
-      });
+      if (!canChangeAbsence(fresh ?? ctx)) throw new HttpProblem(403);
+      if (!current) throw new HttpProblem(409);
+      const operator=fresh ?? ctx;
+      const isTermination=command?.type==='terminate', isRehire=command?.type==='rehire';
+      const wantsSuspend=command?.type==='startAbsence' && command.suspendAccess===true;
+      const privileged=isTermination || isRehire || wantsSuspend;
+      const caps=privileged?await capabilities(id,state,current,operator):{};
+      let record;
+      if (isTermination || isRehire) {
+        if (caps[isTermination?'terminate':'rehire']!==true) throw new HttpProblem(409);
+        let wire=command, data=current;
+        if (isRehire) {
+          if (Object.keys(command).sort().join(',')!=='jobIds,kind,start,type') throw new HttpProblem(422);
+          data=validateWork({kind:command.kind,start:command.start,jobIds:command.jobIds},functions(state));
+          if (!rights(operator).multiple && data.extra.length) throw new HttpProblem(403);
+          const known=(await kinds()).find(k=>normalize(k)===normalize(data.kind));
+          if (!known && !rights(operator).fields) throw new HttpProblem(403);
+          data.kind=known || data.kind;
+          if (grantsFor(state.entries,data).some(key=>!operator.allow(key))) throw new HttpProblem(403);
+          wire={type:'rehire',start:data.start,linkId:randomUUID()};
+        }
+        const result=transitionLifecycle(stateOf(current),wire,day);
+        const {lifecycleEvent:previousEvent,...rest}=data;
+        const jobs=functions(state), name=key=>jobs.find(j=>j.id===key)?.name;
+        record={...rest,id,type:'assignment',
+          ...(isRehire?{snapshot:{kind:data.kind,start:data.start,primary:data.primary?name(data.primary):null,extra:data.extra.map(name),manager:null}}:{}),
+          lifecycle:result.after,lifecycleEvent:{type:result.event,effectiveDate:result.effectiveDate,before:result.before,after:result.after}};
+      } else {
+        if (wantsSuspend && caps.suspend!==true) throw new HttpProblem(409);
+        record=absenceEvent(current,command,day,operator,{suspend:wantsSuspend});
+      }
+      // EN: Validate before every irreversible write. A failed link append leaves the account suspended.
+      // PT: Validar antes de cada gravação irreversível. Falha no vínculo mantém a conta suspensa.
+      async function confirm() {
+        const latest=(await verify()) ?? ctx;
+        if (!canChangeAbsence(latest) || latest.actor!==operator.actor || latest.rights!==operator.rights) throw new HttpProblem(403);
+        const currentState=await store.load();
+        if (currentState.revision!==revision || await today()!==day) throw new HttpProblem(409);
+        await person(id,currentState);
+        if (privileged) {
+          const check=await capabilities(id,currentState,current,latest);
+          if (check[isTermination?'terminate':isRehire?'rehire':'suspend']!==true) throw new HttpProblem(409);
+          if (isRehire && grantsFor(currentState.entries,record).some(key=>!latest.allow(key))) throw new HttpProblem(403);
+        }
+        return latest;
+      }
+      if (wantsSuspend || isTermination) await suspendLifecycleAccount({accounts,ctx,id,state,current,verify:confirm,terminate:isTermination});
+      await store.append(revision+1,{action:'edited',record},confirm);
       return {id,revision:revision+1};
     });
   }
@@ -176,6 +237,7 @@ export function workStore(connections,ctx,db,access) {
     const state=await store.load();
     const current=await person(id,state);
     requireValid(current);
+    if (lifecycleAccessBlocked(stateOf(current))) throw new HttpProblem(409);
     requireValid(!needsReview(current));
     const jobs=linkedJobs(current).map(key=>state.entries.find(j=>j.id===key && j.type==='job_function' && j.active===true));
     requireValid(jobs.length && jobs.every(Boolean));

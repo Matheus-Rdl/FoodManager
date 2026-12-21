@@ -11,6 +11,7 @@
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-21 | 0.19.0 | Matheus Rodrigues | FEAT | Controlled lifecycle access / Acesso controlado no ciclo profissional
  * @history 2026-12-21 | 0.19.0 | ERP Company | FEAT | Absence integration / Integração de ausências
  * @history 2026-12-21 | 0.19.0 | ERP Company | FEAT | Lifecycle UI contract / Contrato visual do ciclo profissional
  */
@@ -30,6 +31,7 @@ export function lifecycleView(work){
   if (['vacation','leave'].includes(l.status) && (!iso(l.absence?.start) || !iso(l.absence?.expectedReturn) || l.absence.start<l.start || l.absence.expectedReturn<l.absence.start || typeof l.absence.suspendAccess!=='boolean')) return {label:'Situação não disponível',ready:false,actions:[]}
   if (l.status==='terminated' && (!iso(l.termination?.date) || l.termination.date<l.start)) return {label:'Situação não disponível',ready:false,actions:[]}
   return {label:statusLabels[l.status],ready:true,status:l.status,start:l.start,today:l.today,absence:['vacation','leave'].includes(l.status)?{start:l.absence.start,expectedReturn:l.absence.expectedReturn,suspendAccess:l.absence.suspendAccess}:null,terminationDate:l.status==='terminated'?l.termination.date:undefined,returnDue:l.returnDue===true,suspendAccessAvailable:l.suspendAccessAvailable===true,
+    terminationBlock:['pendingProviders','protectedAccount','responsibilities'].includes(l.terminationBlock)?l.terminationBlock:undefined,
     actions:work.editable===true?allowed[l.status].filter(a=>l.actions?.[a]===true):[]}
 }
 // EN: Never send scope, rights, generated link identifiers or account state from the UI.

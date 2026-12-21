@@ -11,6 +11,7 @@
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-21 | 0.19.0 | Matheus Rodrigues | TEST | Controlled lifecycle access / Acesso controlado no ciclo profissional
  * @history 2026-12-21 | 0.19.0 | ERP Company | FEAT | Absence integration / Integração de ausências
  * @history 2026-12-21 | 0.19.0 | ERP Company | TEST | Lifecycle contract / Contrato do ciclo profissional
  */
@@ -91,4 +92,12 @@ test('suspension not advertised cannot be sent',()=>{
   const d={status:'vacation',start:'2026-12-21',expectedReturn:'2026-12-25',suspendAccess:true};
   assert.throws(()=>lifecycleCommand('startAbsence',d,v));
   assert.equal(lifecycleCommand('startAbsence',{...d,suspendAccess:false},v).suspendAccess,false);
+});
+
+// EN: Display only a known, server-supplied blocker; never infer authority.
+// PT: Exibir somente bloqueio conhecido vindo do servidor; nunca inferir autorização.
+test('termination blocker is sanitized and does not enable actions',()=>{
+  const blocked=lifecycleView(work('active',{terminationBlock:'pendingProviders',actions:{terminate:false}}));
+  assert.equal(blocked.terminationBlock,'pendingProviders');assert.equal(blocked.actions.includes('terminate'),false);
+  assert.equal(lifecycleView(work('active',{terminationBlock:'private message'})).terminationBlock,undefined);
 });

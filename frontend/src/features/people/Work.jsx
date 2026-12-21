@@ -11,6 +11,7 @@
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-21 | 0.19.0 | Matheus Rodrigues | FEAT | Controlled lifecycle access / Acesso controlado no ciclo profissional
  * @history 2026-12-21 | 1.3.0 | ERP Company | FEAT | Absence integration / Integração de ausências
  * @history 2026-12-21 | 1.2.0 | ERP Company | FEAT | Professional dialogs / Diálogos profissionais
  * @history 2026-12-21 | 1.1.0 | ERP Company | FEAT | Team and combined permissions / Equipe e permissões acumuladas
@@ -118,6 +119,7 @@ export default function Work({id,data,onSaved}){
     </div></div>
     <p>Unidade {data.unit} · As permissões das funções se somam. O login é criado na aba Acesso.</p>
     {value?<dl><div><dt>Tipo de vínculo</dt><dd>{value.kind}</dd></div><div><dt>Data de início</dt><dd>{date(value.start)}</dd></div><div><dt>Funções</dt><dd>{value.jobIds.map(jobName).join(' · ') || 'Sem função'}</dd></div></dl>:<p>Sem vínculo profissional.</p>}
+    {view.terminationBlock && <p role="status">{{pendingProviders:'Encerramento disponível apenas no laboratório isolado: verificações operacionais ainda não integradas.',protectedAccount:'Encerramento indisponível: conta protegida, multiunidade ou fora da sua autoridade.',responsibilities:'Encerramento bloqueado: existem responsabilidades de vínculo a resolver.'}[view.terminationBlock]}</p>}
     {work.review && <p>Vínculo antigo. Confira as funções antes de salvar para combinar as permissões.</p>}
     {!jobs.length && <p>Cadastre uma função ativa em Configurações → Funções e cargos.</p>}
     {locked && view.status!=='terminated' && <p>Somente consulta para o seu perfil neste vínculo.</p>}

@@ -7,11 +7,12 @@
  * @author Matheus Rodrigues
  * @created 2026-12-16
  * @lastModified 2026-12-21
- * @modifiedBy ERP Company (elaboração assistida)
+ * @modifiedBy Matheus Rodrigues
  * @version 0.19.0-rc.1
  * @status Development
  * @scope MVP
  * @erpCore Adaptable
+ * @history 2026-12-21 | 0.19.0 | Matheus Rodrigues | FEAT | Controlled lifecycle access / Acesso controlado no ciclo profissional
  * @history 2026-12-21 | 0.19.0-rc.1 | ERP Company | FEAT | Team and combined permissions / Equipe e permissões acumuladas
  * @history 2026-12-19 | 0.18.0-rc.2 | ERP Company | FIX | Current rights and technical reset / Direitos atuais e redefinição técnica
  * @history 2026-12-19 | 0.18.0-rc.2 | Matheus Rodrigues | FIX | Session revalidation / Revalidação das sessões
@@ -82,12 +83,12 @@ export function createAuth({ labUnit, trail, devices, accounts, company, unit, n
 
   // EN: Resolve current professional rights without modifying stored credentials.
   // PT: Resolver direitos profissionais atuais sem modificar credenciais armazenadas.
-  async function effectiveAccount(a) {
+  async function effectiveAccount(a, enforceLifecycle = true) {
     if (a?.managedAccount !== true) return a;
     const binding = managedBinding(a, { company, unit });
     if (!binding) throw new HttpProblem(403);
     if (typeof resolveJobRights !== 'function') throw new HttpProblem(503);
-    const actions = await resolveJobRights({ company, unit, actor: a.actor, labUnit });
+    const actions = await resolveJobRights({ company, unit, actor: a.actor, labUnit, ...(enforceLifecycle ? {enforceLifecycle:true} : {}) });
     if (!validJobGrants(actions)) throw new HttpProblem(503);
     return { ...a, access: [{ ...binding, grants: actions }] };
   }
@@ -177,6 +178,9 @@ export function createAuth({ labUnit, trail, devices, accounts, company, unit, n
       if (!eligible(a) || a.firstGrant) deny('login.refused', a);
       if (!valid) return failure(a, time);
       if (temporary && !(temporary.expiresAt > time)) deny('login.expired', a);
+      // EN: The lifecycle gate also covers provisional credentials and enrollment.
+      // PT: A proteção profissional também cobre credenciais provisórias e cadastro do dispositivo.
+      await effectiveAccount(a);
       // EN: Enrollment never issues a session or consumes the temporary password.
       // PT: Solicitar acesso não abre sessão nem consome a senha provisória.
       if (enrollment) return () => devices.enroll(a, enrollment.code, device);
@@ -499,7 +503,7 @@ export function createAuth({ labUnit, trail, devices, accounts, company, unit, n
     }
     async function checkTarget(a, ctx) {
       if (!managedBinding(a, ctx) || a.actor !== id) refused(ctx);
-      const effective = await effectiveAccount(a);
+      const effective = await effectiveAccount(a, false);
       if (!canManageProfessionalAccount(a, ctx, id, effective.access[0].grants)) refused(ctx);
     }
     // EN: Revalidate the person and account using the trusted server adapter.

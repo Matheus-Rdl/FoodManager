@@ -11,6 +11,7 @@
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-21 | 0.19.0 | Matheus Rodrigues | FEAT | Controlled lifecycle access / Acesso controlado no ciclo profissional
  * @history 2026-12-21 | 0.19.0 | ERP Company | FEAT | Absence policy / Política de ausências
  */
 import { HttpProblem } from '../core/http/problem.js';
@@ -35,29 +36,31 @@ export function canChangeAbsence(ctx) {
   const a=rights(ctx);
   return a.read && a.link && a.edit;
 }
-export function absenceProjection(state,today,editable) {
+export function absenceProjection(state,today,editable,capabilities={}) {
   if (!state) return null;
-  // EN: Do not advertise account-related operations before safe integration.
-  // PT: Não anunciar operações de conta antes da integração segura.
-  const absent=['vacation','leave'].includes(state.status) && state.absence?.suspendAccess===false;
+  // EN: Account operations require explicit server capabilities.
+  // PT: Operações de conta exigem capacidades explícitas do servidor.
+  const absent=['vacation','leave'].includes(state.status);
   return {contract:1,status:state.status,start:state.start,today,
     absence:state.absence ? {...state.absence} : null,
     termination:state.termination ? {date:state.termination.date} : null,
-    returnDue:returnDue(state,today),suspendAccessAvailable:false,
+    returnDue:returnDue(state,today),suspendAccessAvailable:capabilities.suspend===true,
+    ...(capabilities.terminationBlock ? {terminationBlock:capabilities.terminationBlock} : {}),
     actions:{startAbsence:editable && state.status==='active' && state.start<=today,changeExpectedReturn:editable && absent,
-      returnFromAbsence:editable && absent,terminate:false,rehire:false}};
+      returnFromAbsence:editable && absent,terminate:editable && state.status!=='terminated' && capabilities.terminate===true,rehire:editable && state.status==='terminated' && capabilities.rehire===true}};
 }
-export function absenceEvent(record,command,today,ctx) {
+export function absenceEvent(record,command,today,ctx,{suspend=false}={}) {
   if (!canChangeAbsence(ctx)) throw new HttpProblem(403);
   if (!record) throw new HttpProblem(409);
   const before=stateOf(record);
   const projected=absenceProjection(before,today,true);
   if (!['startAbsence','changeExpectedReturn','returnFromAbsence'].includes(command?.type) ||
       projected.actions[command.type]!==true) throw new HttpProblem(409);
-  // EN: No partial account effect, including forged requests. PT: Sem efeito parcial na conta, inclusive requisições forjadas.
-  if (command.type==='startAbsence' && command.suspendAccess!==false) throw new HttpProblem(409);
+  // EN: The application must coordinate requested access effects; reject forged commands.
+  // PT: A aplicação deve coordenar efeitos de acesso solicitados; recusar comandos forjados.
+  if (command.type==='startAbsence' && command.suspendAccess!==false && !(command.suspendAccess===true && suspend)) throw new HttpProblem(409);
   const result=transitionLifecycle(before,command,today);
-  if (result.accessIntent!=='none') throw new HttpProblem(409);
+  if (result.accessIntent!=='none' && result.accessIntent!=='requireAuthorization' && !(result.accessIntent==='suspendUnit' && suspend)) throw new HttpProblem(409);
   // Preserve the whole current assignment; events remain append-only in the catalog sequence.
   const { lifecycleEvent:previousEvent,...rest }=record;
   return {...rest,lifecycle:result.after,lifecycleEvent:{type:result.event,effectiveDate:result.effectiveDate,

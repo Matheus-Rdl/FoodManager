@@ -11,6 +11,7 @@
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-21 | 0.19.0 | Matheus Rodrigues | FEAT | Controlled lifecycle access / Acesso controlado no ciclo profissional
  * @history 2026-12-21 | 0.19.0 | ERP Company | FEAT | Absence integration / Integração de ausências
  * @history 2026-12-21 | 0.19.0 | ERP Company | FEAT | Professional status / Situação profissional
  */
@@ -40,7 +41,7 @@ export function LifecycleDialog({id,revision,view,action,work,access,onClose,onS
       await request('/lifecycle',{id,revision,command})
       committed.current=true
       onSaved(id)
-    }catch(e){fail(e.status===409?'Operação bloqueada por alteração concorrente ou pendência. Consulte o vínculo antes de repetir.':message(e))}
+    }catch(e){fail((action==='terminate' || (action==='startAbsence' && draft.suspendAccess))?'Não foi possível confirmar a operação. A conta pode ter sido suspensa por segurança. Consulte o vínculo e a aba Acesso antes de repetir.':e.status===409?'Operação bloqueada por alteração concorrente ou pendência. Consulte o vínculo antes de repetir.':message(e))}
     finally{wait(false)}
   }
   return <WorkDialog title={actionLabels[action]} dirty={JSON.stringify(draft)!==initial} busy={busy} committed={committed} error={error} onClose={onClose} onSubmit={submit} submitLabel={action==='terminate'?'Confirmar encerramento':'Confirmar'}>
@@ -48,7 +49,8 @@ export function LifecycleDialog({id,revision,view,action,work,access,onClose,onS
       <label>Tipo de ausência<select value={draft.status} onChange={e=>update({status:e.target.value})}><option value="vacation">Férias</option><option value="leave">Afastamento</option></select></label>
       <div className="p-grid">{dateField('Início','start',view.start,view.today)}{dateField('Previsão de retorno','expectedReturn',draft.start)}</div>
       <label className="p-work-checkbox"><input type="checkbox" disabled={!view.suspendAccessAvailable} checked={draft.suspendAccess} onChange={e=>update({suspendAccess:e.target.checked})}/>Suspender acesso nesta unidade durante a ausência</label>
-      {!view.suspendAccessAvailable && <p role="status">Nesta etapa, o registro de ausência não modifica o acesso ao sistema.</p>}
+      {!view.suspendAccessAvailable && <p role="status">Suspensão indisponível para este vínculo ou perfil. A ausência não modificará o acesso.</p>}
+      {draft.suspendAccess && <p>As sessões serão encerradas e credenciais provisórias invalidadas. Após o retorno, será necessário autorizar o acesso novamente.</p>}
     </>}
     {action==='changeExpectedReturn' && <>{dateField('Nova previsão de retorno','expectedReturn',view.absence.start)}<p>O histórico do período será preservado pelo servidor.</p></>}
     {action==='returnFromAbsence' && <>{dateField('Data de retorno','date',view.absence.start,view.today)}<p>O retorno não restabelece automaticamente acessos suspensos.</p></>}
@@ -56,7 +58,7 @@ export function LifecycleDialog({id,revision,view,action,work,access,onClose,onS
       {dateField('Data de encerramento','date',view.absence?.start ?? view.start,view.today)}
       <label>Motivo do encerramento<input required maxLength={120} value={draft.reason} onChange={e=>update({reason:e.target.value})}/></label>
       <label>Observação restrita (opcional)<textarea maxLength={500} value={draft.notes} onChange={e=>update({notes:e.target.value})}/></label>
-      <p>O servidor deverá verificar pendências e preservar as outras unidades. O encerramento revoga o acesso deste vínculo.</p>
+      <p>No laboratório, o servidor verifica responsabilidades já registradas. A conta comum desta unidade ficará suspensa, as sessões e credenciais serão invalidadas. Não será restaurada automaticamente.</p>
     </>}
     {action==='rehire' && <><WorkFields draft={draft} update={update} jobs={work.jobs} kinds={work.kinds} access={access} min={view.terminationDate} max={view.today}/><p>O código da pessoa é preservado. O novo acesso exige autorização própria.</p></>}
   </WorkDialog>
