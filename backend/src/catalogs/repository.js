@@ -5,12 +5,13 @@
  * @description EN: Unit categories and job functions / PT: Categorias e funções por unidade
  * @author Matheus Rodrigues
  * @created 2026-12-17
- * @lastModified 2026-12-19
- * @modifiedBy ERP Company (elaboração assistida)
- * @version 0.18.0-rc.2
+ * @lastModified 2026-12-21
+ * @modifiedBy Matheus Rodrigues
+ * @version 0.19.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-21 | 0.19.0 | ERP Company | FEAT | Absence integration / Integração de ausências
  * @history 2026-12-19 | 0.18.0-rc.2 | ERP Company | FIX | Explicit laboratory scope / Escopo explícito do laboratório
  * @history 2026-12-18 | 0.17.0 | Matheus Rodrigues | FEAT | Job permissions / Permissões por função
  * @history 2026-12-18 | 0.17.0-rc.3 | Matheus Rodrigues | REFACTOR | Retire parameter center / Retirar central e sugestão de perfil
@@ -39,7 +40,9 @@ export function catalogStore(connections, context, namespace = '') {
       // EN: Compete for the same revision. PT: Uma única sequência arbitra vínculo e inativação.
       if (row.record.type === 'assignment') {
         links.set(row.record.id,row.record);
-        if (row.record.id === personId) changes.push({at:row.at,actor:row.actor,...row.record.snapshot});
+        if (row.record.id === personId) changes.push({at:row.at,actor:row.actor,...row.record.snapshot,
+          ...(row.record.lifecycleEvent ? {lifecycleEvent:{type:row.record.lifecycleEvent.type,
+            effectiveDate:row.record.lifecycleEvent.effectiveDate}} : {})});
         continue;
       }
       rows.set(row.record.id, { ...row.record, changedAt:row.at, changedBy:row.actor });
@@ -55,7 +58,7 @@ export function catalogStore(connections, context, namespace = '') {
     const collection = await db();
     const doc = { _id:prefix + String(revision).padStart(16,'0'), company, unit, actor, at:Date.now(),
       revision, action, record, ...(labUnit ? { labUnit } : {}) };
-    const event = await trail.stage(doc, record.type==='assignment' ? 'person.linked' : 'catalog.' + action, {actor, deviceId, target:record.id, historyIndex:revision}, true);
+    const event = await trail.stage(doc, record.type==='assignment' ? (record.lifecycleEvent ? 'person.lifecycleChanged' : 'person.linked') : 'catalog.' + action, {actor, deviceId, target:record.id, historyIndex:revision}, true);
     await verify();
     try {
       await collection.insertOne(doc, { writeConcern:{w:'majority',j:true} });

@@ -6,11 +6,12 @@
  * @author Matheus Rodrigues
  * @created 2026-12-18
  * @lastModified 2026-12-21
- * @modifiedBy ERP Company (elaboração assistida)
- * @version 1.5.0
+ * @modifiedBy Matheus Rodrigues
+ * @version 1.6.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-21 | 1.6.0 | ERP Company | FEAT | Absence integration / Integração de ausências
  * @history 2026-12-21 | 1.5.0 | ERP Company | FEAT | Team and combined permissions / Equipe e permissões acumuladas
  * @history 2026-12-19 | 1.4.1 | ERP Company | FIX | Simplify directory without removing filters / Simplifica listagem sem remover filtros
  * @history 2026-12-19 | 1.4.0 | ERP Company | FEAT | Sticky profile navigation / Navegação fixa do perfil
@@ -26,6 +27,7 @@ import { useParams, useNavigate } from 'react-router-dom'
 import { FiPlus, FiEdit2, FiArrowLeft, FiChevronLeft, FiChevronRight, FiUsers } from 'react-icons/fi'
 import { displayPhone, directory, code, initials, pageOf, details, request, message, validCpf, canManageAccount, profileTabs, visibleProfileTabs } from './model.js'
 import Work,{Source} from './Work.jsx'
+import {statusLabels} from './lifecycleModel.js'
 import Editor from './Editor.jsx'
 import Account from './Account.jsx'
 import './people.css'
@@ -40,8 +42,9 @@ function Face({row}){
   return row.photo?<img alt="" className="p-face" src={row.photo}/>:
     <span className="p-face" aria-hidden="true">{initials(row.name)}</span>
 }
-function Badge({active}){
-  return <span className={active?'p-badge':'p-muted'}>{active?'Ativo':'Inativo'}</span>
+function Badge({active,professionalStatus}){
+  const label=professionalStatus==='unassigned'?'Sem vínculo':statusLabels[professionalStatus] || 'Situação profissional indisponível'
+  return <span className={active && professionalStatus==='active'?'p-badge':'p-muted'}>{active?label:'Cadastro inativo · '+label}</span>
 }
 function Card({title,items}){
   return <section className="p-card"><h3>{title}</h3>
@@ -91,7 +94,7 @@ function Profile({person,tab,data,all,open,edit,back,onSaved}){
     <section className="p-card p-profile-head">
       <div className="p-identity"><Face row={value}/><div>
         <h1>{value.name}</h1><p>Código {code(person.code)} · Unidade {data.unit}{functions && ' · '+functions}</p>
-        <Badge active={person.active}/></div></div>
+        <Badge active={person.active} professionalStatus={person.professionalStatus}/></div></div>
       {listed && <div className="p-profile-stepper" aria-label="Navegação entre pessoas">
         <button type="button" aria-label="Pessoa anterior" title="Anterior" disabled={!index}
           onClick={()=>open(all[index-1].id,tab)}><FiChevronLeft aria-hidden="true"/></button>
@@ -107,7 +110,7 @@ function Profile({person,tab,data,all,open,edit,back,onSaved}){
     tab==='profissional'?<Work key={id} id={id} data={data} onSaved={onSaved}/>:
     <div className="p-grid">{tab==='resumo'?<>
       {rows[0]}<Card title="Cadastro" items={[[ 'Código',code(person.code)],['Unidade atual',data.unit],
-        ['Situação',person.active?'Ativo':'Inativo'],['Versão',String(person.revision)]]}/>
+        ['Situação cadastral',person.active?'Ativo':'Inativo'],['Situação profissional',person.professionalStatus==='unassigned'?'Sem vínculo':statusLabels[person.professionalStatus] || 'Indisponível'],['Versão',String(person.revision)]]}/>
       {data.access.full && <>{rows[2]}{rows[3]}</>}
     </>:<>{rows}{!person.shared && data.fields.length>0 && <Card title="Campos adicionais"
       items={data.fields.map(f=>[f.label,value.custom?.[f.id]])}/>}</>}</div>}
@@ -132,7 +135,7 @@ function List({data,view,setView,open,create,searchCpf,onSaved}) {
           <label>Função<select value={view.job} onChange={e=>setView({job:e.target.value})}>
             <option value="">Todas</option><option value="none">Sem função</option>
             {data.jobs.map(j=><option key={j.id} value={j.id}>{j.name}</option>)}</select></label>
-          <label>Situação<select value={view.filter} onChange={e=>setView({filter:e.target.value})}>
+          <label>Situação cadastral<select value={view.filter} onChange={e=>setView({filter:e.target.value})}>
             <option value="all">Todos</option><option value="active">Ativos</option>
             <option value="inactive">Inativos</option></select></label>
           {access.manageAccount && <label>Acesso ao sistema<select value={view.accessFilter} onChange={e=>setView({accessFilter:e.target.value})}>
@@ -160,7 +163,7 @@ function List({data,view,setView,open,create,searchCpf,onSaved}) {
         {visible.map(r=><button key={r.id} className="p-row" onClick={()=>open(r.id,'resumo')}>
           <span className="p-identity"><Face row={r}/><span><b>{r.name}</b><small>{code(r.code)}{r.preferred && ' · '+r.preferred}</small></span></span>
           <span className="p-functions">{names(r,data.jobs) || 'Sem função'}{r.review && <small>Revisar funções</small>}</span>
-          <span>{displayPhone(r.phone)}</span><Badge active={r.active}/>
+          <span>{displayPhone(r.phone)}</span><Badge active={r.active} professionalStatus={r.professionalStatus}/>
           {access.manageAccount && <span className="p-access-label" data-access={r.accountState}>{accessLabels[r.accountState] ?? '—'}</span>}
           <FiChevronRight/>
         </button>)}</div>

@@ -6,11 +6,12 @@
  * @author Matheus Rodrigues
  * @created 2026-12-18
  * @lastModified 2026-12-21
- * @modifiedBy ERP Company (elaboração assistida)
- * @version 0.19.0-rc.1
+ * @modifiedBy Matheus Rodrigues
+ * @version 0.19.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-21 | 0.19.0 | ERP Company | FEAT | Absence integration / Integração de ausências
  * @history 2026-12-21 | 0.19.0-rc.1 | ERP Company | FEAT | Team and combined permissions / Equipe e permissões acumuladas
  * @history 2026-12-19 | 0.18.0-rc.2 | ERP Company | FIX | Technical reset boundary / Limite da redefinição técnica
  * @history 2026-12-19 | 0.18.0-rc.2 | Matheus Rodrigues | FIX | Account lifecycle routes and validation / Rotas e validação do ciclo de vida das contas
@@ -58,6 +59,9 @@ export function mountPeople(app,{auth,connections,guard,handle,readToken}) {
     run(a=>a.full && a.link,(store,{code})=>store.work.source(code)));
   app.post(root+'/assign',guard,validateBody({id:validId,revision:n=>Number.isSafeInteger(n) && n>=0,value:object}),
     run(a=>a.link,(store,input,verify)=>store.work.save(input,verify)));
+
+  app.post(root+'/lifecycle',guard,validateBody({id:validId,revision:n=>Number.isSafeInteger(n) && n>=0 && n<Number.MAX_SAFE_INTEGER,command:object}),
+    run(a=>a.read && a.link && a.edit,(store,input,verify)=>store.work.changeLifecycle(input,verify)));
 
   // EN: Account status is restricted to authorized management.
   // PT: A situação da conta é restrita à gestão autorizada.

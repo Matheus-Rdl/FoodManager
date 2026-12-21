@@ -7,10 +7,11 @@
  * @created 2026-12-18
  * @lastModified 2026-12-21
  * @modifiedBy ERP Company (elaboração assistida)
- * @version 1.5.0
+ * @version 1.6.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-21 | 1.6.0 | ERP Company | FEAT | Professional dialogs / Diálogos profissionais
  * @history 2026-12-21 | 1.5.0 | ERP Company | FEAT | Team and combined permissions / Equipe e permissões acumuladas
  * @history 2026-12-19 | 1.4.1 | ERP Company | FIX | Match canvas color and remove indicators / Alinha cor do fundo e remove indicadores
  * @history 2026-12-19 | 1.4.0 | ERP Company | FEAT | Sticky profile and access panel / Perfil fixo e painel de acesso
@@ -246,3 +247,17 @@
   .p-team .p-row .p-identity,.p-team .p-functions { grid-column:1/-1 }
   .p-team .p-access-label { grid-column:1/-1 }
 }
+
+/* EN: Professional summary and modal controls. PT: Resumo profissional e controles dos diálogos. */
+.p-work-status { display:grid; gap:10px; border-top:1px solid var(--border); padding-top:16px; min-width:0 }
+.p-work-menu { position:relative }
+.p-work-menu-items { position:absolute; right:0; top:calc(100% + 6px); z-index:5; padding:6px; background:white; border:1px solid var(--border); border-radius:10px; box-shadow:0 8px 24px #0002; min-width:190px; display:grid; gap:4px }
+.people .p-work-menu-items button { justify-content:flex-start; text-align:left }
+.p-work-dialog fieldset { display:grid; gap:14px; border:0; padding:0; margin:0; min-width:0 }
+.p-work-dialog .p-flex { align-items:center }
+.p-work-dialog .p-work-checkbox { display:flex; align-items:center; gap:10px }
+.people .p-work-dialog input[type=checkbox] { display:inline-block; width:20px; min-width:20px; min-height:20px; margin:0; accent-color:var(--clay) }
+.people .p-work-dialog textarea { display:block; width:100%; min-height:90px; margin-top:5px; padding:9px; border:1px solid var(--border); border-radius:9px; color:var(--ink); background:white; resize:vertical; font:inherit }
+.p-work-dialog .p-functions-picker button i { width:12px; height:12px; border-radius:50% }
+.p-work-dialog .p-work-rights { border:1px solid var(--border); border-radius:9px; padding:0 12px 10px }
+@media(max-width:480px){ .p-work-dialog .p-grid { grid-template-columns:minmax(0,1fr) } .p-work-menu-items { min-width:min(190px,75vw) } }

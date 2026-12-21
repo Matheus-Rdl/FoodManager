@@ -6,11 +6,12 @@
  * @author Matheus Rodrigues
  * @created 2026-12-18
  * @lastModified 2026-12-21
- * @modifiedBy ERP Company (elaboração assistida)
- * @version 0.19.0-rc.1
+ * @modifiedBy Matheus Rodrigues
+ * @version 0.19.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-21 | 0.19.0 | ERP Company | FEAT | Absence integration / Integração de ausências
  * @history 2026-12-21 | 0.19.0-rc.1 | ERP Company | FEAT | Team and combined permissions / Equipe e permissões acumuladas
  * @history 2026-12-19 | 0.18.0-rc.2 | ERP Company | FIX | Authorized primary job changes / Mudança autorizada da função principal
  * @history 2026-12-18 | 0.18.0-rc.2 | Matheus Rodrigues | FEAT | Account and employment safeguards / Proteção de contas e vínculos profissionais
@@ -25,6 +26,9 @@ import { mongoAccounts } from '../auth/repository.js';
 import { managedBinding, canManageProfessionalAccount, withPersonAccess } from '../auth/managedAccount.js';
 import { grantsFor, linkedJobs, needsReview } from './jobRightsResolver.js';
 import { text, validId } from './model.js';
+import { settingsRepository } from '../settings/repository.js';
+import { defaults as settingsDefaults } from '../settings/model.js';
+import { stateOf, civilDate, canChangeAbsence, absenceProjection, absenceEvent, preserveLifecycle } from './absence.js';
 
 const defaults=['CLT','PJ/MEI','Autônomo','Freelancer','Temporário','Estagiário','Sócio/proprietário','Outro'];
 const requireValid=ok=>{ if (!ok) throw new HttpProblem(422); };
@@ -60,7 +64,7 @@ export function workStore(connections,ctx,db,access) {
     .sort((a,b)=>a.position-b.position).map(({id,name,color,sector,active})=>({id,name,color,sector,active}));
   async function summary() {
     const state=await store.load();
-    return {jobs:functions(state),links:new Map(state.assignments.map(a=>[a.id,{jobIds:linkedJobs(a),review:needsReview(a)}]))};
+    return {jobs:functions(state),links:new Map(state.assignments.map(a=>[a.id,{jobIds:linkedJobs(a),review:needsReview(a),professionalStatus:stateOf(a).status}]))};
   }
   const audit=id=>trail.record('person.read',{actor,deviceId,target:id},true);
   async function source(code) {
@@ -82,13 +86,19 @@ export function workStore(connections,ctx,db,access) {
     const names=await db.collection('catalogs_v1').distinct('record.kind',{...scope,'record.type':'assignment'});
     return [...defaults,...names.filter(n=>!defaults.includes(n)).sort()];
   }
+  async function today() {
+    const regional=await settingsRepository(connections,ctx,'regional').latest();
+    return civilDate(regional?.value?.zone ?? settingsDefaults(company).regional.zone);
+  }
   async function view(id) {
     const state=await store.load(id);
     const current=await person(id,state);
     await audit(id);
     const value=current ? {kind:current.kind,start:current.start,jobIds:linkedJobs(current)} : null;
     return {revision:state.revision,value,jobs:functions(state),kinds:await kinds(),review:needsReview(current),
-      history:state.changes.reverse(),editable:access.link && (!current || access.edit)};
+      history:state.changes.reverse(),editable:access.link && (!current || access.edit),
+      lifecycle:current ? absenceProjection(stateOf(current),await today(),canChangeAbsence(ctx)) : null,
+      startLocked:!!current && Object.hasOwn(current,'lifecycle')};
   }
   // EN: Recheck the entire set before writing, including a change of just one job.
   // PT: Revalidar o conjunto completo antes de gravar, mesmo ao mudar só uma função.
@@ -130,7 +140,7 @@ export function workStore(connections,ctx,db,access) {
     const name=key=>jobs.find(j=>j.id===key).name;
     const snapshot={kind:data.kind,start:data.start,primary:data.primary?name(data.primary):null,extra:data.extra.map(name),manager:data.manager};
     // EN: Never touch auth accounts. PT: O identificador estável da pessoa é único nesta unidade.
-    const record={id,type:'assignment',...data,snapshot};
+    const record={id,type:'assignment',...data,snapshot,...preserveLifecycle(current,data)};
     async function verifyAssignment() {
       const fresh=await verify();
       await verifyAccountAssignment(id,current,data,state,fresh ?? ctx);
@@ -139,6 +149,25 @@ export function workStore(connections,ctx,db,access) {
     return {id,revision:revision+1};
   }
 
+  // EN: Same optimistic revision and person serialization as assignment updates.
+  // PT: Mesma revisão otimista e serialização por pessoa das alterações de vínculo.
+  async function changeLifecycle({id,revision,command},verify) {
+    return withPersonAccess(company,id,async()=>{
+      const fresh=await verify();
+      const state=await store.load();
+      if (revision!==state.revision) throw new HttpProblem(409);
+      const current=await person(id,state);
+      const day=await today();
+      const record=absenceEvent(current,command,day,fresh ?? ctx);
+      await store.append(revision+1,{action:'edited',record},async()=>{
+        const latest=await verify();
+        if (!canChangeAbsence(latest ?? ctx)) throw new HttpProblem(403);
+        await person(id,state);
+        if (await today()!==day) throw new HttpProblem(409);
+      });
+      return {id,revision:revision+1};
+    });
+  }
   async function accountJob(id) {
     requireValid(validId(id));
     if (!access.full || !access.link || ctx.manageJobs!==true || actor===id) throw new HttpProblem(403);
@@ -156,5 +185,5 @@ export function workStore(connections,ctx,db,access) {
     await verify();
     return save(input,verify);
   });
-  return {summary,view,save:saveSerialized,source,accountJob};
+  return {summary,view,save:saveSerialized,source,accountJob,changeLifecycle};
 }

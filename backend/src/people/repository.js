@@ -6,11 +6,12 @@
  * @author Matheus Rodrigues
  * @created 2026-12-18
  * @lastModified 2026-12-21
- * @modifiedBy ERP Company (elaboração assistida)
- * @version 0.19.0-rc.1
+ * @modifiedBy Matheus Rodrigues
+ * @version 0.19.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-21 | 0.19.0 | ERP Company | FEAT | Absence integration / Integração de ausências
  * @history 2026-12-21 | 0.19.0-rc.1 | ERP Company | FEAT | Team and combined permissions / Equipe e permissões acumuladas
  * @history 2026-12-19 | 0.18.0-rc.2 | ERP Company | FIX | Shared effective account authority / Autoridade efetiva compartilhada de contas
  * @history 2026-12-19 | 0.18.0-rc.2 | Matheus Rodrigues | FIX | Account lifecycle authorization / Autorização do ciclo de vida das contas
@@ -98,7 +99,7 @@ export async function peopleStore(connections,ctx) {
     const identity=await settingsRepository(connections,ctx,'identity').latest();
     const unitName=identity?.value?.unit || (ctx.labUnit ? 'Laboratório' : unit);
     return { access,unit:unitName,fields:await definitions(),jobs,sources:!!ctx.sources?.length && access.link,
-      rows:rows.map(r=>({id:r._id,code:r.code,active:r.active,...r.value,...links.get(r._id),
+      rows:rows.map(r=>({id:r._id,code:r.code,active:r.active,...r.value,professionalStatus:links.get(r._id)?.professionalStatus ?? 'unassigned',...links.get(r._id),
         ...(access.manageAccount && r.unit===unit?{accountState:states.get(r._id)??'none'}:{})})) };
   }
   async function read(id) {
@@ -107,13 +108,14 @@ export async function peopleStore(connections,ctx) {
     else for (const k of Object.keys(basic)) projection['value.'+k]=1;
     let row=await people.findOne({...local,_id:id},{projection});
     const shared=!row;
-    if (shared && (await work.summary()).links.has(id)) {
+    const assignment=(await work.summary()).links.get(id);
+    if (shared && assignment) {
       row=await people.findOne({...scope,_id:id},{projection:{code:1,active:1,revision:1,
         'value.name':1,'value.preferred':1,'value.phone':1,'value.email':1}});
     }
     if (!row) throw new HttpProblem(404);
     await trail.record('person.read',{actor,deviceId,target:id},true);
-    return {id,shared,code:row.code,active:row.active,revision:row.revision,value:row.value};
+    return {id,shared,code:row.code,active:row.active,revision:row.revision,value:row.value,professionalStatus:assignment?.professionalStatus ?? 'unassigned'};
   }
   async function save({id,revision,value},verify) {
     if ((id===null)!==(revision===0)) throw new HttpProblem(422);

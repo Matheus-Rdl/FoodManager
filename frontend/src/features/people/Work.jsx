@@ -6,21 +6,26 @@
  * @author Matheus Rodrigues
  * @created 2026-12-18
  * @lastModified 2026-12-21
- * @modifiedBy ERP Company (elaboração assistida)
- * @version 1.1.0
+ * @modifiedBy Matheus Rodrigues
+ * @version 1.3.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-21 | 1.3.0 | ERP Company | FEAT | Absence integration / Integração de ausências
+ * @history 2026-12-21 | 1.2.0 | ERP Company | FEAT | Professional dialogs / Diálogos profissionais
  * @history 2026-12-21 | 1.1.0 | ERP Company | FEAT | Team and combined permissions / Equipe e permissões acumuladas
  * @history 2026-12-18 | 1.0.0 | Matheus Rodrigues | FEAT | Team assignments / Vínculos e funções por unidade
  */
 
-import {useEffect,useState} from 'react'
-import { JobPermissionSummary } from './Account.jsx'
+import {useEffect,useState,useRef} from 'react'
+import WorkDialog from './WorkDialog.jsx'
+import WorkFields from './WorkFields.jsx'
+import LifecyclePanel,{LifecycleDialog} from './LifecyclePanel.jsx'
+import {actionLabels,formatDate,lifecycleView,workChanged} from './lifecycleModel.js'
 import {request,message} from './model.js'
 
 const empty={kind:'',start:'',jobIds:[]}
-const date=s=>s.split('-').reverse().join('/')
+const date=formatDate
 const feedback=e=>({
   404:'Cadastro indisponível nesta unidade.',
   409:'Outro operador alterou o cadastro ou o catálogo. Recarregue e confira antes de salvar.',
@@ -48,81 +53,77 @@ export function Source({data,onSaved}){
   </details>
 }
 
-export default function Work({id,data,onSaved}){
-  const [work,set]=useState(null)
-  const [draft,change]=useState(empty)
+function EditBond({id,work,access,onClose,onSaved,onReload}){
+  const {jobs,value,kinds}=work
+  const [draft,change]=useState(()=>structuredClone(value || empty))
   const [error,fail]=useState('')
   const [busy,wait]=useState(false)
-  const [attempt,retry]=useState(0)
-  useEffect(()=>{
-    const c=new AbortController()
-    request('/work',{id},c.signal).then(w=>{
-      if(!c.signal.aborted){set(w);change(w.value || empty)}
-    }).catch(e=>{if(!c.signal.aborted) fail(feedback(e))})
-    return ()=>c.abort()
-  },[id,attempt])
-  const problem=error && <div role="alert">{error} <button type="button" onClick={()=>{
-    fail('');set(null);retry(attempt+1)
-  }}>Recarregar vínculo</button></div>
-  if(!work) return problem || <p role="status">Consultando vínculo…</p>
-  const {jobs,history,value,editable,kinds}=work
-  const {access}=data
-  const locked=!editable || (!access.multiple && value?.jobIds.length>1)
-  const update=patch=>change({...draft,...patch})
-  const toggle=key=>update({jobIds:draft.jobIds.includes(key)
-    ?draft.jobIds.filter(id=>id!==key):access.multiple?[...draft.jobIds,key]:[key]})
-  const changed=work.review || [...draft.jobIds].sort().join()!==[...(value?.jobIds || [])].sort().join()
+  const [conflict,setConflict]=useState(false)
+  const committed=useRef(false)
+  const dirty=workChanged(value || empty,draft)
+  const changed=workChanged(value || empty,draft,work.review)
+  const update=patch=>{change(old=>({...old,...patch}));fail('')}
   async function submit(e){
     e.preventDefault()
-    if(busy || locked) return
-    if (changed && value && !window.confirm(draft.jobIds.length
-      ? 'Aplicar as permissões combinadas das funções selecionadas? A alteração vale também para sessões abertas.'
-      : 'Retirar todas as permissões das funções? A conta continuará cadastrada.')) return
+    if(busy || conflict || !changed || work.editable!==true || draft.jobIds.some(id=>!jobs.some(j=>j.id===id)))return
+    const different=work.review || JSON.stringify([...draft.jobIds].sort())!==JSON.stringify([...(value?.jobIds || [])].sort())
+    if(different && value && !window.confirm(draft.jobIds.length?'Aplicar as permissões combinadas das funções selecionadas? A alteração vale também para sessões abertas.':'Retirar todas as permissões das funções? A conta continuará cadastrada.'))return
     wait(true);fail('')
-    try {await request('/assign',{id,revision:work.revision,value:draft});onSaved(id)}
-    catch(e){fail(feedback(e))}
-    finally {wait(false)}
+    try{await request('/assign',{id,revision:work.revision,value:draft});committed.current=true;onSaved(id)}
+    catch(e){setConflict(e.status===409);fail(feedback(e))}
+    finally{wait(false)}
   }
-  const options=kinds.map(k=><option key={k} value={k}>{k}</option>)
-  const label=j=>j.name+(j.sector?' · '+j.sector:'')
+  const unavailable=draft.jobIds.some(id=>!jobs.some(j=>j.id===id))
+  return <WorkDialog title={value?'Editar vínculo':'Criar vínculo'} dirty={dirty} busy={busy} committed={committed} error={error} onClose={onClose} onSubmit={submit} submitDisabled={!changed || unavailable || conflict} submitLabel={value?'Salvar vínculo':'Criar vínculo'}>
+    <WorkFields {...{draft,update,jobs,kinds,access}} review={work.review} startLocked={work.startLocked===true}/>
+    {conflict && <button type="button" onClick={()=>{if(!dirty || window.confirm('Descartar as alterações e recarregar o vínculo?'))onReload()}}>Recarregar vínculo</button>}
+  </WorkDialog>
+}
+
+export default function Work({id,data,onSaved}){
+  const [work,set]=useState(null)
+  const [error,fail]=useState('')
+  const [attempt,retry]=useState(0)
+  const [action,selectAction]=useState('')
+  const [menu,setMenu]=useState(false)
+  const menuRef=useRef(null)
+  useEffect(()=>{
+    const c=new AbortController()
+    request('/work',{id},c.signal).then(w=>{if(!c.signal.aborted)set(w)})
+      .catch(e=>{if(!c.signal.aborted)fail(feedback(e))})
+    return ()=>c.abort()
+  },[id,attempt])
+  useEffect(()=>{
+    if(!menu)return
+    const close=e=>{if(!menuRef.current?.contains(e.target))setMenu(false)}
+    const escape=e=>{if(e.key==='Escape'){setMenu(false);menuRef.current?.querySelector('button')?.focus()}}
+    document.addEventListener('pointerdown',close);document.addEventListener('keydown',escape)
+    return ()=>{document.removeEventListener('pointerdown',close);document.removeEventListener('keydown',escape)}
+  },[menu])
+  const problem=error && <div role="alert">{error} <button type="button" onClick={()=>{fail('');set(null);retry(n=>n+1)}}>Recarregar vínculo</button></div>
+  if(!work)return problem || <p role="status">Consultando vínculo…</p>
+  const {jobs,history,value,editable}=work
+  const {access}=data
+  const view=lifecycleView(work)
+  const locked=editable!==true || (!access.multiple && (value?.jobIds.length || 0)>1) || view.status==='terminated'
+  const menuActions=view.actions.filter(a=>a==='terminate' || a==='rehire')
+  const open=a=>{setMenu(false);selectAction(a)}
+  const saved=target=>{selectAction('');onSaved(target)}
+  const reload=()=>{selectAction('');fail('');set(null);retry(n=>n+1)}
+  const jobName=key=>jobs.find(j=>j.id===key)?.name || 'Função indisponível'
   return <section className="p-card p-work">
-    <div className="p-bar"><h2>Vínculo profissional</h2><span className={value?'p-badge':'p-muted'}>{value?'Ativo':'Sem vínculo'}</span></div>
+    <div className="p-bar"><h2>Vínculo profissional</h2><div className="p-flex">
+      {!locked && jobs.length>0 && <button className="p-main" type="button" onClick={()=>open('edit')}>{value?'Editar vínculo':'Criar vínculo'}</button>}
+      {menuActions.length>0 && <div className="p-work-menu" ref={menuRef}><button type="button" aria-label="Mais ações do vínculo" aria-expanded={menu} onClick={()=>setMenu(v=>!v)}>•••</button>{menu && <div className="p-work-menu-items">{menuActions.map(a=><button key={a} type="button" onClick={()=>open(a)}>{actionLabels[a]}</button>)}</div>}</div>}
+    </div></div>
     <p>Unidade {data.unit} · As permissões das funções se somam. O login é criado na aba Acesso.</p>
-    {!jobs.length?<p>Cadastre uma função ativa em Configurações → Funções e cargos.</p>:
-      !value && locked?<p>Você tem acesso somente à consulta.</p>:
-      <form onSubmit={submit}>
-        <fieldset disabled={locked || busy}>
-          <div className="p-grid">
-            <label>Tipo de vínculo{access.fields?
-              <><input list="work-types" required maxLength={60} placeholder="Selecione ou escreva um tipo" value={draft.kind} onChange={e=>update({kind:e.target.value})}/>
-                <datalist id="work-types">{options}</datalist></>:
-              <select required value={draft.kind} onChange={e=>update({kind:e.target.value})}><option value="">Selecione</option>{options}</select>}</label>
-            <label>Data de início<input type="date" required value={draft.start} onChange={e=>update({start:e.target.value})}/></label>
-          </div>
-          <div className="p-functions-picker" role="group" aria-label="Funções">
-            <h3>Funções · {draft.jobIds.length}</h3>
-            <small>{access.multiple?'Marque todas as funções que a pessoa exerce.':'Selecione uma função.'}</small>
-            <div className="p-flex">{jobs.map(j=>
-              <button key={j.id} type="button" aria-pressed={draft.jobIds.includes(j.id)}
-                onClick={()=>toggle(j.id)}><i style={{background:j.color}}/>{draft.jobIds.includes(j.id)?'✓ ':''}{label(j)}</button>)}</div>
-            {!draft.jobIds.length && <small>Sem função. Nenhuma permissão profissional será concedida.</small>}
-            {work.review && <p>Vínculo antigo. Confira as funções e salve para combinar as permissões.</p>}
-          </div>
-          {access.manageAccount && draft.jobIds.length>0 &&
-            <JobPermissionSummary jobs={jobs.filter(job=>draft.jobIds.includes(job.id))} preview/>}
-          {!locked && <div className="p-flex">
-            <button className="p-main" disabled={!changed && draft.start===(value || empty).start && draft.kind===(value || empty).kind}>{busy?'Salvando…':work.review?'Confirmar funções':value?'Salvar vínculo':'Criar vínculo'}</button>
-            <button type="button" onClick={()=>change(value || empty)}>Descartar alterações</button>
-          </div>}
-        </fieldset>
-        {locked && <p>Somente consulta para o seu perfil neste vínculo.</p>}
-        {problem}
-      </form>}
-    {history.length>0 && <details><summary>Histórico do vínculo ({history.length})</summary>
-      {history.map((row,i)=><article key={i}>
-        <b>{[row.primary,...row.extra].filter(Boolean).join(', ') || 'Sem função'} · {row.kind}</b>
-        <p>Início em {date(row.start)}</p>
-        <small>{new Date(row.at).toLocaleString('pt-BR')} · Operador {row.actor}</small>
-      </article>)}</details>}
+    {value?<dl><div><dt>Tipo de vínculo</dt><dd>{value.kind}</dd></div><div><dt>Data de início</dt><dd>{date(value.start)}</dd></div><div><dt>Funções</dt><dd>{value.jobIds.map(jobName).join(' · ') || 'Sem função'}</dd></div></dl>:<p>Sem vínculo profissional.</p>}
+    {work.review && <p>Vínculo antigo. Confira as funções antes de salvar para combinar as permissões.</p>}
+    {!jobs.length && <p>Cadastre uma função ativa em Configurações → Funções e cargos.</p>}
+    {locked && view.status!=='terminated' && <p>Somente consulta para o seu perfil neste vínculo.</p>}
+    <LifecyclePanel view={view} onAction={open}/>
+    {history.length>0 && <details><summary>Histórico do vínculo ({history.length})</summary>{history.map((row,i)=><article key={i}><b>{row.lifecycleEvent ? actionLabels[row.lifecycleEvent.type] : null}{row.lifecycleEvent ? ' · ' : ''}{[row.primary,...row.extra].filter(Boolean).join(', ') || 'Sem função'} · {row.kind}</b><p>{row.lifecycleEvent ? 'Data da operação: '+date(row.lifecycleEvent.effectiveDate) : 'Início em '+date(row.start)}</p><small>{new Date(row.at).toLocaleString('pt-BR')} · Operador {row.actor}</small></article>)}</details>}
+    {action==='edit' && !locked && <EditBond {...{id,work,access}} onClose={()=>selectAction('')} onSaved={saved} onReload={reload}/>}
+    {view.actions.includes(action) && <LifecycleDialog key={action} {...{id,view,action,work,access}} revision={work.revision} onClose={()=>selectAction('')} onSaved={saved}/>}
   </section>
 }

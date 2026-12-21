@@ -6,11 +6,12 @@
  * @author ERP Company (elaboração assistida)
  * @created 2026-12-19
  * @lastModified 2026-12-21
- * @modifiedBy ERP Company (elaboração assistida)
- * @version 0.19.0-rc.1
+ * @modifiedBy Matheus Rodrigues
+ * @version 0.19.0
  * @status Development
  * @scope Test
  * @erpCore Specific
+ * @history 2026-12-21 | 0.19.0 | ERP Company | FEAT | Absence integration / Integração de ausências
  * @history 2026-12-21 | 0.19.0-rc.1 | ERP Company | FEAT | Team and combined permissions / Equipe e permissões acumuladas
  * @history 2026-12-19 | 0.18.0-rc.2 | ERP Company | TEST | Account policy and resolver / Política de contas e resolvedor
  */
@@ -54,7 +55,7 @@ function database({account=managed,active=true,entries=jobs,link=assignment}={})
   const accounts={find(filter){assert.equal(filter.company,scope.company);assert.equal(filter.actor,id);
     return {async toArray(){return account?[structuredClone(account)]:[];}};}};
   const db={collection(name){return {people_v1:people,catalogs_v1:catalog,auth_accounts_v1:accounts,
-    people_fields_v1:{async createIndex(){}}}[name];}};
+    people_fields_v1:{async createIndex(){}},unit_settings_v1:{async findOne(filter){assert.equal(filter.company,scope.company);assert.equal(filter.unit,scope.unit);assert.equal(filter.group,'regional');return null;}}}[name];}};
   return {db,writes,connections:{async getDatabase(company){assert.equal(company,scope.company);return db;}}};
 }
 const resolve=fixture=>createJobRightsResolver(fixture.connections,scope)({...scope,actor:id});
