@@ -6,12 +6,13 @@
  * @description EN: People directory and personal records / PT: Cadastro e consulta de pessoas
  * @author Matheus Rodrigues
  * @created 2026-12-18
- * @lastModified 2026-12-18
+ * @lastModified 2026-12-21
  * @modifiedBy Matheus Rodrigues
- * @version 0.18.0-rc.2
+ * @version 0.19.1
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-21 | 0.19.1 | Matheus Rodrigues | FEAT | Individual history / Histórico individual
  * @history 2026-12-18 | 0.18.0-rc.2 | Matheus Rodrigues | FIX | Effective account management permission / Permissão efetiva de gerenciamento de contas
  * @history 2026-12-18 | 0.16.0 | Matheus Rodrigues | FEAT | Team assignments / Vínculos e funções por unidade
  * @history 2026-12-18 | 0.15.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
@@ -72,7 +73,7 @@ export function rights({allow,manageJobs}) {
   // EN: Account management requires the effective authorization used by the backend.
   // PT: O gerenciamento de contas exige a autorização efetiva utilizada pelo backend.
   return {read, edit, full, link, multiple:read && allow('staff.multiple'), create:allow('staff.create'),
-    fields:edit && full && allow('staff.fields'), manageAccount:read && full && link && manageJobs===true};
+    fields:edit && full && allow('staff.fields'), history:read && full && link && allow('audit.business')===true, manageAccount:read && full && link && manageJobs===true};
 }
 export function validate(value, full, fields) {
   const keys=full ? {...basic,...personal} : basic;

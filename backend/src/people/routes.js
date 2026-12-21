@@ -7,10 +7,11 @@
  * @created 2026-12-18
  * @lastModified 2026-12-21
  * @modifiedBy Matheus Rodrigues
- * @version 0.19.0
+ * @version 0.19.1
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-21 | 0.19.1 | Matheus Rodrigues | FEAT | Individual history / Histórico individual
  * @history 2026-12-21 | 0.19.0 | ERP Company | FEAT | Absence integration / Integração de ausências
  * @history 2026-12-21 | 0.19.0-rc.1 | ERP Company | FEAT | Team and combined permissions / Equipe e permissões acumuladas
  * @history 2026-12-19 | 0.18.0-rc.2 | ERP Company | FIX | Technical reset boundary / Limite da redefinição técnica
@@ -54,6 +55,8 @@ export function mountPeople(app,{auth,connections,guard,handle,readToken}) {
   app.post(root+'/search',guard,validateBody({cpf:v=>typeof v==='string' && v.length<=14}),
     run(a=>a.full,(store,{cpf})=>store.directory(cpfNumber(cpf))));
   app.post(root+'/detail',guard,validateBody({id:validId}),run(a=>a.read,(store,{id})=>store.read(id)));
+  app.post(root+'/history',guard,validateBody({id:validId,actor:v=>v===null || typeof v==='string',from:v=>v===null || Number.isSafeInteger(v),to:v=>v===null || Number.isSafeInteger(v),type:v=>typeof v==='string',cursor:v=>v===null || object(v),export:v=>typeof v==='boolean'}),
+    run(a=>a.history===true,(store,input)=>store.history(input)));
   app.post(root+'/work',guard,validateBody({id:validId}),run(a=>a.read,(store,{id})=>store.work.view(id)));
   app.post(root+'/source',guard,validateBody({code:n=>Number.isSafeInteger(n) && n>0}),
     run(a=>a.full && a.link,(store,{code})=>store.work.source(code)));

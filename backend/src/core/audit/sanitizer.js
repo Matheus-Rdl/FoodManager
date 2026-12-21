@@ -8,10 +8,11 @@
  * @created 2026-12-17
  * @lastModified 2026-12-21
  * @modifiedBy Matheus Rodrigues
- * @version 0.19.0
+ * @version 0.19.1
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-21 | 0.19.1 | Matheus Rodrigues | FEAT | Individual history / Histórico individual
  * @history 2026-12-21 | 0.19.0 | ERP Company | FEAT | Absence integration / Integração de ausências
  * @history 2026-12-18 | 0.18.0-rc.2 | Matheus Rodrigues | FEAT | Account lifecycle audit / Auditoria do ciclo de vida das contas
  * @history 2026-12-18 | 0.18.0-rc.1 | Matheus Rodrigues | FEAT | Account creation audit / Auditoria da criação de contas
@@ -41,7 +42,7 @@ const events = new Set([...technical, ...refused, 'login.accepted', 'logout', 'p
   'password.firstCompleted', 'password.changed', 'password.cancelled', 'revoke.inactive',
   'revoke.membership', 'revoke.all', 'device.request', 'device.approve', 'device.resume',
   'device.suspend', 'device.revoke', 'device.expire', 'settings.saved',
-  'person.linked', 'person.lifecycleChanged', 'person.created', 'person.edited', 'person.field', 'person.read', 'catalog.created', 'catalog.edited', 'catalog.disabled', 'catalog.enabled',
+  'person.historyRead', 'person.historyExport', 'person.linked', 'person.lifecycleChanged', 'person.created', 'person.edited', 'person.field', 'person.read', 'catalog.created', 'catalog.edited', 'catalog.disabled', 'catalog.enabled',
   'account.created', 'account.suspended', 'account.reactivated', 'account.passwordReset',
   'account.sessionsRevoked', 'account.terminated', 'account.permissionsChanged']);
 const knownRoles = new Set(['owner', 'manager', 'supervisor', 'reception', 'attendant', 'production', 'courier', 'technicalAdmin']);

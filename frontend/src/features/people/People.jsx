@@ -7,10 +7,11 @@
  * @created 2026-12-18
  * @lastModified 2026-12-21
  * @modifiedBy Matheus Rodrigues
- * @version 1.6.0
+ * @version 1.7.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-21 | 1.7.0 | Matheus Rodrigues | FEAT | Individual history / Histórico individual
  * @history 2026-12-21 | 1.6.0 | ERP Company | FEAT | Absence integration / Integração de ausências
  * @history 2026-12-21 | 1.5.0 | ERP Company | FEAT | Team and combined permissions / Equipe e permissões acumuladas
  * @history 2026-12-19 | 1.4.1 | ERP Company | FIX | Simplify directory without removing filters / Simplifica listagem sem remover filtros
@@ -25,11 +26,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { FiPlus, FiEdit2, FiArrowLeft, FiChevronLeft, FiChevronRight, FiUsers } from 'react-icons/fi'
-import { displayPhone, directory, code, initials, pageOf, details, request, message, validCpf, canManageAccount, profileTabs, visibleProfileTabs } from './model.js'
+import { displayPhone, directory, code, initials, pageOf, details, request, message, validCpf, canManageAccount, canReadHistory, validProfileTab, visibleProfileTabs } from './model.js'
 import Work,{Source} from './Work.jsx'
 import {statusLabels} from './lifecycleModel.js'
 import Editor from './Editor.jsx'
 import Account from './Account.jsx'
+import History from './History.jsx'
 import './people.css'
 
 const path='/cadastros'
@@ -60,6 +62,8 @@ function Profile({person,tab,data,all,open,edit,back,onSaved}){
   // PT: Utilizar o mesmo contrato de autorização de contas do servidor.
   const manageAccount=canManageAccount(data,person)
   const visibleTabs=visibleProfileTabs(data,person)
+  const historyAllowed=canReadHistory(data,person)
+  const [more,setMore]=useState(false)
   const navigation=useRef(null)
   // EN: Reveal the selected tab without moving the main scroll container.
   // PT: Exibir a aba selecionada sem deslocar a rolagem principal.
@@ -88,6 +92,10 @@ function Profile({person,tab,data,all,open,edit,back,onSaved}){
       <strong className="p-profile-name" title={value.name}>{value.name}</strong>
       <nav ref={navigation} aria-label="Seções do perfil">{visibleTabs.map(([k,title])=>
         <button type="button" key={k} aria-current={tab===k?'page':undefined} onClick={()=>open(id,k)}>{title}</button>)}</nav>
+      {historyAllowed && <div className="p-work-menu p-history-menu" onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setMore(false)}} onKeyDown={e=>{if(e.key==='Escape'){setMore(false);e.currentTarget.querySelector('button')?.focus()}}}>
+        <button type="button" aria-label="Mais opções do perfil" aria-expanded={more} aria-current={tab==='historico'?'page':undefined} onClick={()=>setMore(v=>!v)}>Mais opções</button>
+        {more && <div className="p-work-menu-items"><button type="button" onClick={()=>{setMore(false);open(id,'historico')}}>Histórico individual</button></div>}
+      </div>}
       {!person.shared && data.access.edit && <button type="button" className="p-main p-profile-edit"
         aria-label="Editar pessoa" title="Editar pessoa" onClick={edit}><FiEdit2 aria-hidden="true"/><span>Editar</span></button>}
     </div>
@@ -104,7 +112,7 @@ function Profile({person,tab,data,all,open,edit,back,onSaved}){
       </div>}
     </section>
     <div className="p-profile-body">
-    {tab==='conta'?(manageAccount?<Account key={id} id={id}/>:
+    {tab==='historico'?(historyAllowed?<History key={id} id={id}/>:<section className="p-card" role="alert">Histórico indisponível para este perfil.</section>):tab==='conta'?(manageAccount?<Account key={id} id={id}/>:
       <section className="p-card"><p role="alert">Acesso indisponível para este perfil.</p>
         <button onClick={()=>open(id,'resumo')}><FiArrowLeft/>Voltar à visão geral</button></section>):
     tab==='profissional'?<Work key={id} id={id} data={data} onSaved={onSaved}/>:
@@ -199,14 +207,14 @@ export default function People(){
     const controller=new AbortController()
     const signal=controller.signal
     async function load(){
-      if (!Object.hasOwn(profileTabs,tab)) throw Object.assign(new Error('tab'),{status:404})
+      if (!validProfileTab(tab)) throw Object.assign(new Error('tab'),{status:404})
       const list=await request(view.cpf?'/search':'',view.cpf?{cpf:view.cpf}:null,signal)
       const person=personId?await request('/detail',{id:personId},signal):null
 
       if (!signal.aborted) {
         // EN: Never open the account panel without current server authorization.
         // PT: Nunca abrir o painel da conta sem autorização atual do servidor.
-        if (person && tab==='conta' && !canManageAccount(list,person)) {
+        if (person && ((tab==='conta' && !canManageAccount(list,person)) || (tab==='historico' && !canReadHistory(list,person)))) {
           setData(null)
           navigate(path+'/'+person.id+'/resumo',{replace:true})
           return
@@ -232,7 +240,7 @@ export default function People(){
     fail('')
     // EN: Discard the previous profile before opening another account panel.
     // PT: Descartar o perfil anterior antes de abrir outro painel de conta.
-    if (id!==personId || key==='conta') setData(null)
+    if (id!==personId || key==='conta' || key==='historico') setData(null)
     navigate(path+'/'+id+'/'+key)
   }
   function saved(row){

@@ -7,10 +7,11 @@
  * @created 2026-12-18
  * @lastModified 2026-12-21
  * @modifiedBy Matheus Rodrigues
- * @version 0.19.0
+ * @version 0.19.1
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-21 | 0.19.1 | Matheus Rodrigues | FEAT | Individual history / Histórico individual
  * @history 2026-12-21 | 0.19.0 | Matheus Rodrigues | FEAT | Controlled lifecycle access / Acesso controlado no ciclo profissional
  * @history 2026-12-21 | 0.19.0 | ERP Company | FEAT | Absence integration / Integração de ausências
  * @history 2026-12-21 | 0.19.0-rc.1 | ERP Company | FEAT | Team and combined permissions / Equipe e permissões acumuladas
@@ -29,6 +30,7 @@ import { mongoAccounts } from '../auth/repository.js';
 import { canManageProfessionalAccount, managedBinding } from '../auth/managedAccount.js';
 import { createJobRightsResolver } from './jobRightsResolver.js';
 import { workStore } from './work.js';
+import { individualHistory } from './history.js';
 import { basic, rights, text, validate } from './model.js';
 
 const writeConcern={w:'majority',j:true};
@@ -231,5 +233,5 @@ export async function peopleStore(connections,ctx) {
     if (status.account.actions[action]!==true) throw new HttpProblem(409);
     return {id,company,unit,username:status.account.username,action};
   }
-  return {directory,read,save,addField,work,accountStatus,accountJob,accountTarget};
+  return {directory,read,save,addField,work,accountStatus,accountJob,accountTarget,history:input=>individualHistory(db,ctx,input)};
 }

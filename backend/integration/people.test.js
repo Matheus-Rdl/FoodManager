@@ -6,11 +6,12 @@
  * @author Matheus Rodrigues
  * @created 2026-12-18
  * @lastModified 2026-12-21
- * @modifiedBy ERP Company (elaboração assistida)
- * @version 0.19.0-rc.1
+ * @modifiedBy Matheus Rodrigues
+ * @version 0.19.1
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-21 | 0.19.1 | Matheus Rodrigues | TEST | Scoped history integration / Integração de histórico por escopo
  * @history 2026-12-21 | 0.19.0-rc.1 | ERP Company | FEAT | Team and combined permissions / Equipe e permissões acumuladas
  * @history 2026-12-18 | 0.17.0-rc.3 | Matheus Rodrigues | REFACTOR | Retire parameter center / Retirar central e sugestão de perfil
  * @history 2026-12-18 | 0.16.0 | Matheus Rodrigues | FEAT | Team assignments / Vínculos e funções por unidade
@@ -100,6 +101,19 @@ test('30.1–30.2 • vínculo, contagens, concorrência, cadastro sem login, CP
   await enter(accounts[0]);
   const work=async()=> (await (await post({id},'/work')).json()).data;
   assert.deepEqual((await work()).history.map(e=>e.primary),['Produção','Caixa']);
+  // EN: Scoped consolidated history and redacted details. PT: Histórico consolidado por escopo e detalhes protegidos.
+  const historyInput={id,actor:null,from:null,to:null,type:'all',cursor:null,export:false};
+  const history=await (await post(historyInput,'/history')).json();
+  assert.ok(history.data.rows.some(e=>e.type==='person.created'));
+  const editEvent=history.data.rows.find(e=>e.type==='bond.edited');
+  assert.deepEqual(editEvent.before.functions,['Caixa','Produção']);
+  assert.deepEqual(editEvent.after.functions,['Produção']);
+  assert.ok(!JSON.stringify(history).includes('52998224725'));
+  const filtered=await (await post({...historyInput,type:'bond.edited',export:true},'/history')).json();
+  assert.equal(filtered.data.rows.length,1);
+  assert.equal(filtered.data.rows[0].type,'bond.edited');
+  assert.equal((await post({...historyInput,actor:{$ne:null}},'/history')).status,422);
+
   const race=await Promise.all([job(5,'Caixa',first),link({...assignment,revision:5})]);
   assert.deepEqual(race.map(r=>r.status).sort(),[200,409]);
   const result=await catalog();
@@ -109,6 +123,7 @@ test('30.1–30.2 • vínculo, contagens, concorrência, cadastro sem login, CP
   assert.ok(!JSON.stringify(result).includes(id));
   await auth.logout();
   await enter(accounts[4]);
+  assert.equal((await post(historyInput,'/history')).status,403);
   assert.equal((await link({...assignment,revision:6,value:{...promoted.value,extra:[first]}})).status,
     result.entries[0].active?403:422);
   assert.equal((await request('/api/v1/settings')).status,403);
@@ -190,6 +205,10 @@ test('30.1–30.2 • funções por unidade, código e CPF por empresa, leitura 
   await shared.work.save(link,verify);
   assert.equal(await accounts.countDocuments({actor:row.id}),0);
   assert.equal((await b.read(row.id)).value.cpf,undefined);
+  const historyInput={id:row.id,actor:null,from:null,to:null,type:'all',cursor:null,export:false};
+  await assert.rejects(b.history(historyInput),{status:404});
+  await assert.rejects(c.history(historyInput),{status:404});
+  assert.ok((await a.history(historyInput)).rows.every(e=>e.source==='audit'));
   assert.equal((await b.directory()).rows.length,2);
   assert.equal((await a.work.view(row.id)).value,null);
   assert.ok((await a.work.view(row.id)).kinds.includes('Parceiro'));

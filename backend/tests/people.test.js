@@ -7,10 +7,11 @@
  * @created 2026-12-18
  * @lastModified 2026-12-18
  * @modifiedBy Matheus Rodrigues
- * @version 0.18.0-rc.2
+ * @version 0.19.1
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-21 | 0.19.1 | Matheus Rodrigues | TEST | History permission / Permissão de histórico
  * @history 2026-12-18 | 0.18.0-rc.2 | Matheus Rodrigues | TEST | Account management authorization / Autorização para gerenciamento de contas
  * @history 2026-12-18 | 0.16.0 | Matheus Rodrigues | FEAT | Team assignments / Vínculos e funções por unidade
  * @history 2026-12-18 | 0.15.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
@@ -41,7 +42,7 @@ test('30.1 • campos privados e vetos',()=>{
   assert.throws(()=>validate({...base,cpf:''},false,[]),{status:422});
   const perms=rights({allow:key=>key==='staff.create'});
   assert.deepEqual(perms,{link:false,multiple:false,create:true,edit:false,full:false,fields:false,
-    read:false,manageAccount:false});
+    read:false,manageAccount:false,history:false});
   assert.equal(rights({allow:key=>key!=='staff.read'}).full,false);
 });
 test('30.1 • trilha não serializa nomes, telefone, notas ou CPF',()=>{
