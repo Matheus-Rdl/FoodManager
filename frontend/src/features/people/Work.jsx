@@ -7,10 +7,11 @@
  * @created 2026-12-18
  * @lastModified 2026-12-21
  * @modifiedBy Matheus Rodrigues
- * @version 1.3.1
+ * @version 1.3.2
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-21 | 1.3.2 | Matheus Rodrigues | STYLE | Independent profile cards / Cartões independentes do perfil
  * @history 2026-12-21 | 1.3.1 | Matheus Rodrigues | FIX | Restrict commercial history / Restringir histórico comercial
  * @history 2026-12-21 | 0.19.0 | Matheus Rodrigues | FEAT | Controlled lifecycle access / Acesso controlado no ciclo profissional
  * @history 2026-12-21 | 1.3.0 | ERP Company | FEAT | Absence integration / Integração de ausências
@@ -113,7 +114,8 @@ export default function Work({id,data,onSaved}){
   const saved=target=>{selectAction('');onSaved(target)}
   const reload=()=>{selectAction('');fail('');set(null);retry(n=>n+1)}
   const jobName=key=>jobs.find(j=>j.id===key)?.name || 'Função indisponível'
-  return <section className="p-card p-work">
+  return <div className="p-profile-stack p-work">
+    <section className="p-card p-work-bond">
     <div className="p-bar"><h2>Vínculo profissional</h2><div className="p-flex">
       {!locked && jobs.length>0 && <button className="p-main" type="button" onClick={()=>open('edit')}>{value?'Editar vínculo':'Criar vínculo'}</button>}
       {menuActions.length>0 && <div className="p-work-menu" ref={menuRef}><button type="button" aria-label="Mais ações do vínculo" aria-expanded={menu} onClick={()=>setMenu(v=>!v)}>•••</button>{menu && <div className="p-work-menu-items">{menuActions.map(a=><button key={a} type="button" onClick={()=>open(a)}>{actionLabels[a]}</button>)}</div>}</div>}
@@ -124,8 +126,9 @@ export default function Work({id,data,onSaved}){
     {work.review && <p>Vínculo antigo. Confira as funções antes de salvar para combinar as permissões.</p>}
     {!jobs.length && <p>Cadastre uma função ativa em Configurações → Funções e cargos.</p>}
     {locked && view.status!=='terminated' && <p>Somente consulta para o seu perfil neste vínculo.</p>}
+    </section>
     <LifecyclePanel view={view} onAction={open}/>
     {action==='edit' && !locked && <EditBond {...{id,work,access}} onClose={()=>selectAction('')} onSaved={saved} onReload={reload}/>}
     {view.actions.includes(action) && <LifecycleDialog key={action} {...{id,view,action,work,access}} revision={work.revision} onClose={()=>selectAction('')} onSaved={saved}/>}
-  </section>
+  </div>
 }

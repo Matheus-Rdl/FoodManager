@@ -7,10 +7,11 @@
  * @created 2026-12-18
  * @lastModified 2026-12-21
  * @modifiedBy Matheus Rodrigues
- * @version 1.7.0
+ * @version 1.7.1
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-21 | 1.7.1 | Matheus Rodrigues | STYLE | Independent profile cards / Cartões independentes do perfil
  * @history 2026-12-21 | 1.7.0 | Matheus Rodrigues | FEAT | Individual history / Histórico individual
  * @history 2026-12-21 | 1.6.0 | ERP Company | FEAT | Absence integration / Integração de ausências
  * @history 2026-12-21 | 1.5.0 | ERP Company | FEAT | Team and combined permissions / Equipe e permissões acumuladas
@@ -116,7 +117,7 @@ function Profile({person,tab,data,all,open,edit,back,onSaved}){
       <section className="p-card"><p role="alert">Acesso indisponível para este perfil.</p>
         <button onClick={()=>open(id,'resumo')}><FiArrowLeft/>Voltar à visão geral</button></section>):
     tab==='profissional'?<Work key={id} id={id} data={data} onSaved={onSaved}/>:
-    <div className="p-grid">{tab==='resumo'?<>
+    <div className={tab==='resumo'?'p-profile-stack':'p-grid'}>{tab==='resumo'?<>
       {rows[0]}<Card title="Cadastro" items={[[ 'Código',code(person.code)],['Unidade atual',data.unit],
         ['Situação cadastral',person.active?'Ativo':'Inativo'],['Situação profissional',person.professionalStatus==='unassigned'?'Sem vínculo':statusLabels[person.professionalStatus] || 'Indisponível'],['Versão',String(person.revision)]]}/>
       {data.access.full && <>{rows[2]}{rows[3]}</>}

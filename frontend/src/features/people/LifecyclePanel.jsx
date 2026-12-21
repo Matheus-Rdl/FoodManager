@@ -7,10 +7,11 @@
  * @created 2026-12-21
  * @lastModified 2026-12-21
  * @modifiedBy Matheus Rodrigues
- * @version 0.19.0
+ * @version 0.19.1
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-21 | 0.19.1 | Matheus Rodrigues | STYLE | Independent profile cards / Cartões independentes do perfil
  * @history 2026-12-21 | 0.19.0 | Matheus Rodrigues | FEAT | Controlled lifecycle access / Acesso controlado no ciclo profissional
  * @history 2026-12-21 | 0.19.0 | ERP Company | FEAT | Absence integration / Integração de ausências
  * @history 2026-12-21 | 0.19.0 | ERP Company | FEAT | Professional status / Situação profissional
@@ -65,7 +66,7 @@ export function LifecycleDialog({id,revision,view,action,work,access,onClose,onS
 }
 
 export default function LifecyclePanel({view,onAction}){
-  return <section className="p-work-status" aria-label="Situação profissional">
+  return <section className="p-card p-work-status" aria-label="Situação profissional">
     <div className="p-bar"><h2>Situação profissional</h2><span className={view.status==='active'?'p-badge':'p-muted'}>{view.label}</span></div>
     {!view.ready?<p>A consulta e as alterações de situação dependem da integração do ciclo profissional no servidor.</p>:<>
       {view.absence && <dl><div><dt>Início da ausência</dt><dd>{formatDate(view.absence.start)}</dd></div><div><dt>Previsão de retorno</dt><dd>{formatDate(view.absence.expectedReturn)}</dd></div><div><dt>Suspensão solicitada</dt><dd>{view.absence.suspendAccess?'Sim':'Não'}</dd></div></dl>}

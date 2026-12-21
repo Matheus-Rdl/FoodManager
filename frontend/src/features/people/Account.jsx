@@ -6,11 +6,12 @@
  * @author Matheus Rodrigues
  * @created 2026-12-18
  * @lastModified 2026-12-21
- * @modifiedBy ERP Company (elaboração assistida)
- * @version 1.3.0
+ * @modifiedBy Matheus Rodrigues
+ * @version 1.3.1
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-21 | 1.3.1 | Matheus Rodrigues | STYLE | Independent profile cards / Cartões independentes do perfil
  * @history 2026-12-21 | 1.3.0 | ERP Company | FEAT | Team and combined permissions / Equipe e permissões acumuladas
  * @history 2026-12-19 | 1.2.0 | ERP Company | FEAT | Access profile presentation / Apresentação da aba Acesso
  * @history 2026-12-19 | 1.1.1 | ERP Company | FIX | Technical reset guidance / Orientação de redefinição técnica
@@ -61,8 +62,8 @@ export function JobPermissionSummary({jobs,preview=false}) {
       })
     return ()=>controller.abort()
   },[selected,attempt])
-  return <section className="p-job-summary" aria-label="Permissões acumuladas">
-    <h3>{preview?'Prévia das permissões':'Permissões acumuladas'}{items && ' · '+items.length}</h3>
+  return <section className={preview?'p-job-summary':'p-card p-job-summary p-account-permissions'} aria-label={preview?'Prévia das permissões':'Permissões acumuladas'}>
+    {preview?<h3>Prévia das permissões{items && ' · '+items.length}</h3>:<h2>Permissões acumuladas{items && ' · '+items.length}</h2>}
     {!selected?<p>Selecione as funções na aba Profissional.</p>:
       !result?<p>Consultando permissões configuradas…</p>:
       items===null?<>
@@ -226,7 +227,8 @@ function AccountPanel({ id }) {
   const state = accountState(account)
   const availableActions = actions.filter(action => canAccountAction(account, action.key))
 
-  return <section className="p-card p-account" aria-busy={busy}>
+  return <div className="p-profile-stack p-account" aria-busy={busy}>
+    <section className="p-card p-account-summary">
     <div className="p-bar">
       <h2><FiShield /> Acesso ao sistema</h2>
       {!linked && <span className="p-muted" data-state={state.key}>{state.label}</span>}
@@ -248,10 +250,15 @@ function AccountPanel({ id }) {
       </>}
     </dl>
 
-    {account?.review?<p>Revise e confirme as funções em Profissional para combinar as permissões. O acesso anterior foi preservado.</p>:
-      account?.jobs && <JobPermissionSummary key={account.jobs.map(j=>j.id).join()} jobs={account.jobs}/>}
-
     {account?.linked && !linked && <p>Existe uma conta vinculada, mas seus dados não estão disponíveis nesta unidade.</p>}
+    </section>
+
+    {account?.review?<section className="p-card p-account-permissions"><h2>Permissões acumuladas</h2><p>Revise e confirme as funções em Profissional para combinar as permissões. O acesso anterior foi preservado.</p></section>:
+      account?.jobs?<JobPermissionSummary key={account.jobs.map(j=>j.id).join()} jobs={account.jobs}/>:
+      <section className="p-card p-account-permissions"><h2>Permissões acumuladas</h2><p>Conjunto de permissões indisponível.</p></section>}
+
+    <section className="p-card p-account-management">
+    <h2>Gerenciar acesso</h2>
 
     {!account?.linked && !account?.available && !credentials && <p>
       A criação da conta está indisponível. Confira a situação do cadastro, as funções e suas permissões.
@@ -282,7 +289,7 @@ function AccountPanel({ id }) {
     </p>}
 
     {linked && !credentials && linked.manageable === true && <details className="p-account-actions" open>
-      <summary>Gerenciar acesso</summary>
+      <summary>Operações disponíveis</summary>
       <p>As operações disponíveis dependem da situação da conta e das suas permissões.</p>
 
       {linked.active === false && linked.member === true && <p>
@@ -338,5 +345,6 @@ function AccountPanel({ id }) {
     {!credentials && <div className="p-flex">
       <button type="button" disabled={busy} onClick={refresh}><FiRefreshCw />Atualizar situação</button>
     </div>}
-  </section>
+    </section>
+  </div>
 }
