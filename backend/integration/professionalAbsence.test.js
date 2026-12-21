@@ -7,10 +7,11 @@
  * @created 2026-12-21
  * @lastModified 2026-12-21
  * @modifiedBy Matheus Rodrigues
- * @version 0.19.0
+ * @version 0.19.1
  * @status Development
  * @scope Test
  * @erpCore Specific
+ * @history 2026-12-21 | 0.19.1 | Matheus Rodrigues | FIX | Restrict commercial history / Restringir histórico comercial
  * @history 2026-12-21 | 0.19.0 | ERP Company | TEST | Isolated HTTP scenario / Cenário HTTP isolado
  */
 import test from 'node:test';
@@ -50,6 +51,6 @@ test('30.5.2 • HTTP and isolated database absence without access suspension',a
   await data(await change(w.revision,{type:'changeExpectedReturn',expectedReturn:'2099-12-31'}));
   w=await work();assert.equal(w.lifecycle.absence.expectedReturn,'2099-12-31');
   await data(await change(w.revision,{type:'returnFromAbsence',date:day}));
-  w=await work();assert.equal(w.lifecycle.status,'active');assert.equal(w.history.filter(e=>e.lifecycleEvent).length,3);
+  w=await work();assert.equal(w.lifecycle.status,'active');assert.deepEqual(w.history,[]);
   await auth.logout();assert.equal((await change(w.revision,absence)).status,401);
 });

@@ -7,10 +7,11 @@
  * @created 2026-12-18
  * @lastModified 2026-12-21
  * @modifiedBy Matheus Rodrigues
- * @version 1.6.0
+ * @version 1.6.1
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-21 | 1.6.1 | Matheus Rodrigues | FIX | Restrict commercial history / Restringir histórico comercial
  * @history 2026-12-21 | 1.6.0 | Matheus Rodrigues | FEAT | Individual history / Histórico individual
  * @history 2026-12-21 | 1.5.0 | ERP Company | FEAT | Team and combined permissions / Equipe e permissões acumuladas
  * @history 2026-12-19 | 1.4.0 | ERP Company | FEAT | Profile tabs and configured job permissions / Abas e permissões configuradas da função
@@ -25,7 +26,7 @@ const defaults = { job:'',accessFilter:'',query:'', filter:'all', sort:'name', s
 // EN: Profile labels are independent from their established route identifiers.
 // PT: Rótulos do perfil independem dos identificadores de rota existentes.
 export const profileTabs=Object.freeze({resumo:'Visão geral',dados:'Dados pessoais',profissional:'Profissional',conta:'Acesso'})
-export const canReadHistory=(data,person)=>data?.access?.history===true && person?.shared===false
+export const canReadHistory=()=>false
 export const validProfileTab=tab=>Object.hasOwn(profileTabs,tab) || tab==='historico'
 export const visibleProfileTabs=(data,person)=>Object.entries(profileTabs)
   .filter(([key])=>key!=='conta' || canManageAccount(data,person))

@@ -11,6 +11,7 @@
  * @status Development
  * @scope Test
  * @erpCore Specific
+ * @history 2026-12-21 | 0.19.1 | Matheus Rodrigues | FIX | Restrict commercial history / Restringir histórico comercial
  */
 import { randomUUID } from 'node:crypto';
 
@@ -64,7 +65,7 @@ export async function loginLabOwner(api, owner, code) {
 export async function seedQaTeam(api, owner, scope) {
   const catalog = () => api.get(catalogs);
   const directory = await api.get(people);
-  ensure(directory.access?.history === true, 'Proprietário sem acesso ao histórico.');
+  ensure(directory.access?.read === true && directory.access?.link === true && directory.access?.manageAccount === true && directory.access?.history === false, 'Proprietário sem acesso à equipe ou histórico comercial não bloqueado.');
   async function job(name, actions, position) {
     await api.post(catalogs, { id: null, type: 'job_function', revision: (await catalog()).revision,
       value: { name, active: true, description: '', color: '#013E34', position, sector: 'QA', actions } });
@@ -115,7 +116,7 @@ export async function seedQaTeam(api, owner, scope) {
   ensure(restored.username === owner.username && restored.unit === scope.unit && restored.company === 'alpha', 'Não foi possível restaurar o proprietário.');
   const current = await api.get(auth + '/session');
   ensure(current.username === owner.username && current.unit === scope.unit, 'Sessão final inválida.');
-  const history = await api.post(people + '/history', { id: active, actor: null, from: null, to: null, type: 'all', cursor: null, export: false });
-  ensure(history.rows.some(row => row.type === 'bond.edited'), 'Histórico fictício não confirmado.');
+  const currentWork = await work(active);
+  ensure(currentWork.value?.jobIds?.length === 2 && currentWork.history?.length === 0, 'Vínculo fictício ou proteção do histórico não confirmados.');
   return { count: 5, active };
 }

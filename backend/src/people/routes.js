@@ -11,6 +11,7 @@
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-21 | 0.19.1 | Matheus Rodrigues | FIX | Restrict commercial history / Restringir histórico comercial
  * @history 2026-12-21 | 0.19.1 | Matheus Rodrigues | FEAT | Individual history / Histórico individual
  * @history 2026-12-21 | 0.19.0 | ERP Company | FEAT | Absence integration / Integração de ausências
  * @history 2026-12-21 | 0.19.0-rc.1 | ERP Company | FEAT | Team and combined permissions / Equipe e permissões acumuladas
@@ -56,8 +57,10 @@ export function mountPeople(app,{auth,connections,guard,handle,readToken}) {
     run(a=>a.full,(store,{cpf})=>store.directory(cpfNumber(cpf))));
   app.post(root+'/detail',guard,validateBody({id:validId}),run(a=>a.read,(store,{id})=>store.read(id)));
   app.post(root+'/history',guard,validateBody({id:validId,actor:v=>v===null || typeof v==='string',from:v=>v===null || Number.isSafeInteger(v),to:v=>v===null || Number.isSafeInteger(v),type:v=>typeof v==='string',cursor:v=>v===null || object(v),export:v=>typeof v==='boolean'}),
-    run(a=>a.history===true,(store,input)=>store.history(input)));
-  app.post(root+'/work',guard,validateBody({id:validId}),run(a=>a.read,(store,{id})=>store.work.view(id)));
+    run(()=>false,(store,input)=>store.history(input)));
+  // EN: Retain internal history, but never expose it to commercial clients.
+  // PT: Preservar histórico interno sem expô-lo a clientes comerciais.
+  app.post(root+'/work',guard,validateBody({id:validId}),run(a=>a.read,async(store,{id})=>({...await store.work.view(id),history:[]})));
   app.post(root+'/source',guard,validateBody({code:n=>Number.isSafeInteger(n) && n>0}),
     run(a=>a.full && a.link,(store,{code})=>store.work.source(code)));
   app.post(root+'/assign',guard,validateBody({id:validId,revision:n=>Number.isSafeInteger(n) && n>=0,value:object}),

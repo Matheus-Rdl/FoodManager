@@ -7,10 +7,11 @@
  * @created 2026-12-18
  * @lastModified 2026-12-21
  * @modifiedBy Matheus Rodrigues
- * @version 1.3.0
+ * @version 1.3.1
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-21 | 1.3.1 | Matheus Rodrigues | FIX | Restrict commercial history / Restringir histórico comercial
  * @history 2026-12-21 | 0.19.0 | Matheus Rodrigues | FEAT | Controlled lifecycle access / Acesso controlado no ciclo profissional
  * @history 2026-12-21 | 1.3.0 | ERP Company | FEAT | Absence integration / Integração de ausências
  * @history 2026-12-21 | 1.2.0 | ERP Company | FEAT | Professional dialogs / Diálogos profissionais
@@ -103,7 +104,7 @@ export default function Work({id,data,onSaved}){
   },[menu])
   const problem=error && <div role="alert">{error} <button type="button" onClick={()=>{fail('');set(null);retry(n=>n+1)}}>Recarregar vínculo</button></div>
   if(!work)return problem || <p role="status">Consultando vínculo…</p>
-  const {jobs,history,value,editable}=work
+  const {jobs,value,editable}=work
   const {access}=data
   const view=lifecycleView(work)
   const locked=editable!==true || (!access.multiple && (value?.jobIds.length || 0)>1) || view.status==='terminated'
@@ -124,7 +125,6 @@ export default function Work({id,data,onSaved}){
     {!jobs.length && <p>Cadastre uma função ativa em Configurações → Funções e cargos.</p>}
     {locked && view.status!=='terminated' && <p>Somente consulta para o seu perfil neste vínculo.</p>}
     <LifecyclePanel view={view} onAction={open}/>
-    {history.length>0 && <details><summary>Histórico do vínculo ({history.length})</summary>{history.map((row,i)=><article key={i}><b>{row.lifecycleEvent ? actionLabels[row.lifecycleEvent.type] : null}{row.lifecycleEvent ? ' · ' : ''}{[row.primary,...row.extra].filter(Boolean).join(', ') || 'Sem função'} · {row.kind}</b><p>{row.lifecycleEvent ? 'Data da operação: '+date(row.lifecycleEvent.effectiveDate) : 'Início em '+date(row.start)}</p><small>{new Date(row.at).toLocaleString('pt-BR')} · Operador {row.actor}</small></article>)}</details>}
     {action==='edit' && !locked && <EditBond {...{id,work,access}} onClose={()=>selectAction('')} onSaved={saved} onReload={reload}/>}
     {view.actions.includes(action) && <LifecycleDialog key={action} {...{id,view,action,work,access}} revision={work.revision} onClose={()=>selectAction('')} onSaved={saved}/>}
   </section>

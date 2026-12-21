@@ -11,6 +11,7 @@
  * @status Development
  * @scope Test
  * @erpCore Specific
+ * @history 2026-12-21 | 0.19.1 | Matheus Rodrigues | FIX | Restrict commercial history / Restringir histórico comercial
  * @history 2026-12-21 | 0.19.1 | Matheus Rodrigues | TEST | Automatic QA fixture / Preparação automática de QA
  */
 import test from 'node:test';
@@ -21,7 +22,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { startLab } from './lab27.js';
 import { createAuthApi } from '../../frontend/src/features/auth/services/authApi.js';
-import { historyPayload, emptyHistoryFilters, snapshotFields } from '../../frontend/src/features/people/historyModel.js';
+import { historyPayload, emptyHistoryFilters } from '../../frontend/src/features/people/historyModel.js';
 
 // EN: Same-origin HTTP with independent cookie storage; no bypass, no credential logging.
 // PT: HTTP de mesma origem com cookies independentes; sem atalhos de segurança nem registro de credenciais.
@@ -48,7 +49,7 @@ async function data(response, label) {
   return (await response.json()).data;
 }
 
-test('QA rápido • histórico real HTTP/MongoDB sem configuração manual de navegador ou usuário', { timeout: 180000 }, async t => {
+test('QA rápido • ciclo e proteção de histórico HTTP/MongoDB', { timeout: 180000 }, async t => {
   // EN: startLab enforces the test registry and database, generates a unique unit and cleans it up.
   // PT: startLab exige registro e banco de teste, gera unidade exclusiva e efetua a limpeza.
   const root = await mkdtemp(join(tmpdir(),'fm-qa-history-'));
@@ -64,7 +65,7 @@ test('QA rápido • histórico real HTTP/MongoDB sem configuração manual de n
       assert.equal((await owner.send('/api/v1/people')).status,401);
       assert.ok((await owner.auth.login(admin.username,admin.password,lab.code)).activated,'Ativação');
       assert.equal((await owner.auth.login(admin.username,admin.password)).operator,admin.username,'Login');
-      assert.ok((await data(await owner.send('/api/v1/people'),'Equipe')).access.history,'Direito de histórico');
+      assert.equal((await data(await owner.send('/api/v1/people'),'Equipe')).access.history,false,'Histórico comercial oculto');
     });
     // EN: Create fixtures exclusively through existing authorized endpoints.
     // PT: Criar dados fictícios exclusivamente pelas rotas autorizadas existentes.
@@ -111,21 +112,10 @@ test('QA rápido • histórico real HTTP/MongoDB sem configuração manual de n
       assert.equal((await data(await people('/detail',{id:person.id}),'Consultar pessoa')).code,person.code);
       assert.ok((await restricted.auth.login(account.username,password)).denied,'Recontratação não reativa conta');
     });
-    await t.test('Histórico, antes/depois, filtros, dados do PDF e privacidade',async()=>{
-      const history=(input=filters,exporting=false)=>people('/history',historyPayload(person.id,input,null,exporting)).then(r=>data(r,'Consultar histórico'));
-      const all=await history();
-      for(const type of ['person.created','bond.created','bond.edited','account.created','startAbsence','returnFromAbsence','account.suspended','terminate','rehire'])assert.ok(all.rows.some(r=>r.type===type),'Evento esperado: '+type);
-      const edited=all.rows.find(r=>r.type==='bond.edited');
-      assert.deepEqual(edited.before.functions,['Atendimento QA']);
-      assert.deepEqual([...edited.after.functions].sort(),['Atendimento QA','Entrega QA'].sort());
-      const ended=all.rows.find(r=>r.type==='terminate');
-      assert.ok(snapshotFields(ended.after).some(([k,v])=>k==='Situação'&&v==='Encerrado'));
-      const selected=await history({...filters,type:'terminate',actor:ended.actor},true);
-      assert.equal(selected.rows.length,1);assert.equal(selected.rows[0].type,'terminate');
-      assert.equal(selected.person.code,person.code);
-      // No actual printing in this HTTP-only test. / Sem impressão real neste teste HTTP.
-      const serialized=JSON.stringify([all,selected]);
-      for(const secret of [privateMarker,account.password,password,'passwordHash','11900000000'])assert.ok(!serialized.includes(secret),'Dado restrito ausente');
+    await t.test('Histórico comercial e PDF bloqueados, inclusive proprietário',async()=>{
+      assert.equal((await people('/history',historyPayload(person.id,filters))).status,403);
+      assert.equal((await people('/history',historyPayload(person.id,filters,null,true))).status,403);
+      assert.deepEqual((await work()).history,[]);
     });
     assert.ok((await owner.auth.logout()).ended,'Encerrar sessão de QA');
   } finally {

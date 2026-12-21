@@ -42,15 +42,15 @@ test('owner must be anonymous first, activate, login and verify server session',
 });
 test('fixture creates five people, two functions, genuine first access and restores owner',async()=>{
   const calls=[],entries=[];let persons=0;let current=scope;
-  const api={get:async p=>p.endsWith('catalogs')?{revision:entries.length,entries}:p.endsWith('session')?current:{access:{history:true}},logout:async()=>{calls.push(['logout']);current=null;},post:async(p,b)=>{
+  const api={get:async p=>p.endsWith('catalogs')?{revision:entries.length,entries}:p.endsWith('session')?current:{access:{read:true,link:true,manageAccount:true,history:false}},logout:async()=>{calls.push(['logout']);current=null;},post:async(p,b)=>{
     calls.push([p,b]);
     if(p.endsWith('catalogs')){entries.push({id:'j'+entries.length,name:b.value.name});return {};}
     if(p.endsWith('/people'))return {id:'p'+ ++persons};
-    if(p.endsWith('/work'))return {revision:1,lifecycle:{today:'2026-12-21'}};
+    if(p.endsWith('/work'))return {revision:1,lifecycle:{today:'2026-12-21'},value:{jobIds:['j1','j2']},history:[]};
     if(p.endsWith('/account/create'))return {username:b.username,password:'fictional-temporary'};
     if(p.endsWith('/login'))return b.username===owner.username?(current=scope):{mustChangePassword:true};
     if(p.endsWith('/password/first'))return {username:calls.find(x=>x[0].endsWith('/account/create'))[1].username,unit:scope.unit};
-    if(p.endsWith('/history')){assert.equal(b.type,'all');return {rows:[{type:'bond.edited'}]};}
+    if(p.endsWith('/history'))assert.fail('commercial history must not be queried');
     return {};
   }};
   assert.deepEqual(await seedQaTeam(api,owner,scope),{count:5,active:'p1'});
@@ -61,5 +61,5 @@ test('fixture creates five people, two functions, genuine first access and resto
   assert.equal(current,scope);
 });
 test('denied directory prevents all fixture writes',async()=>{
-  await assert.rejects(seedQaTeam({get:async()=>({access:{history:false}}),post:async()=>assert.fail('write')},owner,scope),/histórico/);
+  await assert.rejects(seedQaTeam({get:async()=>({access:{history:false}}),post:async()=>assert.fail('write')},owner,scope),/equipe/);
 });
