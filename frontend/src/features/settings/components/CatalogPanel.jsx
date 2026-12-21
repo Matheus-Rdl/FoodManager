@@ -5,12 +5,13 @@
  * @description EN: Unit categories and job functions / PT: Categorias e funções por unidade
  * @author Matheus Rodrigues
  * @created 2026-12-17
- * @lastModified 2026-12-18
- * @modifiedBy Matheus Rodrigues
- * @version 1.4.0
+ * @lastModified 2026-12-21
+ * @modifiedBy ERP Company (elaboração assistida)
+ * @version 1.5.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-21 | 1.5.0 | ERP Company | FEAT | Team and combined permissions / Equipe e permissões acumuladas
  * @history 2026-12-18 | 1.4.0 | Matheus Rodrigues | FEAT | Job permissions / Permissões por função
  * @history 2026-12-18 | 1.3.0 | Matheus Rodrigues | REFACTOR | Retire parameter center / Retirar central e sugestão de perfil
  * @history 2026-12-18 | 1.2.0 | Matheus Rodrigues | FEAT | Parameter center / Central de parâmetros
@@ -172,7 +173,7 @@ export default function CatalogPanel({ jobs }) {
     {shown.map(row=><div key={row.id} className={'cat-item'+(row.parentId?' child':'')}>
       <div><strong><i style={{background:row.color}}/>{row.parentId && <><span>{nameOf(row.parentId)}</span> <FiChevronRight/> </>}{row.name}</strong>
         <small>{row.active?'Ativo':'Inativo'} · Ordem {row.position}{jobs?' · '+(row.sector||'Sem setor'):''}
-          {row.expenseId?' · Despesa: '+nameOf(row.expenseId):''}</small>  {jobs && <small>Principal · {row.primaryCount} · Adicional · {row.extraCount} · Total · {row.primaryCount+row.extraCount}
+          {row.expenseId?' · Despesa: '+nameOf(row.expenseId):''}</small>  {jobs && <small>Pessoas vinculadas · {row.primaryCount+row.extraCount}
             {data.canList && (row.primaryCount+row.extraCount)>0 && <a style={{textDecoration:'underline',marginLeft:10}} href={'/cadastros?funcao='+row.id}>Ver pessoas</a>}</small>}
           {jobs && data.jobOptions && <small>Permissões selecionadas · {row.actions.length}</small>}
           {row.description && <p>{row.description}</p>}</div>

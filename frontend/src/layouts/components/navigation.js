@@ -6,12 +6,13 @@
  *              PT: Links de navegação.
  * @author Matheus Rodrigues
  * @created unknown / desconhecida
- * @lastModified 2026-12-18
- * @modifiedBy Matheus Rodrigues
- * @version 1.3.0
+ * @lastModified 2026-12-21
+ * @modifiedBy ERP Company (elaboração assistida)
+ * @version 1.4.0
  * @status Development
  * @scope MVP
  * @erpCore Adaptable
+ * @history 2026-12-21 | 1.4.0 | ERP Company | FEAT | Team and combined permissions / Equipe e permissões acumuladas
  * @history 2026-12-18 | 1.3.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
  * @history 2026-12-17 | 1.2.0 | Matheus Rodrigues | FEAT | Scoped navigation / Rotas e menus por acesso
  * @history 2026-12-16 | unknown | Matheus Rodrigues | CHORE |
@@ -33,7 +34,7 @@ export const financeItems = [
 export const navigation = [
   { id: 'search', label: 'Pesquisar', icon: 'search', disabled: true },
   { id: 'overview', label: 'Início', icon: 'home' },
-  { id: 'people', label: 'Pessoas', icon: 'people' },
+  { id: 'people', label: 'Equipe', icon: 'people' },
   { id: 'sales', label: 'Vendas / PDV', icon: 'cart', pending: true },
   { id: 'orders', label: 'Pedidos', icon: 'orders', pending: true },
   { id: 'deliveries', label: 'Minhas entregas', icon: 'orders', pending: true },

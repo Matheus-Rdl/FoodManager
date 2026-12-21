@@ -5,12 +5,13 @@
  * @description EN: People directory, personal records and account linking / PT: Cadastro, consulta de pessoas e vinculação de contas
  * @author Matheus Rodrigues
  * @created 2026-12-18
- * @lastModified 2026-12-19
+ * @lastModified 2026-12-21
  * @modifiedBy ERP Company (elaboração assistida)
- * @version 1.4.0
+ * @version 1.5.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-21 | 1.5.0 | ERP Company | FEAT | Team and combined permissions / Equipe e permissões acumuladas
  * @history 2026-12-19 | 1.4.0 | ERP Company | FEAT | Profile tabs and configured job permissions / Abas e permissões configuradas da função
  * @history 2026-12-19 | 1.3.1 | ERP Company | FIX | Restrict business account actions / Restringir operações comerciais de contas
  * @history 2026-12-19 | 1.3.0 | Matheus Rodrigues | FEAT | Account lifecycle management / Gerenciamento do ciclo de vida das contas
@@ -19,7 +20,7 @@
  * @history 2026-12-18 | 1.0.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
  */
 
-const defaults = { job:'',assignment:'any',query:'', filter:'all', sort:'name', size:10, page:0, scroll:0, cpf:'' }
+const defaults = { job:'',accessFilter:'',query:'', filter:'all', sort:'name', size:10, page:0, scroll:0, cpf:'' }
 // EN: Profile labels are independent from their established route identifiers.
 // PT: Rótulos do perfil independem dos identificadores de rota existentes.
 export const profileTabs=Object.freeze({resumo:'Visão geral',dados:'Dados pessoais',profissional:'Profissional',conta:'Acesso'})
@@ -35,17 +36,15 @@ export const initials = name=>{
   return (parts[0][0]+(parts.length>1?parts.at(-1)[0]:'')).toUpperCase()
 }
 const normalize = s=>s.trim().normalize('NFD').replace(/\p{M}/gu,'').toLowerCase()
-export function pageOf(rows,{query,filter,sort,page,size,job,assignment='any'}) {
+export function pageOf(rows,{query,filter,sort,page,size,job,accessFilter=''}) {
   const q=normalize(query)
   const digits=q.replace(/\D/g,'')
   const all=rows.filter(r=>{
-    if (job || assignment!=='any') {
-      const primary=job?r.primary===job:!!r.primary
-      const extra=job?r.extra?.includes(job):!!r.extra?.length
-      if (!(assignment==='primary'?primary:assignment==='extra'?extra:primary || extra)) return false
-    }
+    const ids=r.jobIds ?? []
+    if (job==='none' ? ids.length>0 : job && !ids.includes(job)) return false
+    if (accessFilter && r.accountState!==accessFilter) return false
     if (filter==='active' && !r.active) return false
-    if (filter==='email' && r.email) return false
+    if (filter==='inactive' && r.active) return false
     return normalize([r.name,r.preferred,code(r.code)].join(' ')).includes(q) ||
       (!!digits && /^[\d +()-]+$/.test(q) && r.phone.replace(/\D/g,'').includes(digits))
   }).sort((a,b)=>sort==='code'?a.code-b.code:sort==='recent'?b.code-a.code:
@@ -104,15 +103,31 @@ export const canManageAccount=(data,person)=>!!(person && !person.shared &&
 
 // EN: Read configured rights, not effective account authorization or simulated grants.
 // PT: Ler direitos configurados, não a autorização efetiva da conta ou concessões simuladas.
-export function primaryJobPermissions(catalog,primaryId) {
-  if (typeof primaryId!=='string' || !primaryId || !Array.isArray(catalog?.entries) ||
+export function jobPermissions(catalog,jobId) {
+  if (typeof jobId!=='string' || !jobId || !Array.isArray(catalog?.entries) ||
       !Array.isArray(catalog?.jobOptions?.choices)) return null
-  const job=catalog.entries.find(entry=>entry.id===primaryId && entry.type==='job_function' && entry.active===true)
+  const job=catalog.entries.find(entry=>entry.id===jobId && entry.type==='job_function' && entry.active===true)
   if (!Array.isArray(job?.actions) || new Set(job.actions).size!==job.actions.length) return null
   const choices=catalog.jobOptions.choices
   const selected=job.actions.map(key=>choices.find(choice=>choice.key===key))
   if (selected.some(choice=>typeof choice?.label!=='string' || typeof choice?.key!=='string')) return null
   return selected.map(({key,label})=>({key,label}))
+}
+
+// EN: Group shared actions without treating the preview as an authorization.
+// PT: Agrupar ações comuns sem tratar a prévia como autorização.
+export function combinedPermissions(catalog,ids) {
+  const items=new Map()
+  for (const id of new Set(ids)) {
+    const permissions=jobPermissions(catalog,id)
+    if (!permissions) return null
+    const name=catalog.entries.find(job=>job.id===id).name
+    for (const action of permissions) {
+      if (!items.has(action.key)) items.set(action.key,{...action,sources:[]})
+      items.get(action.key).sources.push(name)
+    }
+  }
+  return [...items.values()]
 }
 
 // EN: Known lifecycle actions. The server remains responsible for authorization.
@@ -155,7 +170,7 @@ export const accountMessage=e=>({
   403:'Você não possui autorização para gerenciar esta conta.',
   404:'Pessoa não encontrada nesta unidade.',
   409:'Nome de usuário indisponível, pessoa já vinculada ou situação da conta alterada. Atualize os dados antes de continuar.',
-  422:'Confira o nome de usuário, a operação solicitada, a situação da pessoa e a função principal.',
+  422:'Confira o nome de usuário, a operação solicitada, a situação da pessoa e as funções.',
   429:'Muitas solicitações. Aguarde antes de tentar novamente.',
   503:'Serviço temporariamente indisponível. Consulte a situação da conta antes de repetir a operação.',
 }[e.status] || 'Não foi possível confirmar a operação. Consulte a situação da conta antes de tentar novamente.')

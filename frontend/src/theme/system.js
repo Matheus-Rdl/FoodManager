@@ -6,12 +6,13 @@
  *              PT: Tema do Chakra.
  * @author Matheus Rodrigues
  * @created unknown / desconhecida
- * @lastModified 2026-12-16
- * @modifiedBy Matheus Rodrigues
- * @version unknown / desconhecida
+ * @lastModified 2026-12-21
+ * @modifiedBy ERP Company (elaboração assistida)
+ * @version 1.0.0
  * @status Development
  * @scope MVP
  * @erpCore Adaptable
+ * @history 2026-12-21 | 1.0.0 | ERP Company | STYLE | Dark sidebar / Menu lateral escuro (30.4.4)
  * @history 2026-12-16 | unknown | Matheus Rodrigues | CHORE |
  *          Identify code owner / Identificar responsável pelo código
  */
@@ -37,8 +38,13 @@ const config = defineConfig({
           950: { value: '#2A100A' },
         },
         surface: {
-          canvas: { value: '#FAF7F2' }, sidebar: { value: '#EAD8C5' },
+          canvas: { value: '#FAF7F2' }, sidebar: { value: '#48251E' },
           card: { value: '#FFFFFF' }, border: { value: '#E5DAD0' },
+        },
+        sidebar: {
+          text: { value: '#F2D6C8' },
+          active: { value: '#AD4328' },
+          hover: { value: '#70372A' },
         },
         ink: {
           primary: { value: '#292524' }, secondary: { value: '#6D5E55' },

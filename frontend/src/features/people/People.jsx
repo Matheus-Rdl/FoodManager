@@ -5,12 +5,13 @@
  * @description EN: People directory, personal records and account linking / PT: Cadastro, consulta de pessoas e vinculação de contas
  * @author Matheus Rodrigues
  * @created 2026-12-18
- * @lastModified 2026-12-19
+ * @lastModified 2026-12-21
  * @modifiedBy ERP Company (elaboração assistida)
- * @version 1.4.1
+ * @version 1.5.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-21 | 1.5.0 | ERP Company | FEAT | Team and combined permissions / Equipe e permissões acumuladas
  * @history 2026-12-19 | 1.4.1 | ERP Company | FIX | Simplify directory without removing filters / Simplifica listagem sem remover filtros
  * @history 2026-12-19 | 1.4.0 | ERP Company | FEAT | Sticky profile navigation / Navegação fixa do perfil
  * @history 2026-12-19 | 1.3.1 | Matheus Rodrigues | FIX | Repeated tab navigation / Navegação repetida entre abas
@@ -31,6 +32,9 @@ import './people.css'
 
 const path='/cadastros'
 const main=()=>document.getElementById('main-content')
+
+const names=(row,jobs)=>jobs.filter(j=>row?.jobIds?.includes(j.id)).map(j=>j.name).join(', ')
+const accessLabels={active:'Com acesso',none:'Sem acesso',suspended:'Suspenso'}
 
 function Face({row}){
   return row.photo?<img alt="" className="p-face" src={row.photo}/>:
@@ -64,7 +68,7 @@ function Profile({person,tab,data,all,open,edit,back,onSaved}){
     if (item.left<area.left) nav.scrollLeft+=item.left-area.left
     else if (item.right>area.right) nav.scrollLeft+=item.right-area.right
   },[tab,id,manageAccount])
-  const primary=listed?data.jobs.find(job=>job.id===all[index].primary)?.name:null
+  const functions=listed?names(all[index],data.jobs):null
   const display=(key,v)=>{
     if (!v) return ''
     if (key==='birth') return v.split('-').reverse().join('/')
@@ -86,7 +90,7 @@ function Profile({person,tab,data,all,open,edit,back,onSaved}){
     </div>
     <section className="p-card p-profile-head">
       <div className="p-identity"><Face row={value}/><div>
-        <h1>{value.name}</h1><p>Código {code(person.code)} · Unidade {data.unit}{primary && ' · '+primary}</p>
+        <h1>{value.name}</h1><p>Código {code(person.code)} · Unidade {data.unit}{functions && ' · '+functions}</p>
         <Badge active={person.active}/></div></div>
       {listed && <div className="p-profile-stepper" aria-label="Navegação entre pessoas">
         <button type="button" aria-label="Pessoa anterior" title="Anterior" disabled={!index}
@@ -113,25 +117,27 @@ function Profile({person,tab,data,all,open,edit,back,onSaved}){
 
 function List({data,view,setView,open,create,searchCpf,onSaved}) {
   const {rows,access}=data
-  const {rows:visible,all,current,pages}=pageOf(rows,view)
+  const {rows:visible,all,current,pages}=pageOf(rows,access.manageAccount?view:{...view,accessFilter:''})
   const [cpf,setCpf]=useState(view.cpf)
   const [warning,warn]=useState('')
   return <>
-    <div className="p-bar"><div><small>FoodManager / Cadastros</small><h1>Pessoas</h1></div>
+    <div className="p-bar"><div><small>FoodManager / Cadastros</small><h1>Equipe</h1></div>
       {access.create && <button className="p-main" onClick={create}><FiPlus/>Nova pessoa</button>}</div>
     {!access.read?<section className="p-card">Seu perfil permite cadastrar pessoas sem consultar a lista.</section>:<>
       {data.sources && <Source data={data} onSaved={onSaved}/>}
       <section className="p-card">
         <div className="p-filters">
-          <label>Função<select value={view.job} onChange={e=>setView({job:e.target.value})}>
-            <option value="">Todas</option>{data.jobs.map(j=><option key={j.id} value={j.id}>{j.name}</option>)}</select></label>
-          <label>Atribuição<select value={view.assignment} onChange={e=>setView({assignment:e.target.value})}>
-            <option value="any">Todas</option><option value="primary">Principal</option><option value="extra">Adicional</option></select></label>
-          <label>Cadastros<select value={view.filter} onChange={e=>setView({filter:e.target.value})}>
-            <option value="all">Todos</option><option value="active">Ativos</option>
-            <option value="email">Sem e-mail</option></select></label>
           <label>Pesquisar<input type="search" placeholder="Nome, código ou telefone" value={view.query}
             onChange={e=>setView({query:e.target.value})}/></label>
+          <label>Função<select value={view.job} onChange={e=>setView({job:e.target.value})}>
+            <option value="">Todas</option><option value="none">Sem função</option>
+            {data.jobs.map(j=><option key={j.id} value={j.id}>{j.name}</option>)}</select></label>
+          <label>Situação<select value={view.filter} onChange={e=>setView({filter:e.target.value})}>
+            <option value="all">Todos</option><option value="active">Ativos</option>
+            <option value="inactive">Inativos</option></select></label>
+          {access.manageAccount && <label>Acesso ao sistema<select value={view.accessFilter} onChange={e=>setView({accessFilter:e.target.value})}>
+            <option value="">Todos</option><option value="active">Com acesso</option>
+            <option value="none">Sem acesso</option><option value="suspended">Suspensos</option></select></label>}
           <label>Ordenar por<select value={view.sort} onChange={e=>setView({sort:e.target.value})}>
             <option value="name">Nome A–Z</option><option value="desc">Nome Z–A</option>
             <option value="recent">Mais recentes</option><option value="code">Código</option>
@@ -149,11 +155,15 @@ function List({data,view,setView,open,create,searchCpf,onSaved}) {
             <label>CPF completo<input autoComplete="off" maxLength={14} value={cpf} onChange={e=>setCpf(e.target.value)}/></label>
             <button>Pesquisar CPF</button>
           </form>{warning && <p role="alert">{warning}</p>}</details>}
-        <div className="p-row p-head"><span>Pessoa</span><span>Telefone</span><span>Situação</span><span/></div>
+        <div className={access.manageAccount?'p-team p-with-access':'p-team'}>
+        <div className="p-row p-head"><span>Pessoa</span><span>Funções</span><span>Telefone</span><span>Situação</span>{access.manageAccount && <span>Acesso</span>}<span/></div>
         {visible.map(r=><button key={r.id} className="p-row" onClick={()=>open(r.id,'resumo')}>
-          <span className="p-identity"><Face row={r}/><span><b>{r.name}</b><small>{code(r.code)} · {data.jobs.find(j=>j.id===r.primary)?.name || 'Sem vínculo'}{r.preferred && ' · '+r.preferred}</small></span></span>
-          <span>{displayPhone(r.phone)}</span><Badge active={r.active}/><FiChevronRight/>
-        </button>)}
+          <span className="p-identity"><Face row={r}/><span><b>{r.name}</b><small>{code(r.code)}{r.preferred && ' · '+r.preferred}</small></span></span>
+          <span className="p-functions">{names(r,data.jobs) || 'Sem função'}{r.review && <small>Revisar funções</small>}</span>
+          <span>{displayPhone(r.phone)}</span><Badge active={r.active}/>
+          {access.manageAccount && <span className="p-access-label" data-access={r.accountState}>{accessLabels[r.accountState] ?? '—'}</span>}
+          <FiChevronRight/>
+        </button>)}</div>
         {!visible.length && <div className="p-empty"><FiUsers/><h3>{rows.length || view.cpf?'Nenhuma pessoa encontrada':'Crie o primeiro cadastro'}</h3>
           <p>{rows.length || view.cpf?'Revise a pesquisa ou limpe os filtros.':'O cadastro começa com nome completo e telefone.'}</p></div>}
         <div className="p-bar p-bottom"><small>{all.length} {all.length===1?'resultado':'resultados'}</small>
@@ -171,7 +181,7 @@ export default function People(){
   const navigate=useNavigate()
   const [view,update]=useState(()=>{
     const job=new URLSearchParams(window.location.search).get('funcao')
-    return job?{...directory.state,job,assignment:'any',query:'',cpf:'',filter:'all',page:0}:directory.state
+    return job?{...directory.state,job,accessFilter:'',query:'',cpf:'',filter:'all',page:0}:directory.state
   })
   const [data,setData]=useState(null)
   const [editing,edit]=useState(false)
@@ -189,7 +199,7 @@ export default function People(){
       if (!Object.hasOwn(profileTabs,tab)) throw Object.assign(new Error('tab'),{status:404})
       const list=await request(view.cpf?'/search':'',view.cpf?{cpf:view.cpf}:null,signal)
       const person=personId?await request('/detail',{id:personId},signal):null
-      const team=view.cpf && (tab==='profissional' || list.sources)?(await request('',null,signal)).rows:list.rows
+
       if (!signal.aborted) {
         // EN: Never open the account panel without current server authorization.
         // PT: Nunca abrir o painel da conta sem autorização atual do servidor.
@@ -199,7 +209,7 @@ export default function People(){
           return
         }
         fail('')
-        setData({...list,person,team})
+        setData({...list,person})
       }
     }
     load().catch(e=>{if (!signal.aborted) fail(message(e))})
@@ -243,11 +253,11 @@ export default function People(){
   if (error) return <div className="people"><p role="alert">{error}</p>
     <button onClick={()=>{directory.reset();if (personId) back();else searchCpf('',true);refresh()}}>Voltar à lista</button></div>
   if (!data || (personId && data.person?.id!==personId) || (!personId && data.person)) {
-    return <p role="status">Carregando pessoas…</p>
+    return <p role="status">Carregando equipe…</p>
   }
   return <div className={data.person?"people p-profile-page":"people"}>
     {notice && <p role="status">{notice}</p>}
-    {data.person?<Profile {...{person:data.person,tab,data,open,back}} all={pageOf(data.rows,view).all}
+    {data.person?<Profile {...{person:data.person,tab,data,open,back}} all={pageOf(data.rows,data.access.manageAccount?view:{...view,accessFilter:''}).all}
       onSaved={onSaved} edit={()=>edit(true)}/>:<List onSaved={onSaved} {...{data,view,setView,open,searchCpf}} create={()=>edit(true)}/>}
     {editing && <Editor person={data.person} access={data.access} definitions={data.fields}
       addField={field=>setData({...data,fields:[...data.fields,field]})} onClose={()=>edit(false)} onSave={saved}/>}

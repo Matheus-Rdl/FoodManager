@@ -6,12 +6,13 @@
  *              PT: Ciclo das sessões e janela móvel de tentativas.
  * @author Matheus Rodrigues
  * @created 2026-12-16
- * @lastModified 2026-12-19
+ * @lastModified 2026-12-21
  * @modifiedBy ERP Company (elaboração assistida)
- * @version 0.18.0-rc.2
+ * @version 0.19.0-rc.1
  * @status Development
  * @scope MVP
  * @erpCore Adaptable
+ * @history 2026-12-21 | 0.19.0-rc.1 | ERP Company | FEAT | Team and combined permissions / Equipe e permissões acumuladas
  * @history 2026-12-19 | 0.18.0-rc.2 | ERP Company | FIX | Current rights and technical reset / Direitos atuais e redefinição técnica
  * @history 2026-12-19 | 0.18.0-rc.2 | Matheus Rodrigues | FIX | Session revalidation / Revalidação das sessões
  * @history 2026-12-19 | 0.18.0-rc.2 | Matheus Rodrigues | FIX | Effective job permissions / Permissões efetivas da função
@@ -426,8 +427,8 @@ export function createAuth({ labUnit, trail, devices, accounts, company, unit, n
   const settingsContext = (token, device, required) => scopedContext(token, device, required, false);
   const peopleContext = (token, device, required) => scopedContext(token, device, required, true);
 
-  // EN: Resolve the primary job binding exclusively through a trusted server adapter.
-  // PT: Resolver o vínculo da função principal exclusivamente por adaptador confiável do servidor.
+  // EN: Resolve the combined job binding exclusively through a trusted server adapter.
+  // PT: Resolver o conjunto de funções exclusivamente por adaptador confiável do servidor.
   async function createAccount(token, device, input, resolveBinding) {
     const { id, username } = input ?? {};
     if (typeof id !== 'string' || !id.trim() || typeof username !== 'string') throw new HttpProblem(422);
@@ -441,8 +442,8 @@ export function createAuth({ labUnit, trail, devices, accounts, company, unit, n
     }
     const ctx = await verify();
     const binding = await resolveBinding(ctx, id);
-    // EN: Initial rights must come exclusively from the primary job.
-    // PT: Os direitos iniciais devem vir exclusivamente da função principal.
+    // EN: Initial rights must come exclusively from the assigned jobs.
+    // PT: Os direitos iniciais devem vir exclusivamente das funções atribuídas.
     if (!binding || binding.unit !== unit ||
         !Array.isArray(binding.roles) || binding.roles.length !== 0 ||
         !Array.isArray(binding.grants) ||

@@ -5,12 +5,13 @@
  * @description EN: Unit categories and job functions / PT: Categorias e funções por unidade
  * @author Matheus Rodrigues
  * @created 2026-12-17
- * @lastModified 2026-12-18
- * @modifiedBy Matheus Rodrigues
- * @version 0.17.0
+ * @lastModified 2026-12-21
+ * @modifiedBy ERP Company (elaboração assistida)
+ * @version 0.19.0-rc.1
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-21 | 0.19.0-rc.1 | ERP Company | FEAT | Team and combined permissions / Equipe e permissões acumuladas
  * @history 2026-12-18 | 0.17.0 | Matheus Rodrigues | FEAT | Job permissions / Permissões por função
  * @history 2026-12-18 | 0.17.0-rc.3 | Matheus Rodrigues | REFACTOR | Retire parameter center / Retirar central e sugestão de perfil
  * @history 2026-12-18 | 0.14.0 | Matheus Rodrigues | FEAT | Payment settings / Meios de pagamento e maquininhas
@@ -157,8 +158,8 @@ const team=[jobA,jobB];
 const manager={allow:()=>true,manageJobs:true};
 const jobInput={id:'a',type:'job_function',value:{name:'Equipe',sector:'Loja',description:'',color:'#111111',position:1,active:true}};
 test('30.3.4 • união sem duplicação e remoção somente de direitos exclusivos',()=>{
-  assert.deepEqual(preview(team,['a','b']),{menus:['Pessoas','Vendas / PDV'],actions:['staff.create','order.dineIn','sales.total']});
-  assert.deepEqual(preview(team,['b']),{menus:['Pessoas'],actions:['staff.create','sales.total']});
+  assert.deepEqual(preview(team,['a','b']),{menus:['Equipe','Vendas / PDV'],actions:['staff.create','order.dineIn','sales.total']});
+  assert.deepEqual(preview(team,['b']),{menus:['Equipe'],actions:['staff.create','sales.total']});
   assert.deepEqual(preview([{...jobB,actions:['sales.total']}],['b']).menus,[]);
 });
 test('30.3.4 • recusar função ausente, inativa ou de outro tipo',()=>{

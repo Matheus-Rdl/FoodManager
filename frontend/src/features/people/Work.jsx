@@ -5,24 +5,26 @@
  * @description EN: Employment and functions / PT: Vínculos profissionais e funções
  * @author Matheus Rodrigues
  * @created 2026-12-18
- * @lastModified 2026-12-18
- * @modifiedBy Matheus Rodrigues
- * @version 1.0.0
+ * @lastModified 2026-12-21
+ * @modifiedBy ERP Company (elaboração assistida)
+ * @version 1.1.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-21 | 1.1.0 | ERP Company | FEAT | Team and combined permissions / Equipe e permissões acumuladas
  * @history 2026-12-18 | 1.0.0 | Matheus Rodrigues | FEAT | Team assignments / Vínculos e funções por unidade
  */
 
 import {useEffect,useState} from 'react'
-import {request,message,code} from './model.js'
+import { JobPermissionSummary } from './Account.jsx'
+import {request,message} from './model.js'
 
-const empty={kind:'',start:'',manager:null,primary:'',extra:[]}
+const empty={kind:'',start:'',jobIds:[]}
 const date=s=>s.split('-').reverse().join('/')
 const feedback=e=>({
   404:'Cadastro indisponível nesta unidade.',
   409:'Outro operador alterou o cadastro ou o catálogo. Recarregue e confira antes de salvar.',
-  422:'Confira a data, as funções e o responsável. A hierarquia não pode formar um ciclo.',
+  422:'Confira o tipo de vínculo, a data e as funções ativas.',
 }[e.status] || message(e))
 
 export function Source({data,onSaved}){
@@ -65,18 +67,17 @@ export default function Work({id,data,onSaved}){
   if(!work) return problem || <p role="status">Consultando vínculo…</p>
   const {jobs,history,value,editable,kinds}=work
   const {access}=data
-  const locked=!editable || (!access.multiple && !!value?.extra.length)
+  const locked=!editable || (!access.multiple && value?.jobIds.length>1)
   const update=patch=>change({...draft,...patch})
-  const people=data.team || data.rows
-  const supervisor=key=>people.find(r=>r.id===key)?.name || 'Sem responsável'
-  function select(primary){
-    const extra=draft.extra.filter(k=>k!==primary)
-    if(draft.extra.includes(primary) && draft.primary && window.confirm('Manter a função anterior como adicional?')) extra.push(draft.primary)
-    update({primary,extra})
-  }
+  const toggle=key=>update({jobIds:draft.jobIds.includes(key)
+    ?draft.jobIds.filter(id=>id!==key):access.multiple?[...draft.jobIds,key]:[key]})
+  const changed=work.review || [...draft.jobIds].sort().join()!==[...(value?.jobIds || [])].sort().join()
   async function submit(e){
     e.preventDefault()
     if(busy || locked) return
+    if (changed && value && !window.confirm(draft.jobIds.length
+      ? 'Aplicar as permissões combinadas das funções selecionadas? A alteração vale também para sessões abertas.'
+      : 'Retirar todas as permissões das funções? A conta continuará cadastrada.')) return
     wait(true);fail('')
     try {await request('/assign',{id,revision:work.revision,value:draft});onSaved(id)}
     catch(e){fail(feedback(e))}
@@ -86,7 +87,7 @@ export default function Work({id,data,onSaved}){
   const label=j=>j.name+(j.sector?' · '+j.sector:'')
   return <section className="p-card p-work">
     <div className="p-bar"><h2>Vínculo profissional</h2><span className={value?'p-badge':'p-muted'}>{value?'Ativo':'Sem vínculo'}</span></div>
-    <p>Unidade {data.unit} · Atribuir funções não libera acesso ao sistema.</p>
+    <p>Unidade {data.unit} · As permissões das funções se somam. O login é criado na aba Acesso.</p>
     {!jobs.length?<p>Cadastre uma função ativa em Configurações → Funções e cargos.</p>:
       !value && locked?<p>Você tem acesso somente à consulta.</p>:
       <form onSubmit={submit}>
@@ -97,23 +98,20 @@ export default function Work({id,data,onSaved}){
                 <datalist id="work-types">{options}</datalist></>:
               <select required value={draft.kind} onChange={e=>update({kind:e.target.value})}><option value="">Selecione</option>{options}</select>}</label>
             <label>Data de início<input type="date" required value={draft.start} onChange={e=>update({start:e.target.value})}/></label>
-            <label>Responsável direto<select value={draft.manager || ''} onChange={e=>update({manager:e.target.value || null})}>
-              <option value="">Sem responsável</option>
-              {people.filter(r=>r.active && r.id!==id).map(r=><option key={r.id} value={r.id}>{r.name} · {code(r.code)}</option>)}
-            </select></label>
-            <label>Função principal<select required value={draft.primary} onChange={e=>select(e.target.value)}
-              style={{borderLeft:'5px solid '+(jobs.find(j=>j.id===draft.primary)?.color || '#d6cac1')}}>
-              <option value="">Selecione</option>{jobs.map(j=><option key={j.id} value={j.id}>{label(j)}</option>)}
-            </select></label>
           </div>
-          {(access.multiple || draft.extra.length>0) && <><h3>Funções adicionais</h3>
-            <div className="p-flex">{jobs.filter(j=>j.id!==draft.primary).map(j=>
-              <button key={j.id} type="button" aria-pressed={draft.extra.includes(j.id)}
-                onClick={()=>update({extra:draft.extra.includes(j.id)?draft.extra.filter(k=>k!==j.id):[...draft.extra,j.id]})}>
-                <i style={{background:j.color}}/>{draft.extra.includes(j.id)?'✓ ':''}{label(j)}</button>)}
-              {jobs.length===1 && draft.primary && <small>Nenhuma outra função disponível.</small>}</div></>}
+          <div className="p-functions-picker" role="group" aria-label="Funções">
+            <h3>Funções · {draft.jobIds.length}</h3>
+            <small>{access.multiple?'Marque todas as funções que a pessoa exerce.':'Selecione uma função.'}</small>
+            <div className="p-flex">{jobs.map(j=>
+              <button key={j.id} type="button" aria-pressed={draft.jobIds.includes(j.id)}
+                onClick={()=>toggle(j.id)}><i style={{background:j.color}}/>{draft.jobIds.includes(j.id)?'✓ ':''}{label(j)}</button>)}</div>
+            {!draft.jobIds.length && <small>Sem função. Nenhuma permissão profissional será concedida.</small>}
+            {work.review && <p>Vínculo antigo. Confira as funções e salve para combinar as permissões.</p>}
+          </div>
+          {access.manageAccount && draft.jobIds.length>0 &&
+            <JobPermissionSummary jobs={jobs.filter(job=>draft.jobIds.includes(job.id))} preview/>}
           {!locked && <div className="p-flex">
-            <button className="p-main" disabled={JSON.stringify(draft)===JSON.stringify(value || empty)}>{busy?'Salvando…':value?'Salvar vínculo':'Criar vínculo'}</button>
+            <button className="p-main" disabled={!changed && draft.start===(value || empty).start && draft.kind===(value || empty).kind}>{busy?'Salvando…':work.review?'Confirmar funções':value?'Salvar vínculo':'Criar vínculo'}</button>
             <button type="button" onClick={()=>change(value || empty)}>Descartar alterações</button>
           </div>}
         </fieldset>
@@ -122,8 +120,8 @@ export default function Work({id,data,onSaved}){
       </form>}
     {history.length>0 && <details><summary>Histórico do vínculo ({history.length})</summary>
       {history.map((row,i)=><article key={i}>
-        <b>{row.primary} · {row.kind}</b><p>Início em {date(row.start)} · {supervisor(row.manager)}</p>
-        <p>Adicionais · {row.extra.join(', ') || 'Nenhuma'}</p>
+        <b>{[row.primary,...row.extra].filter(Boolean).join(', ') || 'Sem função'} · {row.kind}</b>
+        <p>Início em {date(row.start)}</p>
         <small>{new Date(row.at).toLocaleString('pt-BR')} · Operador {row.actor}</small>
       </article>)}</details>}
   </section>

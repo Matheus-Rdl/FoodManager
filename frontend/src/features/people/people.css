@@ -5,12 +5,13 @@
  * @description EN: People directory, personal records and account linking / PT: Cadastro, consulta de pessoas e vinculação de contas
  * @author Matheus Rodrigues
  * @created 2026-12-18
- * @lastModified 2026-12-19
+ * @lastModified 2026-12-21
  * @modifiedBy ERP Company (elaboração assistida)
- * @version 1.4.1
+ * @version 1.5.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-21 | 1.5.0 | ERP Company | FEAT | Team and combined permissions / Equipe e permissões acumuladas
  * @history 2026-12-19 | 1.4.1 | ERP Company | FIX | Match canvas color and remove indicators / Alinha cor do fundo e remove indicadores
  * @history 2026-12-19 | 1.4.0 | ERP Company | FEAT | Sticky profile and access panel / Perfil fixo e painel de acesso
  * @history 2026-12-19 | 1.3.0 | Matheus Rodrigues | FEAT | Account lifecycle styles and responsive actions / Estilos do ciclo de vida das contas e ações responsivas
@@ -48,7 +49,7 @@
 .people :is(input:not([type=file]),select) { margin-top:5px; display:block; width:100%; min-width:0; border:1px solid #c7b8ac; border-radius:9px; padding:9px; min-height:44px; background:white; font-size:1rem; font-weight:400; color:var(--ink) }
 .people summary { color:#86321f; cursor:pointer; padding:13px 0; font-weight:600; font-size:.9rem }
 .people details form { margin-bottom:14px }
-.people .p-row { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(85px,.65fr) 20px; width:100%; align-items:center; gap:12px; padding:14px 10px; text-align:left; font-weight:400; color:var(--ink); border:none; border-radius:0; border-top:1px solid #f0e8e2 }
+.people .p-row { display:grid; grid-template-columns:minmax(0,1.6fr) minmax(0,1.2fr) minmax(119px,1fr) 82px 20px; width:100%; align-items:center; gap:12px; padding:14px 10px; text-align:left; font-weight:400; color:var(--ink); border:none; border-radius:0; border-top:1px solid #f0e8e2 }
 .people .p-head { font-weight:600; font-size:.84rem; color:var(--muted); background:#faf7f2; border-radius:8px; padding-block:10px }
 .p-row small { display:block; font-size:.8rem }
 .p-face { display:grid; place-items:center; background:#f3e3d5; color:#88331f; border-radius:50%; width:44px; height:44px; object-fit:cover; flex-shrink:0; font-weight:700 }
@@ -226,4 +227,22 @@
   .p-profile-nav nav { gap:7px }
   .people .p-profile-nav nav button { font-size:11px }
   .p-profile-head .p-face { width:40px; height:40px }
+}
+
+/* EN: Team directory and job set. PT: Equipe e seleção de funções. */
+.p-team { container-type:inline-size }
+.people .p-with-access .p-row { grid-template-columns:minmax(0,1.5fr) minmax(0,1.15fr) minmax(125px,1fr) 82px 100px 20px }
+.p-team .p-row>span,.p-functions-picker button { min-width:0; overflow-wrap:anywhere }
+.p-functions-picker { display:grid; gap:8px }
+.p-functions-picker button[aria-pressed=true] { background:#fff1e8; border-color:var(--clay) }
+.p-access-label { font-size:.83rem; font-weight:600; color:var(--muted) }
+.p-access-label[data-access=active] { color:#166534 }
+.p-access-label[data-access=suspended],.p-functions small { color:#94311a }
+.p-filters label { max-width:100% }
+.p-filters label:nth-child(2) { flex:1 1 140px; max-width:250px }
+@container (max-width:760px) {
+  .people .p-team .p-row:not(.p-head) { grid-template-columns:minmax(0,1fr) auto; gap:6px; padding:12px 0 }
+  .people .p-team .p-row.p-head,.p-team .p-row>svg { display:none }
+  .p-team .p-row .p-identity,.p-team .p-functions { grid-column:1/-1 }
+  .p-team .p-access-label { grid-column:1/-1 }
 }

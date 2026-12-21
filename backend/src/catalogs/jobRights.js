@@ -6,12 +6,13 @@
  * @description EN: Job permission sets / PT: Conjuntos de permissões por função
  * @author Matheus Rodrigues
  * @created 2026-12-18
- * @lastModified 2026-12-19
- * @modifiedBy Matheus Rodrigues
- * @version 0.18.0-rc.2
+ * @lastModified 2026-12-21
+ * @modifiedBy ERP Company (elaboração assistida)
+ * @version 0.19.0-rc.1
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-21 | 0.19.0-rc.1 | ERP Company | FEAT | Team and combined permissions / Equipe e permissões acumuladas
  * @history 2026-12-19 | 0.18.0-rc.2 | Matheus Rodrigues | FIX | Preserve preview compatibility / Preservar compatibilidade da simulação
  * @history 2026-12-18 | 0.18.0-rc.2 | Matheus Rodrigues | FEAT | Permission selection and validation / Seleção e validação de permissões
  * @history 2026-12-18 | 0.18.0-rc.1 | Matheus Rodrigues | FEAT | Account permission binding / Vinculação de permissões da conta
@@ -26,7 +27,7 @@ import { catalogStore } from './repository.js';
 
 // EN: Explicit allowlist from the delegation matrix. PT: Menus dependem das ações autorizadas.
 const definitions = [
-  ['staff.create','Pessoas','Cadastrar pessoa sem login','Pessoas'],
+  ['staff.create','Equipe','Cadastrar pessoa sem login','Equipe'],
   ['order.dineIn','Vendas / PDV','Criar pedido de salão','Vendas / PDV'],
   ['order.takeaway','Vendas / PDV','Criar pedido para viagem','Vendas / PDV'],
   ['order.delivery','Vendas / PDV','Criar pedido de delivery','Vendas / PDV'],
@@ -94,9 +95,17 @@ export function preview(entries,ids) {
   return {actions:actions.map(d=>d.key),menus:[...new Set(actions.map(d=>d.menu).filter(Boolean))]};
 }
 
-// EN: Build initial account rights from the active primary job only.
-// PT: Construir os direitos iniciais da conta somente pela função principal ativa.
+// EN: Build initial account rights from all active jobs.
+// PT: Construir os direitos iniciais da conta pelas funções ativas.
 export function accountBinding(job,ctx) {
+  if (Array.isArray(job)) {
+    if (!job.length || new Set(job.map(j=>j?.id)).size!==job.length) throw new HttpProblem(422);
+    const bindings=job.map(item=>{
+      if (Array.isArray(item)) throw new HttpProblem(422);
+      return accountBinding(item,ctx);
+    });
+    return {...bindings[0],grants:[...new Set(bindings.flatMap(b=>b.grants))].sort()};
+  }
   if (!ctx.manageJobs) throw new HttpProblem(403);
   if (typeof ctx.unit!=='string' || !ctx.unit.trim()) throw new HttpProblem(422);
   if (!job || !validId(job.id) || job.type!=='job_function' || job.active!==true) throw new HttpProblem(422);

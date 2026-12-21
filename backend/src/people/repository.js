@@ -5,12 +5,13 @@
  * @description EN: People directory and personal records / PT: Cadastro e consulta de pessoas
  * @author Matheus Rodrigues
  * @created 2026-12-18
- * @lastModified 2026-12-19
+ * @lastModified 2026-12-21
  * @modifiedBy ERP Company (elaboração assistida)
- * @version 0.18.0-rc.2
+ * @version 0.19.0-rc.1
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-21 | 0.19.0-rc.1 | ERP Company | FEAT | Team and combined permissions / Equipe e permissões acumuladas
  * @history 2026-12-19 | 0.18.0-rc.2 | ERP Company | FIX | Shared effective account authority / Autoridade efetiva compartilhada de contas
  * @history 2026-12-19 | 0.18.0-rc.2 | Matheus Rodrigues | FIX | Account lifecycle authorization / Autorização do ciclo de vida das contas
  * @history 2026-12-18 | 0.18.0-rc.2 | Matheus Rodrigues | FEAT | Account management status / Situação e gerenciamento de contas
@@ -78,12 +79,27 @@ export async function peopleStore(connections,ctx) {
     const {links,jobs}=access.read ? await work.summary() : {links:new Map(),jobs:[]};
     const query=cpf ? {...local,cpf} : {...scope,$or:[{unit},{_id:{$in:[...links.keys()]}}]};
     if (cpf) await trail.record('person.read',{actor,deviceId},true);
-    const rows=access.read ? await people.find(query,{projection:{code:1,active:1,'value.name':1,
+    const rows=access.read ? await people.find(query,{projection:{unit:1,code:1,active:1,'value.name':1,
       'value.preferred':1,'value.phone':1,'value.email':1}}).sort({code:1}).toArray() : [];
+    // EN: Batch only local account flags, with no credentials or cross-unit details.
+    // PT: Consultar em lote apenas estados locais, sem credenciais nem dados de outra unidade.
+    const states=new Map();
+    if (access.manageAccount && rows.length) {
+      const actors=rows.filter(r=>r.unit===unit).map(r=>r._id);
+      const records=await db.collection('auth_accounts_v1').find(
+        {company,units:unit,actor:{$in:actors}},
+        {projection:{_id:0,actor:1,member:1,active:1}}
+      ).toArray();
+      for (const a of records) {
+        if (states.has(a.actor)) throw new HttpProblem(409);
+        states.set(a.actor,!a.member?'none':a.active?'active':'suspended');
+      }
+    }
     const identity=await settingsRepository(connections,ctx,'identity').latest();
     const unitName=identity?.value?.unit || (ctx.labUnit ? 'Laboratório' : unit);
     return { access,unit:unitName,fields:await definitions(),jobs,sources:!!ctx.sources?.length && access.link,
-      rows:rows.map(r=>({id:r._id,code:r.code,active:r.active,...r.value,...links.get(r._id)})) };
+      rows:rows.map(r=>({id:r._id,code:r.code,active:r.active,...r.value,...links.get(r._id),
+        ...(access.manageAccount && r.unit===unit?{accountState:states.get(r._id)??'none'}:{})})) };
   }
   async function read(id) {
     const projection={code:1,active:1,revision:1};
@@ -159,7 +175,7 @@ export async function peopleStore(connections,ctx) {
     if (person.shared) throw new HttpProblem(403);
     const {links,jobs}=await work.summary();
     const assignment=links.get(id);
-    const primary=jobs.find(job=>job.id===assignment?.primary && job.active===true);
+    const assigned=jobs.filter(job=>assignment?.jobIds.includes(job.id) && job.active===true);
     const linked=await accounts.byActor(id);
     if (linked.length>1) throw new HttpProblem(409);
     const account=linked[0];
@@ -168,7 +184,7 @@ export async function peopleStore(connections,ctx) {
     const manageable=!!visible && await canManageAccount(account,id);
     const active=visible && account.active===true;
     const member=visible && account.member===true;
-    const eligible=person.active===true && !!primary;
+    const eligible=person.active===true && assigned.length>0 && !assignment.review && assigned.length===assignment.jobIds.length;
     const time=Date.now();
     const hasPassword=visible && typeof account.passwordHash==='string' && account.passwordHash.length>0;
     const hasTemporary=visible && Number.isFinite(account.temporary?.expiresAt) &&
@@ -185,14 +201,14 @@ export async function peopleStore(connections,ctx) {
       terminate:manageable,
     };
     return {id,linked:!!account,available:!account && eligible && actor!==id,
-      primary:primary ? {id:primary.id,name:primary.name} : null,
+      jobs:assigned.map(({id,name})=>({id,name})),review:!!assignment?.review,
       account:visible ? {username:account._id,active,member,
         manageable,mustChangePassword:member && !!(hasTemporary || hasFirstGrant),
         requiresReset:member && !(hasPassword || hasTemporary || hasFirstGrant),
         actions} : null};
   }
-  // EN: Resolve the primary job without exposing authentication records.
-  // PT: Resolver a função principal sem expor registros de autenticação.
+  // EN: Resolve the selected jobs without exposing authentication records.
+  // PT: Resolver as funções sem expor registros de autenticação.
   async function accountJob(id) {
     requireAccountAccess();
     if (typeof id!=='string' || !id.trim()) throw new HttpProblem(422);

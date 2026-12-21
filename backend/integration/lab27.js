@@ -5,12 +5,13 @@
  * @description EN: Isolated login lab / PT: Laboratório de acesso isolado
  * @author Matheus Rodrigues
  * @created 2026-12-17
- * @lastModified 2026-12-19
- * @modifiedBy Matheus Rodrigues
- * @version 0.18.0-rc.2
+ * @lastModified 2026-12-21
+ * @modifiedBy ERP Company (elaboração assistida)
+ * @version 0.19.0-rc.1
  * @status Development
  * @scope Test
  * @erpCore Specific
+ * @history 2026-12-21 | 0.19.0-rc.1 | ERP Company | FEAT | Team and combined permissions / Equipe e permissões acumuladas
  * @history 2026-12-19 | 0.18.0-rc.2 | Matheus Rodrigues | FIX | Effective job permissions / Permissões efetivas da função
  * @history 2026-12-18 | 0.18.0-rc.1 | Matheus Rodrigues | FIX | Managed account cleanup / Limpeza de contas gerenciadas
  * @history 2026-12-18 | 0.16.0 | Matheus Rodrigues | FEAT | Team assignments / Vínculos e funções por unidade
@@ -121,7 +122,7 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
   try {
     if (!process.stdout.isTTY) throw new Error('Interactive terminal required');
     const lab = await startLab();
-    console.log('Laboratório 30.4.2 • janela privativa • ' + lab.origin);
+    console.log('Laboratório 30.5.1 • janela privativa • ' + lab.origin);
     console.log('Configuração inicial • ' + lab.origin + '/configurar');
     console.log('Dados fictícios exclusivos desta execução. Não compartilhe nem registre esta tela.');
     for (const row of lab.accounts) console.log(row.username, ' • ', row.password);

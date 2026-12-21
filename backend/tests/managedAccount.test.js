@@ -5,12 +5,13 @@
  * @description EN: Managed account and job change regression / PT: Regressão de contas gerenciadas e mudança de função
  * @author ERP Company (elaboração assistida)
  * @created 2026-12-19
- * @lastModified 2026-12-19
+ * @lastModified 2026-12-21
  * @modifiedBy ERP Company (elaboração assistida)
- * @version 0.18.0-rc.2
+ * @version 0.19.0-rc.1
  * @status Development
  * @scope Test
  * @erpCore Specific
+ * @history 2026-12-21 | 0.19.0-rc.1 | ERP Company | FEAT | Team and combined permissions / Equipe e permissões acumuladas
  * @history 2026-12-19 | 0.18.0-rc.2 | ERP Company | TEST | Account policy and resolver / Política de contas e resolvedor
  */
 import test from 'node:test';
@@ -58,7 +59,7 @@ function database({account=managed,active=true,entries=jobs,link=assignment}={})
 }
 const resolve=fixture=>createJobRightsResolver(fixture.connections,scope)({...scope,actor:id});
 
-test('30.4.2 • resolvedor consulta a função principal, não soma adicionais',async()=>{
+test('30.5 • vínculos anteriores mantêm concessões até revisão autorizada',async()=>{
   assert.deepEqual(await resolve(database()),grants);
   assert.deepEqual(await resolve(database({link:{...assignment,primary:extra,extra:[primary]}})),added);
 });
@@ -181,4 +182,55 @@ test('30.4.2 • serviço usa direitos atuais, revoga sessões, reativa e encerr
   await manage('terminate');
   const record=f.records.get('employee');assert.equal(record.member,false);assert.equal(record.active,false);
   assert.equal(record.passwordHash,undefined);assert.deepEqual(record.sessions,[]);
+});
+
+test('30.5 • revisar, somar, retirar funções e manter credenciais intactas',async()=>{
+  const f=database({entries:[jobs[0],{...jobs[1],actions:[...added,...grants]}]});
+  const store=workStore(f.connections,context,f.db,access);
+  const save=(revision,jobIds)=>store.save({id,revision,value:{kind:'CLT',start:'2026-12-18',jobIds}},async()=>context);
+  assert.equal((await store.view(id)).review,true);
+  await save(3,[extra,primary]);
+  assert.equal((await store.view(id)).review,false);
+  assert.deepEqual(await resolve(f),[...added,...grants].sort());
+  assert.deepEqual((await store.accountJob(id)).jobs.map(j=>j.id).sort(),[primary,extra].sort());
+  await save(4,[primary]);
+  assert.deepEqual(await resolve(f),grants);
+  await save(5,[]);
+  assert.deepEqual(await resolve(f),[]);
+  await assert.rejects(store.accountJob(id),{status:422});
+  assert.equal(f.writes.length,3);
+  assert.equal(f.writes[0].record.type,'assignment');
+});
+test('30.5 • negar autoatribuição, delegação insuficiente e seleção duplicada',async()=>{
+  const value={kind:'CLT',start:'2026-12-18',jobIds:[primary,extra]};
+  for (const [ctx,flags,payload,status] of [
+    [{...context,actor:id},access,value,403],
+    [{...context,allow:key=>key!=='order.delivery'},access,value,403],
+    [context,{...access,multiple:false},value,403],
+    [context,access,{...value,jobIds:[primary,primary]},422],
+    [context,access,{...value,jobIds:[randomUUID()]},422],
+    [context,access,{...value,grants:['access.edit']},422],
+  ]) {
+    const f=database();
+    await assert.rejects(workStore(f.connections,ctx,f.db,flags).save({id,revision:3,value:payload},async()=>ctx),{status});
+    assert.equal(f.writes.length,0);
+  }
+});
+test('30.5 • ordem indiferente, funções inativas ignoradas e falha fechada',async()=>{
+  const link={...assignment,cumulative:true};
+  assert.deepEqual(await resolve(database({link})),[...added,...grants].sort());
+  assert.deepEqual(await resolve(database({link:{...link,primary:extra,extra:[primary]}})),[...added,...grants].sort());
+  assert.deepEqual(await resolve(database({link,entries:[{...jobs[0],active:false},jobs[1]]})),added);
+  await assert.rejects(resolve(database({link,entries:[jobs[0],{...jobs[1],actions:['access.edit']}]})),{status:503});
+  await assert.rejects(resolve(database({link:{...link,extra:[primary]}})),{status:503});
+});
+test('30.5 • veto prevalece na soma e retirada vale na sessão corrente',async()=>{
+  const f=await authFixture();
+  f.records.get('employee').access[0].denials=['order.delivery'];
+  f.setActions([...grants,...added]);
+  const {token}=await f.auth.login({username:'employee',password:f.password});
+  assert.equal(await f.auth.authorize(token,'order.delivery',scope),'deny');
+  assert.equal(await f.auth.authorize(token,'order.dineIn',scope),'allow');
+  f.setActions([]);
+  assert.equal(await f.auth.authorize(token,'order.dineIn',scope),'deny');
 });

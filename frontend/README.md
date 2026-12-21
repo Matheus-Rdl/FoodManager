@@ -5,11 +5,12 @@
 @description EN: Local web client and integrated testing / PT: Interface local e testes integrados
 @author ERP Company (elaboração assistida)
 @created 2026-12-18
-@lastModified 2026-12-19
-@version 1.8.0
+@lastModified 2026-12-21
+@version 1.9.0
 @status Development
 @scope MVP
 @erpCore Adaptable
+@history 2026-12-21 | 1.9.0 | ERP Company | FEAT | Team and combined permissions / Equipe e permissões acumuladas
 @history 2026-12-19 | 1.8.0 | ERP Company | DOCS | Sticky profile / Navegação fixa do perfil
 @history 2026-12-19 | 1.7.0 | ERP Company | DOCS | Managed account consolidation / Consolidação de contas gerenciadas
 @history 2026-12-18 | 1.6.0 | ERP Company | DOCS | Job permissions / Permissões por função
@@ -24,6 +25,14 @@
 # FoodManager — Frontend
 
 **Guia 1.8.0 · 30.4.3 · 0.18.0-rc.3**
+
+## 30.5.1 · Equipe e funções acumuladas · 0.19.0-rc.1
+
+Publique frontend e backend juntos. O perfil usa uma lista de funções sem ordem de prioridade. A conta gerenciada recebe a união das permissões das funções ativas da unidade, respeitando vetos e controles de sessão. Atribuir funções não cria login. Remover todas as funções retira as permissões profissionais e mantém a conta cadastrada.
+
+Em vínculos antigos com várias funções, confira as permissões na aba Profissional antes de confirmar a nova regra. Até a confirmação, vale o acesso anterior. O histórico mantém os campos antigos para leitura compatível. As seções anteriores descrevem o comportamento de cada versão.
+
+No frontend execute `npm run build`. No backend, com MongoDB de testes Alpha e Beta configurado, execute `npm run lab:30.5.1`. Use somente dados fictícios em janela privativa.
 
 ## 30.4.3 · Perfil individual e aba Acesso
 

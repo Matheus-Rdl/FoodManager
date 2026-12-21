@@ -5,12 +5,13 @@
  * @description EN: People directory and personal records / PT: Cadastro e consulta de pessoas
  * @author Matheus Rodrigues
  * @created 2026-12-18
- * @lastModified 2026-12-19
+ * @lastModified 2026-12-21
  * @modifiedBy ERP Company (elaboração assistida)
- * @version 0.18.0-rc.2
+ * @version 0.19.0-rc.1
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-21 | 0.19.0-rc.1 | ERP Company | FEAT | Team and combined permissions / Equipe e permissões acumuladas
  * @history 2026-12-19 | 0.18.0-rc.2 | ERP Company | FIX | Technical reset boundary / Limite da redefinição técnica
  * @history 2026-12-19 | 0.18.0-rc.2 | Matheus Rodrigues | FIX | Account lifecycle routes and validation / Rotas e validação do ciclo de vida das contas
  * @history 2026-12-18 | 0.18.0-rc.2 | Matheus Rodrigues | FEAT | Account management routes / Rotas de gerenciamento de contas
@@ -63,8 +64,8 @@ export function mountPeople(app,{auth,connections,guard,handle,readToken}) {
   app.post(root+'/account',guard,validateBody({id:validId}),
     run(a=>a.manageAccount===true,async(store,{id})=>store.accountStatus(id)));
 
-  // EN: Resolve account permissions from the primary job on the server.
-  // PT: Resolver as permissões da conta pela função principal no servidor.
+  // EN: Resolve account permissions from all selected jobs on the server.
+  // PT: Resolver as permissões da conta pelas funções selecionadas no servidor.
   app.post(root+'/account/create',guard,validateBody({id:validId,
     username:v=>typeof v==='string' && /^[a-z0-9][a-z0-9._-]{2,127}$/.test(v.trim().toLowerCase())}),
     handle(async(req,res)=>{
@@ -79,7 +80,7 @@ export function mountPeople(app,{auth,connections,guard,handle,readToken}) {
         const store=await peopleStore(connections,ctx);
         const job=await store.accountJob(id);
         if (job.id!==id || job.company!==ctx.company || job.unit!==ctx.unit) throw new HttpProblem(403);
-        return accountBinding(job.primary,ctx);
+        return accountBinding(job.jobs,ctx);
       }
       const data=await auth.createAccount(token,device,input,resolveBinding);
       sendData(res,data);

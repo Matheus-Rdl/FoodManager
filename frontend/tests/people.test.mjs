@@ -5,12 +5,13 @@
  * @description EN: People directory, professional assignments and account lifecycle / PT: Cadastro de pessoas, vínculos profissionais e ciclo de vida das contas
  * @author Matheus Rodrigues
  * @created 2026-12-18
- * @lastModified 2026-12-19
+ * @lastModified 2026-12-21
  * @modifiedBy ERP Company (elaboração assistida)
- * @version 1.3.1
+ * @version 1.4.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-21 | 1.4.0 | ERP Company | FEAT | Team and combined permissions / Equipe e permissões acumuladas
  * @history 2026-12-19 | 1.3.1 | ERP Company | FIX | Technical reset regression / Regressão de redefinição técnica
  * @history 2026-12-19 | 1.3.0 | Matheus Rodrigues | TEST | Account authorization and lifecycle management / Autorização e gerenciamento do ciclo de vida das contas
  * @history 2026-12-18 | 1.2.0 | Matheus Rodrigues | TEST | Account creation and linking / Criação e vinculação de contas
@@ -50,7 +51,7 @@ test('30.1 • ordenar e paginar sem alterar a lista original',()=>{
   assert.equal(select({query:'nenhum'}).pages,1)
 })
 test('30.1 • indicadores combinam com a pesquisa',()=>{
-  assert.deepEqual(select({query:'Luz',filter:'email'}).rows.map(r=>r.code),[3])
+  assert.deepEqual(select({query:'Luz',filter:'active'}).rows.map(r=>r.code),[2,3])
   assert.equal(select({filter:'active'}).rows.length,2)
 })
 test('30.1 • CPF opcional, máscara e mensagens de conflito',()=>{
@@ -65,13 +66,16 @@ test('30.1 • limpar busca pessoal e paginação na troca de sessão',()=>{
   assert.equal(directory.state.query,'')
   assert.equal(directory.state.page,0)
 })
-test('30.2 • separar função principal e adicional, preservar pessoas sem vínculo',()=>{
-  const team=[{...rows[0],primary:'a',extra:['b']},{...rows[1],primary:'b',extra:[]},rows[2]]
-  const find=(job,assignment)=>pageOf(team,{...directory.state,job,assignment}).all.map(p=>p.code)
-  assert.deepEqual(find('b','any'),[1,3])
-  assert.deepEqual(find('b','primary'),[1])
-  assert.deepEqual(find('b','extra'),[3])
-  assert.deepEqual(find('','any'),[2,1,3])
+test('30.5 • funções sem hierarquia, sem função, situação e acesso',()=>{
+  const team=[{...rows[0],jobIds:['a','b'],accountState:'suspended'},
+    {...rows[1],jobIds:['b'],accountState:'none'},{...rows[2],accountState:'active'}]
+  const find=filters=>pageOf(team,{...directory.state,...filters}).all.map(p=>p.code)
+  assert.deepEqual(find({job:'b'}),[1,3])
+  assert.deepEqual(find({job:'none'}),[2])
+  assert.deepEqual(find({filter:'inactive'}),[1])
+  assert.deepEqual(find({accessFilter:'active'}),[2])
+  assert.deepEqual(find({job:'b',accessFilter:'suspended'}),[3])
+  assert.deepEqual(find({accessFilter:'none'}),[1])
 })
 
 // EN: Account creation and linking.

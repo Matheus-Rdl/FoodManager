@@ -5,12 +5,13 @@
  * @description EN: People directory and personal records / PT: Cadastro e consulta de pessoas
  * @author Matheus Rodrigues
  * @created 2026-12-18
- * @lastModified 2026-12-18
- * @modifiedBy Matheus Rodrigues
- * @version 0.17.0-rc.3
+ * @lastModified 2026-12-21
+ * @modifiedBy ERP Company (elaboração assistida)
+ * @version 0.19.0-rc.1
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-21 | 0.19.0-rc.1 | ERP Company | FEAT | Team and combined permissions / Equipe e permissões acumuladas
  * @history 2026-12-18 | 0.17.0-rc.3 | Matheus Rodrigues | REFACTOR | Retire parameter center / Retirar central e sugestão de perfil
  * @history 2026-12-18 | 0.16.0 | Matheus Rodrigues | FEAT | Team assignments / Vínculos e funções por unidade
  * @history 2026-12-18 | 0.15.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
@@ -197,6 +198,6 @@ test('30.1–30.2 • funções por unidade, código e CPF por empresa, leitura 
   await assert.rejects(a.work.save(link,verify),{status:422});
   const job=(await a.work.view(row.id)).jobs[0];
   await a.work.save({...link,value:{...link.value,primary:job.id}},verify);
-  assert.equal((await b.work.view(row.id)).value.primary,primary);
-  assert.equal((await a.work.view(row.id)).value.primary,job.id);
+  assert.equal((await b.work.view(row.id)).value.jobIds[0],primary);
+  assert.equal((await a.work.view(row.id)).value.jobIds[0],job.id);
 });

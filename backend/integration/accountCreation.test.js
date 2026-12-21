@@ -6,12 +6,13 @@
  *              PT: Criação de contas, primeiro acesso e limpeza isolada.
  * @author Matheus Rodrigues
  * @created 2026-12-18
- * @lastModified 2026-12-19
+ * @lastModified 2026-12-21
  * @modifiedBy ERP Company (elaboração assistida)
- * @version 0.18.0-rc.2
+ * @version 0.19.0-rc.1
  * @status Development
  * @scope Test
  * @erpCore Specific
+ * @history 2026-12-21 | 0.19.0-rc.1 | ERP Company | FEAT | Team and combined permissions / Equipe e permissões acumuladas
  * @history 2026-12-19 | 0.18.0-rc.2 | ERP Company | FIX | Preserve authorized browser in integration test / Preservar navegador autorizado no teste de integração
  * @history 2026-12-19 | 0.18.0-rc.2 | ERP Company | FIX | Promotion and session regression / Regressão de promoção e sessões
  * @history 2026-12-19 | 0.18.0-rc.2 | Matheus Rodrigues | TEST | Account suspension and reactivation / Suspensão e reativação de contas
@@ -161,9 +162,7 @@ test('30.4.1 • criação de conta, autorização, duplicidade e primeiro acess
 			value: {
 				kind: 'CLT',
 				start: '2026-12-18',
-				primary,
-				extra,
-				manager: null,
+				jobIds: [primary,...extra],
 			},
 		});
 
@@ -196,8 +195,8 @@ test('30.4.1 • criação de conta, autorização, duplicidade e primeiro acess
 	assert.equal(initialData.available, false);
 	assert.equal(initialData.account, null);
 
-	// EN: A person without a primary job cannot receive an account.
-	// PT: Pessoa sem função principal não pode receber conta.
+	// EN: A person without a job cannot receive an account.
+	// PT: Pessoa sem função não pode receber conta.
 	assert.equal((await create(person.id, username)).status, 422);
 
 	const primary = await newJob('Atendimento teste', [
@@ -220,7 +219,7 @@ test('30.4.1 • criação de conta, autorização, duplicidade e primeiro acess
 
 	assert.equal(readyData.linked, false);
 	assert.equal(readyData.available, true);
-	assert.equal(readyData.primary.id, primary.id);
+	assert.equal(readyData.jobs.length, 2);
 
 	// EN: The client cannot supply permissions or passwords.
 	// PT: O cliente não pode fornecer permissões ou senhas.
@@ -362,10 +361,10 @@ test('30.4.1 • criação de conta, autorização, duplicidade e primeiro acess
 
 	assert.deepEqual(
 		[...binding.grants].sort(),
-		['staff.create', 'order.dineIn'].sort(),
+		['staff.create', 'order.dineIn', 'order.delivery'].sort(),
 	);
 
-	assert.ok(!binding.grants.includes('order.delivery'));
+	assert.ok(binding.grants.includes('order.delivery'));
 	assert.ok(!binding.grants.includes('access.edit'));
 
 	assert.ok(persisted.temporary);
@@ -452,7 +451,7 @@ test('30.4.1 • criação de conta, autorização, duplicidade e primeiro acess
 
 	assert.deepEqual(
 		[...updated.access[0].grants].sort(),
-		['staff.create', 'order.dineIn'].sort(),
+		['staff.create', 'order.dineIn', 'order.delivery'].sort(),
 	);
 
 	const stored = JSON.stringify(updated);
@@ -538,7 +537,7 @@ test('30.4.1 • criação de conta, autorização, duplicidade e primeiro acess
 
 	assert.equal(suspendedAccount.linked, true);
 	assert.equal(suspendedAccount.available, false);
-	assert.equal(suspendedAccount.primary.id, primary.id);
+	assert.equal(suspendedAccount.jobs.length, 2);
 	assert.equal(suspendedAccount.account.active, false);
 	assert.equal(suspendedAccount.account.member, true);
 	assert.equal(suspendedAccount.account.manageable, true);
@@ -637,14 +636,14 @@ test('30.4.1 • criação de conta, autorização, duplicidade e primeiro acess
 	assert.ok((await auth.page('settings')).restricted);
 	assert.ok((await auth.page('financial-overview')).restricted);
 
-	// EN: Promote the additional job while a session is open; stored credentials stay unchanged.
-	// PT: Promover a função adicional durante sessão aberta; credenciais armazenadas permanecem.
+	// EN: Remove one job while a session is open; stored credentials stay unchanged.
+	// PT: Retirar uma função durante sessão aberta; credenciais armazenadas permanecem.
 	const restoredCookies = new Map(cookies);
 	forgetSessionCookie();
 	assert.equal((await enter(accounts[0])).operator, accounts[0].username);
-	await assign(person.id, extra.id, [primary.id]);
+	await assign(person.id, extra.id);
 	const promotedStatus = await status(person.id);
-	assert.equal((await promotedStatus.json()).data.primary.id, extra.id);
+	assert.equal((await promotedStatus.json()).data.jobs[0].id, extra.id);
 	const managerCookies = new Map(cookies);
 	cookies.clear();
 	for (const [key,value] of restoredCookies) cookies.set(key,value);
