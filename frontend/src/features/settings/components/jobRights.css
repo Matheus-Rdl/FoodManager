@@ -5,12 +5,13 @@
  * @description EN: Job permission sets / PT: Conjuntos de permissões por função
  * @author Matheus Rodrigues
  * @created 2026-12-18
- * @lastModified 2026-12-18
+ * @lastModified 2026-12-21
  * @modifiedBy Matheus Rodrigues
- * @version 1.0.0
+ * @version 1.0.1
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-21 | 1.0.1 | Matheus Rodrigues | STYLE | Align DanceManager palette / Alinhar paleta DanceManager
  * @history 2026-12-18 | 1.0.0 | Matheus Rodrigues | FEAT | Job permissions / Permissões por função
  */
 
@@ -19,12 +20,12 @@
 .job-modal .cat-tabs button {flex:1 1 auto;justify-content:center;font-size:.86rem;padding:8px}
 .job-modal .cat-fields[hidden] {display:none}
 .job-rights {display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
-.job-info {padding:12px 14px;background:#faf3ed;border-radius:10px;border-left:3px solid #ab432b}
+.job-info {padding:12px 14px;background:var(--chakra-colors-brand-50, #F0F9F6);border-radius:10px;border-left:3px solid var(--chakra-colors-brand-600, #013E34)}
 .job-line {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
-.job-group {border:1px solid #e7dcd4;border-radius:12px;padding:8px 14px;min-width:0}
+.job-group {border:1px solid var(--chakra-colors-surface-border, #D9E5E1);border-radius:12px;padding:8px 14px;min-width:0}
 .job-group summary {font-weight:650;padding:6px 0}
 .job-group button,.job-line button {font-size:.84rem}
-.job-group .pref-toggle {color:#302820;gap:10px}
+.job-group .pref-toggle {color:var(--chakra-colors-ink-primary, #20332E);gap:10px}
 .job-group .pref-toggle input {flex-shrink:0}
 .job-choice {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:4px}
 .job-modal .pref-actions {bottom:-1px;z-index:1}

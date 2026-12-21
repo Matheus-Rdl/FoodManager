@@ -6,12 +6,13 @@
  *              PT: Painel inicial.
  * @author Matheus Rodrigues
  * @created unknown / desconhecida
- * @lastModified 2026-12-16
+ * @lastModified 2026-12-21
  * @modifiedBy Matheus Rodrigues
- * @version 1.2.0
+ * @version 1.2.1
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-21 | 1.2.1 | Matheus Rodrigues | STYLE | Align DanceManager palette / Alinhar paleta DanceManager
  * @history 2026-12-17 | 1.2.0 | Matheus Rodrigues | FEAT | Scoped navigation / Rotas e menus por acesso
  * @history 2026-12-16 | unknown | Matheus Rodrigues | CHORE |
  *          Identify code owner / Identificar responsável pelo código
@@ -35,7 +36,7 @@ import PaymentBreakdown from '../components/PaymentBreakdown.jsx'
 import { getDashboardDemo } from '../data/dashboardDemo.js'
 
 const money = (cents) => formatIndicatorValue(cents / 100, 'currency')
-const shortcutStyle = { color: '#86321F', fontWeight: 600, fontSize: '0.875rem', textDecoration: 'underline', textUnderlineOffset: '3px' }
+const shortcutStyle = { color: 'var(--chakra-colors-brand-700, #01352D)', fontWeight: 600, fontSize: '0.875rem', textDecoration: 'underline', textUnderlineOffset: '3px' }
 
 export default function Home() {
   const pages = useContext(PageAccess)

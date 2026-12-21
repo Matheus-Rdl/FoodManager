@@ -5,21 +5,22 @@
  * @description EN: Payment methods and terminals / PT: Meios de pagamento e maquininhas
  * @author Matheus Rodrigues
  * @created 2026-12-18
- * @lastModified 2026-12-18
+ * @lastModified 2026-12-21
  * @modifiedBy Matheus Rodrigues
- * @version 1.0.0
+ * @version 1.0.1
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-21 | 1.0.1 | Matheus Rodrigues | STYLE | Align DanceManager palette / Alinhar paleta DanceManager
  * @history 2026-12-18 | 1.0.0 | Matheus Rodrigues | FEAT | Payment settings / Meios de pagamento e maquininhas
  */
 
 .pay-line { min-width:0 }
-.pay-line .pay-symbol { color:#a83f28; background:#fcf0e7; border-radius:12px; padding:10px; width:42px; height:42px }
-.pay-state { display:inline-block; font-size:.8rem; font-weight:600; border-radius:16px; color:#695447; background:#f5eee8; padding:5px 10px }
+.pay-line .pay-symbol { color:var(--chakra-colors-brand-600, #013E34); background:var(--chakra-colors-brand-50, #F0F9F6); border-radius:12px; padding:10px; width:42px; height:42px }
+.pay-state { display:inline-block; font-size:.8rem; font-weight:600; border-radius:16px; color:var(--chakra-colors-ink-secondary, #49635D); background:var(--chakra-colors-surface-canvas, #E9EFEC); padding:5px 10px }
 .pay-state.enabled { color:#166534; background:#eaf5ed }
-.pay-history { background:#faf7f2; padding:14px 18px; border-radius:12px; margin-top:12px; max-height:320px; overflow:auto }
-.pay-history div { padding:10px 0; border-top:1px solid #e5dad0; margin-top:6px }
+.pay-history { background:var(--chakra-colors-surface-canvas, #E9EFEC); padding:14px 18px; border-radius:12px; margin-top:12px; max-height:320px; overflow:auto }
+.pay-history div { padding:10px 0; border-top:1px solid var(--chakra-colors-surface-border, #D9E5E1); margin-top:6px }
 .pay-history b { font-size:.88rem }
 @media(max-width:650px) {
   .pay-line .cat-item>div { flex-basis:calc(100% - 60px) }

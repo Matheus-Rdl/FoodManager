@@ -6,12 +6,13 @@
  *              PT: Dados demonstrativos do painel.
  * @author Matheus Rodrigues
  * @created unknown / desconhecida
- * @lastModified 2026-12-16
+ * @lastModified 2026-12-21
  * @modifiedBy Matheus Rodrigues
- * @version unknown / desconhecida
+ * @version 1.0.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-21 | 1.0.0 | Matheus Rodrigues | STYLE | Align DanceManager palette / Alinhar paleta DanceManager
  * @history 2026-12-16 | unknown | Matheus Rodrigues | CHORE |
  *          Identify code owner / Identificar responsável pelo código
  */
@@ -19,10 +20,10 @@
 // Dados exclusivamente demonstrativos. Não representam o cliente nem são persistidos.
 // Todos os cálculos monetários usam centavos inteiros.
 const paymentMethods = [
-  { label: 'Pix', share: 42, color: '#A83F28' },
-  { label: 'Cartão de crédito', share: 30, color: '#D98763' },
-  { label: 'Cartão de débito', share: 18, color: '#A18B75' },
-  { label: 'Dinheiro', share: 10, color: '#EAD8C5' },
+  { label: 'Pix', share: 42, color: '#013E34' },
+  { label: 'Cartão de crédito', share: 30, color: '#2DBBA3' },
+  { label: 'Cartão de débito', share: 18, color: '#D1623A' },
+  { label: 'Dinheiro', share: 10, color: '#64748B' },
 ]
 
 export const demoPaymentMethods = Object.freeze(paymentMethods.map(({ label }) => label))

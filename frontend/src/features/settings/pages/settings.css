@@ -5,46 +5,47 @@
  * @description EN: Local settings preview / PT: Prévia local de configurações
  * @author Matheus Rodrigues
  * @created 2026-12-17
- * @lastModified 2026-12-17
+ * @lastModified 2026-12-21
  * @modifiedBy Matheus Rodrigues
- * @version 1.0.0
+ * @version 1.0.1
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-21 | 1.0.1 | Matheus Rodrigues | STYLE | Align DanceManager palette / Alinhar paleta DanceManager
  * @history 2026-12-17 | 1.0.0 | Matheus Rodrigues | FEAT | Settings demo / Demonstração de configurações
  */
 
-.pref-note { padding:12px 16px; background:#fff4ee; color:#86321f; border-left:4px solid #c25335; font-size:.9rem }
-.prefs { display:grid; grid-template-columns:205px minmax(0,1fr); gap:20px; align-items:start; font-size:.94rem; color:#292524 }
+.pref-note { padding:12px 16px; background:var(--chakra-colors-brand-50, #F0F9F6); color:var(--chakra-colors-brand-700, #01352D); border-left:4px solid var(--chakra-colors-brand-accent, #D1623A); font-size:.9rem }
+.prefs { display:grid; grid-template-columns:205px minmax(0,1fr); gap:20px; align-items:start; font-size:.94rem; color:var(--chakra-colors-ink-primary, #20332E) }
 .pref-body,.pref-card { display:grid; gap:16px; grid-template-columns:minmax(0,1fr); min-width:0 }
-.pref-card,.prefs nav { padding:20px; background:white; border:1px solid #e5dad0; border-radius:16px; overflow-wrap:anywhere }
+.pref-card,.prefs nav { padding:20px; background:white; border:1px solid var(--chakra-colors-surface-border, #D9E5E1); border-radius:16px; overflow-wrap:anywhere }
 .prefs nav { padding:8px }
 .prefs nav a,.prefs nav button,.pref-card button { display:flex; align-items:center; gap:9px; border-radius:10px; min-height:44px; padding:9px 12px; font-weight:600; cursor:pointer }
-.prefs nav a:hover,.pref-card button:hover { background:#fff4ee }
-.prefs nav a[aria-current],.pref-card button[type=submit] { color:white; background:#a83f28 }
+.prefs nav a:hover,.pref-card button:hover { background:var(--chakra-colors-brand-50, #F0F9F6) }
+.prefs nav a[aria-current],.pref-card button[type=submit] { color:white; background:var(--chakra-colors-brand-600, #013E34) }
 .prefs nav .pref-menu { display:none }
-.pref-card button { border:1px solid #e5dad0; color:#86321f }
+.pref-card button { border:1px solid var(--chakra-colors-surface-border, #D9E5E1); color:var(--chakra-colors-brand-700, #01352D) }
 .pref-card button:disabled { opacity:.5; cursor:not-allowed }
 .pref-header,.pref-actions,.pref-row,.pref-times,.pref-card fieldset { display:flex; align-items:center; flex-wrap:wrap; gap:12px }
-.pref-header,.pref-row { justify-content:space-between; padding-bottom:12px; border-bottom:1px solid #efe8e2 }
+.pref-header,.pref-row { justify-content:space-between; padding-bottom:12px; border-bottom:1px solid var(--chakra-colors-surface-divider, #E2EBE7) }
 .pref-header>div { flex:1 1 190px }
 .pref-card h2 { font-size:1.15rem; font-weight:700 }
-.pref-card p,.pref-card small,.pref-card label,.pref-card legend { color:#6d5e55; font-size:.88rem }
-.pref-card strong { display:block; font-weight:600; color:#292524; font-size:.98rem }
+.pref-card p,.pref-card small,.pref-card label,.pref-card legend { color:var(--chakra-colors-ink-secondary, #49635D); font-size:.88rem }
+.pref-card strong { display:block; font-weight:600; color:var(--chakra-colors-ink-primary, #20332E); font-size:.98rem }
 .pref-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr)); gap:18px }
 .pref-card label { display:block; min-width:0 }
-.pref-card :is(input:not([type=checkbox]),select) { display:block; width:100%; max-width:100%; min-height:44px; padding:8px; border:1px solid #af9d90; border-radius:8px; color:#292524; background:white; font-size:1rem }
-.pref-card input[type=checkbox] { width:20px; height:20px; vertical-align:middle; accent-color:#a83f28 }
+.pref-card :is(input:not([type=checkbox]),select) { display:block; width:100%; max-width:100%; min-height:44px; padding:8px; border:1px solid var(--chakra-colors-surface-control-border, #718B82); border-radius:8px; color:var(--chakra-colors-ink-primary, #20332E); background:white; font-size:1rem }
+.pref-card input[type=checkbox] { width:20px; height:20px; vertical-align:middle; accent-color:var(--chakra-colors-brand-600, #013E34) }
 .pref-card input[type=time] { width:8rem }
 .pref-card input[type=number] { width:6rem }
 .pref-card .pref-toggle { display:flex; align-items:center; gap:8px; min-height:44px }
-.pref-toggle span { padding:3px 8px; border-radius:8px; background:#f5f1ed }
+.pref-toggle span { padding:3px 8px; border-radius:8px; background:var(--chakra-colors-surface-canvas, #E9EFEC) }
 .pref-toggle .pref-on,.pref-card [role=status] { color:#166534; background:#eaf5ed }
 .pref-card [role=alert],.pref-card .pref-red { color:#b91c1c }
 .pref-card .pref-amber { color:#92400e }
-.pref-actions { justify-content:flex-end; position:sticky; bottom:0; background:white; padding:10px 0; border-top:1px solid #e5dad0 }
-.pref-card summary { cursor:pointer; color:#86321f; padding:10px 0 }
-.prefs :focus-visible { outline:3px solid #86321f; outline-offset:3px }
+.pref-actions { justify-content:flex-end; position:sticky; bottom:0; background:white; padding:10px 0; border-top:1px solid var(--chakra-colors-surface-border, #D9E5E1) }
+.pref-card summary { cursor:pointer; color:var(--chakra-colors-brand-700, #01352D); padding:10px 0 }
+.prefs :focus-visible { outline:3px solid var(--chakra-colors-brand-700, #01352D); outline-offset:3px }
 @media(max-width:1080px) {
   .prefs { grid-template-columns:minmax(0,1fr) }
   .prefs nav .pref-menu { display:flex; width:100%; justify-content:space-between }
