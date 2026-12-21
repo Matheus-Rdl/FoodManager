@@ -1,0 +1,70 @@
+/* ERP COMPANY — FOODMANAGER
+ * @file integration/labQa.js
+ * @module QA
+ * @layer Tests
+ * @description EN: Interactive isolated browser lab / PT: Laboratório interativo com navegador isolado
+ * @author Matheus Rodrigues
+ * @created 2026-12-21
+ * @lastModified 2026-12-21
+ * @modifiedBy Matheus Rodrigues
+ * @version 0.19.1
+ * @status Development
+ * @scope Test
+ * @erpCore Specific
+ */
+import { startLab } from './lab27.js';
+import { labOrigin, createLabApi, loginLabOwner, seedQaTeam } from './qaLabFixtures.js';
+
+let lab, browser, context;
+let finish;
+const stopped = new Promise(resolve => { finish = resolve; });
+let stopping = false;
+const stop = () => { stopping = true; finish(); };
+process.once('SIGINT', stop);
+process.once('SIGTERM', stop);
+let phase = 'Verificar Playwright';
+try {
+  if (!process.stdout.isTTY) throw new Error('Terminal interativo obrigatório.');
+  const { chromium } = await import('playwright');
+  phase = 'Iniciar laboratório local isolado';
+  lab = await startLab();
+  labOrigin(lab.origin);
+  if (!stopping) {
+    phase = 'Abrir Chromium do Playwright';
+    browser = await chromium.launch({ headless: false });
+    browser.once('disconnected', stop);
+    // EN: Nonpersistent context; no real user profile, traces, cookies export or credential URLs.
+    // PT: Contexto não persistente; sem perfil real, rastros, exportação de cookies ou credenciais em URL.
+    context = await browser.newContext({ viewport: null });
+    phase = 'Ativar dispositivo e autenticar proprietário';
+    const api = createLabApi(context.request, lab.origin);
+    const owner = lab.accounts[0];
+    const scope = await loginLabOwner(api, owner, lab.code);
+    phase = 'Criar equipe fictícia e histórico';
+    const fixtures = await seedQaTeam(api, owner, scope);
+    if (!stopping) {
+      phase = 'Abrir interface e conferir sessão restaurada';
+      const page = await context.newPage();
+      page.once('close', stop);
+      await page.goto(lab.origin + '/', { waitUntil: 'domcontentloaded', timeout: 30000 });
+      await page.locator('.fm-operator-id').filter({ hasText: owner.username }).waitFor({ state: 'attached', timeout: 30000 });
+      if (!stopping) {
+        console.log(`FoodManager QA • ${fixtures.count} profissionais fictícios • proprietário autenticado.`);
+        console.log('Use o menu Equipe. Feche a janela ou pressione Ctrl+C para encerrar o laboratório.');
+        await stopped;
+      }
+    }
+  }
+} catch {
+  // EN: Do not print raw exceptions: request errors may contain secrets.
+  // PT: Não imprimir exceções brutas: erros de requisição podem conter segredos.
+  if (!stopping) { console.error('Falha no QA interativo — etapa: ' + phase + '. Confira build, Playwright e MongoDB de teste.'); process.exitCode = 1; }
+} finally {
+  // EN: Browser first; reuse existing scoped cleanup. PT: Navegador primeiro; reutilizar limpeza isolada existente.
+  try { await context?.close(); } catch { /* browser may already be closed */ }
+  try { await browser?.close(); } catch { /* browser may already be closed */ }
+  try { await lab?.close(); } catch { console.error('Limpeza incompleta; revise apenas o banco de teste.'); process.exitCode = 1; }
+  process.removeListener('SIGINT', stop);
+  process.removeListener('SIGTERM', stop);
+  if (!process.exitCode) console.log('Laboratório encerrado.');
+}
