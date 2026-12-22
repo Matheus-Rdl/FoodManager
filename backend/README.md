@@ -6,7 +6,7 @@
 @author ERP Company (elaboração assistida)
 @created 2026-12-15
 @lastModified 2026-12-21
-@version 1.19.0
+@version 1.19.1
 @status Development
 @scope MVP
 @erpCore Adaptable
@@ -974,3 +974,37 @@ Abrir http://127.0.0.1:3001/api/v1/health no navegador é outra opção. Uma rot
 Depois de validar backend, parar servidor e executar `npm test`, `npm run lint`, `npm run build` dentro de `frontend/`. Retornar à raiz, verificar `git status --short`, `git diff --cached --name-status` e enviar evidências. Não usar `git add .`: os ZIPs locais anteriores estão fora do escopo. Selecionar somente caminhos listados no manifesto e `backend/package-lock.json` gerado localmente; conferir staged antes de commitar. Não publicar. Mensagem prevista: `feat: implementa a estrutura inicial do backend do FoodManager`. Commit 20 exige aprovação independente e plano MongoDB/isolamento; não conectar produção.
 
 </details>
+
+
+## 31.1 — Fundação de Produtos (desenvolvimento; 21/12/2026)
+
+Produto 0.19.1. Usar somente o registro local e as bases sintéticas `foodmanager_test_alpha` e `foodmanager_test_beta`. O frontend normal permanece com página reservada; `lab:qa:products` mantém a prévia em memória. Não importar cardápio real.
+
+| Rota | Corpo JSON | Autorização e comportamento |
+|---|---|---|
+| `GET /api/v1/products` | Sem corpo ou query | `product.read`; retorna revisão da unidade, produtos, categorias/recheios e direitos efetivos. Ordenado por código; filtros da interface no 31.2. |
+| `POST /api/v1/products` | `{revision,value}` | Leitura administrativa + 127 e 139; cria código/UUID no servidor; 201. |
+| `PATCH /api/v1/products/:id` | `{revision,value}` | Leitura administrativa e 128 para detalhes e/ou 133 para classificação, conforme campos alterados; origem local exata obrigatória. |
+| `POST /api/v1/products/:id/status` | `{revision,active}` | 135 para inativar, 136 para reativar; preserva código e histórico. |
+| `POST /api/v1/products/fillings` | `{revision,id,value:{name,active}}` | 132; `id:null` cria, UUID existente edita; bloqueia inativação com produto ativo. |
+
+Exemplo de `value` de criação (UUIDs ilustrativos, substituir pelos IDs ativos da unidade de teste):
+
+```json
+{
+  "name": "Pastel QA",
+  "description": "Exemplo fictício",
+  "categoryId": "00000000-0000-4000-8000-000000000001",
+  "subcategoryId": null,
+  "fillingId": null,
+  "kind": "prepared",
+  "beverage": null,
+  "priceCents": 1400
+}
+```
+
+Na edição, enviar os mesmos campos cadastrais sem `priceCents`. Tipos: `prepared` (recheio opcional), `beverage` (sem recheio; exige `beverage:{brand,flavor,volume}`), `other` (sem recheio/dados de bebida). Unidade de venda inicial `unit`, definida no servidor. A revisão externa é a revisão compartilhada de `catalogs_v1`; não usar a revisão individual do produto como substituto. Categorias vêm da API existente. Nenhuma rota DELETE. Não aceitar código, identidade, escopo, preço na edição, autor ou disponibilidade no corpo.
+
+A sequência de `product_sequences_v1` é atômica por empresa/laboratório. Pode haver lacunas em conflitos/falhas; não reutilizar números. Índice parcial de unicidade em eventos de criação do `catalogs_v1`. Preservar contador e eventos no backup; não executar backend antigo em paralelo com novo backend. O estado técnico `pending` não permite inferir disponibilidade de venda; a política definitiva é 32.2. Não há alteração de preço (32.1), cardápio operacional ou direito 152 (32.2), acréscimos (31.3), nem alteração do catálogo de ações delegáveis. `product.read` é direito interno de leitura administrativa (proprietário/gestor, com veto). Não confundir com consulta operacional.
+
+Executar `npm run test:products`, `npm run check`, `npm run test:products:mongodb` (exige build normal do frontend, driver e MongoDB de testes configurado). As suítes gerais `npm test` e `npm run test:mongodb` também incorporam os novos arquivos. Em 409, reler a revisão; em falha após escrita, consultar antes de repetir, nunca reenviar automaticamente. Não alterar arquivos de configuração/segredos.

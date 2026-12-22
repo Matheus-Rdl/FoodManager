@@ -6,12 +6,13 @@
  *              PT: Catálogo de permissões.
  * @author Matheus Rodrigues
  * @created 2026-12-17
- * @lastModified 2026-12-18
+ * @lastModified 2026-12-21
  * @modifiedBy Matheus Rodrigues
- * @version 0.16.0
+ * @version 0.19.1
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-21 | 0.19.1 | Matheus Rodrigues | FEAT | Product foundation / Fundação de produtos
  * @history 2026-12-18 | 0.16.0 | Matheus Rodrigues | FEAT | Team assignments / Vínculos e funções por unidade
  * @history 2026-12-18 | 0.15.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
  * @history 2026-12-18 | 0.14.0 | Matheus Rodrigues | FEAT | Payment settings / Meios de pagamento e maquininhas
@@ -56,6 +57,14 @@ const catalog = new Map([
   ['settings.region', { roles: management }],
   ['order.current', { id: 48, roles: counter }],
   ['product.create', { id: 127, roles: management }],
+  // EN: Administrative reading is not the operational menu (152). PT: Leitura administrativa distinta do cardápio (152).
+  ['product.read', { roles: management }],
+  ['product.edit', { id: 128, roles: management }],
+  ['product.filling', { id: 132, roles: management }],
+  ['product.classify', { id: 133, roles: management }],
+  ['product.disable', { id: 135, roles: management }],
+  ['product.enable', { id: 136, roles: management }],
+  ['product.initialPrice', { id: 139, roles: management }],
   ['report.finance', { id: 436, roles: management }],
   ['finance.overview', { id: 296, roles: management }],
   ['finance.received', { id: 298, roles: management }],

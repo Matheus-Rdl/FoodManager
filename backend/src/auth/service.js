@@ -8,10 +8,11 @@
  * @created 2026-12-16
  * @lastModified 2026-12-21
  * @modifiedBy Matheus Rodrigues
- * @version 0.19.0-rc.1
+ * @version 0.19.1
  * @status Development
  * @scope MVP
  * @erpCore Adaptable
+ * @history 2026-12-21 | 0.19.1 | Matheus Rodrigues | FEAT | Product foundation / Fundação de produtos
  * @history 2026-12-21 | 0.19.0 | Matheus Rodrigues | FEAT | Controlled lifecycle access / Acesso controlado no ciclo profissional
  * @history 2026-12-21 | 0.19.0-rc.1 | ERP Company | FEAT | Team and combined permissions / Equipe e permissões acumuladas
  * @history 2026-12-19 | 0.18.0-rc.2 | ERP Company | FIX | Current rights and technical reset / Direitos atuais e redefinição técnica
@@ -401,7 +402,7 @@ export function createAuth({ labUnit, trail, devices, accounts, company, unit, n
   }
 
   // EN: Internal scope only. PT: O contexto interno nunca é enviado ao navegador.
-  async function scopedContext(token, device, required, people) {
+  async function scopedContext(token, device, required, people, products = false) {
     if (!token) deny('session.refused');
     const hash = digest(token);
     const current = await currentSession(hash, device);
@@ -409,8 +410,9 @@ export function createAuth({ labUnit, trail, devices, accounts, company, unit, n
     const session = current.session;
     const allow = action => evaluate(account, company, unit, action, { company, unit }) === 'allow';
     const categories = categoriesAllowed(allow);
-    const accessible = people ? allow('staff.read') || allow('staff.create') : allow('settings.read') || categories;
+    const accessible = products ? allow('product.read') : people ? allow('staff.read') || allow('staff.create') : allow('settings.read') || categories;
     if (!accessible || !required.every(allow)) {
+      if (products) await trail.record('access.denied',{actor:account.actor,deviceId:session.deviceId});
       const error = new HttpProblem(403);
       error.actor = account.actor;
       throw error;
@@ -430,6 +432,7 @@ export function createAuth({ labUnit, trail, devices, accounts, company, unit, n
   // EN: Separate purposes. PT: Cadastrar pessoas não concede acesso às configurações.
   const settingsContext = (token, device, required) => scopedContext(token, device, required, false);
   const peopleContext = (token, device, required) => scopedContext(token, device, required, true);
+  const productsContext = (token, device, required) => scopedContext(token, device, required, false, true);
 
   // EN: Resolve the combined job binding exclusively through a trusted server adapter.
   // PT: Resolver o conjunto de funções exclusivamente por adaptador confiável do servidor.
@@ -578,6 +581,6 @@ export function createAuth({ labUnit, trail, devices, accounts, company, unit, n
     typeof input?.id === 'string' && input.id.trim() ?
       withPersonAccess(company, input.id, () => operation(token, device, input, resolve)) :
       operation(token, device, input, resolve);
-  const api = { manageAccount: serialized(manageAccount), createAccount: serialized(createAccount), peopleContext, settingsContext, auditPage, manageDevice, login, session, authorize, authorizeById, revoke, issueTemporary, changePassword };
+  const api = { manageAccount: serialized(manageAccount), createAccount: serialized(createAccount), peopleContext, settingsContext, productsContext, auditPage, manageDevice, login, session, authorize, authorizeById, revoke, issueTemporary, changePassword };
   return Object.fromEntries(Object.entries(api).map(([name, operation]) => [name, guarded(operation)]));
 }

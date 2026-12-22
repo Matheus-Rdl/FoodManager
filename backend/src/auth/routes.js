@@ -6,12 +6,13 @@
  *              PT: Acesso local e middleware de sessão.
  * @author Matheus Rodrigues
  * @created 2026-12-16
- * @lastModified 2026-12-18
+ * @lastModified 2026-12-21
  * @modifiedBy Matheus Rodrigues
- * @version 0.17.0-rc.3
+ * @version 0.19.1
  * @status Development
  * @scope MVP
  * @erpCore Adaptable
+ * @history 2026-12-21 | 0.19.1 | Matheus Rodrigues | FEAT | Product foundation / Fundação de produtos
  * @history 2026-12-18 | 0.17.0-rc.3 | Matheus Rodrigues | REFACTOR | Retire parameter center / Retirar central e sugestão de perfil
  * @history 2026-12-18 | 0.17.0-rc.1 | Matheus Rodrigues | FEAT | Parameter API / API de parâmetros por função
  * @history 2026-12-18 | 0.15.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
@@ -30,6 +31,7 @@ import { validateBody, sendData } from '../core/http/contract.js';
 
 import { mountPeople } from '../people/routes.js';
 import { mountCatalogs } from '../catalogs/routes.js';
+import { mountProducts } from '../products/routes.js';
 import { mountSettings } from '../settings/routes.js';
 
 const root = '/api/v1/auth';
@@ -51,7 +53,7 @@ export function sessionGuard(auth) {
     const host = req.get('Host');
     const suffix = port === 80 ? '' : ':' + port;
     if (!['127.0.0.1' + suffix, 'localhost' + suffix].includes(host) ||
-        (req.method === 'POST' && req.get('Origin') !== 'http://' + host) ||
+        (!['GET','HEAD','OPTIONS'].includes(req.method) && req.get('Origin') !== 'http://' + host) ||
         (req.get('Sec-Fetch-Site') && req.get('Sec-Fetch-Site') !== 'same-origin')) {
       throw new HttpProblem(403);
     }
@@ -119,6 +121,7 @@ export function mountAuth(app, auth, connections) {
   }));
   mountPeople(app, { connections, auth, guard, handle, readToken });
   mountCatalogs(app, { connections, auth, guard, handle, readToken });
+  mountProducts(app, { connections, auth, guard, handle, readToken });
   mountSettings(app, { connections, auth, guard, handle, readToken });
   mountDevices(app, { auth, root, guard, handle, run, readToken, field });
   const respond = (_req, res) => sendData(res, res.locals.session);

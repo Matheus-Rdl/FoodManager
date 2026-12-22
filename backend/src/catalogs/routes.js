@@ -5,12 +5,13 @@
  * @description EN: Unit categories and job functions / PT: Categorias e funções por unidade
  * @author Matheus Rodrigues
  * @created 2026-12-17
- * @lastModified 2026-12-18
+ * @lastModified 2026-12-21
  * @modifiedBy Matheus Rodrigues
- * @version 0.17.0
+ * @version 0.19.1
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-21 | 0.19.1 | Matheus Rodrigues | FEAT | Product foundation / Fundação de produtos
  * @history 2026-12-18 | 0.17.0 | Matheus Rodrigues | FEAT | Job permissions / Permissões por função
  * @history 2026-12-18 | 0.17.0-rc.3 | Matheus Rodrigues | REFACTOR | Retire parameter center / Retirar central e sugestão de perfil
  * @history 2026-12-18 | 0.16.0 | Matheus Rodrigues | FEAT | Team assignments / Vínculos e funções por unidade
@@ -23,6 +24,7 @@ import { sendData, validateBody } from '../core/http/contract.js';
 import { catalogRights, prepare, types } from './model.js';
 import { mountPayments } from './paymentRoutes.js';
 import { catalogStore } from './repository.js';
+import { protectCategory } from '../products/model.js';
 
 import { jobOptions, jobChange, mountJobReads } from './jobRights.js';
 
@@ -78,9 +80,10 @@ export function mountCatalogs(app,{auth,connections,guard,handle,readToken}) {
     const verify = access(req,res,input.type);
     const ctx = await verify();
     const store = catalogStore(connections,ctx);
-    const {entries,revision} = await store.load();
+    const {entries,revision,products} = await store.load();
     if (revision !== input.revision) throw new HttpProblem(409);
     const change = input.type === 'job_function' ? jobChange(entries,input,ctx) : prepare(entries,input);
+    protectCategory(products,change);
     await store.append(revision+1,change,verify);
     sendData(res,await view(ctx,verify));
   }));

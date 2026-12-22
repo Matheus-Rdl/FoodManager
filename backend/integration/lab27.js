@@ -6,11 +6,12 @@
  * @author Matheus Rodrigues
  * @created 2026-12-17
  * @lastModified 2026-12-21
- * @modifiedBy ERP Company (elaboração assistida)
- * @version 0.19.0-rc.1
+ * @modifiedBy Matheus Rodrigues
+ * @version 0.19.1
  * @status Development
  * @scope Test
  * @erpCore Specific
+ * @history 2026-12-21 | 0.19.1 | Matheus Rodrigues | FEAT | Product foundation / Fundação de produtos
  * @history 2026-12-21 | 0.19.0-rc.1 | ERP Company | FEAT | Team and combined permissions / Equipe e permissões acumuladas
  * @history 2026-12-19 | 0.18.0-rc.2 | Matheus Rodrigues | FIX | Effective job permissions / Permissões efetivas da função
  * @history 2026-12-18 | 0.18.0-rc.1 | Matheus Rodrigues | FIX | Managed account cleanup / Limpeza de contas gerenciadas
@@ -73,6 +74,7 @@ export async function startLab(webRoot = fileURLToPath(new URL('../../frontend/d
         for (const name of ['company_settings_v1', 'unit_settings_v1', 'catalogs_v1', 'people_v1', 'people_fields_v1']) {
           await db.collection(name).deleteMany({ ...scope, labUnit: unit });
         }
+        await db.collection('product_sequences_v1').deleteOne({_id:JSON.stringify([company,unit]),company,labUnit:unit});
         for (const name of ['auth_devices_v1', 'security_audit_v1', 'security_pending_v1']) await db.collection(name).deleteMany(scope);
       }
     } finally { await connections.close(); }

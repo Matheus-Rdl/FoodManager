@@ -12,6 +12,7 @@
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-21 | 0.19.1 | Matheus Rodrigues | FEAT | Product foundation / Fundação de produtos
  * @history 2026-12-21 | 0.19.1 | Matheus Rodrigues | FEAT | Individual history / Histórico individual
  * @history 2026-12-21 | 0.19.0 | ERP Company | FEAT | Absence integration / Integração de ausências
  * @history 2026-12-18 | 0.18.0-rc.2 | Matheus Rodrigues | FEAT | Account lifecycle audit / Auditoria do ciclo de vida das contas
@@ -43,6 +44,8 @@ const events = new Set([...technical, ...refused, 'login.accepted', 'logout', 'p
   'revoke.membership', 'revoke.all', 'device.request', 'device.approve', 'device.resume',
   'device.suspend', 'device.revoke', 'device.expire', 'settings.saved',
   'person.historyRead', 'person.historyExport', 'person.linked', 'person.lifecycleChanged', 'person.created', 'person.edited', 'person.field', 'person.read', 'catalog.created', 'catalog.edited', 'catalog.disabled', 'catalog.enabled',
+  'product.created', 'product.edited', 'product.disabled', 'product.enabled',
+  'product.filling.created', 'product.filling.edited', 'product.filling.disabled', 'product.filling.enabled',
   'account.created', 'account.suspended', 'account.reactivated', 'account.passwordReset',
   'account.sessionsRevoked', 'account.terminated', 'account.permissionsChanged']);
 const knownRoles = new Set(['owner', 'manager', 'supervisor', 'reception', 'attendant', 'production', 'courier', 'technicalAdmin']);
