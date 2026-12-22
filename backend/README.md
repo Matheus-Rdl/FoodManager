@@ -5,35 +5,19 @@
 @description EN: Local backend and isolated database testing / PT: Backend local e teste de bancos isolados
 @author ERP Company (elaboração assistida)
 @created 2026-12-15
-@lastModified 2026-12-21
-@version 1.19.1
+@lastModified 2026-12-22
+@modifiedBy Matheus Rodrigues
+@version 1.19.2
 @status Development
 @scope MVP
 @erpCore Adaptable
+@history 2026-12-22 | 1.19.2 | Matheus Rodrigues | DOCS | Header history reconciliation / Conciliação do histórico do cabeçalho
 @history 2026-12-21 | 1.19.0 | ERP Company | FEAT | Team and combined permissions / Equipe e permissões acumuladas
 @history 2026-12-19 | 1.18.0 | ERP Company | DOCS | Sticky profile / Navegação fixa do perfil
 @history 2026-12-19 | 1.17.0 | ERP Company | DOCS | Managed account consolidation / Consolidação de contas gerenciadas
 @history 2026-12-18 | 1.16.0 | ERP Company | DOCS | Job permissions / Permissões por função
 @history 2026-12-18 | 1.15.0 | ERP Company | DOCS | Job functions / Retirada da central de parâmetros
 @history 2026-12-18 | 1.14.0 | ERP Company | DOCS | Parameter center / Central de parâmetros
-@history 2026-12-18 | 1.13.0 | ERP Company | DOCS | Parameter API / API de parâmetros
-@history 2026-12-18 | 1.12.0 | ERP Company | DOCS | Team assignments / Vínculos e funções por unidade
-@history 2026-12-18 | 1.11.1 | ERP Company | DOCS | Shared release version / Versão comum dos pacotes no 30.1.1
-@history 2026-12-18 | 1.11.0 | ERP Company | DOCS | People directory / Cadastro de pessoas, segurança e testes do 30.1
-@history 2026-12-18 | 1.10.0 | ERP Company | DOCS | Integrated guide through 29.2 / Guia integrado até o 29.2
-@history 2026-12-17 | 1.9.0 | ERP Company | DOCS | Scoped navigation / Navegação por acesso
-@history 2026-12-17 | 1.8.1 | ERP Company | DOCS | Login retest / Reteste de acesso
-@history 2026-12-17 | 1.8.0 | ERP Company | DOCS | Local web login / Acesso web local
-@history 2026-12-17 | 1.7.2 | ERP Company | DOCS | Single-use grants / Autorizações de uso único
-@history 2026-12-17 | 1.7.1 | ERP Company | DOCS | Internal MFA / MFA interno
-@history 2026-12-17 | 1.7.0 | ERP Company | DOCS | Persistent audit / Auditoria persistente
-@history 2026-12-17 | 1.6.0 | ERP Company | DOCS | Browser access / Acesso por navegador
-@history 2026-12-17 | 1.5.0 | ERP Company | DOCS | Permission decisions / Decisões de acesso
-@history 2026-12-16 | 1.4.0 | ERP Company | DOCS | Password lifecycle / Ciclo de senhas
-@history 2026-12-16 | 1.3.0 | ERP Company | DOCS | Local sessions / Sessões locais
-@history 2026-12-16 | 1.2.0 | ERP Company | DOCS | HTTP contracts / Contratos HTTP
-@history 2026-12-16 | 1.1.0 | ERP Company | DOCS | MongoDB test foundation / Fundação de teste MongoDB
-@history 2026-12-15 | 1.0.0 | ERP Company | DOCS | Initial release / Primeira entrega
 -->
 # FoodManager — Backend local
 

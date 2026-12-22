@@ -5,23 +5,19 @@
  * @description EN: People directory, personal records and account linking / PT: Cadastro, consulta de pessoas e vinculação de contas
  * @author Matheus Rodrigues
  * @created 2026-12-18
- * @lastModified 2026-12-21
+ * @lastModified 2026-12-22
  * @modifiedBy Matheus Rodrigues
- * @version 1.7.1
+ * @version 1.7.2
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-22 | 1.7.2 | Matheus Rodrigues | DOCS | Header history reconciliation / Conciliação do histórico do cabeçalho
  * @history 2026-12-21 | 1.7.1 | Matheus Rodrigues | STYLE | Independent profile cards / Cartões independentes do perfil
  * @history 2026-12-21 | 1.7.0 | Matheus Rodrigues | FEAT | Individual history / Histórico individual
  * @history 2026-12-21 | 1.6.0 | ERP Company | FEAT | Absence integration / Integração de ausências
  * @history 2026-12-21 | 1.5.0 | ERP Company | FEAT | Team and combined permissions / Equipe e permissões acumuladas
  * @history 2026-12-19 | 1.4.1 | ERP Company | FIX | Simplify directory without removing filters / Simplifica listagem sem remover filtros
  * @history 2026-12-19 | 1.4.0 | ERP Company | FEAT | Sticky profile navigation / Navegação fixa do perfil
- * @history 2026-12-19 | 1.3.1 | Matheus Rodrigues | FIX | Repeated tab navigation / Navegação repetida entre abas
- * @history 2026-12-19 | 1.3.0 | Matheus Rodrigues | FIX | Account tab authorization and profile navigation / Autorização da aba de conta e navegação entre perfis
- * @history 2026-12-18 | 1.2.0 | Matheus Rodrigues | FEAT | Account creation and linking / Criação e vinculação de contas
- * @history 2026-12-18 | 1.1.0 | Matheus Rodrigues | FEAT | Team assignments / Vínculos e funções por unidade
- * @history 2026-12-18 | 1.0.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
  */
 
 import { useEffect, useRef, useState } from 'react'

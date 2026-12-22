@@ -7,10 +7,11 @@
 @created 2026-12-15
 @lastModified 2026-12-22
 @modifiedBy Matheus Rodrigues
-@version 1.1.0
+@version 1.1.1
 @status Development
 @scope Documentação do produto / Product documentation
 @erpCore Adaptable
+@history 2026-12-22 | 1.1.1 | Matheus Rodrigues | DOCS | Current inventory and archived history / Inventário vigente e histórico arquivado
 @history 2026-12-22 | 1.1.0 | Matheus Rodrigues | DOCS | Extra integration file inventory / Inventário de arquivos da integração de acréscimos
 @history 2026-12-21 | 1.0.6 | Matheus Rodrigues | FIX | Integrated browser test locators / Seletores do teste integrado de navegador
 @history 2026-12-21 | 1.0.5 | Matheus Rodrigues | FEAT | Product integration / Integração de produtos
@@ -18,6 +19,715 @@
 @history 2026-12-21 | 1.0.3 | Matheus Rodrigues | FIX | Floating product actions / Acoes flutuantes de produtos
 @history 2026-12-21 | 1.0.2 | Matheus Rodrigues | DOCS | Product preview / Prévia de produtos
 -->
+# Inventário de arquivos e responsabilidades
+
+**ERP Company · FoodManager | Versão documental 1.1.1 | 22/12/2026**
+
+**Estado vigente — R21:** base `6bba665b0ea2f628ff7caaac291d861ee9757741`, versão do produto 0.19.1; último commit confirmado por saída local do responsável, `git status --short` vazio. QA 31.3 aprovado por relato, sem relatório numérico novo. R21 é correção documental/visual em cópia, ainda não aplicada ou commitada. Não houve verificação remota.
+
+## 1. Inventário vigente — 321 arquivos
+
+Lista completa dos caminhos existentes no ZIP do commit informado, incluindo documentação e recursos históricos. Os campos foram extraídos dos cabeçalhos, quando existentes, e manifestos; não constituem comprovação independente de autoria, data de criação ou commit individual. A coluna de cobertura indica localização por caminho completo ou relativo explícito no inventário anterior (não ausência absoluta de menção). 197 caminhos sem correspondência explícita foram incluídos na lista; nenhum arquivo gerado/terceiro foi editado. Arquivos sem informação permanecem sem metadados inventados. Nos arquivos alterados, versões e datas refletem a correção R21; nos demais, o snapshot 6bba665. A versão dos manifests é a versão do pacote, não a versão individual.
+
+| Caminho | Responsabilidade observada/declarada | Versão | Autor original | Criação | Modificação / responsável | Camada; estado; escopo; ERP | Cobertura anterior |
+|---|---|---|---|---|---|---|---|
+| `.gitignore` | Regras de exclusão do Git | — | — | — | — / — | — | Incluído nesta conferência |
+| `ARCHITECTURE.md` | Arquitetura técnica e integração futura | 1.0.1 | ERP Company (elaboração assistida; responsável pela aprovação: Cedeck Sylvain) | 2026-12-15 | 2026-12-15 / ERP Company (elaboração assistida) | Documentation; Development; Documentação do produto / Product documentation; Adaptable | Incluído nesta conferência |
+| `CHANGELOG.md` | Histórico de entregas e decisões | 1.0.1 | ERP Company (elaboração assistida; responsável pela aprovação: Cedeck Sylvain) | 2026-12-15 | 2026-12-15 / ERP Company (elaboração assistida) | Documentation; Development; Documentação do produto / Product documentation; Adaptable | Incluído nesta conferência |
+| `CODING_STANDARDS.md` | Padrões de código e documentação | 1.0.1 | ERP Company (elaboração assistida; responsável pela aprovação: Cedeck Sylvain) | 2026-12-15 | 2026-12-22 / Matheus Rodrigues | Documentation; Development; Documentação do produto / Product documentation; Adaptable | Já localizado |
+| `CONTRIBUTING.md` | Manual de desenvolvimento e manutenção | 1.0.0 | ERP Company (elaboração assistida; responsável pela aprovação: Cedeck Sylvain) | 2026-12-15 | 2026-12-15 / ERP Company (elaboração assistida) | Documentation; Development; Documentação do produto / Product documentation; Adaptable | Incluído nesta conferência |
+| `FILE_REGISTRY.md` | Inventário de arquivos e responsabilidades | 1.1.1 | ERP Company (elaboração assistida; responsável pela aprovação: Cedeck Sylvain) | 2026-12-15 | 2026-12-22 / Matheus Rodrigues | Documentation; Development; Documentação do produto / Product documentation; Adaptable | Já localizado |
+| `FoodManager.code-workspace` | Configuração de workspace | — | — | — | — / — | — | Incluído nesta conferência |
+| `README.md` | FoodManager — guia de entrada | 1.0.1 | ERP Company (elaboração assistida; responsável pela aprovação: Cedeck Sylvain) | 2026-12-15 | 2026-12-15 / ERP Company (elaboração assistida) | Documentation; Development; Documentação do produto / Product documentation; Adaptable | Incluído nesta conferência |
+| `ROADMAP.md` | Roadmap permanente — FoodManager | 1.0.1 | ERP Company (elaboração assistida; responsável pela aprovação: Cedeck Sylvain) | 2026-12-15 | 2026-12-15 / ERP Company (elaboração assistida) | Documentation; Development; Documentação do produto / Product documentation; Adaptable | Incluído nesta conferência |
+| `backend/.env.example` | Modelo de ambiente | — | — | — | — / — | — | Já localizado |
+| `backend/.gitignore` | Regras de exclusão do Git | — | — | — | — / — | — | Já localizado |
+| `backend/README.md` | Backend local e teste de bancos isolados | 1.19.2 | ERP Company (elaboração assistida) | 2026-12-15 | 2026-12-22 / Matheus Rodrigues | Documentation; Development; MVP; Adaptable | Já localizado |
+| `backend/integration/accountCreation.test.js` | Criação de contas, primeiro acesso e limpeza isolada. | 0.19.0-rc.1 | Matheus Rodrigues | 2026-12-18 | 2026-12-21 / ERP Company (elaboração assistida) | Tests; Development; Test; Specific | Incluído nesta conferência |
+| `backend/integration/audit.test.js` | Testes de auditoria. | 0.8.0 | Matheus Rodrigues | 2026-12-17 | 2026-12-17 / Matheus Rodrigues | Test; Development; MVP; Specific | Incluído nesta conferência |
+| `backend/integration/auth.test.js` | Verificação multiempresa com MongoDB. | 0.8.0 | Matheus Rodrigues | 2026-12-16 | 2026-12-17 / Matheus Rodrigues | Test; Development; MVP; Adaptable | Incluído nesta conferência |
+| `backend/integration/catalogs.test.js` | Categorias e funções por unidade | 0.17.0 | Matheus Rodrigues | 2026-12-17 | 2026-12-18 / Matheus Rodrigues | Tests; Development; MVP; Specific | Incluído nesta conferência |
+| `backend/integration/devices.test.js` | Testes do ciclo de dispositivos. | 0.8.0 | Matheus Rodrigues | 2026-12-17 | 2026-12-17 / Matheus Rodrigues | Test; Development; MVP; Specific | Incluído nesta conferência |
+| `backend/integration/grants.test.js` | Testes de autorização no MongoDB. | 0.8.2 | Matheus Rodrigues | 2026-12-17 | 2026-12-17 / Matheus Rodrigues | Test; Development; MVP; Specific | Incluído nesta conferência |
+| `backend/integration/lab27.js` | Laboratório de acesso isolado | 0.19.2 | Matheus Rodrigues | 2026-12-17 | 2026-12-22 / Matheus Rodrigues | Tests; Development; Test; Specific | Já localizado |
+| `backend/integration/labQa.js` | Laboratório interativo com navegador isolado | 0.20.0 | Matheus Rodrigues | 2026-12-21 | 2026-12-22 / Matheus Rodrigues | Tests; Development; Test; Specific | Já localizado |
+| `backend/integration/mongodb.test.js` | Teste real de autorização no banco; somente dados sintéticos. | 0.2.0 | Matheus Rodrigues | 2026-12-16 | 2026-12-16 / Matheus Rodrigues | Test; Development; MVP; Adaptable | Incluído nesta conferência |
+| `backend/integration/people.test.js` | Cadastro e consulta de pessoas | 0.19.1 | Matheus Rodrigues | 2026-12-18 | 2026-12-21 / Matheus Rodrigues | Tests; Development; MVP; Specific | Incluído nesta conferência |
+| `backend/integration/products.test.js` | Integração de produtos HTTP e MongoDB isolado | 0.2.0 | Matheus Rodrigues | 2026-12-21 | 2026-12-22 / Matheus Rodrigues | Tests; Development; Test; Specific | Já localizado |
+| `backend/integration/productsUi.test.js` | Integração de navegador e MongoDB real | 0.2.0 | Matheus Rodrigues | 2026-12-21 | 2026-12-22 / Matheus Rodrigues | Test; Development; Test; Specific | Já localizado |
+| `backend/integration/professionalAbsence.test.js` | Cenário de ausências com MongoDB e HTTP isolados | 0.19.1 | Matheus Rodrigues | 2026-12-21 | 2026-12-21 / Matheus Rodrigues | Tests; Development; Test; Specific | Incluído nesta conferência |
+| `backend/integration/qaHistory.test.js` | Teste rápido isolado de histórico sem navegador | 0.19.1 | Matheus Rodrigues | 2026-12-21 | 2026-12-21 / Matheus Rodrigues | Tests; Development; Test; Specific | Incluído nesta conferência |
+| `backend/integration/qaLabFixtures.js` | Dados do laboratório interativo pelas APIs autorizadas | 0.19.2 | Matheus Rodrigues | 2026-12-21 | 2026-12-21 / Matheus Rodrigues | Tests; Development; Test; Specific | Já localizado |
+| `backend/integration/qaProductFixtures.js` | Exemplos persistentes de produtos isolados | 0.2.0 | Matheus Rodrigues | 2026-12-21 | 2026-12-22 / Matheus Rodrigues | Test; Development; Test; Specific | Já localizado |
+| `backend/integration/settings.test.js` | Preferências do estabelecimento e consulta de CEP | 0.12.0 | Matheus Rodrigues | 2026-12-17 | 2026-12-17 / Matheus Rodrigues | Tests; Development; MVP; Specific | Incluído nesta conferência |
+| `backend/integration/technical.test.js` | Testes da identidade técnica. | 0.8.1 | Matheus Rodrigues | 2026-12-17 | 2026-12-17 / Matheus Rodrigues | Test; Development; MVP; Specific | Incluído nesta conferência |
+| `backend/integration/web27.test.js` | Integração do login web | 0.12.0 | Matheus Rodrigues | 2026-12-17 | 2026-12-17 / Matheus Rodrigues | Tests; Development; Test; Specific | Incluído nesta conferência |
+| `backend/package-lock.json` | Lockfile gerado pelo npm, não editar manualmente | 0.19.1 | — | — | — / — | — | Já localizado |
+| `backend/package.json` | Manifesto de dependências e scripts | 0.19.1 | — | — | — / — | — | Já localizado |
+| `backend/src/app.js` | Compõe a aplicação Express sem abrir uma porta. | 0.12.1 | Matheus Rodrigues | 2026-12-15 | 2026-12-22 / Matheus Rodrigues | Application; Development; MVP; Specific | Já localizado |
+| `backend/src/auth/authorization.js` | Decisões por escopo. | 0.15.1 | Matheus Rodrigues | 2026-12-17 | 2026-12-21 / Matheus Rodrigues | Domain; Development; MVP; Specific | Já localizado |
+| `backend/src/auth/deviceRepository.js` | Registros de dispositivos por escopo. | 0.7.0 | Matheus Rodrigues | 2026-12-17 | 2026-12-17 / Matheus Rodrigues | Infrastructure; Development; MVP; Specific | Incluído nesta conferência |
+| `backend/src/auth/deviceRoutes.js` | Rotas de dispositivos. | 0.7.0 | Matheus Rodrigues | 2026-12-17 | 2026-12-17 / Matheus Rodrigues | HTTP; Development; MVP; Specific | Incluído nesta conferência |
+| `backend/src/auth/devices.js` | Políticas de dispositivos. | 0.8.2 | Matheus Rodrigues | 2026-12-17 | 2026-12-17 / Matheus Rodrigues | Domain; Development; MVP; Specific | Incluído nesta conferência |
+| `backend/src/auth/managedAccount.js` | Autorização de contas gerenciadas | 0.18.0-rc.2 | ERP Company (elaboração assistida) | 2026-12-19 | 2026-12-19 / ERP Company (elaboração assistida) | Domain; Development; MVP; Adaptable | Incluído nesta conferência |
+| `backend/src/auth/password.js` | Derivação e verificação de senhas. | 0.5.0 | Matheus Rodrigues | 2026-12-16 | 2026-12-16 / Matheus Rodrigues | Security; Development; MVP; Adaptable | Incluído nesta conferência |
+| `backend/src/auth/permissions.js` | Catálogo de permissões. | 0.20.1 | Matheus Rodrigues | 2026-12-17 | 2026-12-22 / Matheus Rodrigues | Domain; Development; MVP; Specific | Já localizado |
+| `backend/src/auth/repository.js` | Persistência atômica e criação de contas. | 0.7.0 | Matheus Rodrigues | 2026-12-16 | 2026-12-18 / Matheus Rodrigues | Infrastructure; Development; MVP; Adaptable | Incluído nesta conferência |
+| `backend/src/auth/routes.js` | Acesso local e middleware de sessão. | 0.19.2 | Matheus Rodrigues | 2026-12-16 | 2026-12-22 / Matheus Rodrigues | HTTP; Development; MVP; Adaptable | Incluído nesta conferência |
+| `backend/src/auth/service.js` | Ciclo das sessões e janela móvel de tentativas. | 0.19.2 | Matheus Rodrigues | 2026-12-16 | 2026-12-22 / Matheus Rodrigues | Application; Development; MVP; Adaptable | Incluído nesta conferência |
+| `backend/src/catalogs/jobRights.js` | Conjuntos de permissões por função | 0.19.0-rc.1 | Matheus Rodrigues | 2026-12-18 | 2026-12-21 / ERP Company (elaboração assistida) | Domain; Development; MVP; Specific | Incluído nesta conferência |
+| `backend/src/catalogs/model.js` | Categorias e funções por unidade | 0.17.0-rc.3 | Matheus Rodrigues | 2026-12-17 | 2026-12-18 / Matheus Rodrigues | Domain; Development; MVP; Specific | Incluído nesta conferência |
+| `backend/src/catalogs/paymentRoutes.js` | Meios de pagamento e maquininhas | 0.14.0 | Matheus Rodrigues | 2026-12-18 | 2026-12-18 / Matheus Rodrigues | HTTP; Development; MVP; Specific | Incluído nesta conferência |
+| `backend/src/catalogs/payments.js` | Meios de pagamento e maquininhas | 0.14.0 | Matheus Rodrigues | 2026-12-18 | 2026-12-18 / Matheus Rodrigues | Domain; Development; MVP; Specific | Incluído nesta conferência |
+| `backend/src/catalogs/repository.js` | Categorias e funções por unidade | 0.20.1 | Matheus Rodrigues | 2026-12-17 | 2026-12-22 / Matheus Rodrigues | Data; Development; MVP; Specific | Já localizado |
+| `backend/src/catalogs/routes.js` | Categorias e funções por unidade | 0.19.1 | Matheus Rodrigues | 2026-12-17 | 2026-12-21 / Matheus Rodrigues | HTTP; Development; MVP; Specific | Incluído nesta conferência |
+| `backend/src/config/environment.js` | Valida a configuração local de execução. | 0.8.1 | Matheus Rodrigues | 2026-12-15 | 2026-12-17 / Matheus Rodrigues | Infrastructure; Development; MVP; Adaptable | Já localizado |
+| `backend/src/core/audit/repository.js` | Persistência da auditoria. | 0.15.0 | Matheus Rodrigues | 2026-12-17 | 2026-12-18 / Matheus Rodrigues | Infrastructure; Development; MVP; Specific | Incluído nesta conferência |
+| `backend/src/core/audit/sanitizer.js` | Projeção segura de eventos. | 0.20.1 | Matheus Rodrigues | 2026-12-17 | 2026-12-22 / Matheus Rodrigues | Domain; Development; MVP; Specific | Já localizado |
+| `backend/src/core/audit/service.js` | Entrega de eventos. | 0.8.0 | Matheus Rodrigues | 2026-12-17 | 2026-12-17 / Matheus Rodrigues | Application; Development; MVP; Specific | Incluído nesta conferência |
+| `backend/src/core/database/connections.js` | Ciclo de conexão isolado por empresa registrada. | 0.2.0 | Matheus Rodrigues | 2026-12-16 | 2026-12-16 / Matheus Rodrigues | Infrastructure; Development; MVP; Adaptable | Incluído nesta conferência |
+| `backend/src/core/http/contract.js` | Validar contratos de entrada. | 0.3.0 | Matheus Rodrigues | 2026-12-16 | 2026-12-16 / Matheus Rodrigues | Infrastructure; Development; MVP; Adaptable | Incluído nesta conferência |
+| `backend/src/core/http/policy.js` | Aplicar política HTTP local. | 0.3.0 | Matheus Rodrigues | 2026-12-16 | 2026-12-16 / Matheus Rodrigues | Infrastructure; Development; MVP; Adaptable | Incluído nesta conferência |
+| `backend/src/core/http/problem.js` | Retorna Problem Details sem expor informações internas. | 0.3.0 | Matheus Rodrigues | 2026-12-15 | 2026-12-16 / Matheus Rodrigues | Infrastructure; Development; MVP; Reusable | Já localizado |
+| `backend/src/core/technical/grantRepository.js` | Autorizações atômicas. | 0.8.2 | Matheus Rodrigues | 2026-12-17 | 2026-12-17 / Matheus Rodrigues | Infrastructure; Development; MVP; Specific | Incluído nesta conferência |
+| `backend/src/core/technical/grants.js` | Autorizações de uso único. | 0.8.2 | Matheus Rodrigues | 2026-12-17 | 2026-12-17 / Matheus Rodrigues | Domain; Development; MVP; Specific | Incluído nesta conferência |
+| `backend/src/core/technical/mfa.js` | Ativação e verificação do autenticador. | 0.8.1 | Matheus Rodrigues | 2026-12-17 | 2026-12-17 / Matheus Rodrigues | Security; Development; MVP; Specific | Incluído nesta conferência |
+| `backend/src/core/technical/operations.js` | Operações privilegiadas internas. | 0.8.2 | Matheus Rodrigues | 2026-12-17 | 2026-12-17 / Matheus Rodrigues | Application; Development; MVP; Specific | Incluído nesta conferência |
+| `backend/src/core/technical/recovery.js` | Códigos de recuperação. | 0.8.1 | Matheus Rodrigues | 2026-12-17 | 2026-12-17 / Matheus Rodrigues | Security; Development; MVP; Specific | Incluído nesta conferência |
+| `backend/src/core/technical/repository.js` | Identidades técnicas. | 0.8.1 | Matheus Rodrigues | 2026-12-17 | 2026-12-17 / Matheus Rodrigues | Infrastructure; Development; MVP; Specific | Incluído nesta conferência |
+| `backend/src/core/technical/service.js` | Ciclo da identidade interna. | 0.8.1 | Matheus Rodrigues | 2026-12-17 | 2026-12-17 / Matheus Rodrigues | Application; Development; MVP; Specific | Incluído nesta conferência |
+| `backend/src/core/tenancy/registry.js` | Valida registro empresarial local no servidor. | 0.2.0 | Matheus Rodrigues | 2026-12-16 | 2026-12-16 / Matheus Rodrigues | Infrastructure; Development; MVP; Adaptable | Incluído nesta conferência |
+| `backend/src/index.js` | Inicia servidor HTTP local e o encerra ao receber sinal. | 0.18.0-rc.3 | Matheus Rodrigues | 2026-12-15 | 2026-12-22 / Matheus Rodrigues | Infrastructure; Development; MVP; Specific | Já localizado |
+| `backend/src/people/absence.js` | Política de persistência de ausências | 0.19.0 | Matheus Rodrigues | 2026-12-21 | 2026-12-21 / Matheus Rodrigues | Application; Development; MVP; Specific | Incluído nesta conferência |
+| `backend/src/people/history.js` | Histórico individual por escopo | 0.19.1 | Matheus Rodrigues | 2026-12-21 | 2026-12-21 / Matheus Rodrigues | Application; Development; MVP; Specific | Incluído nesta conferência |
+| `backend/src/people/jobRightsResolver.js` | Resolver permissões profissionais atuais | 0.19.0-rc.1 | Matheus Rodrigues | 2026-12-19 | 2026-12-21 / Matheus Rodrigues | Application; Development; MVP; Specific | Incluído nesta conferência |
+| `backend/src/people/lifecycle.js` | Transições do ciclo profissional | 0.19.0 | Matheus Rodrigues | 2026-12-21 | 2026-12-21 / ERP Company (elaboração assistida) | Domain; Development — isolated draft, not connected to runtime; MVP; Specific | Incluído nesta conferência |
+| `backend/src/people/lifecycleAccess.js` | Efeitos de acesso conservadores nas transições profissionais | 0.19.0 | Matheus Rodrigues | 2026-12-21 | 2026-12-21 / Matheus Rodrigues | Application; Development — laboratory validation pending; MVP; Specific | Incluído nesta conferência |
+| `backend/src/people/model.js` | Cadastro e consulta de pessoas | 0.19.1 | Matheus Rodrigues | 2026-12-18 | 2026-12-21 / Matheus Rodrigues | Domain; Development; MVP; Specific | Incluído nesta conferência |
+| `backend/src/people/repository.js` | Cadastro e consulta de pessoas | 0.19.2 | Matheus Rodrigues | 2026-12-18 | 2026-12-22 / Matheus Rodrigues | Repository; Development; MVP; Specific | Incluído nesta conferência |
+| `backend/src/people/routes.js` | Cadastro e consulta de pessoas | 0.19.2 | Matheus Rodrigues | 2026-12-18 | 2026-12-22 / Matheus Rodrigues | HTTP; Development; MVP; Specific | Incluído nesta conferência |
+| `backend/src/people/work.js` | Vínculos profissionais e funções | 0.19.0 | Matheus Rodrigues | 2026-12-18 | 2026-12-21 / Matheus Rodrigues | Domain; Development; MVP; Specific | Incluído nesta conferência |
+| `backend/src/products/model.js` | Regras de produtos e recheios | 0.2.0 | Matheus Rodrigues | 2026-12-21 | 2026-12-22 / Matheus Rodrigues | Domain; Development; MVP; Specific | Já localizado |
+| `backend/src/products/repository.js` | Sequência empresarial e projeções por unidade | 0.2.0 | Matheus Rodrigues | 2026-12-21 | 2026-12-22 / Matheus Rodrigues | Data; Development; MVP; Specific | Já localizado |
+| `backend/src/products/routes.js` | Administração autenticada de produtos | 0.2.0 | Matheus Rodrigues | 2026-12-21 | 2026-12-22 / Matheus Rodrigues | HTTP; Development; MVP; Specific | Já localizado |
+| `backend/src/settings/model.js` | Preferências do estabelecimento e consulta de CEP | 0.12.0 | Matheus Rodrigues | 2026-12-17 | 2026-12-17 / Matheus Rodrigues | Domain; Development; MVP; Specific | Incluído nesta conferência |
+| `backend/src/settings/postal.js` | Preferências do estabelecimento e consulta de CEP | 0.12.0 | Matheus Rodrigues | 2026-12-17 | 2026-12-17 / Matheus Rodrigues | Service; Development; MVP; Specific | Incluído nesta conferência |
+| `backend/src/settings/repository.js` | Preferências do estabelecimento e consulta de CEP | 0.12.0 | Matheus Rodrigues | 2026-12-17 | 2026-12-17 / Matheus Rodrigues | Data; Development; MVP; Specific | Incluído nesta conferência |
+| `backend/src/settings/routes.js` | Preferências do estabelecimento e consulta de CEP | 0.14.0 | Matheus Rodrigues | 2026-12-17 | 2026-12-18 / Matheus Rodrigues | HTTP; Development; MVP; Specific | Incluído nesta conferência |
+| `backend/tests/absenceIntegration.test.js` | Testes do vínculo e persistência de ausências | 0.19.0 | Matheus Rodrigues | 2026-12-21 | 2026-12-21 / Matheus Rodrigues | Tests; Development; MVP; Specific | Incluído nesta conferência |
+| `backend/tests/accountCreation.test.js` | Testes das permissões iniciais da conta | 0.18.0-rc.2 | Matheus Rodrigues | 2026-12-18 | 2026-12-18 / Matheus Rodrigues | Tests; Development; MVP; Adaptable | Incluído nesta conferência |
+| `backend/tests/audit.test.js` | Testes de auditoria. | 0.8.0 | Matheus Rodrigues | 2026-12-17 | 2026-12-17 / Matheus Rodrigues | Test; Development; MVP; Specific | Incluído nesta conferência |
+| `backend/tests/auth.test.js` | Testes de sessão e HTTP. | 0.11.0 | Matheus Rodrigues | 2026-12-16 | 2026-12-17 / Matheus Rodrigues | Test; Development; MVP; Adaptable | Incluído nesta conferência |
+| `backend/tests/authorization.test.js` | Testes de permissões. | 0.12.1 | Matheus Rodrigues | 2026-12-17 | 2026-12-21 / Matheus Rodrigues | Test; Development; MVP; Specific | Já localizado |
+| `backend/tests/catalogs.test.js` | Categorias e funções por unidade | 0.19.0-rc.1 | Matheus Rodrigues | 2026-12-17 | 2026-12-21 / ERP Company (elaboração assistida) | Tests; Development; MVP; Specific | Incluído nesta conferência |
+| `backend/tests/config.test.js` | Testa validação e leitura do ambiente. | 0.1.0 | Matheus Rodrigues | 2026-12-15 | 2026-12-15 / Matheus Rodrigues | Test; Development; MVP; Adaptable | Já localizado |
+| `backend/tests/database.test.js` | Testes unitários de registro e ciclo com clientes injetados. | 0.2.0 | Matheus Rodrigues | 2026-12-16 | 2026-12-16 / Matheus Rodrigues | Test; Development; MVP; Adaptable | Incluído nesta conferência |
+| `backend/tests/devices.test.js` | Testes do ciclo de dispositivos. | 0.8.0 | Matheus Rodrigues | 2026-12-17 | 2026-12-17 / Matheus Rodrigues | Test; Development; MVP; Specific | Incluído nesta conferência |
+| `backend/tests/grants.test.js` | Testes de autorização. | 0.8.2 | Matheus Rodrigues | 2026-12-17 | 2026-12-17 / Matheus Rodrigues | Test; Development; MVP; Specific | Incluído nesta conferência |
+| `backend/tests/http.test.js` | Testa a aplicação Express real por HTTP local. | 0.2.0 | Matheus Rodrigues | 2026-12-15 | 2026-12-16 / Matheus Rodrigues | Test; Development; MVP; Adaptable | Já localizado |
+| `backend/tests/individualHistory.test.js` | Testes de histórico por escopo | 0.19.1 | Matheus Rodrigues | 2026-12-21 | 2026-12-21 / Matheus Rodrigues | Test; Development; MVP; Specific | Incluído nesta conferência |
+| `backend/tests/lifecycle.test.js` | Testes do domínio do ciclo profissional | 0.19.0 | Matheus Rodrigues | 2026-12-21 | 2026-12-21 / ERP Company (elaboração assistida) | Tests; Development — isolated draft; MVP; Specific | Incluído nesta conferência |
+| `backend/tests/managedAccount.test.js` | Regressão de contas gerenciadas e mudança de função | 0.19.0 | ERP Company (elaboração assistida) | 2026-12-19 | 2026-12-21 / Matheus Rodrigues | Tests; Development; Test; Specific | Incluído nesta conferência |
+| `backend/tests/people.test.js` | Cadastro e consulta de pessoas | 0.19.1 | Matheus Rodrigues | 2026-12-18 | 2026-12-18 / Matheus Rodrigues | Tests; Development; MVP; Specific | Incluído nesta conferência |
+| `backend/tests/policy.test.js` | Verificar política HTTP. | 0.3.0 | Matheus Rodrigues | 2026-12-16 | 2026-12-16 / Matheus Rodrigues | Test; Development; MVP; Adaptable | Incluído nesta conferência |
+| `backend/tests/problem.test.js` | Testa contrato de erros sem vazamento. | 0.1.0 | Matheus Rodrigues | 2026-12-15 | 2026-12-15 / Matheus Rodrigues | Test; Development; MVP; Reusable | Já localizado |
+| `backend/tests/products.test.js` | Regras de produto e contratos do repositório | 0.2.0 | Matheus Rodrigues | 2026-12-21 | 2026-12-22 / Matheus Rodrigues | Tests; Development; Test; Specific | Já localizado |
+| `backend/tests/qaLabFixtures.test.js` | Verificações de contrato do laboratório | 0.19.2 | Matheus Rodrigues | 2026-12-21 | 2026-12-22 / Matheus Rodrigues | Tests; Development; Test; Specific | Incluído nesta conferência |
+| `backend/tests/qaProductFixtures.test.js` | Contratos dos exemplos isolados | 0.2.0 | Matheus Rodrigues | 2026-12-21 | 2026-12-22 / Matheus Rodrigues | Test; Development; Test; Specific | Já localizado |
+| `backend/tests/settings.test.js` | Preferências do estabelecimento e consulta de CEP | 0.12.0 | Matheus Rodrigues | 2026-12-17 | 2026-12-17 / Matheus Rodrigues | Tests; Development; MVP; Specific | Incluído nesta conferência |
+| `backend/tests/technical.test.js` | Testes da identidade técnica. | 0.8.1 | Matheus Rodrigues | 2026-12-17 | 2026-12-17 / Matheus Rodrigues | Test; Development; MVP; Specific | Incluído nesta conferência |
+| `docs/pdf/ARCHITECTURE.pdf` | PDF histórico (não atualizado nesta revisão) | — | — | — | — / — | — | Incluído nesta conferência |
+| `docs/pdf/BASELINE_COMMIT17.pdf` | PDF histórico (não atualizado nesta revisão) | — | — | — | — / — | — | Incluído nesta conferência |
+| `docs/pdf/CHANGELOG.pdf` | PDF histórico (não atualizado nesta revisão) | — | — | — | — / — | — | Incluído nesta conferência |
+| `docs/pdf/CODING_STANDARDS.pdf` | PDF histórico (não atualizado nesta revisão) | — | — | — | — / — | — | Incluído nesta conferência |
+| `docs/pdf/CONTRIBUTING.pdf` | PDF histórico (não atualizado nesta revisão) | — | — | — | — / — | — | Incluído nesta conferência |
+| `docs/pdf/FILE_REGISTRY.pdf` | PDF histórico (não atualizado nesta revisão) | — | — | — | — / — | — | Incluído nesta conferência |
+| `docs/pdf/README.pdf` | PDF histórico (não atualizado nesta revisão) | — | — | — | — / — | — | Incluído nesta conferência |
+| `docs/pdf/REFERENCES_INDEX.pdf` | PDF histórico (não atualizado nesta revisão) | — | — | — | — / — | — | Incluído nesta conferência |
+| `docs/pdf/REQUIREMENTS.pdf` | PDF histórico (não atualizado nesta revisão) | — | — | — | — / — | — | Incluído nesta conferência |
+| `docs/pdf/ROADMAP.pdf` | PDF histórico (não atualizado nesta revisão) | — | — | — | — / — | — | Incluído nesta conferência |
+| `docs/printing/ERPCompany_Printing_Docs_v0.1.1/README.md` | Acervo de impressão / referência histórica, não executado | — | — | — | — / — | — | Incluído nesta conferência |
+| `docs/printing/ERPCompany_Printing_Docs_v0.1.1/README.pdf` | Acervo de impressão / referência histórica, não executado | — | — | — | — / — | — | Incluído nesta conferência |
+| `docs/printing/ERPCompany_Printing_Docs_v0.1.1/docs/printing/CERTIFICATION_GUIDE.md` | Acervo de impressão / referência histórica, não executado | — | — | — | — / — | — | Incluído nesta conferência |
+| `docs/printing/ERPCompany_Printing_Docs_v0.1.1/docs/printing/CERTIFICATION_GUIDE.pdf` | Acervo de impressão / referência histórica, não executado | — | — | — | — / — | — | Incluído nesta conferência |
+| `docs/printing/ERPCompany_Printing_Docs_v0.1.1/docs/printing/CHANGELOG.md` | Acervo de impressão / referência histórica, não executado | — | — | — | — / — | — | Incluído nesta conferência |
+| `docs/printing/ERPCompany_Printing_Docs_v0.1.1/docs/printing/CHANGELOG.pdf` | Acervo de impressão / referência histórica, não executado | — | — | — | — / — | — | Incluído nesta conferência |
+| `docs/printing/ERPCompany_Printing_Docs_v0.1.1/docs/printing/PRINTING_SETUP.md` | Acervo de impressão / referência histórica, não executado | — | — | — | — / — | — | Incluído nesta conferência |
+| `docs/printing/ERPCompany_Printing_Docs_v0.1.1/docs/printing/PRINTING_SETUP.pdf` | Acervo de impressão / referência histórica, não executado | — | — | — | — / — | — | Incluído nesta conferência |
+| `docs/printing/ERPCompany_Printing_Docs_v0.1.1/docs/printing/PRINTING_TEST_REPORT.md` | Acervo de impressão / referência histórica, não executado | — | — | — | — / — | — | Incluído nesta conferência |
+| `docs/printing/ERPCompany_Printing_Docs_v0.1.1/docs/printing/PRINTING_TEST_REPORT.pdf` | Acervo de impressão / referência histórica, não executado | — | — | — | — / — | — | Incluído nesta conferência |
+| `docs/printing/ERPCompany_Printing_Docs_v0.1.1/docs/printing/TROUBLESHOOTING.md` | Acervo de impressão / referência histórica, não executado | — | — | — | — / — | — | Incluído nesta conferência |
+| `docs/printing/ERPCompany_Printing_Docs_v0.1.1/docs/printing/TROUBLESHOOTING.pdf` | Acervo de impressão / referência histórica, não executado | — | — | — | — / — | — | Incluído nesta conferência |
+| `docs/printing/ERPCompany_Printing_Docs_v0.1.1/evidence/FoodManager-CA-Propria-T01 (1).prn` | Acervo de impressão / referência histórica, não executado | — | — | — | — / — | — | Incluído nesta conferência |
+| `docs/printing/ERPCompany_Printing_Docs_v0.1.1/evidence/FoodManager-CA-Propria-T01 (2).prn` | Acervo de impressão / referência histórica, não executado | — | — | — | — / — | — | Incluído nesta conferência |
+| `docs/printing/ERPCompany_Printing_Docs_v0.1.1/evidence/FoodManager-CA-Propria-T01.prn` | Acervo de impressão / referência histórica, não executado | — | — | — | — / — | — | Incluído nesta conferência |
+| `docs/printing/ERPCompany_Printing_Docs_v0.1.1/evidence/FoodManager-T08-Assinado.prn` | Acervo de impressão / referência histórica, não executado | — | — | — | — / — | — | Incluído nesta conferência |
+| `docs/printing/ERPCompany_Printing_Docs_v0.1.1/evidence/FoodManager-T08-Via01-Producao.prn` | Acervo de impressão / referência histórica, não executado | — | — | — | — / — | — | Incluído nesta conferência |
+| `docs/printing/ERPCompany_Printing_Docs_v0.1.1/evidence/FoodManager-T08-Via02-Cliente.prn` | Acervo de impressão / referência histórica, não executado | — | — | — | — / — | — | Incluído nesta conferência |
+| `docs/printing/ERPCompany_Printing_Docs_v0.1.1/evidence/FoodManager_T05_Acentuacao.bin` | Acervo de impressão / referência histórica, não executado | — | — | — | — / — | — | Incluído nesta conferência |
+| `docs/printing/ERPCompany_Printing_Docs_v0.1.1/evidence/FoodManager_T06_Icones.bin` | Acervo de impressão / referência histórica, não executado | — | — | — | — / — | — | Incluído nesta conferência |
+| `docs/printing/ERPCompany_Printing_Docs_v0.1.1/evidence/FoodManager_T06_Icones.prn` | Acervo de impressão / referência histórica, não executado | — | — | — | — / — | — | Incluído nesta conferência |
+| `docs/printing/ERPCompany_Printing_Docs_v0.1.1/evidence/FoodManager_T07_DuasVias_Sequencia.bin` | Acervo de impressão / referência histórica, não executado | — | — | — | — / — | — | Incluído nesta conferência |
+| `docs/printing/ERPCompany_Printing_Docs_v0.1.1/evidence/FoodManager_T07_DuasVias_Sequencia.prn` | Acervo de impressão / referência histórica, não executado | — | — | — | — / — | — | Incluído nesta conferência |
+| `docs/printing/ERPCompany_Printing_Docs_v0.1.1/evidence/FoodManager_T07_Via01.prn` | Acervo de impressão / referência histórica, não executado | — | — | — | — / — | — | Incluído nesta conferência |
+| `docs/printing/ERPCompany_Printing_Docs_v0.1.1/evidence/FoodManager_T07_Via01_Producao.bin` | Acervo de impressão / referência histórica, não executado | — | — | — | — / — | — | Incluído nesta conferência |
+| `docs/printing/ERPCompany_Printing_Docs_v0.1.1/evidence/FoodManager_T07_Via02.prn` | Acervo de impressão / referência histórica, não executado | — | — | — | — / — | — | Incluído nesta conferência |
+| `docs/printing/ERPCompany_Printing_Docs_v0.1.1/evidence/FoodManager_T07_Via02_Cliente.bin` | Acervo de impressão / referência histórica, não executado | — | — | — | — / — | — | Incluído nesta conferência |
+| `docs/printing/ERPCompany_Printing_Docs_v0.1.1/evidence/FoodManager_Teste_03_Hex.prn` | Acervo de impressão / referência histórica, não executado | — | — | — | — / — | — | Incluído nesta conferência |
+| `docs/printing/ERPCompany_Printing_Docs_v0.1.1/evidence/FoodManager_Teste_04_Binario.prn` | Acervo de impressão / referência histórica, não executado | — | — | — | — / — | — | Incluído nesta conferência |
+| `docs/printing/ERPCompany_Printing_Docs_v0.1.1/evidence/MANIFEST.md` | Acervo de impressão / referência histórica, não executado | — | — | — | — / — | — | Incluído nesta conferência |
+| `docs/printing/ERPCompany_Printing_Docs_v0.1.1/evidence/MANIFEST.pdf` | Acervo de impressão / referência histórica, não executado | — | — | — | — / — | — | Incluído nesta conferência |
+| `docs/printing/ERPCompany_Printing_Docs_v0.1.1/evidence/QZ Tray Raw Print(1).prn` | Acervo de impressão / referência histórica, não executado | — | — | — | — / — | — | Incluído nesta conferência |
+| `docs/printing/ERPCompany_Printing_Docs_v0.1.1/evidence/QZ Tray Raw Print.prn` | Acervo de impressão / referência histórica, não executado | — | — | — | — / — | — | Incluído nesta conferência |
+| `docs/printing/ERPCompany_Printing_Docs_v0.1.1/evidence/t09-self-test.txt` | Acervo de impressão / referência histórica, não executado | — | — | — | — / — | — | Incluído nesta conferência |
+| `docs/printing/ERPCompany_Printing_Docs_v0.1.1/poc/FoodManager_0708_CertificadoProprio.cjs` | Acervo de impressão / referência histórica, não executado | — | — | — | — / — | — | Incluído nesta conferência |
+| `docs/printing/ERPCompany_Printing_Docs_v0.1.1/poc/FoodManager_SEG04_AssinaturaInvalida.cjs` | Acervo de impressão / referência histórica, não executado | — | — | — | — / — | — | Incluído nesta conferência |
+| `docs/printing/ERPCompany_Printing_Docs_v0.1.1/poc/FoodManager_T08_Assinador.cjs` | Acervo de impressão / referência histórica, não executado | — | — | — | — / — | — | Incluído nesta conferência |
+| `docs/printing/ERPCompany_Printing_Docs_v0.1.1/poc/FoodManager_T08_Assinador_v2.cjs` | Acervo de impressão / referência histórica, não executado | — | — | — | — / — | — | Incluído nesta conferência |
+| `docs/printing/ERPCompany_Printing_Docs_v0.1.1/poc/FoodManager_T08_DuasVias.cjs` | Acervo de impressão / referência histórica, não executado | — | — | — | — / — | — | Incluído nesta conferência |
+| `docs/printing/ERPCompany_Printing_Docs_v0.1.1/poc/FoodManager_T09_Fila.cjs` | Acervo de impressão / referência histórica, não executado | — | — | — | — / — | — | Incluído nesta conferência |
+| `docs/printing/ERPCompany_Printing_Docs_v0.1.1/poc/README.md` | Acervo de impressão / referência histórica, não executado | — | — | — | — / — | — | Incluído nesta conferência |
+| `docs/printing/ERPCompany_Printing_Docs_v0.1.1/poc/README.pdf` | Acervo de impressão / referência histórica, não executado | — | — | — | — / — | — | Incluído nesta conferência |
+| `docs/references/00_GOVERNANCA_E_PROCESSO.md` | Referência histórica versionada | — | — | — | — / — | — | Incluído nesta conferência |
+| `docs/references/ERP_Company_Documentacao_Mestre_2026-12-15.md` | Referência histórica versionada | — | — | — | — / — | — | Incluído nesta conferência |
+| `docs/references/FoodManager_Contexto_Mestre.md` | Referência histórica versionada | — | — | — | — / — | — | Incluído nesta conferência |
+| `docs/references/FoodManager_Contexto_Retomada_2026-12-15.md` | Referência histórica versionada | — | — | — | — / — | — | Incluído nesta conferência |
+| `docs/references/FoodManager_Mapa_Modulos_v1.0.md` | Referência histórica versionada | — | — | — | — / — | — | Incluído nesta conferência |
+| `docs/references/INDEX.md` | Referência histórica versionada | — | — | — | — / — | — | Já localizado |
+| `docs/requirements/REQUIREMENTS.md` | Documentação versionada | — | — | — | — / — | — | Já localizado |
+| `docs/validation/BASELINE_COMMIT17.md` | Evidência histórica, preservar original | — | — | — | — / — | — | Já localizado |
+| `docs/validation/COMMIT19.md` | Evidência histórica, preservar original | — | — | — | — / — | — | Já localizado |
+| `docs/validation/COMMIT20.md` | Evidência histórica, preservar original | — | — | — | — / — | — | Incluído nesta conferência |
+| `docs/validation/MANIFEST_COMMIT18.sha256` | Evidência histórica, preservar original | — | — | — | — / — | — | Incluído nesta conferência |
+| `docs/validation/MANIFEST_COMMIT19.sha256` | Evidência histórica, preservar original | — | — | — | — / — | — | Incluído nesta conferência |
+| `docs/validation/commit18-baseline-build.txt` | Evidência histórica, preservar original | — | — | — | — / — | — | Incluído nesta conferência |
+| `docs/validation/commit18-baseline-lint.txt` | Evidência histórica, preservar original | — | — | — | — / — | — | Incluído nesta conferência |
+| `docs/validation/commit18-baseline-tests.txt` | Evidência histórica, preservar original | — | — | — | — / — | — | Incluído nesta conferência |
+| `docs/validation/commit19-backend-check.txt` | Evidência histórica, preservar original | — | — | — | — / — | — | Incluído nesta conferência |
+| `docs/validation/commit19-backend-http.txt` | Evidência histórica, preservar original | — | — | — | — / — | — | Incluído nesta conferência |
+| `docs/validation/commit19-backend-install.txt` | Evidência histórica, preservar original | — | — | — | — / — | — | Incluído nesta conferência |
+| `docs/validation/commit19-backend-unit.txt` | Evidência histórica, preservar original | — | — | — | — / — | — | Incluído nesta conferência |
+| `docs/validation/commit19-frontend-build.txt` | Evidência histórica, preservar original | — | — | — | — / — | — | Incluído nesta conferência |
+| `docs/validation/commit19-frontend-lint.txt` | Evidência histórica, preservar original | — | — | — | — / — | — | Incluído nesta conferência |
+| `docs/validation/commit19-frontend-tests.txt` | Evidência histórica, preservar original | — | — | — | — / — | — | Incluído nesta conferência |
+| `frontend/.gitignore` | Regras de exclusão do Git | — | — | — | — / — | — | Já localizado |
+| `frontend/README.md` | Interface local e testes integrados | 1.9.1 | ERP Company (elaboração assistida) | 2026-12-18 | 2026-12-22 / Matheus Rodrigues | Documentation; Development; MVP; Adaptable | Incluído nesta conferência |
+| `frontend/eslint.config.js` | Regras de análise estática. | 1.0.1 | Matheus Rodrigues | unknown / desconhecida | 2026-12-21 / Matheus Rodrigues | Infrastructure; Development; MVP; Adaptable | Já localizado |
+| `frontend/index.html` | Arquivo versionado; metadados não confirmados | — | — | — | — / — | — | Já localizado |
+| `frontend/package-lock.json` | Lockfile gerado pelo npm, não editar manualmente | 0.19.1 | — | — | — / — | — | Já localizado |
+| `frontend/package.json` | Manifesto de dependências e scripts | 0.19.1 | — | — | — / — | — | Já localizado |
+| `frontend/public/foodmanager.svg` | Ativo visual versionado | — | — | — | — / — | — | Incluído nesta conferência |
+| `frontend/src/App.css` | Estilos da aplicação. | 1.2.2 | Matheus Rodrigues | unknown / desconhecida | 2026-12-21 / Matheus Rodrigues | UI; Development; MVP; Specific | Já localizado |
+| `frontend/src/App.jsx` | Layout principal e navegação. | 1.2.0 | Matheus Rodrigues | unknown / desconhecida | 2026-12-16 / Matheus Rodrigues | UI; Development; MVP; Specific | Já localizado |
+| `frontend/src/components/global/charts/BreakdownDonut.jsx` | Gráfico de distribuição. | unknown / desconhecida | Matheus Rodrigues | unknown / desconhecida | 2026-12-16 / Matheus Rodrigues | UI; Development; MVP; Reusable | Já localizado |
+| `frontend/src/components/global/charts/CashFlowChart.jsx` | Gráfico de fluxo de caixa. | 1.0.0 | Matheus Rodrigues | unknown / desconhecida | 2026-12-21 / Matheus Rodrigues | UI; Development; MVP; Reusable | Já localizado |
+| `frontend/src/components/global/feedback/NotFound.jsx` | Mensagem de rota inexistente. | unknown / desconhecida | Matheus Rodrigues | unknown / desconhecida | 2026-12-16 / Matheus Rodrigues | UI; Development; MVP; Reusable | Já localizado |
+| `frontend/src/components/global/feedback/PendingModulePage.jsx` | Página de módulo pendente. | unknown / desconhecida | Matheus Rodrigues | unknown / desconhecida | 2026-12-16 / Matheus Rodrigues | UI; Development; MVP; Reusable | Já localizado |
+| `frontend/src/components/global/feedback/UnderConstruction.jsx` | Funcionalidade em desenvolvimento. | unknown / desconhecida | Matheus Rodrigues | unknown / desconhecida | 2026-12-16 / Matheus Rodrigues | UI; Development; MVP; Reusable | Já localizado |
+| `frontend/src/components/global/filters/FilterBar.jsx` | Controles de filtros. | unknown / desconhecida | Matheus Rodrigues | unknown / desconhecida | 2026-12-16 / Matheus Rodrigues | UI; Development; MVP; Reusable | Já localizado |
+| `frontend/src/components/global/indicators/StatCard.jsx` | Cartão de indicador. | unknown / desconhecida | Matheus Rodrigues | unknown / desconhecida | 2026-12-16 / Matheus Rodrigues | UI; Development; MVP; Reusable | Já localizado |
+| `frontend/src/components/global/indicators/indicatorFormat.js` | Formatação de indicadores. | unknown / desconhecida | Matheus Rodrigues | unknown / desconhecida | 2026-12-16 / Matheus Rodrigues | UI; Development; MVP; Reusable | Já localizado |
+| `frontend/src/components/global/layout/PageHeader.jsx` | Cabeçalho de página. | unknown / desconhecida | Matheus Rodrigues | unknown / desconhecida | 2026-12-16 / Matheus Rodrigues | UI; Development; MVP; Reusable | Já localizado |
+| `frontend/src/components/global/layout/SectionCard.jsx` | Contêiner de seção. | unknown / desconhecida | Matheus Rodrigues | unknown / desconhecida | 2026-12-16 / Matheus Rodrigues | UI; Development; MVP; Reusable | Já localizado |
+| `frontend/src/components/global/tables/Pagination.jsx` | Controles de paginação. | unknown / desconhecida | Matheus Rodrigues | unknown / desconhecida | 2026-12-16 / Matheus Rodrigues | UI; Development; MVP; Reusable | Já localizado |
+| `frontend/src/features/auth/context/AuthContext.jsx` | Autenticação web local | 1.3.1 | Matheus Rodrigues | 2026-12-16 | 2026-12-21 / Matheus Rodrigues | Application; Development; MVP; Specific | Já localizado |
+| `frontend/src/features/auth/pages/Devices.jsx` | Controle de sessão e dispositivos | 1.3.0 | Matheus Rodrigues | 2026-12-17 | 2026-12-17 / Matheus Rodrigues | UI; Development; MVP; Specific | Incluído nesta conferência |
+| `frontend/src/features/auth/pages/FirstAccess.jsx` | Autenticação web local | 1.1.1 | Matheus Rodrigues | 2026-12-16 | 2026-12-17 / Matheus Rodrigues | UI; Development; MVP; Specific | Incluído nesta conferência |
+| `frontend/src/features/auth/pages/Login.jsx` | Autenticação web local | 1.3.0 | Matheus Rodrigues | 2026-12-16 | 2026-12-17 / Matheus Rodrigues | UI; Development; MVP; Specific | Incluído nesta conferência |
+| `frontend/src/features/auth/services/accessRules.js` | Validação de acesso | 1.1.1 | Matheus Rodrigues | 2026-12-17 | 2026-12-17 / Matheus Rodrigues | Service; Development; MVP; Specific | Incluído nesta conferência |
+| `frontend/src/features/auth/services/authApi.js` | Cliente de autenticação web | 1.3.0 | Matheus Rodrigues | 2026-12-17 | 2026-12-17 / Matheus Rodrigues | Service; Development; MVP; Specific | Incluído nesta conferência |
+| `frontend/src/features/auth/services/authDemo.js` | Demonstração de acesso em desenvolvimento | 1.0.0 | Matheus Rodrigues | 2026-12-16 | 2026-12-16 / Matheus Rodrigues | Service; Development; MVP; Specific | Incluído nesta conferência |
+| `frontend/src/features/auth/services/pageAccess.js` | Navegação por acesso | 1.4.0 | Matheus Rodrigues | 2026-12-17 | 2026-12-18 / Matheus Rodrigues | Service; Development; MVP; Specific | Incluído nesta conferência |
+| `frontend/src/features/auth/services/session.js` | Controle de sessão e dispositivos | 1.3.0 | Matheus Rodrigues | 2026-12-17 | 2026-12-17 / Matheus Rodrigues | Service; Development; MVP; Specific | Incluído nesta conferência |
+| `frontend/src/features/auth/styles/auth.css` | Autenticação web local | 1.3.1 | Matheus Rodrigues | 2026-12-16 | 2026-12-21 / Matheus Rodrigues | UI; Development; MVP; Specific | Incluído nesta conferência |
+| `frontend/src/features/financial/components/FinancialAccountCard.jsx` | Resumo da conta. | unknown / desconhecida | Matheus Rodrigues | unknown / desconhecida | 2026-12-16 / Matheus Rodrigues | UI; Development; MVP; Adaptable | Já localizado |
+| `frontend/src/features/financial/components/FinancialAccountDrawer.jsx` | Formulário de conta. | unknown / desconhecida | Matheus Rodrigues | unknown / desconhecida | 2026-12-16 / Matheus Rodrigues | UI; Development; MVP; Adaptable | Já localizado |
+| `frontend/src/features/financial/components/FinancialCategoryDrawer.jsx` | Formulário de categoria. | unknown / desconhecida | Matheus Rodrigues | unknown / desconhecida | 2026-12-16 / Matheus Rodrigues | UI; Development; MVP; Adaptable | Já localizado |
+| `frontend/src/features/financial/components/FinancialCategorySettings.jsx` | Configuração de categorias. | unknown / desconhecida | Matheus Rodrigues | unknown / desconhecida | 2026-12-16 / Matheus Rodrigues | UI; Development; MVP; Adaptable | Já localizado |
+| `frontend/src/features/financial/components/FinancialLaunchDrawer.css` | Estilos de lançamento financeiro. | 1.0.0 | Matheus Rodrigues | unknown / desconhecida | 2026-12-21 / Matheus Rodrigues | UI; Development; MVP; Adaptable | Já localizado |
+| `frontend/src/features/financial/components/FinancialLaunchDrawer.jsx` | Formulário de lançamento. | 1.0.0 | Matheus Rodrigues | unknown / desconhecida | 2026-12-17 / Matheus Rodrigues | UI; Development; MVP; Adaptable | Já localizado |
+| `frontend/src/features/financial/components/FinancialSectionPlaceholder.jsx` | Seção financeira pendente. | unknown / desconhecida | Matheus Rodrigues | unknown / desconhecida | 2026-12-16 / Matheus Rodrigues | UI; Development; MVP; Adaptable | Já localizado |
+| `frontend/src/features/financial/components/FinancialSettlementDrawer.jsx` | Formulário de baixa. | unknown / desconhecida | Matheus Rodrigues | unknown / desconhecida | 2026-12-16 / Matheus Rodrigues | UI; Development; MVP; Adaptable | Já localizado |
+| `frontend/src/features/financial/components/FinancialTabs.jsx` | Abas do financeiro. | 1.2.0 | Matheus Rodrigues | unknown / desconhecida | 2026-12-16 / Matheus Rodrigues | UI; Development; MVP; Adaptable | Já localizado |
+| `frontend/src/features/financial/components/FinancialTransferDrawer.jsx` | Formulário de transferência. | unknown / desconhecida | Matheus Rodrigues | unknown / desconhecida | 2026-12-16 / Matheus Rodrigues | UI; Development; MVP; Adaptable | Já localizado |
+| `frontend/src/features/financial/config/financialSections.js` | Seções financeiras. | unknown / desconhecida | Matheus Rodrigues | unknown / desconhecida | 2026-12-16 / Matheus Rodrigues | UI; Development; MVP; Adaptable | Já localizado |
+| `frontend/src/features/financial/data/accountSession.js` | Contas em memória. | 1.2.0 | Matheus Rodrigues | unknown / desconhecida | 2026-12-16 / Matheus Rodrigues | Domain; Development; MVP; Adaptable | Já localizado |
+| `frontend/src/features/financial/data/categoryCatalog.js` | Catálogo de categorias. | 1.0.0 | Matheus Rodrigues | unknown / desconhecida | 2026-12-17 / Matheus Rodrigues | Domain; Development; MVP; Adaptable | Já localizado |
+| `frontend/src/features/financial/data/categorySession.js` | Categorias em memória. | 1.2.0 | Matheus Rodrigues | unknown / desconhecida | 2026-12-16 / Matheus Rodrigues | Domain; Development; MVP; Adaptable | Já localizado |
+| `frontend/src/features/financial/data/financialEvolution.js` | Evolução financeira. | unknown / desconhecida | Matheus Rodrigues | unknown / desconhecida | 2026-12-16 / Matheus Rodrigues | Domain; Development; MVP; Adaptable | Já localizado |
+| `frontend/src/features/financial/data/financialLaunchesDemo.js` | Lançamentos demonstrativos. | unknown / desconhecida | Matheus Rodrigues | unknown / desconhecida | 2026-12-16 / Matheus Rodrigues | Domain; Development; MVP; Adaptable | Já localizado |
+| `frontend/src/features/financial/data/financialOverviewDemo.js` | Visão geral financeira demonstrativa. | unknown / desconhecida | Matheus Rodrigues | unknown / desconhecida | 2026-12-16 / Matheus Rodrigues | Domain; Development; MVP; Adaptable | Já localizado |
+| `frontend/src/features/financial/data/launchFilters.js` | Filtros de lançamentos. | unknown / desconhecida | Matheus Rodrigues | unknown / desconhecida | 2026-12-16 / Matheus Rodrigues | Domain; Development; MVP; Adaptable | Já localizado |
+| `frontend/src/features/financial/data/launchSession.js` | Lançamentos em memória. | 1.3.0 | Matheus Rodrigues | unknown / desconhecida | 2026-12-17 / Matheus Rodrigues | Domain; Development; MVP; Adaptable | Já localizado |
+| `frontend/src/features/financial/data/launchValidation.js` | Validação de lançamentos. | unknown / desconhecida | Matheus Rodrigues | unknown / desconhecida | 2026-12-16 / Matheus Rodrigues | Domain; Development; MVP; Adaptable | Já localizado |
+| `frontend/src/features/financial/data/movements.js` | Movimentações de contas. | unknown / desconhecida | Matheus Rodrigues | unknown / desconhecida | 2026-12-16 / Matheus Rodrigues | Domain; Development; MVP; Adaptable | Já localizado |
+| `frontend/src/features/financial/data/obligations.js` | Contas a pagar e a receber. | unknown / desconhecida | Matheus Rodrigues | unknown / desconhecida | 2026-12-16 / Matheus Rodrigues | Domain; Development; MVP; Adaptable | Já localizado |
+| `frontend/src/features/financial/hooks/useAccountSession.js` | Hook de estado das contas. | unknown / desconhecida | Matheus Rodrigues | unknown / desconhecida | 2026-12-16 / Matheus Rodrigues | Application; Development; MVP; Adaptable | Já localizado |
+| `frontend/src/features/financial/hooks/useCategorySession.js` | Hook de estado das categorias. | unknown / desconhecida | Matheus Rodrigues | unknown / desconhecida | 2026-12-16 / Matheus Rodrigues | Application; Development; MVP; Adaptable | Já localizado |
+| `frontend/src/features/financial/hooks/useLaunchSession.js` | Hook de estado dos lançamentos. | unknown / desconhecida | Matheus Rodrigues | unknown / desconhecida | 2026-12-16 / Matheus Rodrigues | Application; Development; MVP; Adaptable | Já localizado |
+| `frontend/src/features/financial/pages/FinanceIndex.jsx` | Navegação por acesso | 1.2.0 | Matheus Rodrigues | 2026-12-17 | 2026-12-17 / Matheus Rodrigues | UI; Development; MVP; Specific | Incluído nesta conferência |
+| `frontend/src/features/financial/pages/FinancialAccounts.jsx` | Contas e caixas. | unknown / desconhecida | Matheus Rodrigues | unknown / desconhecida | 2026-12-16 / Matheus Rodrigues | UI; Development; MVP; Adaptable | Já localizado |
+| `frontend/src/features/financial/pages/FinancialEvolution.jsx` | Tela de evolução financeira. | unknown / desconhecida | Matheus Rodrigues | unknown / desconhecida | 2026-12-16 / Matheus Rodrigues | UI; Development; MVP; Adaptable | Já localizado |
+| `frontend/src/features/financial/pages/FinancialGeneral.jsx` | Layout do financeiro. | unknown / desconhecida | Matheus Rodrigues | unknown / desconhecida | 2026-12-16 / Matheus Rodrigues | UI; Development; MVP; Adaptable | Já localizado |
+| `frontend/src/features/financial/pages/FinancialLaunches.jsx` | Lançamentos financeiros. | 1.3.0 | Matheus Rodrigues | unknown / desconhecida | 2026-12-17 / Matheus Rodrigues | UI; Development; MVP; Adaptable | Já localizado |
+| `frontend/src/features/financial/pages/FinancialMovements.jsx` | Extrato e transferências. | unknown / desconhecida | Matheus Rodrigues | unknown / desconhecida | 2026-12-16 / Matheus Rodrigues | UI; Development; MVP; Adaptable | Já localizado |
+| `frontend/src/features/financial/pages/FinancialObligations.jsx` | Tela de contas a pagar e a receber. | 1.2.0 | Matheus Rodrigues | unknown / desconhecida | 2026-12-16 / Matheus Rodrigues | UI; Development; MVP; Adaptable | Já localizado |
+| `frontend/src/features/financial/pages/FinancialOverview.jsx` | Visão geral financeira. | unknown / desconhecida | Matheus Rodrigues | unknown / desconhecida | 2026-12-16 / Matheus Rodrigues | UI; Development; MVP; Adaptable | Já localizado |
+| `frontend/src/features/financial/routes/financialRoutes.jsx` | Rotas financeiras. | 1.2.0 | Matheus Rodrigues | unknown / desconhecida | 2026-12-16 / Matheus Rodrigues | Application; Development; MVP; Adaptable | Já localizado |
+| `frontend/src/features/home/components/CashFlowChart.jsx` | Gráfico de fluxo de caixa. | unknown / desconhecida | Matheus Rodrigues | unknown / desconhecida | 2026-12-16 / Matheus Rodrigues | UI; Development; MVP; Specific | Já localizado |
+| `frontend/src/features/home/components/PaymentBreakdown.jsx` | Distribuição por meio de pagamento. | unknown / desconhecida | Matheus Rodrigues | unknown / desconhecida | 2026-12-16 / Matheus Rodrigues | UI; Development; MVP; Specific | Já localizado |
+| `frontend/src/features/home/data/dashboardDemo.js` | Dados demonstrativos do painel. | 1.0.0 | Matheus Rodrigues | unknown / desconhecida | 2026-12-21 / Matheus Rodrigues | Domain; Development; MVP; Specific | Já localizado |
+| `frontend/src/features/home/pages/Home.jsx` | Painel inicial. | 1.2.1 | Matheus Rodrigues | unknown / desconhecida | 2026-12-21 / Matheus Rodrigues | UI; Development; MVP; Specific | Já localizado |
+| `frontend/src/features/people/Account.jsx` | Criação, vinculação e gerenciamento de contas de acesso | 1.3.1 | Matheus Rodrigues | 2026-12-18 | 2026-12-21 / Matheus Rodrigues | UI; Development; MVP; Specific | Incluído nesta conferência |
+| `frontend/src/features/people/Editor.jsx` | Cadastro e consulta de pessoas | 1.0.0 | Matheus Rodrigues | 2026-12-18 | 2026-12-18 / Matheus Rodrigues | UI; Development; MVP; Specific | Incluído nesta conferência |
+| `frontend/src/features/people/History.jsx` | Histórico individual somente leitura | 0.19.1 | Matheus Rodrigues | 2026-12-21 | 2026-12-21 / Matheus Rodrigues | UI; Development; MVP; Specific | Incluído nesta conferência |
+| `frontend/src/features/people/LifecyclePanel.jsx` | Situação e diálogos do ciclo profissional | 0.19.1 | Matheus Rodrigues | 2026-12-21 | 2026-12-21 / Matheus Rodrigues | UI; Development; MVP; Specific | Incluído nesta conferência |
+| `frontend/src/features/people/People.jsx` | Cadastro, consulta de pessoas e vinculação de contas | 1.7.2 | Matheus Rodrigues | 2026-12-18 | 2026-12-22 / Matheus Rodrigues | UI; Development; MVP; Specific | Incluído nesta conferência |
+| `frontend/src/features/people/Work.jsx` | Vínculos profissionais e funções | 1.3.2 | Matheus Rodrigues | 2026-12-18 | 2026-12-21 / Matheus Rodrigues | UI; Development; MVP; Specific | Incluído nesta conferência |
+| `frontend/src/features/people/WorkDialog.jsx` | Diálogo profissional com proteção de alterações | 0.19.0 | Matheus Rodrigues | 2026-12-21 | 2026-12-21 / ERP Company (elaboração assistida) | UI; Development; MVP; Specific | Incluído nesta conferência |
+| `frontend/src/features/people/WorkFields.jsx` | Campos reutilizáveis do vínculo profissional | 0.19.0 | Matheus Rodrigues | 2026-12-21 | 2026-12-21 / Matheus Rodrigues | UI; Development; MVP; Specific | Incluído nesta conferência |
+| `frontend/src/features/people/historyModel.js` | Filtros e projeção de relatório | 0.19.1 | Matheus Rodrigues | 2026-12-21 | 2026-12-21 / Matheus Rodrigues | Domain; Development; MVP; Specific | Incluído nesta conferência |
+| `frontend/src/features/people/lifecycleModel.js` | Contrato visual do ciclo profissional | 0.19.0 | Matheus Rodrigues | 2026-12-21 | 2026-12-21 / Matheus Rodrigues | Domain; Development; MVP; Specific | Incluído nesta conferência |
+| `frontend/src/features/people/model.js` | Cadastro, consulta de pessoas e vinculação de contas | 1.6.2 | Matheus Rodrigues | 2026-12-18 | 2026-12-22 / Matheus Rodrigues | Domain; Development; MVP; Specific | Incluído nesta conferência |
+| `frontend/src/features/people/people.css` | Cadastro, consulta de pessoas e vinculação de contas | 1.7.2 | Matheus Rodrigues | 2026-12-18 | 2026-12-22 / Matheus Rodrigues | UI; Development; MVP; Specific | Incluído nesta conferência |
+| `frontend/src/features/products/ProductPresentation.jsx` | Componentes visuais compartilhados | 0.1.0 | Matheus Rodrigues | 2026-12-21 | 2026-12-21 / Matheus Rodrigues | UI; Development; MVP; Specific | Já localizado |
+| `frontend/src/features/products/ProductsIntegrated.jsx` | Gestão persistente de produtos | 0.2.0 | Matheus Rodrigues | 2026-12-21 | 2026-12-22 / Matheus Rodrigues | UI; Development; MVP; Specific | Já localizado |
+| `frontend/src/features/products/ProductsPreview.jsx` | Telas interativas do catálogo no QA | 0.1.2 | Matheus Rodrigues | 2026-12-21 | 2026-12-21 / Matheus Rodrigues | UI; Experimental; QA only; Specific | Já localizado |
+| `frontend/src/features/products/integratedModel.js` | Projeção e rascunhos de produtos persistentes | 0.2.0 | Matheus Rodrigues | 2026-12-21 | 2026-12-22 / Matheus Rodrigues | Domain; Development; MVP; Specific | Já localizado |
+| `frontend/src/features/products/previewModel.js` | Catálogo fictício e regras da prévia | 0.1.1 | Matheus Rodrigues | 2026-12-21 | 2026-12-21 / Matheus Rodrigues | Domain; Experimental; QA only; Specific | Já localizado |
+| `frontend/src/features/products/productDisplay.js` | Auxiliares de apresentação | 0.1.0 | Matheus Rodrigues | 2026-12-21 | 2026-12-21 / Matheus Rodrigues | UI; Development; MVP; Specific | Já localizado |
+| `frontend/src/features/products/products.css` | Estilos responsivos de produtos integrados e da prévia | 0.1.2 | Matheus Rodrigues | 2026-12-21 | 2026-12-22 / Matheus Rodrigues | UI; Development; MVP; Specific | Já localizado |
+| `frontend/src/features/products/productsApi.js` | API de produtos na mesma origem | 0.2.0 | Matheus Rodrigues | 2026-12-21 | 2026-12-22 / Matheus Rodrigues | Service; Development; MVP; Specific | Já localizado |
+| `frontend/src/features/settings/components/CatalogPanel.jsx` | Categorias e funções por unidade | 1.5.0 | Matheus Rodrigues | 2026-12-17 | 2026-12-21 / ERP Company (elaboração assistida) | UI; Development; MVP; Specific | Incluído nesta conferência |
+| `frontend/src/features/settings/components/JobRights.jsx` | Conjuntos de permissões por função | 1.0.0 | Matheus Rodrigues | 2026-12-18 | 2026-12-18 / Matheus Rodrigues | UI; Development; MVP; Specific | Incluído nesta conferência |
+| `frontend/src/features/settings/components/PaymentPanel.jsx` | Meios de pagamento e maquininhas | 1.0.0 | Matheus Rodrigues | 2026-12-18 | 2026-12-18 / Matheus Rodrigues | UI; Development; MVP; Specific | Incluído nesta conferência |
+| `frontend/src/features/settings/components/PostalCode.jsx` | Preferências do estabelecimento e consulta de CEP | 1.1.0 | Matheus Rodrigues | 2026-12-17 | 2026-12-18 / Matheus Rodrigues | UI; Development; MVP; Specific | Incluído nesta conferência |
+| `frontend/src/features/settings/components/Preferences.jsx` | Prévia local de configurações | 1.1.0 | Matheus Rodrigues | 2026-12-17 | 2026-12-17 / Matheus Rodrigues | UI; Development; MVP; Specific | Incluído nesta conferência |
+| `frontend/src/features/settings/components/catalogs.css` | Categorias e funções por unidade | 1.0.1 | Matheus Rodrigues | 2026-12-17 | 2026-12-21 / Matheus Rodrigues | UI; Development; MVP; Specific | Incluído nesta conferência |
+| `frontend/src/features/settings/components/jobRights.css` | Conjuntos de permissões por função | 1.0.1 | Matheus Rodrigues | 2026-12-18 | 2026-12-21 / Matheus Rodrigues | UI; Development; MVP; Specific | Incluído nesta conferência |
+| `frontend/src/features/settings/components/payments.css` | Meios de pagamento e maquininhas | 1.0.1 | Matheus Rodrigues | 2026-12-18 | 2026-12-21 / Matheus Rodrigues | UI; Development; MVP; Specific | Incluído nesta conferência |
+| `frontend/src/features/settings/pages/SettingsPage.jsx` | Configurações da aplicação. | 1.5.0 | Matheus Rodrigues | unknown / desconhecida | 2026-12-18 / Matheus Rodrigues | UI; Development; MVP; Specific | Já localizado |
+| `frontend/src/features/settings/pages/settings.css` | Prévia local de configurações | 1.0.1 | Matheus Rodrigues | 2026-12-17 | 2026-12-21 / Matheus Rodrigues | UI; Development; MVP; Specific | Incluído nesta conferência |
+| `frontend/src/features/settings/services/api.js` | Preferências do estabelecimento e consulta de CEP | 1.0.0 | Matheus Rodrigues | 2026-12-17 | 2026-12-17 / Matheus Rodrigues | Service; Development; MVP; Specific | Incluído nesta conferência |
+| `frontend/src/features/settings/services/catalogs.js` | Categorias e funções por unidade | 1.1.0 | Matheus Rodrigues | 2026-12-17 | 2026-12-18 / Matheus Rodrigues | Service; Development; MVP; Specific | Incluído nesta conferência |
+| `frontend/src/features/settings/services/demo.js` | Prévia local de configurações | 1.1.0 | Matheus Rodrigues | 2026-12-17 | 2026-12-17 / Matheus Rodrigues | Data; Development; MVP; Specific | Incluído nesta conferência |
+| `frontend/src/features/settings/services/jobRights.js` | Conjuntos de permissões por função | 1.0.0 | Matheus Rodrigues | 2026-12-18 | 2026-12-18 / Matheus Rodrigues | Service; Development; MVP; Specific | Incluído nesta conferência |
+| `frontend/src/features/settings/services/payments.js` | Meios de pagamento e maquininhas | 1.0.0 | Matheus Rodrigues | 2026-12-18 | 2026-12-18 / Matheus Rodrigues | Service; Development; MVP; Specific | Incluído nesta conferência |
+| `frontend/src/features/settings/utils/rules.js` | Prévia local de configurações | 1.1.0 | Matheus Rodrigues | 2026-12-17 | 2026-12-17 / Matheus Rodrigues | Domain; Development; MVP; Specific | Incluído nesta conferência |
+| `frontend/src/index.css` | Estilos globais. | unknown / desconhecida | Matheus Rodrigues | unknown / desconhecida | 2026-12-16 / Matheus Rodrigues | UI; Development; MVP; Specific | Já localizado |
+| `frontend/src/layouts/components/Header.jsx` | Cabeçalho da aplicação. | 1.3.0 | Matheus Rodrigues | unknown / desconhecida | 2026-12-17 / Matheus Rodrigues | UI; Development; MVP; Adaptable | Já localizado |
+| `frontend/src/layouts/components/Sidebar.jsx` | Navegação lateral. | 1.2.0 | Matheus Rodrigues | unknown / desconhecida | 2026-12-16 / Matheus Rodrigues | UI; Development; MVP; Adaptable | Já localizado |
+| `frontend/src/layouts/components/navigation.js` | Links de navegação. | 1.5.0 | Matheus Rodrigues | unknown / desconhecida | 2026-12-21 / Matheus Rodrigues | Application; Development; MVP; Adaptable | Já localizado |
+| `frontend/src/main.jsx` | Inicialização do React. | unknown / desconhecida | Matheus Rodrigues | unknown / desconhecida | 2026-12-16 / Matheus Rodrigues | Application; Development; MVP; Specific | Já localizado |
+| `frontend/src/routes/router.jsx` | Rotas da aplicação. | 1.11.1 | Matheus Rodrigues | unknown / desconhecida | 2026-12-22 / Matheus Rodrigues | Application; Development; MVP; Specific | Já localizado |
+| `frontend/src/theme/system.js` | Tema do Chakra. | 1.0.1 | Matheus Rodrigues | unknown / desconhecida | 2026-12-21 / Matheus Rodrigues | UI; Development; MVP; Adaptable | Já localizado |
+| `frontend/src/utils/pagination.js` | Cálculos de paginação. | unknown / desconhecida | Matheus Rodrigues | unknown / desconhecida | 2026-12-16 / Matheus Rodrigues | Domain; Development; MVP; Reusable | Já localizado |
+| `frontend/tests/access-rules.test.mjs` | Validação de acesso | 1.1.1 | Matheus Rodrigues | 2026-12-17 | 2026-12-17 / Matheus Rodrigues | Tests; Development; MVP; Specific | Incluído nesta conferência |
+| `frontend/tests/account-session.test.mjs` | Testes de contas em memória. | unknown / desconhecida | Matheus Rodrigues | unknown / desconhecida | 2026-12-16 / Matheus Rodrigues | Test; Development; MVP; Adaptable | Já localizado |
+| `frontend/tests/accountLifecycle.test.mjs` | Contrato do ciclo de vida da conta | 1.0.0 | ERP Company (elaboração assistida) | 2026-12-19 | 2026-12-19 / ERP Company (elaboração assistida) | Tests; Development; Test; Specific | Incluído nesta conferência |
+| `frontend/tests/auth-api.test.mjs` | Testes do cliente web | 1.3.0 | Matheus Rodrigues | 2026-12-17 | 2026-12-17 / Matheus Rodrigues | Tests; Development; Test; Specific | Incluído nesta conferência |
+| `frontend/tests/auth-demo.test.mjs` | Demonstração de acesso em desenvolvimento | 1.0.1 | Matheus Rodrigues | 2026-12-16 | 2026-12-16 / Matheus Rodrigues | Tests; Development; MVP; Specific | Incluído nesta conferência |
+| `frontend/tests/catalogs.test.mjs` | Categorias e funções por unidade | 1.2.0 | Matheus Rodrigues | 2026-12-17 | 2026-12-18 / Matheus Rodrigues | Tests; Development; MVP; Specific | Incluído nesta conferência |
+| `frontend/tests/category-session.test.mjs` | Testes de categorias em memória. | unknown / desconhecida | Matheus Rodrigues | unknown / desconhecida | 2026-12-16 / Matheus Rodrigues | Test; Development; MVP; Adaptable | Já localizado |
+| `frontend/tests/dashboard-demo.test.mjs` | Testes de dados demonstrativos do painel. | unknown / desconhecida | Matheus Rodrigues | unknown / desconhecida | 2026-12-16 / Matheus Rodrigues | Test; Development; MVP; Adaptable | Já localizado |
+| `frontend/tests/financial-evolution.test.mjs` | Testes de evolução financeira. | unknown / desconhecida | Matheus Rodrigues | unknown / desconhecida | 2026-12-16 / Matheus Rodrigues | Test; Development; MVP; Adaptable | Já localizado |
+| `frontend/tests/financial-launches-demo.test.mjs` | Testes de lançamentos demonstrativos. | unknown / desconhecida | Matheus Rodrigues | unknown / desconhecida | 2026-12-16 / Matheus Rodrigues | Test; Development; MVP; Adaptable | Já localizado |
+| `frontend/tests/financial-overview-demo.test.mjs` | Testes de visão geral financeira demonstrativa. | unknown / desconhecida | Matheus Rodrigues | unknown / desconhecida | 2026-12-16 / Matheus Rodrigues | Test; Development; MVP; Adaptable | Já localizado |
+| `frontend/tests/financial-routes.test.mjs` | Testes de rotas financeiras. | unknown / desconhecida | Matheus Rodrigues | unknown / desconhecida | 2026-12-16 / Matheus Rodrigues | Test; Development; MVP; Adaptable | Já localizado |
+| `frontend/tests/financial-sections.test.mjs` | Testes de seções financeiras. | unknown / desconhecida | Matheus Rodrigues | unknown / desconhecida | 2026-12-16 / Matheus Rodrigues | Test; Development; MVP; Adaptable | Já localizado |
+| `frontend/tests/indicator-format.test.mjs` | Testes de formatação de indicadores. | unknown / desconhecida | Matheus Rodrigues | unknown / desconhecida | 2026-12-16 / Matheus Rodrigues | Test; Development; MVP; Adaptable | Já localizado |
+| `frontend/tests/individualHistory.test.mjs` | Testes de filtros e navegação do histórico | 0.19.1 | Matheus Rodrigues | 2026-12-21 | 2026-12-21 / Matheus Rodrigues | Test; Development; MVP; Specific | Incluído nesta conferência |
+| `frontend/tests/jobRights.test.mjs` | Conjuntos de permissões por função | 1.0.0 | Matheus Rodrigues | 2026-12-18 | 2026-12-18 / Matheus Rodrigues | Tests; Development; MVP; Specific | Incluído nesta conferência |
+| `frontend/tests/launch-filters.test.mjs` | Testes de filtros de lançamentos. | unknown / desconhecida | Matheus Rodrigues | unknown / desconhecida | 2026-12-16 / Matheus Rodrigues | Test; Development; MVP; Adaptable | Já localizado |
+| `frontend/tests/launch-session.test.mjs` | Testes de lançamentos em memória. | unknown / desconhecida | Matheus Rodrigues | unknown / desconhecida | 2026-12-16 / Matheus Rodrigues | Test; Development; MVP; Adaptable | Já localizado |
+| `frontend/tests/movements.test.mjs` | Testes de movimentações de contas. | unknown / desconhecida | Matheus Rodrigues | unknown / desconhecida | 2026-12-16 / Matheus Rodrigues | Test; Development; MVP; Adaptable | Já localizado |
+| `frontend/tests/navigation.test.mjs` | Testes de links de navegação. | 1.3.1 | Matheus Rodrigues | unknown / desconhecida | 2026-12-21 / Matheus Rodrigues | Test; Development; MVP; Adaptable | Já localizado |
+| `frontend/tests/obligations.test.mjs` | Testes de contas a pagar e a receber. | unknown / desconhecida | Matheus Rodrigues | unknown / desconhecida | 2026-12-16 / Matheus Rodrigues | Test; Development; MVP; Adaptable | Já localizado |
+| `frontend/tests/people.test.mjs` | Cadastro de pessoas, vínculos profissionais e ciclo de vida das contas | 1.4.0 | Matheus Rodrigues | 2026-12-18 | 2026-12-21 / ERP Company (elaboração assistida) | Tests; Development; MVP; Specific | Incluído nesta conferência |
+| `frontend/tests/productsIntegrated.test.mjs` | Contratos de produtos integrados | 0.2.0 | Matheus Rodrigues | 2026-12-21 | 2026-12-22 / Matheus Rodrigues | Test; Development; Test; Specific | Já localizado |
+| `frontend/tests/productsPreview.test.mjs` | Contratos de domínio do QA visual | 0.1.1 | Matheus Rodrigues | 2026-12-21 | 2026-12-21 / Matheus Rodrigues | Test; Experimental; QA only; Specific | Já localizado |
+| `frontend/tests/professionalLifecycle.test.mjs` | Testes do contrato visual do ciclo profissional | 0.19.0 | Matheus Rodrigues | 2026-12-21 | 2026-12-21 / Matheus Rodrigues | Test; Development; MVP; Specific | Incluído nesta conferência |
+| `frontend/tests/profileCards.test.mjs` | Estrutura independente dos cartões do perfil | 1.0.0 | Matheus Rodrigues | 2026-12-21 | 2026-12-21 / Matheus Rodrigues | Test; Development; MVP; Adaptable | Incluído nesta conferência |
+| `frontend/tests/profileNavigation.test.mjs` | Navegação de perfil e apresentação de permissões por função | 1.1.0 | ERP Company (elaboração assistida) | 2026-12-19 | 2026-12-21 / ERP Company (elaboração assistida) | Test; Development; MVP; Specific | Incluído nesta conferência |
+| `frontend/tests/settings.test.mjs` | Prévia local de configurações | 1.1.0 | Matheus Rodrigues | 2026-12-17 | 2026-12-17 / Matheus Rodrigues | Tests; Development; MVP; Specific | Incluído nesta conferência |
+| `frontend/tests/themePalette.test.mjs` | Verificações de regressão do tema visual. | 1.0.1 | Matheus Rodrigues | 2026-12-21 | 2026-12-22 / Matheus Rodrigues | Tests; Development; MVP; Adaptable | Incluído nesta conferência |
+| `frontend/vite.config.js` | Configuração de compilação do Vite. | unknown / desconhecida | Matheus Rodrigues | unknown / desconhecida | 2026-12-16 / Matheus Rodrigues | Infrastructure; Development; MVP; Adaptable | Já localizado |
+
+## 2. Situação dos commits e entregas
+
+O Git archive identifica o snapshot, não contém `.git` nem log completo. Hashes abaixo recuperados de relatórios Git anteriores e confirmação do responsável no chat. Não atribuir todos os arquivos de uma entrega a um hash individual sem `git show`/`git log -- <caminho>`. Ausência de confirmação não equivale a provar que nunca foi commitado.
+
+| Hash confirmado/disponível | Registro |
+|---|---|
+| `6bba665` | 31.3 acréscimos; teste aprovado por relato |
+| `f294562` | 31.2 frontend integrado; QA R18 |
+| `b71b3a3` | 31.1 backend de produtos |
+| `aa8f326` | prévia de cardápio e QA |
+| `b64cba8` | cartões de perfil |
+| `d778654` | histórico comercial restrito |
+| `1a00d9c` | Lab QA interativo |
+| `fb7dc48` | QA rápido |
+| `0365c1a` | histórico individual, anterior à restrição |
+| `90e6cfb` | ciclo profissional, 30.5.3/30.5.4 |
+| `3ab2db1` | padronização visual |
+| `d63a819` | 30.5.2; assunto de commit não comprova desligamento integral |
+| `440633e` | 30.5.1 equipe e funções acumuladas |
+| `cdd20f6` | 30.4.3 perfil individual |
+| `ea90a8e` | 30.4.2 gestão de contas |
+| `38e987a` | 30.4.1 criação de contas |
+| `724218e` | feat(funcoes): implementa conjuntos de permissões por função com histórico e simulação de acessos acumulados |
+| `506cc8a` | refactor(funcoes): remove central de parâmetros e perfil sugerido preservando vínculos e histórico |
+| `bf8ecc3` | refactor(funcoes): remove central de parâmetros e perfil sugerido preservando vínculos e histórico |
+| `d418c99` | feat(parametros): implementa central de parâmetros integrada ao cadastro de funções |
+| `c81b6b4` | feat(parametros): implementa API inicial de parâmetros por função com histórico e controle de acesso |
+| `558aeca` | feat(pessoas): implementa vínculos profissionais e funções por unidade |
+| `11b577d` | chore(versionamento): sincroniza versões do frontend e backend em 0.15.0 |
+| `8b78026` | feat(pessoas): adiciona cadastro, consulta e navegação de pessoas por unidade |
+| `f3d823f` | docs: atualiza documentação técnica do frontend e backend até o commit 29.2 |
+| `3e16119` | feat(configuracoes): implementa cadastro e gestão de meios de pagamento e terminais por unidade |
+| `6eac0dd` | feat(configuracoes): adiciona meios de pagamento e maquininhas por unidade |
+| `4ba6186` | feat(configuracoes): integra preferências por unidade, auditoria e consulta de CEP |
+| `9f91e05` | feat(configuracoes): adiciona demonstração de estabelecimento e preferências operacionais |
+| `42753db` | feat(auth): integrar atividade, expiração de sessões e autorização de navegadores |
+| `88a17f8` | feat(auth): protege rotas, menus e indicadores por permissão e unidade |
+| `b5842de` | fix(auth): aprimora validação de senhas, ativação e recuperação de conexão |
+| `d946f0b` | feat(auth): integra login real, primeiro acesso, sessões e logout ao frontend |
+| `95451f3` | feat(auth): implementa autorizações privilegiadas de uso único e recuperação administrativa assistida |
+| `aac8ed8` | feat(auth): implementa identidade técnica e autenticação multifator |
+| `5396d1e` | feat(audit): registra eventos de segurança por empresa e unidade |
+| `aead2d2` | feat(auth): implementa autorização e revogação de dispositivos por empresa e unidade |
+| `f87656c` | feat(auth): valida permissões por ação, empresa e unidade |
+| `976806a` | feat: implementa senhas provisórias e troca obrigatória no FoodManager |
+| `a89c440` | feat: implementa autenticação e sessões individuais por empresa no FoodManager |
+| `5197d6c` | fix: aprimora responsividade, validações e navegação por teclado no login |
+| `69d522d` | feat: implementa demonstração interativa de login e sessões do FoodManager |
+| `2338989` | chore: padroniza a identificação de autoria e responsabilidade técnica do código |
+| `d39a814` | chore: corrige o isolamento da pasta local de conferência da IA |
+| `05afedf` | chore: exclui a pasta local de conferência da IA do versionamento |
+| `6057265` | feat: implementa MongoDB e isolamento empresarial no FoodManager |
+| `9422f3e` | feat: implementa MongoDB e isolamento empresarial no FoodManager |
+| `8139a48` | feat: implementa a estrutura inicial do backend do FoodManager |
+| `2a14853` | docs: consolida a arquitetura, o roadmap e os padrões técnicos do FoodManager |
+| `53b887e` | feat: implementar evolução financeira e comparação entre períodos |
+| `f4533cb` | feat: implementar extrato financeiro, transferências e estornos |
+| `d1e3e6a` | feat: implementar contas a pagar e receber com liquidações parciais |
+| `ff7c3eb` | feat: implementar categorias e subcategorias financeiras dinâmicas |
+| `a2182c5` | feat: implementar cadastro de contas financeiras e conciliação de saldos |
+| `a20a226` | feat: implementar filtros avançados e paginação reutilizável |
+| `4a058d2` | feat: implementar painel lateral de lançamentos financeiros e testes |
+| `472d5ad` | feat: implementar listagem de lançamentos financeiros e testes |
+| `7388a30` | feat: implementar visão geral financeira com indicadores e gráficos |
+| `45b9e9d` | refactor: estruturar módulo financeiro e adicionar testes |
+| `05aaa0a` | feat: implementar visão geral e habilitar navegação dos módulos |
+| `96cbd05` | feat: criar componentes visuais reutilizáveis e testes |
+| `61414dc` | feat: implementar navegação e rotas do FoodManager |
+| `813d948` | feat: implementar navegação e rotas do FoodManager |
+| `467942e` | feat: implementar cabeçalho principal do FoodManager |
+| `247d6a4` | refactor: padronizar navbar com estrutura do DanceManager |
+| `284bf47` | feat: implementar menu lateral retrátil do FoodManager |
+| `a1679f0` | Merge da branch main (mensagem histórica; URL omitida) |
+| `6bb3498` | eat: criar estrutura inicial do frontend do FoodManager |
+| `b997744` | Create backend |
+
+**Pendências históricas e divergências:**
+
+- Commit 18 (documentação): relatório Git histórico contém `2a14853` (arquitetura, roadmap e padrões); Commit 19 (estrutura backend): `8139a48`. Os estados “autorizado”/“pendente” no inventário antigo são históricos. O lockfile backend existe no ZIP atual.
+- 30.4.2 e 30.5: pacotes intermediários, rascunhos e recuperação não equivalem a commits independentes; conservar evidências, sem presumir que cada incremento tenha sido aplicado.
+- `FoodManager_0.19.0_Frontend_Parcial_NAO_APLICAR.zip`, `FoodManager_30.5_Rascunho_Dominio_NAO_APLICAR.zip`: rascunhos/entregas parciais, não aplicar.
+- Pacote combinado `FoodManager_30.6_Gestao_Coletiva_Historico_Restrito_TESTE.zip` superado pela entrega restrita de histórico; sem confirmação de commit do pacote combinado. Gestão coletiva adiada.
+- R17 e correção Playwright do 31.2 integradas no fechamento `f294562`; não atribuir hash separado. R20 e 31.3 confirmados pelo responsável em `6bba665`; não duplicar registros de commit.
+- R21 não possui commit confirmado. Documentos README/CHANGELOG/ROADMAP antigos podem conter marcos históricos desatualizados; não representam o estado vigente; conteúdo não reescrito fora do escopo. PDFs e referências versionadas preservados.
+- Para recuperar alterações anteriores não comprovadas, usar relatório local `git log --all --oneline --date-order` e, para atribuição por arquivo, `git log --follow -- <caminho>`. Não fabricar commits ou datas.
+
+## 3. Controle de metadados R21 — regra vigente
+
+Até sete entradas de @history, incluindo a entrada nova; mais recente primeiro. Preservar todo excedente por caminho abaixo, mantendo os adendos antigos intactos. Conferência obrigatória de versão, datas, autor, modificador, responsabilidade bilíngue, escopo, camada, status, ERP, inventário, integridade e QA. A regra de cinco do adendo R17 está superada somente quanto ao limite. Histórico de arquivo não comprova commit.
+
+| Arquivo | Antes → Depois | Entradas anteriores → atuais | Excedentes arquivados | Tipo |
+|---|---|---|---|---|
+| `CODING_STANDARDS.md` | 1.0.0 → 1.0.1 | 1 → 2 | 0 | DOCS |
+| `FILE_REGISTRY.md` | 1.1.0 → 1.1.1 | 6 → 7 | 2 | DOCS |
+| `backend/README.md` | 1.19.1 → 1.19.2 | 24 → 7 | 18 | DOCS |
+| `backend/integration/lab27.js` | 0.19.1 → 0.19.2 | 13 → 7 | 7 | DOCS |
+| `backend/src/app.js` | 0.12.0 → 0.12.1 | 8 → 7 | 2 | DOCS |
+| `backend/src/auth/permissions.js` | 0.20.0 → 0.20.1 | 11 → 7 | 5 | DOCS |
+| `backend/src/auth/routes.js` | 0.19.1 → 0.19.2 | 11 → 7 | 5 | DOCS |
+| `backend/src/auth/service.js` | 0.19.1 → 0.19.2 | 21 → 7 | 15 | DOCS |
+| `backend/src/catalogs/repository.js` | 0.20.0 → 0.20.1 | 11 → 7 | 5 | DOCS |
+| `backend/src/core/audit/sanitizer.js` | 0.20.0 → 0.20.1 | 14 → 7 | 8 | DOCS |
+| `backend/src/index.js` | 0.18.0-rc.2 → 0.18.0-rc.3 | 9 → 7 | 3 | DOCS |
+| `backend/src/people/repository.js` | 0.19.1 → 0.19.2 | 10 → 7 | 4 | DOCS |
+| `backend/src/people/routes.js` | 0.19.1 → 0.19.2 | 10 → 7 | 4 | DOCS |
+| `backend/tests/qaLabFixtures.test.js` | 0.19.1 → 0.19.2 | 0 → 1 | 0 | DOCS |
+| `frontend/README.md` | 1.9.0 → 1.9.1 | 11 → 7 | 5 | DOCS |
+| `frontend/src/features/people/People.jsx` | 1.7.1 → 1.7.2 | 11 → 7 | 5 | DOCS |
+| `frontend/src/features/people/model.js` | 1.6.1 → 1.6.2 | 9 → 7 | 3 | DOCS |
+| `frontend/src/features/people/people.css` | 1.7.1 → 1.7.2 | 11 → 7 | 5 | DOCS |
+| `frontend/src/features/products/products.css` | 0.1.1 → 0.1.2 | 2 → 3 | 0 | FIX |
+| `frontend/src/routes/router.jsx` | 1.11.0 → 1.11.1 | 13 → 7 | 7 | DOCS |
+| `frontend/tests/themePalette.test.mjs` | 1.0.0 → 1.0.1 | 1 → 2 | 0 | TEST |
+
+### Excedentes de cabeçalho preservados — R21
+
+A seguir, entradas exatas retiradas dos cabeçalhos atuais para cumprir o novo limite (inclusive registros que já existiam nos adendos R17/R20; repetição histórica não significa novo evento). Não apagar versões anteriores; considerar caminho + conteúdo da entrada para deduplicação lógica.
+
+#### `FILE_REGISTRY.md`
+
+```text
+@history 2026-12-15 | 1.0.1 | ERP Company | DOCS | Commit 19 status / Registro do Commit 19
+@history 2026-12-15 | 1.0.0 | ERP Company | DOCS | Initial release / Primeira entrega documental
+```
+
+#### `backend/README.md`
+
+```text
+@history 2026-12-18 | 1.13.0 | ERP Company | DOCS | Parameter API / API de parâmetros
+@history 2026-12-18 | 1.12.0 | ERP Company | DOCS | Team assignments / Vínculos e funções por unidade
+@history 2026-12-18 | 1.11.1 | ERP Company | DOCS | Shared release version / Versão comum dos pacotes no 30.1.1
+@history 2026-12-18 | 1.11.0 | ERP Company | DOCS | People directory / Cadastro de pessoas, segurança e testes do 30.1
+@history 2026-12-18 | 1.10.0 | ERP Company | DOCS | Integrated guide through 29.2 / Guia integrado até o 29.2
+@history 2026-12-17 | 1.9.0 | ERP Company | DOCS | Scoped navigation / Navegação por acesso
+@history 2026-12-17 | 1.8.1 | ERP Company | DOCS | Login retest / Reteste de acesso
+@history 2026-12-17 | 1.8.0 | ERP Company | DOCS | Local web login / Acesso web local
+@history 2026-12-17 | 1.7.2 | ERP Company | DOCS | Single-use grants / Autorizações de uso único
+@history 2026-12-17 | 1.7.1 | ERP Company | DOCS | Internal MFA / MFA interno
+@history 2026-12-17 | 1.7.0 | ERP Company | DOCS | Persistent audit / Auditoria persistente
+@history 2026-12-17 | 1.6.0 | ERP Company | DOCS | Browser access / Acesso por navegador
+@history 2026-12-17 | 1.5.0 | ERP Company | DOCS | Permission decisions / Decisões de acesso
+@history 2026-12-16 | 1.4.0 | ERP Company | DOCS | Password lifecycle / Ciclo de senhas
+@history 2026-12-16 | 1.3.0 | ERP Company | DOCS | Local sessions / Sessões locais
+@history 2026-12-16 | 1.2.0 | ERP Company | DOCS | HTTP contracts / Contratos HTTP
+@history 2026-12-16 | 1.1.0 | ERP Company | DOCS | MongoDB test foundation / Fundação de teste MongoDB
+@history 2026-12-15 | 1.0.0 | ERP Company | DOCS | Initial release / Primeira entrega
+```
+
+#### `backend/integration/lab27.js`
+
+```text
+ * @history 2026-12-18 | 0.14.0 | Matheus Rodrigues | FEAT | Payment settings / Meios de pagamento e maquininhas
+ * @history 2026-12-17 | 0.13.0 | Matheus Rodrigues | FEAT | Unit catalogs / Categorias e funções por unidade
+ * @history 2026-12-17 | 0.12.0 | Matheus Rodrigues | FEAT | Persistent settings / Configurações persistentes e CEP
+ * @history 2026-12-17 | 0.11.0 | Matheus Rodrigues | FEAT | Session and browser access / Sessão e acesso do navegador
+ * @history 2026-12-17 | 0.10.0 | Matheus Rodrigues | FEAT | Scoped navigation / Rotas e menus por acesso
+ * @history 2026-12-17 | 0.9.1 | Matheus Rodrigues | FIX | Login QA / Ajustes de acesso após QA
+ * @history 2026-12-17 | 0.9.0 | Matheus Rodrigues | FEAT | Web login / Login web integrado
+```
+
+#### `backend/src/app.js`
+
+```text
+ * @history 2026-12-16 | 0.2.0 | Matheus Rodrigues | FEAT | Readiness / Prontidão
+ * @history 2026-12-15 | 0.1.0 | Matheus Rodrigues | INIT |
+ *          Initial backend foundation / Fundação inicial do backend
+```
+
+#### `backend/src/auth/permissions.js`
+
+```text
+ * @history 2026-12-17 | 0.12.0 | Matheus Rodrigues | FEAT | Persistent settings / Configurações persistentes e CEP
+ * @history 2026-12-17 | 0.10.0 | Matheus Rodrigues | FEAT | Scoped navigation / Rotas e menus por acesso
+ * @history 2026-12-17 | 0.8.0 | Matheus Rodrigues | FEAT | Persistent audit / Auditoria persistente
+ * @history 2026-12-17 | 0.7.0 | Matheus Rodrigues | FEAT | Device authorization / Autorização de dispositivos
+ * @history 2026-12-17 | 0.6.0 | Matheus Rodrigues | FEAT | Scoped authorization / Autorização por escopo
+```
+
+#### `backend/src/auth/routes.js`
+
+```text
+ * @history 2026-12-17 | 0.10.0 | Matheus Rodrigues | FEAT | Scoped navigation / Rotas e menus por acesso
+ * @history 2026-12-17 | 0.8.0 | Matheus Rodrigues | FEAT | Persistent audit / Auditoria persistente
+ * @history 2026-12-17 | 0.7.0 | Matheus Rodrigues | FEAT | Device authorization / Autorização de dispositivos
+ * @history 2026-12-16 | 0.5.0 | Matheus Rodrigues | FEAT | Password lifecycle / Ciclo de senhas
+ * @history 2026-12-16 | 0.4.0 | Matheus Rodrigues | FEAT | Local access and session middleware / Acesso local e middleware de sessão
+```
+
+#### `backend/src/auth/service.js`
+
+```text
+ * @history 2026-12-19 | 0.18.0-rc.2 | Matheus Rodrigues | FIX | Managed account lifecycle and target validation / Ciclo de vida das contas gerenciadas e validação do vínculo
+ * @history 2026-12-18 | 0.18.0-rc.2 | Matheus Rodrigues | FEAT | Managed account suspension and reactivation / Suspensão e reativação de contas gerenciadas
+ * @history 2026-12-18 | 0.18.0-rc.1 | Matheus Rodrigues | FEAT | Account creation / Criação de contas
+ * @history 2026-12-18 | 0.17.0 | Matheus Rodrigues | FEAT | Job permissions / Permissões por função
+ * @history 2026-12-18 | 0.16.0 | Matheus Rodrigues | FEAT | Team assignments / Vínculos e funções por unidade
+ * @history 2026-12-18 | 0.15.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
+ * @history 2026-12-17 | 0.12.0 | Matheus Rodrigues | FEAT | Persistent settings / Configurações persistentes e CEP
+ * @history 2026-12-17 | 0.11.0 | Matheus Rodrigues | FEAT | Session and browser access / Sessão e acesso do navegador
+ * @history 2026-12-17 | 0.10.0 | Matheus Rodrigues | FEAT | Scoped navigation / Rotas e menus por acesso
+ * @history 2026-12-17 | 0.8.2 | Matheus Rodrigues | FEAT | Single-use grants / Autorizações de uso único
+ * @history 2026-12-17 | 0.8.0 | Matheus Rodrigues | FEAT | Persistent audit / Auditoria persistente
+ * @history 2026-12-17 | 0.7.0 | Matheus Rodrigues | FEAT | Device authorization / Autorização de dispositivos
+ * @history 2026-12-17 | 0.6.0 | Matheus Rodrigues | FEAT | Scoped authorization / Autorização por escopo
+ * @history 2026-12-16 | 0.5.0 | Matheus Rodrigues | FEAT | Password lifecycle / Ciclo de senhas
+ * @history 2026-12-16 | 0.4.0 | Matheus Rodrigues | FEAT | Session lifecycle and sliding attempt window / Ciclo das sessões e janela móvel de tentativas
+```
+
+#### `backend/src/catalogs/repository.js`
+
+```text
+ * @history 2026-12-18 | 0.17.0-rc.3 | Matheus Rodrigues | REFACTOR | Retire parameter center / Retirar central e sugestão de perfil
+ * @history 2026-12-18 | 0.17.0-rc.1 | Matheus Rodrigues | FEAT | Parameter API / API de parâmetros por função
+ * @history 2026-12-18 | 0.16.0 | Matheus Rodrigues | FEAT | Team assignments / Vínculos e funções por unidade
+ * @history 2026-12-18 | 0.14.0 | Matheus Rodrigues | FEAT | Payment settings / Meios de pagamento e maquininhas
+ * @history 2026-12-17 | 0.13.0 | Matheus Rodrigues | FEAT | Unit catalogs / Categorias e funções por unidade
+```
+
+#### `backend/src/core/audit/sanitizer.js`
+
+```text
+ * @history 2026-12-18 | 0.16.0 | Matheus Rodrigues | FEAT | Team assignments / Vínculos e funções por unidade
+ * @history 2026-12-18 | 0.15.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
+ * @history 2026-12-17 | 0.13.0 | Matheus Rodrigues | FEAT | Unit catalogs / Categorias e funções por unidade
+ * @history 2026-12-17 | 0.12.0 | Matheus Rodrigues | FEAT | Persistent settings / Configurações persistentes e CEP
+ * @history 2026-12-17 | 0.10.0 | Matheus Rodrigues | FEAT | Scoped navigation / Rotas e menus por acesso
+ * @history 2026-12-17 | 0.8.2 | Matheus Rodrigues | FEAT | Single-use grants / Autorizações de uso único
+ * @history 2026-12-17 | 0.8.1 | Matheus Rodrigues | FEAT | Technical identity and MFA / Identidade técnica e MFA
+ * @history 2026-12-17 | 0.8.0 | Matheus Rodrigues | FEAT | Persistent audit / Auditoria persistente
+```
+
+#### `backend/src/index.js`
+
+```text
+ * @history 2026-12-16 | 0.4.0 | Matheus Rodrigues | FEAT | Bind server context / Vincular contexto do servidor
+ * @history 2026-12-16 | 0.2.0 | Matheus Rodrigues | FEAT | Database lifecycle / Ciclo do banco
+ * @history 2026-12-15 | 0.1.0 | Matheus Rodrigues | INIT |
+ *          Initial backend foundation / Fundação inicial do backend
+```
+
+#### `backend/src/people/repository.js`
+
+```text
+ * @history 2026-12-18 | 0.18.0-rc.2 | Matheus Rodrigues | FEAT | Account management status / Situação e gerenciamento de contas
+ * @history 2026-12-18 | 0.18.0-rc.1 | Matheus Rodrigues | FEAT | Account linking / Vinculação de contas de acesso
+ * @history 2026-12-18 | 0.16.0 | Matheus Rodrigues | FEAT | Team assignments / Vínculos e funções por unidade
+ * @history 2026-12-18 | 0.15.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
+```
+
+#### `backend/src/people/routes.js`
+
+```text
+ * @history 2026-12-18 | 0.18.0-rc.2 | Matheus Rodrigues | FEAT | Account management routes / Rotas de gerenciamento de contas
+ * @history 2026-12-18 | 0.18.0-rc.1 | Matheus Rodrigues | FEAT | Account creation and linking / Criação e vinculação de contas
+ * @history 2026-12-18 | 0.16.0 | Matheus Rodrigues | FEAT | Team assignments / Vínculos e funções por unidade
+ * @history 2026-12-18 | 0.15.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
+```
+
+#### `frontend/README.md`
+
+```text
+@history 2026-12-18 | 1.3.0 | ERP Company | DOCS | Parameter API / API de parâmetros
+@history 2026-12-18 | 1.2.0 | ERP Company | DOCS | Team assignments / Vínculos e funções por unidade
+@history 2026-12-18 | 1.1.1 | ERP Company | DOCS | Shared release version / Versão comum dos pacotes no 30.1.1
+@history 2026-12-18 | 1.1.0 | ERP Company | DOCS | People directory / Cadastro de pessoas, segurança e testes do 30.1
+@history 2026-12-18 | 1.0.0 | ERP Company | DOCS | Replace generic template / Substituição do modelo do Vite pelo guia do FoodManager
+```
+
+#### `frontend/src/features/people/People.jsx`
+
+```text
+ * @history 2026-12-19 | 1.3.1 | Matheus Rodrigues | FIX | Repeated tab navigation / Navegação repetida entre abas
+ * @history 2026-12-19 | 1.3.0 | Matheus Rodrigues | FIX | Account tab authorization and profile navigation / Autorização da aba de conta e navegação entre perfis
+ * @history 2026-12-18 | 1.2.0 | Matheus Rodrigues | FEAT | Account creation and linking / Criação e vinculação de contas
+ * @history 2026-12-18 | 1.1.0 | Matheus Rodrigues | FEAT | Team assignments / Vínculos e funções por unidade
+ * @history 2026-12-18 | 1.0.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
+```
+
+#### `frontend/src/features/people/model.js`
+
+```text
+ * @history 2026-12-18 | 1.2.0 | Matheus Rodrigues | FEAT | Account creation and linking / Criação e vinculação de contas
+ * @history 2026-12-18 | 1.1.0 | Matheus Rodrigues | FEAT | Team assignments / Vínculos e funções por unidade
+ * @history 2026-12-18 | 1.0.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
+```
+
+#### `frontend/src/features/people/people.css`
+
+```text
+ * @history 2026-12-19 | 1.4.0 | Matheus Rodrigues | FEAT | Sticky profile and access panel / Perfil fixo e painel de acesso
+ * @history 2026-12-19 | 1.3.0 | Matheus Rodrigues | FEAT | Account lifecycle styles and responsive actions / Estilos do ciclo de vida das contas e ações responsivas
+ * @history 2026-12-18 | 1.2.0 | Matheus Rodrigues | FEAT | Account creation and linking / Criação e vinculação de contas
+ * @history 2026-12-18 | 1.1.0 | Matheus Rodrigues | FEAT | Team assignments / Vínculos e funções por unidade
+ * @history 2026-12-18 | 1.0.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
+```
+
+#### `frontend/src/routes/router.jsx`
+
+```text
+ * @history 2026-12-17 | 1.5.0 | Matheus Rodrigues | FEAT | Unit catalogs / Categorias e funções por unidade
+ * @history 2026-12-17 | 1.4.0 | Matheus Rodrigues | FEAT | Persistent settings / Configurações persistentes e CEP
+ * @history 2026-12-17 | 1.3.0 | Matheus Rodrigues | FEAT | Settings demo / Demonstração de configurações
+ * @history 2026-12-17 | 1.2.0 | Matheus Rodrigues | FEAT | Scoped navigation / Rotas e menus por acesso
+ * @history 2026-12-17 | 1.1.0 | Matheus Rodrigues | FEAT | Web login / Login web integrado
+ * @history 2026-12-16 | unknown | Matheus Rodrigues | CHORE |
+ *          Identify code owner / Identificar responsável pelo código
+ * @history 2026-12-16 | 1.0.0 | Matheus Rodrigues | FEAT | Demo access / Acesso demonstrativo
+```
+
+### Lacunas de metadados fora da correção de cabeçalhos
+
+Os registros abaixo foram identificados na leitura do inventário, sem criar uma história anterior fictícia. Regularizar quando o arquivo for tocado em escopo autorizado.
+
+| Caminho | Observação |
+|---|---|
+| `backend/src/people/jobRightsResolver.js` | versão atual diverge da última entrada de histórico |
+| `frontend/src/components/global/charts/BreakdownDonut.jsx` | versão individual legada desconhecida; preservar sem inventar |
+| `frontend/src/components/global/feedback/NotFound.jsx` | versão individual legada desconhecida; preservar sem inventar |
+| `frontend/src/components/global/feedback/PendingModulePage.jsx` | versão individual legada desconhecida; preservar sem inventar |
+| `frontend/src/components/global/feedback/UnderConstruction.jsx` | versão individual legada desconhecida; preservar sem inventar |
+| `frontend/src/components/global/filters/FilterBar.jsx` | versão individual legada desconhecida; preservar sem inventar |
+| `frontend/src/components/global/indicators/StatCard.jsx` | versão individual legada desconhecida; preservar sem inventar |
+| `frontend/src/components/global/indicators/indicatorFormat.js` | versão individual legada desconhecida; preservar sem inventar |
+| `frontend/src/components/global/layout/PageHeader.jsx` | versão individual legada desconhecida; preservar sem inventar |
+| `frontend/src/components/global/layout/SectionCard.jsx` | versão individual legada desconhecida; preservar sem inventar |
+| `frontend/src/components/global/tables/Pagination.jsx` | versão individual legada desconhecida; preservar sem inventar |
+| `frontend/src/features/financial/components/FinancialAccountCard.jsx` | versão individual legada desconhecida; preservar sem inventar |
+| `frontend/src/features/financial/components/FinancialAccountDrawer.jsx` | versão individual legada desconhecida; preservar sem inventar |
+| `frontend/src/features/financial/components/FinancialCategoryDrawer.jsx` | versão individual legada desconhecida; preservar sem inventar |
+| `frontend/src/features/financial/components/FinancialCategorySettings.jsx` | versão individual legada desconhecida; preservar sem inventar |
+| `frontend/src/features/financial/components/FinancialSectionPlaceholder.jsx` | versão individual legada desconhecida; preservar sem inventar |
+| `frontend/src/features/financial/components/FinancialSettlementDrawer.jsx` | versão individual legada desconhecida; preservar sem inventar |
+| `frontend/src/features/financial/components/FinancialTransferDrawer.jsx` | versão individual legada desconhecida; preservar sem inventar |
+| `frontend/src/features/financial/config/financialSections.js` | versão individual legada desconhecida; preservar sem inventar |
+| `frontend/src/features/financial/data/financialEvolution.js` | versão individual legada desconhecida; preservar sem inventar |
+| `frontend/src/features/financial/data/financialLaunchesDemo.js` | versão individual legada desconhecida; preservar sem inventar |
+| `frontend/src/features/financial/data/financialOverviewDemo.js` | versão individual legada desconhecida; preservar sem inventar |
+| `frontend/src/features/financial/data/launchFilters.js` | versão individual legada desconhecida; preservar sem inventar |
+| `frontend/src/features/financial/data/launchValidation.js` | versão individual legada desconhecida; preservar sem inventar |
+| `frontend/src/features/financial/data/movements.js` | versão individual legada desconhecida; preservar sem inventar |
+| `frontend/src/features/financial/data/obligations.js` | versão individual legada desconhecida; preservar sem inventar |
+| `frontend/src/features/financial/hooks/useAccountSession.js` | versão individual legada desconhecida; preservar sem inventar |
+| `frontend/src/features/financial/hooks/useCategorySession.js` | versão individual legada desconhecida; preservar sem inventar |
+| `frontend/src/features/financial/hooks/useLaunchSession.js` | versão individual legada desconhecida; preservar sem inventar |
+| `frontend/src/features/financial/pages/FinancialAccounts.jsx` | versão individual legada desconhecida; preservar sem inventar |
+| `frontend/src/features/financial/pages/FinancialEvolution.jsx` | versão individual legada desconhecida; preservar sem inventar |
+| `frontend/src/features/financial/pages/FinancialGeneral.jsx` | versão individual legada desconhecida; preservar sem inventar |
+| `frontend/src/features/financial/pages/FinancialMovements.jsx` | versão individual legada desconhecida; preservar sem inventar |
+| `frontend/src/features/financial/pages/FinancialOverview.jsx` | versão individual legada desconhecida; preservar sem inventar |
+| `frontend/src/features/home/components/CashFlowChart.jsx` | versão individual legada desconhecida; preservar sem inventar |
+| `frontend/src/features/home/components/PaymentBreakdown.jsx` | versão individual legada desconhecida; preservar sem inventar |
+| `frontend/src/index.css` | versão individual legada desconhecida; preservar sem inventar |
+| `frontend/src/main.jsx` | versão individual legada desconhecida; preservar sem inventar |
+| `frontend/src/utils/pagination.js` | versão individual legada desconhecida; preservar sem inventar |
+| `frontend/tests/account-session.test.mjs` | versão individual legada desconhecida; preservar sem inventar |
+| `frontend/tests/category-session.test.mjs` | versão individual legada desconhecida; preservar sem inventar |
+| `frontend/tests/dashboard-demo.test.mjs` | versão individual legada desconhecida; preservar sem inventar |
+| `frontend/tests/financial-evolution.test.mjs` | versão individual legada desconhecida; preservar sem inventar |
+| `frontend/tests/financial-launches-demo.test.mjs` | versão individual legada desconhecida; preservar sem inventar |
+| `frontend/tests/financial-overview-demo.test.mjs` | versão individual legada desconhecida; preservar sem inventar |
+| `frontend/tests/financial-routes.test.mjs` | versão individual legada desconhecida; preservar sem inventar |
+| `frontend/tests/financial-sections.test.mjs` | versão individual legada desconhecida; preservar sem inventar |
+| `frontend/tests/indicator-format.test.mjs` | versão individual legada desconhecida; preservar sem inventar |
+| `frontend/tests/launch-filters.test.mjs` | versão individual legada desconhecida; preservar sem inventar |
+| `frontend/tests/launch-session.test.mjs` | versão individual legada desconhecida; preservar sem inventar |
+| `frontend/tests/movements.test.mjs` | versão individual legada desconhecida; preservar sem inventar |
+| `frontend/tests/obligations.test.mjs` | versão individual legada desconhecida; preservar sem inventar |
+| `frontend/vite.config.js` | versão individual legada desconhecida; preservar sem inventar |
+
+---
+
+## Inventário anterior integral — histórico (R20 e anteriores)
+
+O conteúdo a seguir é preservado como evidência, incluindo estados antigos, limites substituídos e duplicidades históricas. Para situação vigente, usar as seções R21 acima.
+
 # Inventário de arquivos e responsabilidades
 
 **ERP Company · FoodManager | Versão documental 1.0.1 | 15/12/2026**  

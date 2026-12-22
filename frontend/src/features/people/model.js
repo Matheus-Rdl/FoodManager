@@ -5,21 +5,19 @@
  * @description EN: People directory, personal records and account linking / PT: Cadastro, consulta de pessoas e vinculação de contas
  * @author Matheus Rodrigues
  * @created 2026-12-18
- * @lastModified 2026-12-21
+ * @lastModified 2026-12-22
  * @modifiedBy Matheus Rodrigues
- * @version 1.6.1
+ * @version 1.6.2
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-22 | 1.6.2 | Matheus Rodrigues | DOCS | Header history reconciliation / Conciliação do histórico do cabeçalho
  * @history 2026-12-21 | 1.6.1 | Matheus Rodrigues | FIX | Restrict commercial history / Restringir histórico comercial
  * @history 2026-12-21 | 1.6.0 | Matheus Rodrigues | FEAT | Individual history / Histórico individual
  * @history 2026-12-21 | 1.5.0 | ERP Company | FEAT | Team and combined permissions / Equipe e permissões acumuladas
  * @history 2026-12-19 | 1.4.0 | ERP Company | FEAT | Profile tabs and configured job permissions / Abas e permissões configuradas da função
  * @history 2026-12-19 | 1.3.1 | ERP Company | FIX | Restrict business account actions / Restringir operações comerciais de contas
  * @history 2026-12-19 | 1.3.0 | Matheus Rodrigues | FEAT | Account lifecycle management / Gerenciamento do ciclo de vida das contas
- * @history 2026-12-18 | 1.2.0 | Matheus Rodrigues | FEAT | Account creation and linking / Criação e vinculação de contas
- * @history 2026-12-18 | 1.1.0 | Matheus Rodrigues | FEAT | Team assignments / Vínculos e funções por unidade
- * @history 2026-12-18 | 1.0.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
  */
 
 const defaults = { job:'',accessFilter:'',query:'', filter:'all', sort:'name', size:10, page:0, scroll:0, cpf:'' }

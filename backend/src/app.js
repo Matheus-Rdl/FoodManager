@@ -6,21 +6,19 @@
  *              PT: Compõe a aplicação Express sem abrir uma porta.
  * @author Matheus Rodrigues
  * @created 2026-12-15
- * @lastModified 2026-12-17
+ * @lastModified 2026-12-22
  * @modifiedBy Matheus Rodrigues
- * @version 0.12.0
+ * @version 0.12.1
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-22 | 0.12.1 | Matheus Rodrigues | DOCS | Header history reconciliation / Conciliação do histórico do cabeçalho
  * @history 2026-12-17 | 0.12.0 | Matheus Rodrigues | FEAT | Persistent settings / Configurações persistentes e CEP
  * @history 2026-12-17 | 0.10.0 | Matheus Rodrigues | FEAT | Scoped navigation / Rotas e menus por acesso
  * @history 2026-12-17 | 0.9.1 | Matheus Rodrigues | FIX | Login QA / Ajustes de acesso após QA
  * @history 2026-12-17 | 0.9.0 | Matheus Rodrigues | FEAT | Web login / Login web integrado
  * @history 2026-12-16 | 0.4.0 | Matheus Rodrigues | FEAT | Mount authentication routes / Montar rotas de autenticação
  * @history 2026-12-16 | 0.3.0 | Matheus Rodrigues | FEAT | Compose HTTP controls / Integrar controles HTTP
- * @history 2026-12-16 | 0.2.0 | Matheus Rodrigues | FEAT | Readiness / Prontidão
- * @history 2026-12-15 | 0.1.0 | Matheus Rodrigues | INIT |
- *          Initial backend foundation / Fundação inicial do backend
  */
 
 import { requestContext, localOrigin, jsonBody } from './core/http/policy.js';

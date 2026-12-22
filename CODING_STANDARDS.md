@@ -5,18 +5,19 @@
 @description EN: Coding standards, metadata and conventions / PT: Padrões de código e documentação
 @author ERP Company (elaboração assistida; responsável pela aprovação: Cedeck Sylvain)
 @created 2026-12-15
-@lastModified 2026-12-15
-@modifiedBy ERP Company (elaboração assistida)
-@version 1.0.0
+@lastModified 2026-12-22
+@modifiedBy Matheus Rodrigues
+@version 1.0.1
 @status Development
 @scope Documentação do produto / Product documentation
 @erpCore Adaptable
+@history 2026-12-22 | 1.0.1 | Matheus Rodrigues | DOCS | Seven header history records / Sete registros de histórico no cabeçalho
 @history 2026-12-15 | 1.0.0 | ERP Company | DOCS | Initial release / Primeira entrega documental
 -->
 # Padrões de código e documentação
 
-**ERP Company · FoodManager | Versão documental 1.0.0 | 15/12/2026**  
-**Marco:** Commit 18 autorizado para elaboração; entrega documental, aplicação e commit local ainda não confirmados. A versão documental não é a versão 1.0.0 do software.
+**ERP Company · FoodManager | Versão documental 1.0.1 | 22/12/2026**  
+**Marco:** R21 — regra de sete históricos aprovada por Matheus Rodrigues em 22/12/2026. Base 6bba665; alteração documental candidata a QA, ainda sem commit. Versão documental independente da versão do software 0.19.1.
 
 ## 1. Regras de código
 
@@ -50,7 +51,7 @@ Obrigatória para novos arquivos de código/documentação e aplicada progressiv
  */
 ```
 
-O exemplo não é arquivo existente nem versão atribuída retroativamente. A versão é por arquivo, não a do produto. SemVer: MAJOR para quebra de contrato, MINOR para ampliação compatível, PATCH para correção; alterações documentais conforme impacto. Preservar criação e autoria original; atualização contém autor real e data. Histórico no cabeçalho: até cinco entradas, mais recente primeiro; Git e changelog preservam histórico completo.
+O exemplo não é arquivo existente nem versão atribuída retroativamente. A versão é por arquivo, não a do produto. SemVer: MAJOR para quebra de contrato, MINOR para ampliação compatível, PATCH para correção; alterações documentais conforme impacto. Preservar criação e autoria original; atualização contém autor real e data. Histórico no cabeçalho: até sete entradas, mais recente primeiro (incluindo a alteração atual). Ao exceder sete, preservar integralmente as entradas excedentes, por caminho de arquivo, no FILE_REGISTRY.md. Recuperar registros anteriores comprovados, sem inventar datas, autores ou versões. Arquivamento não comprova commit: distinguir registro de arquivo, entrega, aplicação, commit confirmado e homologação. Git, inventário e changelog preservam a rastreabilidade; não reescrever commits antigos. Conferir inventário com os arquivos reais antes de cada entrega e sinalizar lacunas e divergências.
 
 | Campo | Valores / uso |
 |---|---|

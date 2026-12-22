@@ -5,22 +5,19 @@
 @description EN: Local web client and integrated testing / PT: Interface local e testes integrados
 @author ERP Company (elaboração assistida)
 @created 2026-12-18
-@lastModified 2026-12-21
-@version 1.9.0
+@lastModified 2026-12-22
+@modifiedBy Matheus Rodrigues
+@version 1.9.1
 @status Development
 @scope MVP
 @erpCore Adaptable
+@history 2026-12-22 | 1.9.1 | Matheus Rodrigues | DOCS | Header history reconciliation / Conciliação do histórico do cabeçalho
 @history 2026-12-21 | 1.9.0 | ERP Company | FEAT | Team and combined permissions / Equipe e permissões acumuladas
 @history 2026-12-19 | 1.8.0 | ERP Company | DOCS | Sticky profile / Navegação fixa do perfil
 @history 2026-12-19 | 1.7.0 | ERP Company | DOCS | Managed account consolidation / Consolidação de contas gerenciadas
 @history 2026-12-18 | 1.6.0 | ERP Company | DOCS | Job permissions / Permissões por função
 @history 2026-12-18 | 1.5.0 | ERP Company | DOCS | Job functions / Retirada da central de parâmetros
 @history 2026-12-18 | 1.4.0 | ERP Company | DOCS | Parameter center / Central de parâmetros
-@history 2026-12-18 | 1.3.0 | ERP Company | DOCS | Parameter API / API de parâmetros
-@history 2026-12-18 | 1.2.0 | ERP Company | DOCS | Team assignments / Vínculos e funções por unidade
-@history 2026-12-18 | 1.1.1 | ERP Company | DOCS | Shared release version / Versão comum dos pacotes no 30.1.1
-@history 2026-12-18 | 1.1.0 | ERP Company | DOCS | People directory / Cadastro de pessoas, segurança e testes do 30.1
-@history 2026-12-18 | 1.0.0 | ERP Company | DOCS | Replace generic template / Substituição do modelo do Vite pelo guia do FoodManager
 -->
 # FoodManager — Frontend
 

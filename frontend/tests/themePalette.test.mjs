@@ -6,12 +6,13 @@
  *              PT: Verificações de regressão do tema visual.
  * @author Matheus Rodrigues
  * @created 2026-12-21
- * @lastModified 2026-12-21
+ * @lastModified 2026-12-22
  * @modifiedBy Matheus Rodrigues
- * @version 1.0.0
+ * @version 1.0.1
  * @status Development
  * @scope MVP
  * @erpCore Adaptable
+ * @history 2026-12-22 | 1.0.1 | Matheus Rodrigues | TEST | Selected product control contrast / Contraste de controles selecionados de produtos
  * @history 2026-12-21 | 1.0.0 | Matheus Rodrigues | TEST | Theme regression / Regressão do tema
  */
 import test from 'node:test'
@@ -54,4 +55,14 @@ test('keeps financial semantic colors and separates payment bars from the green 
   const chart = read('src/components/global/charts/CashFlowChart.jsx')
   assert.ok(chart.includes('bg="finance.income"'))
   assert.equal((chart.match(/bg="brand.accent"/g) || []).length, 2)
+})
+
+
+test('keeps selected product tabs and view controls readable on hover', () => {
+  const css = read('src/features/products/products.css')
+  for (const selector of ['.fp-tabs button[aria-current=page]', '.fp-view button[aria-pressed=true]']) {
+    assert.ok(css.includes(`${selector},${selector}:hover:not(:disabled){background:var(--fp-brand);color:white}`), selector)
+  }
+  assert.ok(ratio('#FFFFFF', '#013E34') >= 4.5)
+  assert.ok(ratio('#013E34', '#F0F9F6') >= 4.5)
 })

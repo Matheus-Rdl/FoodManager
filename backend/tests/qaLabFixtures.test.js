@@ -5,11 +5,13 @@
  * @description EN: Lab contract checks / PT: Verificações de contrato do laboratório
  * @author Matheus Rodrigues
  * @created 2026-12-21
- * @lastModified 2026-12-21
+ * @lastModified 2026-12-22
  * @modifiedBy Matheus Rodrigues
- * @version 0.19.1
+ * @version 0.19.2
  * @status Development
  * @scope Test
+ * @erpCore Specific
+ * @history 2026-12-22 | 0.19.2 | Matheus Rodrigues | DOCS | Record existing fixture metadata / Registrar metadados da fixture existente
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';

@@ -6,22 +6,19 @@
  *              PT: Inicia servidor HTTP local e o encerra ao receber sinal.
  * @author Matheus Rodrigues
  * @created 2026-12-15
- * @lastModified 2026-12-19
+ * @lastModified 2026-12-22
  * @modifiedBy Matheus Rodrigues
- * @version 0.18.0-rc.2
+ * @version 0.18.0-rc.3
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-22 | 0.18.0-rc.3 | Matheus Rodrigues | DOCS | Header history reconciliation / Conciliação do histórico do cabeçalho
  * @history 2026-12-19 | 0.18.0-rc.2 | Matheus Rodrigues | FIX | Effective job permissions / Permissões efetivas da função
  * @history 2026-12-17 | 0.9.1 | Matheus Rodrigues | FIX | Login QA / Ajustes de acesso após QA
  * @history 2026-12-17 | 0.9.0 | Matheus Rodrigues | FEAT | Web login / Login web integrado
  * @history 2026-12-17 | 0.8.1 | Matheus Rodrigues | FEAT | Technical identity and MFA / Identidade técnica e MFA
  * @history 2026-12-17 | 0.8.0 | Matheus Rodrigues | FEAT | Persistent audit / Auditoria persistente
  * @history 2026-12-17 | 0.7.0 | Matheus Rodrigues | FEAT | Device authorization / Autorização de dispositivos
- * @history 2026-12-16 | 0.4.0 | Matheus Rodrigues | FEAT | Bind server context / Vincular contexto do servidor
- * @history 2026-12-16 | 0.2.0 | Matheus Rodrigues | FEAT | Database lifecycle / Ciclo do banco
- * @history 2026-12-15 | 0.1.0 | Matheus Rodrigues | INIT |
- *          Initial backend foundation / Fundação inicial do backend
  */
 
 import { fileURLToPath } from 'node:url';
