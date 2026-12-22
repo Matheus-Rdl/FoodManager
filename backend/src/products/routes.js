@@ -5,19 +5,20 @@
  * @description EN: Authenticated product administration / PT: Administração autenticada de produtos
  * @author Matheus Rodrigues
  * @created 2026-12-21
- * @lastModified 2026-12-21
+ * @lastModified 2026-12-22
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.0
+ * @version 0.2.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-22 | 0.2.0 | Matheus Rodrigues | FEAT | Authenticated extra endpoints / Rotas autenticadas de acréscimos
  * @history 2026-12-21 | 0.1.0 | Matheus Rodrigues | FEAT | Product foundation / Fundação de produtos
  */
 
 import { HttpProblem } from '../core/http/problem.js';
 import { validateBody, sendData } from '../core/http/contract.js';
 import { object, validId, validRevision } from './model.js';
-import { productsStore } from './repository.js';
+import { productsStore, extrasStore } from './repository.js';
 
 const root='/api/v1/products';
 export function mountProducts(app,{auth,connections,guard,handle,readToken}) {
@@ -37,6 +38,26 @@ export function mountProducts(app,{auth,connections,guard,handle,readToken}) {
     };
   }
   const input=validateBody({revision:validRevision,value:object});
+  const extra=root+'/extras';
+  const extraAccess=(req,res,required=[])=>access(req,res,['product.extra.read',...required]);
+  app.get(extra,guard,handle(async(req,res)=>{
+    const verify=extraAccess(req,res);
+    sendData(res,await extrasStore(connections,await verify()).view(verify));
+  }));
+  app.post(extra,guard,input,handle(async(req,res)=>{
+    const verify=extraAccess(req,res,['product.extra.create','product.extra.initialPrice']);
+    sendData(res,await extrasStore(connections,await verify()).create(res.locals.input,verify),201);
+  }));
+  app.patch(extra+'/:id',guard,input,handle(async(req,res)=>{
+    const verify=extraAccess(req,res,['product.extra.edit']),ctx=await verify();
+    if(!validId(req.params.id))throw new HttpProblem(422);
+    sendData(res,await extrasStore(connections,ctx).edit(req.params.id,res.locals.input,verify));
+  }));
+  app.post(extra+'/:id/status',guard,validateBody({revision:validRevision,active:v=>typeof v==='boolean'}),handle(async(req,res)=>{
+    const verify=extraAccess(req,res,[res.locals.input.active?'product.extra.enable':'product.extra.disable']),ctx=await verify();
+    if(!validId(req.params.id))throw new HttpProblem(422);
+    sendData(res,await extrasStore(connections,ctx).status(req.params.id,res.locals.input,verify));
+  }));
   app.get(root,guard,handle(async(req,res)=>{
     const verify=access(req,res);
     sendData(res,await productsStore(connections,await verify()).view(verify));

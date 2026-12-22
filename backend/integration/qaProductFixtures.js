@@ -6,11 +6,12 @@
  * @author Matheus Rodrigues
  * @modifiedBy Matheus Rodrigues
  * @created 2026-12-21
- * @lastModified 2026-12-21
- * @version 0.1.0
+ * @lastModified 2026-12-22
+ * @version 0.2.0
  * @status Development
  * @scope Test
  * @erpCore Specific
+ * @history 2026-12-22 | 0.2.0 | Matheus Rodrigues | TEST | Isolated extra fixtures / Exemplos isolados de acréscimos
  * @history 2026-12-21 | 0.1.0 | Matheus Rodrigues | INIT | Persistent isolated product samples / Exemplos persistentes de produtos isolados
  */
 import {initialPreview,categories,fillings} from '../../frontend/src/features/products/previewModel.js';
@@ -39,5 +40,23 @@ export async function seedQaProducts(api,scope){
     if(!p.active){await verify();const row=view.rows.find(r=>r.name===p.name+' QA');ensure(row?.active===true);view=await api.post(root+'/'+row.id+'/status',{revision:view.revision,active:false});}
   }
   ensure(view.rows.length===products.length&&view.rows.every(p=>p.availability==='pending'));
+  return view.rows.length;
+}
+
+// EN: Seed extras only after the pristine 53-product fixture, using the same session and revision.
+// PT: Semear acréscimos somente após os 53 produtos intactos, com a mesma sessão e revisão.
+export async function seedQaExtras(api,scope){
+  ensure(scope?.company==='alpha'&&/^lab_[a-f0-9]{24}$/.test(scope.unit)&&typeof scope.username==='string');
+  const path=root+'/extras';
+  async function verify(){const s=await api.get('/api/v1/auth/session');ensure(s.company===scope.company&&s.unit===scope.unit&&s.username===scope.username);}
+  await verify();
+  const products=await api.get(root);
+  let view=await api.get(path);
+  ensure(products.rights?.extraRead===true&&products.rows.length===53&&products.rows.every((p,i)=>p.code===i+1&&p.availability==='pending')&&view.revision===products.revision&&view.rows.length===0&&view.rights?.read===true&&view.rights?.create===true);
+  for(const [i,name] of ['Queijo','Catupiry','Cheddar','Bacon'].entries()){
+    await verify();
+    view=await api.create(path,{revision:view.revision,value:{name:name+' QA',description:'Acréscimo fictício QA',priceCents:600}});
+    ensure(view.rows.length===i+1&&view.rows[i].code===54+i&&view.rows[i].name===name+' QA'&&view.rows[i].availability==='pending'&&view.rows[i].priceCents===600&&view.rows[i].active===true);
+  }
   return view.rows.length;
 }

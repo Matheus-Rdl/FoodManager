@@ -6,11 +6,12 @@
  * @author Matheus Rodrigues
  * @modifiedBy Matheus Rodrigues
  * @created 2026-12-21
- * @lastModified 2026-12-21
- * @version 0.1.0
+ * @lastModified 2026-12-22
+ * @version 0.2.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-22 | 0.2.0 | Matheus Rodrigues | FEAT | Persistent extras and fresh tab revisions / Acréscimos persistentes e revisão atualizada por aba
  * @history 2026-12-21 | 0.1.0 | Matheus Rodrigues | INIT | Persistent product interface / Interface persistente de produtos
  */
 import {useContext,useEffect,useEffectEvent,useRef,useState} from 'react'
@@ -18,10 +19,10 @@ import {DeviceAccess} from '../auth/services/session.js'
 import {paginateRows} from '../../utils/pagination.js'
 import {codeLabel,money} from './productDisplay.js'
 import {Modal,Actions,ProductRows} from './ProductPresentation.jsx'
-import {createProductsApi,productError} from './productsApi.js'
-import {displayRows,listProducts,productDraft,productValue,kinds} from './integratedModel.js'
+import {createProductsApi,createExtrasApi,productError} from './productsApi.js'
+import {displayRows,listProducts,productDraft,productValue,kinds,extraDraft,extraValue} from './integratedModel.js'
 
-const api=createProductsApi()
+const api=createProductsApi(),extrasApi=createExtrasApi()
 const initialFilters={search:'',category:'',subcategory:'',filling:'',status:'all',sort:'code',ascending:true}
 const selectOptions=(rows)=>rows.map(r=><option key={r.id} value={r.id}>{r.name}{r.active?'':' (inativo)'}</option>)
 function ProductEditor({snapshot,record,save,close,busy}){
@@ -44,6 +45,18 @@ function ProductEditor({snapshot,record,save,close,busy}){
     {error&&<p role="alert" className="fp-error">{error}</p>}
     </div><footer><button type="button" disabled={busy} onClick={close}>Cancelar</button><button className="fp-primary" disabled={busy} type="submit">{busy?'Salvando…':'Salvar'}</button></footer></form></Modal>
 }
+function ExtraEditor({snapshot,record,save,close,busy}){
+  const [draft,setDraft]=useState(()=>extraDraft(record)),[error,setError]=useState('')
+  const field=(key,value)=>{setDraft(d=>({...d,[key]:value}));setError('')}
+  const submit=e=>{e.preventDefault();if(busy)return;try{save(extraValue(draft,snapshot,record))}catch(err){setError(err.message)}}
+  return <Modal title={record?'Editar acréscimo':'Novo acréscimo'} onClose={close}><form onSubmit={submit}><div className="fp-dialog-body">
+    <p className="fp-code">Código: {record?codeLabel(record.code):'gerado automaticamente pelo servidor'}</p>
+    <label>Nome *<input required maxLength={120} disabled={busy} value={draft.name} onChange={e=>field('name',e.target.value)}/></label>
+    <label>Descrição<textarea maxLength={500} disabled={busy} value={draft.description} onChange={e=>field('description',e.target.value)}/></label>
+    <label>Preço de venda (R$) *<input required inputMode="decimal" readOnly={!!record} disabled={busy} value={draft.price} onChange={e=>field('price',e.target.value)}/></label>
+    <p>{record?'Alteração de preço e histórico serão habilitados no 32.1.':'Cadastro ativo; disponibilidade comercial pendente da etapa 32.2.'}</p>
+    {error&&<p role="alert" className="fp-error">{error}</p>}</div><footer><button type="button" disabled={busy} onClick={close}>Cancelar</button><button className="fp-primary" disabled={busy} type="submit">{busy?'Salvando…':'Salvar'}</button></footer></form></Modal>
+}
 function FillingEditor({snapshot,save,close,busy}){
   const [id,setId]=useState(''),[name,setName]=useState(''),[active,setActive]=useState(true)
   return <Modal title="Gerenciar recheios" onClose={close}><form onSubmit={e=>{e.preventDefault();if(!busy&&name.trim())save(id||null,{name:name.trim(),active})}}><div className="fp-dialog-body">
@@ -54,38 +67,41 @@ function FillingEditor({snapshot,save,close,busy}){
 export default function ProductsIntegrated(){
   const access=useContext(DeviceAccess)
   const [snapshot,setSnapshot]=useState(null),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[tab,setTab]=useState('products'),[view,setView]=useState('list'),[filters,setFilters]=useState(initialFilters),[page,setPage]=useState(1),[size,setSize]=useState(10),[modal,setModal]=useState(null)
-  const current=useRef(null),inFlight=useRef(true)
+  const current=useRef(null),inFlight=useRef(true),writing=useRef(false)
+  const isExtra=tab==='extras',selectedApi=isExtra?extrasApi:api
+  const Editor=isExtra?ExtraEditor:ProductEditor
   const expire=useEffectEvent(()=>access?.lock(true))
   // EN: Invalidate requests when the scoped application unmounts. PT: Invalidar requisições ao desmontar o aplicativo do escopo.
-  useEffect(()=>{const c=new AbortController();current.current=c;inFlight.current=true;api.read(c.signal).then(data=>{if(!c.signal.aborted)setSnapshot(data)}).catch(err=>{if(!c.signal.aborted){setError(productError(err));if(err.status===401)expire()}}).finally(()=>{if(!c.signal.aborted){inFlight.current=false;setLoading(false)}});return()=>{current.current?.abort();current.current=null}},[])
+  useEffect(()=>{const c=new AbortController();current.current=c;inFlight.current=true;selectedApi.read(c.signal).then(data=>{if(!c.signal.aborted)setSnapshot(data)}).catch(err=>{if(!c.signal.aborted){setError(productError(err));if(err.status===401)expire()}}).finally(()=>{if(!c.signal.aborted){inFlight.current=false;setLoading(false)}});return()=>{current.current?.abort();current.current=null}},[selectedApi,tab])
   function start(){if(inFlight.current)return null;inFlight.current=true;const c=new AbortController();current.current?.abort();current.current=c;return c}
-  async function reload(){const c=start();if(!c)return;setLoading(true);setSnapshot(null);setModal(null);setError('');setNotice('');try{const data=await api.read(c.signal);if(!c.signal.aborted)setSnapshot(data)}catch(err){if(!c.signal.aborted){setError(productError(err));if(err.status===401)access?.lock(true)}}finally{if(!c.signal.aborted){inFlight.current=false;setLoading(false)}}}
-  async function mutate(run){if(!snapshot||busy||loading)return;const c=start();if(!c)return;setBusy(true);setError('');setNotice('');try{const data=await run(c.signal);if(!c.signal.aborted){setSnapshot(data);setModal(null);setNotice('Operação registrada.')}}catch(err){if(!c.signal.aborted){setSnapshot(null);setModal(null);setError(productError(err,true));if(err.status===401)access?.lock(true)}}finally{if(!c.signal.aborted){inFlight.current=false;setBusy(false)}}}
+  async function reload(){const c=start();if(!c)return;setLoading(true);setSnapshot(null);setModal(null);setError('');setNotice('');try{const data=await selectedApi.read(c.signal);if(!c.signal.aborted)setSnapshot(data)}catch(err){if(!c.signal.aborted){setError(productError(err));if(err.status===401)access?.lock(true)}}finally{if(!c.signal.aborted){inFlight.current=false;setLoading(false)}}}
+  async function mutate(run){if(!snapshot||busy||loading)return;const c=start();if(!c)return;writing.current=true;setBusy(true);setError('');setNotice('');try{const data=await run(c.signal);if(!c.signal.aborted){setSnapshot(data);setModal(null);setNotice('Operação registrada.')}}catch(err){if(!c.signal.aborted){setSnapshot(null);setModal(null);setError(productError(err,true));if(err.status===401)access?.lock(true)}}finally{if(!c.signal.aborted){inFlight.current=false;writing.current=false;setBusy(false)}}}
   const close=()=>{if(!busy)setModal(null)}
-  const switchTab=t=>{if(busy)return;setTab(t);setModal(null);setFilters(initialFilters);setPage(1)}
+  // EN: Discard the shared revision on every tab change. PT: Descartar a revisão compartilhada em cada troca de aba.
+  const switchTab=t=>{if(busy||writing.current||t===tab)return;current.current?.abort();inFlight.current=true;setSnapshot(null);setLoading(true);setError('');setNotice('');setTab(t);setModal(null);setFilters(initialFilters);setPage(1)}
   const setFilter=(key,value)=>{setFilters(old=>({...old,[key]:value,...(key==='category'?{subcategory:''}:{})}));setPage(1)}
-  const rows=snapshot?displayRows(snapshot):[],listed=listProducts(rows,filters),result=paginateRows(listed,page,size),rights=snapshot?.rights
+  const rows=snapshot?(isExtra?snapshot.rows:displayRows(snapshot)):[],listed=listProducts(rows,filters),result=paginateRows(listed,page,size),rights=snapshot?.rights
   const counts=[['all','Total',rows.length],['active','Ativos',rows.filter(p=>p.active).length],['inactive','Inativos',rows.filter(p=>!p.active).length]]
   const open=(type,record)=>{if(!busy&&snapshot)setModal({type,record,revision:snapshot.revision})}
-  const tools=p=><Actions p={p} kind="products" access={{edit:rights.edit||rights.classify,disable:rights.disable,enable:rights.enable,history:false}} open={open}/>
+  const tools=p=><Actions p={p} kind={isExtra?'extras':'products'} access={{edit:rights.edit||rights.classify,disable:rights.disable,enable:rights.enable,history:false}} open={open}/>
   const lab=import.meta.env.MODE==='qa-products-integrated'&&window.location.hostname==='127.0.0.1'
   return <section className="fp" aria-label="Produtos — integrado">
     {lab&&<div className="fp-lab"><div><strong>LAB QA · Produtos integrados</strong><p>Dados fictícios persistidos nesta unidade de teste. A recarga preserva os cadastros; encerrar o laboratório limpa somente esta unidade.</p></div></div>}
-    <div className="fp-heading"><div><h1>Produtos</h1><p>Cadastro comercial e disponibilidade do cardápio.</p></div><div className="fp-actions">{tab==='products'&&rights?.fillings&&<button disabled={busy} onClick={()=>open('fillings')}>Gerenciar recheios</button>}{tab==='products'&&rights?.create&&<button className="fp-primary" disabled={busy||!snapshot.categories.some(c=>c.active&&!c.parentId)} onClick={()=>open('new')}>＋ Novo produto</button>}</div></div>
-    <nav className="fp-tabs" aria-label="Seções de Produtos">{[['products','Produtos'],['menu','Cardápio'],['extras','Acréscimos']].map(([id,label])=><button key={id} disabled={busy} aria-current={tab===id?'page':undefined} onClick={()=>switchTab(id)}>{label}</button>)}</nav>
-    {loading?<p role="status">Carregando produtos…</p>:error?<div className="fp-panel"><p role="alert" className="fp-error">{error}</p><button onClick={reload}>Consultar novamente</button></div>:!snapshot?<p role="alert">Consulta não confirmada.</p>:tab!=='products'?<div className="fp-shift"><div><strong>{tab==='extras'?'Acréscimos — etapa 31.3':'Cardápio — etapa 32.2'}</strong><p>Operações comerciais ainda não habilitadas. Nenhuma simulação substitui os dados reais.</p></div></div>:<>
-    {!snapshot.categories.some(c=>c.active&&!c.parentId)&&<div className="fp-notice">Cadastre uma categoria ativa em Configurações → Categorias antes de criar produtos.</div>}
+    <div className="fp-heading"><div><h1>Produtos</h1><p>Cadastro comercial e disponibilidade do cardápio.</p></div><div className="fp-actions">{tab==='products'&&rights?.fillings&&<button disabled={busy} onClick={()=>open('fillings')}>Gerenciar recheios</button>}{tab==='products'&&rights?.create&&<button className="fp-primary" disabled={busy||!snapshot.categories.some(c=>c.active&&!c.parentId)} onClick={()=>open('new')}>＋ Novo produto</button>}{isExtra&&rights?.create&&<button className="fp-primary" disabled={busy} onClick={()=>open('new')}>＋ Novo acréscimo</button>}</div></div>
+    <nav className="fp-tabs" aria-label="Seções de Produtos">{[['products','Produtos'],['menu','Cardápio'],['extras','Acréscimos']].map(([id,label])=><button key={id} disabled={busy||(id==='extras'&&tab!=='extras'&&rights?.extraRead!==true)} aria-current={tab===id?'page':undefined} onClick={()=>switchTab(id)}>{label}</button>)}</nav>
+    {loading?<p role="status">Carregando {isExtra?'acréscimos':'produtos'}…</p>:error?<div className="fp-panel"><p role="alert" className="fp-error">{error}</p><button onClick={reload}>Consultar novamente</button></div>:!snapshot?<p role="alert">Consulta não confirmada.</p>:tab==='menu'?<div className="fp-shift"><div><strong>Cardápio — etapa 32.2</strong><p>Operações comerciais ainda não habilitadas. Nenhuma simulação substitui os dados reais.</p></div></div>:<>
+    {!isExtra&&!snapshot.categories.some(c=>c.active&&!c.parentId)&&<div className="fp-notice">Cadastre uma categoria ativa em Configurações → Categorias antes de criar produtos.</div>}
     <div className="fp-indicators">{counts.map(([id,label,n])=><button key={id} className="fp-stat" aria-pressed={filters.status===id} onClick={()=>setFilter('status',id)}><span>{label}</span><strong>{n}</strong></button>)}</div>
     {notice&&<p className="fp-success" role="status">{notice}</p>}
     <div className="fp-panel"><div className="fp-filter"><label>Pesquisar<input value={filters.search} onChange={e=>setFilter('search',e.target.value)} placeholder="Nome ou código"/></label>
-      <label>Categoria<select value={filters.category} onChange={e=>setFilter('category',e.target.value)}><option value="">Todas</option>{selectOptions(snapshot.categories.filter(c=>!c.parentId))}</select></label>
+      {!isExtra&&<><label>Categoria<select value={filters.category} onChange={e=>setFilter('category',e.target.value)}><option value="">Todas</option>{selectOptions(snapshot.categories.filter(c=>!c.parentId))}</select></label>
       {filters.category&&snapshot.categories.some(c=>c.parentId===filters.category)&&<label>Subcategoria<select value={filters.subcategory} onChange={e=>setFilter('subcategory',e.target.value)}><option value="">Todas</option>{selectOptions(snapshot.categories.filter(c=>c.parentId===filters.category))}</select></label>}
-      <label>Recheio<select value={filters.filling} onChange={e=>setFilter('filling',e.target.value)}><option value="">Todos</option>{selectOptions(snapshot.fillings)}</select></label>
+      <label>Recheio<select value={filters.filling} onChange={e=>setFilter('filling',e.target.value)}><option value="">Todos</option>{selectOptions(snapshot.fillings)}</select></label></>}
       <label>Situação<select value={filters.status} onChange={e=>setFilter('status',e.target.value)}>{counts.map(([id,label])=><option value={id} key={id}>{id==='all'?'Todas':label}</option>)}</select></label>
       <label>Ordenar por<select value={filters.sort} onChange={e=>setFilter('sort',e.target.value)}><option value="code">Código</option><option value="name">Nome</option><option value="price">Preço</option></select></label><button aria-label="Alternar direção da ordenação" onClick={()=>setFilter('ascending',!filters.ascending)}>{filters.ascending?'↑':'↓'}</button>
       <div className="fp-view" aria-label="Visualização"><button aria-pressed={view==='list'} onClick={()=>setView('list')}>Lista</button><button aria-pressed={view==='cards'} onClick={()=>setView('cards')}>Cards</button></div><button onClick={()=>{setFilters(initialFilters);setPage(1)}}>Limpar filtros</button><button disabled={busy} onClick={reload}>Atualizar</button></div>
-      <ProductRows {...{result,listed,view,kind:'products',operational:false,tools,size,setSize,setPage}}/>
+      <ProductRows {...{result,listed,view,kind:isExtra?'extras':'products',operational:false,tools,size,setSize,setPage}}/>
     </div></>}
-    {modal&&snapshot&&(['new','edit'].includes(modal.type)?<ProductEditor snapshot={snapshot} record={modal.record} busy={busy} close={close} save={value=>mutate(signal=>modal.type==='new'?api.create(modal.revision,value,signal):api.edit(modal.record.id,modal.revision,value,signal))}/>:modal.type==='fillings'?<FillingEditor snapshot={snapshot} busy={busy} close={close} save={(id,value)=>mutate(signal=>api.filling(id,modal.revision,value,signal))}/>:<Modal title={modal.record.active?'Inativar cadastro':'Reativar cadastro'} onClose={close}><div className="fp-dialog-body"><p>{modal.record.name} · {money(modal.record.priceCents)}. Código preservado; disponibilidade comercial ainda pendente.</p></div><footer><button disabled={busy} onClick={close}>Cancelar</button><button className="fp-primary" disabled={busy} onClick={()=>mutate(signal=>api.status(modal.record.id,modal.revision,!modal.record.active,signal))}>{busy?'Salvando…':'Confirmar'}</button></footer></Modal>)}
+    {modal&&snapshot&&(['new','edit'].includes(modal.type)?<Editor snapshot={snapshot} record={modal.record} busy={busy} close={close} save={value=>mutate(signal=>modal.type==='new'?selectedApi.create(modal.revision,value,signal):selectedApi.edit(modal.record.id,modal.revision,value,signal))}/>:modal.type==='fillings'?<FillingEditor snapshot={snapshot} busy={busy} close={close} save={(id,value)=>mutate(signal=>api.filling(id,modal.revision,value,signal))}/>:<Modal title={modal.record.active?'Inativar cadastro':'Reativar cadastro'} onClose={close}><div className="fp-dialog-body"><p>{modal.record.name} · {money(modal.record.priceCents)}. Código preservado; disponibilidade comercial ainda pendente.</p></div><footer><button disabled={busy} onClick={close}>Cancelar</button><button className="fp-primary" disabled={busy} onClick={()=>mutate(signal=>selectedApi.status(modal.record.id,modal.revision,!modal.record.active,signal))}>{busy?'Salvando…':'Confirmar'}</button></footer></Modal>)}
   </section>
 }

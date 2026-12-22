@@ -5,12 +5,13 @@
 @description EN: File registry and responsibility map / PT: Inventário de arquivos e responsabilidades
 @author ERP Company (elaboração assistida; responsável pela aprovação: Cedeck Sylvain)
 @created 2026-12-15
-@lastModified 2026-12-21
+@lastModified 2026-12-22
 @modifiedBy Matheus Rodrigues
-@version 1.0.6
+@version 1.1.0
 @status Development
 @scope Documentação do produto / Product documentation
 @erpCore Adaptable
+@history 2026-12-22 | 1.1.0 | Matheus Rodrigues | DOCS | Extra integration file inventory / Inventário de arquivos da integração de acréscimos
 @history 2026-12-21 | 1.0.6 | Matheus Rodrigues | FIX | Integrated browser test locators / Seletores do teste integrado de navegador
 @history 2026-12-21 | 1.0.5 | Matheus Rodrigues | FEAT | Product integration / Integração de produtos
 @history 2026-12-21 | 1.0.4 | Matheus Rodrigues | FEAT | Product foundation / Fundação de produtos
@@ -271,3 +272,56 @@ Evidência local informada: `test:products:ui` 14/14, `test:products` 18/18, `te
 ```text
 @history 2026-12-15 | 1.0.1 | ERP Company | DOCS | Commit 19 status / Registro do Commit 19
 ```
+
+
+## Adendo 22/12/2026 — 31.3 / R20: integração de acréscimos
+
+Base f294562; versão do produto 0.19.1. Implementação em cópia para QA, não aplicada nem homologada. Conferência de metadados obrigatória.
+
+| Arquivo | Versão anterior | Nova versão | Responsabilidade |
+|---|---|---|---|
+| `FILE_REGISTRY.md` | 1.0.6 | 1.1.0 | Extra integration file inventory / Inventário de arquivos da integração de acréscimos |
+| `backend/integration/labQa.js` | 0.19.3 | 0.20.0 | Seed extra lab samples / Semear exemplos de acréscimos no laboratório |
+| `backend/integration/products.test.js` | 0.1.0 | 0.2.0 | Cross-type HTTP and MongoDB cases / Cenários HTTP e MongoDB entre tipos |
+| `backend/integration/productsUi.test.js` | 0.1.1 | 0.2.0 | Integrated extra browser cases / Cenários de navegador integrado de acréscimos |
+| `backend/integration/qaProductFixtures.js` | 0.1.0 | 0.2.0 | Isolated extra fixtures / Exemplos isolados de acréscimos |
+| `backend/src/auth/permissions.js` | 0.19.1 | 0.20.0 | Independent extra rights / Direitos independentes de acréscimos |
+| `backend/src/catalogs/repository.js` | 0.19.1 | 0.20.0 | Separate extra events and history / Eventos e histórico separados de acréscimos |
+| `backend/src/core/audit/sanitizer.js` | 0.19.1 | 0.20.0 | Extra audit allowlist / Lista permitida da auditoria de acréscimos |
+| `backend/src/products/model.js` | 0.1.0 | 0.2.0 | Independent extra domain / Domínio independente de acréscimos |
+| `backend/src/products/repository.js` | 0.1.0 | 0.2.0 | Shared commercial counter and extra projection / Contador comercial compartilhado e projeção de acréscimos |
+| `backend/src/products/routes.js` | 0.1.0 | 0.2.0 | Authenticated extra endpoints / Rotas autenticadas de acréscimos |
+| `backend/tests/products.test.js` | 0.1.0 | 0.2.0 | Extra invariants and shared sequence tests / Testes de invariantes de acréscimos e sequência compartilhada |
+| `backend/tests/qaProductFixtures.test.js` | 0.1.0 | 0.2.0 | Extra fixture contracts / Contratos de exemplos de acréscimos |
+| `frontend/src/features/products/ProductsIntegrated.jsx` | 0.1.0 | 0.2.0 | Persistent extras and fresh tab revisions / Acréscimos persistentes e revisão atualizada por aba |
+| `frontend/src/features/products/integratedModel.js` | 0.1.0 | 0.2.0 | Extra drafts and validation / Rascunhos e validação de acréscimos |
+| `frontend/src/features/products/productsApi.js` | 0.1.0 | 0.2.0 | Distinct extra API contract / Contrato próprio da API de acréscimos |
+| `frontend/tests/productsIntegrated.test.mjs` | 0.1.0 | 0.2.0 | Extra UI contract tests / Testes de contratos da interface de acréscimos |
+| `backend/package.json` | 0.19.1 | 0.19.1 | TEST 22/12/2026, Matheus Rodrigues: add focused extras script / adicionar comando direcionado de acréscimos; JSON sem comentários, sem mudança de dependências |
+
+### Históricos excedentes preservados integralmente / Archived header history
+
+- `backend/src/auth/permissions.js` — * @history 2026-12-17 | 0.13.0 | Matheus Rodrigues | FEAT | Unit catalogs / Categorias e funções por unidade
+- `backend/src/auth/permissions.js` — * @history 2026-12-17 | 0.12.0 | Matheus Rodrigues | FEAT | Persistent settings / Configurações persistentes e CEP
+- `backend/src/auth/permissions.js` — * @history 2026-12-17 | 0.10.0 | Matheus Rodrigues | FEAT | Scoped navigation / Rotas e menus por acesso
+- `backend/src/auth/permissions.js` — * @history 2026-12-17 | 0.8.0 | Matheus Rodrigues | FEAT | Persistent audit / Auditoria persistente
+- `backend/src/auth/permissions.js` — * @history 2026-12-17 | 0.7.0 | Matheus Rodrigues | FEAT | Device authorization / Autorização de dispositivos
+- `backend/src/auth/permissions.js` — * @history 2026-12-17 | 0.6.0 | Matheus Rodrigues | FEAT | Scoped authorization / Autorização por escopo
+- `backend/src/catalogs/repository.js` — * @history 2026-12-18 | 0.17.0 | Matheus Rodrigues | FEAT | Job permissions / Permissões por função
+- `backend/src/catalogs/repository.js` — * @history 2026-12-18 | 0.17.0-rc.3 | Matheus Rodrigues | REFACTOR | Retire parameter center / Retirar central e sugestão de perfil
+- `backend/src/catalogs/repository.js` — * @history 2026-12-18 | 0.17.0-rc.1 | Matheus Rodrigues | FEAT | Parameter API / API de parâmetros por função
+- `backend/src/catalogs/repository.js` — * @history 2026-12-18 | 0.16.0 | Matheus Rodrigues | FEAT | Team assignments / Vínculos e funções por unidade
+- `backend/src/catalogs/repository.js` — * @history 2026-12-18 | 0.14.0 | Matheus Rodrigues | FEAT | Payment settings / Meios de pagamento e maquininhas
+- `backend/src/catalogs/repository.js` — * @history 2026-12-17 | 0.13.0 | Matheus Rodrigues | FEAT | Unit catalogs / Categorias e funções por unidade
+- `backend/src/core/audit/sanitizer.js` — * @history 2026-12-18 | 0.18.0-rc.1 | Matheus Rodrigues | FEAT | Account creation audit / Auditoria da criação de contas
+- `backend/src/core/audit/sanitizer.js` — * @history 2026-12-18 | 0.16.0 | Matheus Rodrigues | FEAT | Team assignments / Vínculos e funções por unidade
+- `backend/src/core/audit/sanitizer.js` — * @history 2026-12-18 | 0.15.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
+- `backend/src/core/audit/sanitizer.js` — * @history 2026-12-17 | 0.13.0 | Matheus Rodrigues | FEAT | Unit catalogs / Categorias e funções por unidade
+- `backend/src/core/audit/sanitizer.js` — * @history 2026-12-17 | 0.12.0 | Matheus Rodrigues | FEAT | Persistent settings / Configurações persistentes e CEP
+- `backend/src/core/audit/sanitizer.js` — * @history 2026-12-17 | 0.10.0 | Matheus Rodrigues | FEAT | Scoped navigation / Rotas e menus por acesso
+- `backend/src/core/audit/sanitizer.js` — * @history 2026-12-17 | 0.8.2 | Matheus Rodrigues | FEAT | Single-use grants / Autorizações de uso único
+- `backend/src/core/audit/sanitizer.js` — * @history 2026-12-17 | 0.8.1 | Matheus Rodrigues | FEAT | Technical identity and MFA / Identidade técnica e MFA
+- `backend/src/core/audit/sanitizer.js` — * @history 2026-12-17 | 0.8.0 | Matheus Rodrigues | FEAT | Persistent audit / Auditoria persistente
+- `FILE_REGISTRY.md` — @history 2026-12-21 | 1.0.2 | Matheus Rodrigues | DOCS | Product preview / Prévia de produtos
+
+Os históricos anteriores do inventário permanecem intactos. Exceções de arquivos não alterados (R18) permanecem fora do escopo.

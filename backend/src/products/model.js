@@ -5,12 +5,13 @@
  * @description EN: Product and filling rules / PT: Regras de produtos e recheios
  * @author Matheus Rodrigues
  * @created 2026-12-21
- * @lastModified 2026-12-21
+ * @lastModified 2026-12-22
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.0
+ * @version 0.2.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-22 | 0.2.0 | Matheus Rodrigues | FEAT | Independent extra domain / Domínio independente de acréscimos
  * @history 2026-12-21 | 0.1.0 | Matheus Rodrigues | FEAT | Product foundation / Fundação de produtos
  */
 
@@ -105,4 +106,34 @@ export function protectCategory(products,change) {
   const {record}=change;
   if (record.type === 'product_category' && record.active === false && products.some(p => p.active === true &&
       (p.categoryId === record.id || p.subcategoryId === record.id))) throw new HttpProblem(409);
+}
+
+// EN: Extras are independent commercial records, not product categories or fillings.
+// PT: Acréscimos são registros comerciais independentes, não categorias ou recheios.
+export function extraRights(allow) {
+  const read=['product.read','product.extra.read'].every(k=>allow(k)===true);
+  return {read,create:read&&['product.extra.create','product.extra.initialPrice'].every(k=>allow(k)===true),
+    edit:read&&allow('product.extra.edit')===true,disable:read&&allow('product.extra.disable')===true,
+    enable:read&&allow('product.extra.enable')===true};
+}
+function extraFields(value,create) {
+  exact(value,['name','description',...(create?['priceCents']:[])]);
+  const result={name:text(value.name,120,true),description:text(value.description,500)};
+  if(create){check(validPrice(value.priceCents));result.priceCents=value.priceCents;}
+  return result;
+}
+export function createExtra(value,code,id=randomUUID()) {
+  check(validPrice(code)&&validId(id));
+  return {type:'product_extra',id,code,...extraFields(value,true),saleUnit:'unit',active:true,availability:'pending'};
+}
+export function editExtra(old,value) {
+  check(old?.type==='product_extra');
+  const next=extraFields(value,false);
+  if(next.name===old.name&&next.description===old.description)throw new HttpProblem(409);
+  return {...old,...next};
+}
+export function changeExtraStatus(old,active) {
+  check(old?.type==='product_extra'&&typeof active==='boolean');
+  if(old.active===active)throw new HttpProblem(409);
+  return {...old,active,availability:'pending'};
 }

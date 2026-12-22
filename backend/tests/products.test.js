@@ -5,20 +5,21 @@
  * @description EN: Product rules and repository contracts / PT: Regras de produto e contratos do repositório
  * @author Matheus Rodrigues
  * @created 2026-12-21
- * @lastModified 2026-12-21
+ * @lastModified 2026-12-22
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.0
+ * @version 0.2.0
  * @status Development
  * @scope Test
  * @erpCore Specific
+ * @history 2026-12-22 | 0.2.0 | Matheus Rodrigues | TEST | Extra invariants and shared sequence tests / Testes de invariantes de acréscimos e sequência compartilhada
  * @history 2026-12-21 | 0.1.0 | Matheus Rodrigues | TEST | Product foundation / Fundação de produtos
  */
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
-import {createProduct,editProduct,changeStatus,prepareFilling,protectCategory,productRights} from '../src/products/model.js';
-import {productsStore,reserveCode} from '../src/products/repository.js';
+import {createProduct,editProduct,changeStatus,prepareFilling,protectCategory,productRights,createExtra,editExtra,changeExtraStatus,extraRights} from '../src/products/model.js';
+import {productsStore,reserveCode,extrasStore} from '../src/products/repository.js';
 import {catalogStore} from '../src/catalogs/repository.js';
 import {evaluate} from '../src/auth/authorization.js';
 import {entry} from '../src/core/audit/sanitizer.js';
@@ -117,12 +118,12 @@ function fakeDatabase(){
   const tables=new Map();
   const path=(r,key)=>key.split('.').reduce((v,k)=>v?.[k],r);
   const match=(r,q)=>Object.entries(q).every(([k,v])=>{const a=path(r,k);return v&&typeof v==='object'?
-    Object.entries(v).every(([op,x])=>op==='$gte'?a>=x:op==='$lt'?a<x:op==='$nin'?!x.includes(a):false):v===null?a==null:a===v;});
+    Object.entries(v).every(([op,x])=>op==='$gte'?a>=x:op==='$lt'?a<x:op==='$nin'?!x.includes(a):op==='$in'?x.includes(a):false):v===null?a==null:a===v;});
   const duplicate=()=>Object.assign(Error('duplicate'),{code:11000});
   const db={collection(name){if(!tables.has(name))tables.set(name,[]);const rows=tables.get(name);
     return {createIndex:async()=>{},findOne:async q=>structuredClone(rows.find(r=>match(r,q))??null),
       find(q){let data=rows.filter(r=>match(r,q));const cursor={sort(order){data.sort((a,b)=>Object.values(order)[0]*(a._id>b._id?1:a._id<b._id?-1:0));return cursor;},limit(n){data=data.slice(0,n);return cursor;},toArray:async()=>structuredClone(data),async *[Symbol.asyncIterator](){yield*structuredClone(data);}};return cursor;},
-      insertOne:async doc=>{if(rows.some(r=>r._id===doc._id))throw duplicate();if(name==='catalogs_v1'&&doc.record.type==='product'&&doc.action==='created'&&rows.some(r=>r.record.type==='product'&&r.action==='created'&&r.company===doc.company&&(r.labUnit??null)===(doc.labUnit??null)&&r.record.code===doc.record.code))throw duplicate();rows.push(structuredClone(doc));},
+      insertOne:async doc=>{if(rows.some(r=>r._id===doc._id))throw duplicate();if(name==='catalogs_v1'&&['product','product_extra'].includes(doc.record.type)&&doc.action==='created'&&rows.some(r=>['product','product_extra'].includes(r.record.type)&&r.action==='created'&&r.company===doc.company&&(r.labUnit??null)===(doc.labUnit??null)&&r.record.code===doc.record.code))throw duplicate();rows.push(structuredClone(doc));},
       findOneAndUpdate:async(q,update)=>{const row=rows.find(r=>match(r,q));if(!row)return null;row.last+=update.$inc.last;return structuredClone(row);}};
   }};return {db,tables};
 }
@@ -207,7 +208,7 @@ test('31.1 • fronteira HTTP usa contexto de Produtos e revalida autoridade',as
     assert.ok(required.every(allow));calls++;return {...f.ctx,rights:changed&&calls>=2?'revoked':'initial'};
   }};
   mountProducts(app,{auth,connections:f.connections,guard:(_req,_res,next)=>next(),handle:fn=>fn,readToken:()=>null});
-  assert.deepEqual([...routes.keys()],['get /api/v1/products','post /api/v1/products','patch /api/v1/products/:id',
+  assert.deepEqual([...routes.keys()],['get /api/v1/products/extras','post /api/v1/products/extras','patch /api/v1/products/extras/:id','post /api/v1/products/extras/:id/status','get /api/v1/products','post /api/v1/products','patch /api/v1/products/:id',
     'post /api/v1/products/:id/status','post /api/v1/products/fillings']);
   async function invoke(route,body){
     const req={body},res={locals:{device:'fake'},status(n){this.code=n;return this;},json(v){this.payload=v;return this;}};
@@ -237,4 +238,58 @@ test('31.1 • tentativa de edição vedada é auditada e não grava nova revis�
   await assert.rejects(productsStore(f.connections,denied).edit(p.id,{revision:4,value:edit({...value,subcategoryId:null})},async()=>denied),{status:403});
   assert.ok(f.events.some(e=>e[0]==='denied'));
   assert.equal((await store.view(f.verify)).revision,4);
+});
+
+const extraValue={name:' Queijo QA ',description:'Fictício',priceCents:600};
+test('31.3 • extra independent, exact fields, permanent identity and price',()=>{
+  const extra=createExtra(extraValue,99);assert.equal(extra.type,'product_extra');assert.equal(extra.name,'Queijo QA');assert.equal(extra.availability,'pending');
+  for(const patch of [{name:' '},{name:'a\u0000b'},{description:'a'.repeat(501)},{priceCents:0},{priceCents:-1},{priceCents:1.2},{priceCents:Number.MAX_SAFE_INTEGER+1},{code:1},{company:'beta'},{categoryId:root.id}])assert.throws(()=>createExtra({...extraValue,...patch},1),{status:422});
+  const next=editExtra(extra,{name:'Novo',description:''});assert.equal(next.id,extra.id);assert.equal(next.code,99);assert.equal(next.priceCents,600);
+  assert.throws(()=>editExtra(extra,{name:'Novo',description:'',priceCents:1}),{status:422});assert.throws(()=>editExtra(extra,{name:extra.name,description:extra.description}),{status:409});
+  const off=changeExtraStatus(extra,false);assert.equal(off.active,false);assert.equal(changeExtraStatus(off,true).availability,'pending');assert.throws(()=>changeExtraStatus(off,false),{status:409});
+});
+test('31.3 • independent defaults, veto and nondelegation',()=>{
+  const roleAllow=(role,denials=[])=>action=>evaluate({actor:'qa',company:'alpha',active:true,member:true,units:['unit'],access:[{unit:'unit',roles:[role],grants:['product.extra.create'],custom:[],denials}]},'alpha','unit',action,{company:'alpha',unit:'unit'})==='allow';
+  // EN: Test real defaults without synthetic delegation. PT: Testar padrões reais sem delegação sintética.
+  for(const role of ['owner','manager'])assert.ok(Object.values(extraRights(roleAllow(role))).every(Boolean));
+  for(const role of ['supervisor','reception','attendant','production','courier','technicalAdmin'])assert.ok(Object.values(extraRights(roleAllow(role))).every(v=>!v));
+  for(const key of ['product.read','product.extra.read'])assert.ok(Object.values(extraRights(roleAllow('owner',[key]))).every(v=>!v));
+  for(const [action,right] of [['create','create'],['initialPrice','create'],['edit','edit'],['disable','disable'],['enable','enable']])assert.equal(extraRights(roleAllow('manager',['product.extra.'+action]))[right],false);
+});
+test('31.3 • product → extra → product, same revision, distinct projections and audit',async()=>{
+  const f=fixture(),products=await seed(f),extras=extrasStore(f.connections,f.ctx);
+  const p=(await products.create({revision:3,value},f.verify)).rows[0];
+  const e=(await extras.create({revision:4,value:extraValue},f.verify)).rows[0];
+  const p2=(await products.create({revision:5,value},f.verify)).rows.at(-1);
+  assert.deepEqual([p.code,e.code,p2.code],[1,2,3]);assert.equal((await products.view(f.verify)).rows.length,2);
+  const general=await catalogStore(f.connections,f.ctx).load();assert.equal(general.extras.length,1);assert.equal(general.entries.length,2);
+  assert.deepEqual(await catalogStore(f.connections,f.ctx).history(e.id),[]);
+  const reopened=extrasStore(f.connections,f.ctx);
+  const edited=(await reopened.edit(e.id,{revision:6,value:{name:'Novo QA',description:''}},f.verify)).rows[0];assert.equal(edited.code,e.code);assert.equal(edited.priceCents,600);
+  assert.equal((await reopened.status(e.id,{revision:7,active:false},f.verify)).rows[0].active,false);
+  assert.equal((await reopened.status(e.id,{revision:8,active:true},f.verify)).rows[0].availability,'pending');
+  await assert.rejects(products.status(e.id,{revision:9,active:false},f.verify),{status:404});await assert.rejects(reopened.status(p.id,{revision:9,active:false},f.verify),{status:404});
+  for(const event of ['created','edited','disabled','enabled']){assert.ok(f.events.some(e=>e[1]==='product.extra.'+event));const a=entry('alpha','qa',1,'product.extra.'+event,{actor:'owner',target:e.id,name:'Secret',priceCents:600});assert.equal(a.event,'product.extra.'+event);assert.ok(!JSON.stringify(a).includes('Secret'));assert.ok(!('priceCents' in a));}
+});
+test('31.3 • cross-type concurrency, isolation, 99→100 and counter corruption',async()=>{
+  const f=fixture(),products=await seed(f),extras=extrasStore(f.connections,f.ctx);
+  const other={...f.ctx,unit:'unitB'},otherStore=await seed(f,other),otherExtra=extrasStore(f.connections,other);
+  for(let i=0;i<98;i++)await reserveCode(f.connections,f.ctx);
+  const [a,b]=await Promise.all([products.create({revision:3,value},f.verify),otherExtra.create({revision:3,value:extraValue},async()=>other)]);
+  assert.deepEqual([a.rows[0].code,b.rows[0].code].sort((x,y)=>x-y),[99,100]);
+  assert.equal((await otherStore.view(async()=>other)).rows.length,0);assert.equal((await extras.view(f.verify)).rows.length,0);
+  const race=await Promise.allSettled([products.create({revision:4,value},f.verify),extras.create({revision:4,value:extraValue},f.verify)]);
+  assert.equal(race.filter(r=>r.status==='fulfilled').length,1);assert.equal(race.find(r=>r.status==='rejected').reason.status,409);
+  const counter=f.alpha.tables.get('product_sequences_v1')[0];for(const bad of [0,1.5,Number.MAX_SAFE_INTEGER]){counter.last=bad;await assert.rejects(reserveCode(f.connections,f.ctx),{status:503});assert.equal(counter.last,bad);}
+  f.alpha.tables.get('product_sequences_v1').splice(0);await assert.rejects(reserveCode(f.connections,other),{status:503});
+  const isolated={...f.ctx,labUnit:'lab2',unit:'unitC'};assert.equal((await extrasStore(f.connections,isolated).create({revision:0,value:extraValue},async()=>isolated)).rows[0].code,1);
+});
+test('31.3 • permission revoked before append and index failure block write',async()=>{
+  const f=fixture(),extras=extrasStore(f.connections,f.ctx);let checks=0;
+  await assert.rejects(extras.create({revision:0,value:extraValue},async()=>++checks===1?f.ctx:{...f.ctx,allow:k=>k!=='product.extra.create'}),{status:403});
+  assert.equal((await extras.view(f.verify)).rows.length,0);
+  const before=f.ctx.trail.stage;f.ctx.trail.stage=async()=>{throw Error('audit');};await assert.rejects(extras.create({revision:0,value:extraValue},f.verify),/audit/);f.ctx.trail.stage=before;
+  assert.equal((await extras.create({revision:0,value:extraValue},f.verify)).rows[0].code,3);
+  const broken=fixture(),original=broken.alpha.db.collection;broken.alpha.db.collection=n=>{const c=original(n);return n==='catalogs_v1'?{...c,createIndex:async(_k,o)=>{if(o.name==='commercial_initial_code')throw Error('unsupported');}}:c;};
+  await assert.rejects(extrasStore(broken.connections,broken.ctx).create({revision:0,value:extraValue},broken.verify),{status:503});assert.equal((await extrasStore(broken.connections,broken.ctx).view(broken.verify)).rows.length,0);
 });

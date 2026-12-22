@@ -6,12 +6,13 @@
  *              PT: Catálogo de permissões.
  * @author Matheus Rodrigues
  * @created 2026-12-17
- * @lastModified 2026-12-21
+ * @lastModified 2026-12-22
  * @modifiedBy Matheus Rodrigues
- * @version 0.19.1
+ * @version 0.20.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-22 | 0.20.0 | Matheus Rodrigues | FEAT | Independent extra rights / Direitos independentes de acréscimos
  * @history 2026-12-21 | 0.19.1 | Matheus Rodrigues | FEAT | Product foundation / Fundação de produtos
  * @history 2026-12-18 | 0.16.0 | Matheus Rodrigues | FEAT | Team assignments / Vínculos e funções por unidade
  * @history 2026-12-18 | 0.15.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
@@ -65,6 +66,13 @@ const catalog = new Map([
   ['product.disable', { id: 135, roles: management }],
   ['product.enable', { id: 136, roles: management }],
   ['product.initialPrice', { id: 139, roles: management }],
+  // EN: Independent nondelegable extra rights. PT: Direitos independentes de acréscimos, sem delegação.
+  ['product.extra.read', { roles: management }],
+  ['product.extra.create', { roles: management }],
+  ['product.extra.initialPrice', { roles: management }],
+  ['product.extra.edit', { roles: management }],
+  ['product.extra.disable', { roles: management }],
+  ['product.extra.enable', { roles: management }],
   ['report.finance', { id: 436, roles: management }],
   ['finance.overview', { id: 296, roles: management }],
   ['finance.received', { id: 298, roles: management }],

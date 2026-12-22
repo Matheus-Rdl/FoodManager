@@ -5,19 +5,20 @@
  * @description EN: Integrated product contracts / PT: Contratos de produtos integrados
  * @author Matheus Rodrigues
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.0
+ * @version 0.2.0
  * @created 2026-12-21
- * @lastModified 2026-12-21
+ * @lastModified 2026-12-22
  * @status Development
  * @scope Test
  * @erpCore Specific
+ * @history 2026-12-22 | 0.2.0 | Matheus Rodrigues | TEST | Extra UI contract tests / Testes de contratos da interface de acréscimos
  * @history 2026-12-21 | 0.1.0 | Matheus Rodrigues | INIT | Integrated product contracts / Contratos integrados de produtos
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {createProductsApi,validateSnapshot,productError} from '../src/features/products/productsApi.js'
-import {displayRows,listProducts,productDraft,productValue} from '../src/features/products/integratedModel.js'
+import {createProductsApi,createExtrasApi,validateSnapshot,validateExtrasSnapshot,productError} from '../src/features/products/productsApi.js'
+import {displayRows,listProducts,productDraft,productValue,extraDraft,extraValue} from '../src/features/products/integratedModel.js'
 const id=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0')
 const snapshot=()=>({revision:8,rights:{read:true,create:true,edit:true,classify:true,disable:true,enable:true,fillings:true},categories:[{id:id(1),name:'Refeições',parentId:'',active:true},{id:id(2),name:'Subcategoria',parentId:id(1),active:true},{id:id(3),name:'Bebidas',parentId:'',active:true}],fillings:[{id:id(4),name:'Carne',active:true}],rows:[{id:id(5),code:100,name:'Pastel',description:'',kind:'prepared',categoryId:id(1),subcategoryId:id(2),fillingId:id(4),beverage:null,priceCents:1400,active:true,availability:'pending',revision:1}]})
 const draft=()=>({...productDraft(),categoryId:id(1),name:'Pastel QA',price:'14,50',fillingId:id(4)})
@@ -31,3 +32,9 @@ test('distinct edit and classification rights are enforced; no no-op',()=>{const
 test('API uses exact paths, methods, payload and same-origin credentials',async()=>{const calls=[],api=createProductsApi(async(url,opts)=>{calls.push([url,opts]);return {status:opts.method==='POST'&&url.endsWith('/products')?201:200,json:async()=>({success:true,data:snapshot()})}});await api.read();const v=productValue(draft(),snapshot());await api.create(8,v);await api.edit(id(5),8,{name:'x'});await api.status(id(5),9,false);await api.filling(null,10,{name:'Queijo',active:true});assert.deepEqual(calls.map(([url,o])=>[url,o.method]),[['/api/v1/products','GET'],['/api/v1/products','POST'],['/api/v1/products/'+id(5),'PATCH'],['/api/v1/products/'+id(5)+'/status','POST'],['/api/v1/products/fillings','POST']]);for(const [,o] of calls){assert.equal(o.credentials,'same-origin');assert.equal(o.mode,'same-origin');assert.equal(o.redirect,'error');assert.equal(o.cache,'no-store');assert.ok(o.signal)}assert.deepEqual(JSON.parse(calls[1][1].body),{revision:8,value:v});assert.throws(()=>api.edit('../invalid',8,{}));assert.equal(calls.length,5)})
 test('conflicts, denial, malformed payload and uncertain writes never retry',async()=>{for(const status of [401,403,409,422,503]){let n=0;const api=createProductsApi(async()=>{n++;return {status}});await assert.rejects(api.create(0,{}),e=>e.status===status);assert.equal(n,1)}let n=0;const api=createProductsApi(async()=>{n++;throw Error('network')});await assert.rejects(api.create(0,{}));assert.equal(n,1);assert.match(productError({},true),/confira se a operação/);await assert.rejects(createProductsApi(async()=>({status:200,json:async()=>({success:true,data:{}})})).read())})
 test('integrated component contains no preview fallback or role selector; shared menu and normal route',()=>{const read=p=>readFileSync(new URL(p,import.meta.url),'utf8');const ui=read('../src/features/products/ProductsIntegrated.jsx'),router=read('../src/routes/router.jsx'),auth=read('../src/features/auth/context/AuthContext.jsx');assert.doesNotMatch(ui,/initialPreview|applyPreview|Perfil simulado|localStorage|sessionStorage/);assert.match(ui,/ProductPresentation/);assert.match(ui,/setSnapshot\(null\)/);assert.match(ui,/inFlight\.current/);assert.match(router,/ProductsIntegrated\.jsx/);assert.match(router,/MODE === 'qa-products'/);assert.match(auth,/key=\{JSON.stringify\(\[session.company, session.unit, session.operator\]\)\}/)})
+
+const extras=()=>({revision:8,rights:{read:true,create:true,edit:true,disable:true,enable:true},rows:[{id:id(6),code:54,name:'Queijo QA',description:'',priceCents:600,active:true,availability:'pending',saleUnit:'unit',revision:1}]});
+test('31.3 • independent snapshot validates rights and pending availability',()=>{assert.equal(validateExtrasSnapshot(extras()).rows[0].code,54);for(const change of [s=>delete s.rights.edit,s=>s.rights.read=false,s=>s.rows[0].availability='available',s=>s.rows.push({...s.rows[0],id:id(7)}),s=>s.rows[0].priceCents=0]){const s=extras();change(s);assert.throws(()=>validateExtrasSnapshot(s))}assert.throws(()=>validateExtrasSnapshot(snapshot()))});
+test('31.3 • draft omits scope, code and existing price',()=>{const s=extras(),p=s.rows[0];assert.deepEqual(extraValue({...extraDraft(),name:'Queijo',price:'6,50',code:1},s),{name:'Queijo',description:'',priceCents:650});assert.deepEqual(extraValue({...extraDraft(p),name:'Outro',price:'99,99'},s,p),{name:'Outro',description:''});assert.throws(()=>extraValue(extraDraft(p),s,p));s.rights.edit=false;assert.throws(()=>extraValue({...extraDraft(p),name:'Novo'},s,p))});
+test('31.3 • extra API uses distinct exact paths and no retries',async()=>{const calls=[],api=createExtrasApi(async(url,opts)=>{calls.push([url,opts]);return {status:opts.method==='POST'&&url.endsWith('/extras')?201:200,json:async()=>({success:true,data:extras()})}});await api.read();await api.create(8,{name:'Novo',description:'',priceCents:600});await api.edit(id(6),9,{name:'Outro',description:''});await api.status(id(6),10,false);assert.deepEqual(calls.map(([u,o])=>[u,o.method]),[['/api/v1/products/extras','GET'],['/api/v1/products/extras','POST'],['/api/v1/products/extras/'+id(6),'PATCH'],['/api/v1/products/extras/'+id(6)+'/status','POST']]);for(const [,o] of calls)assert.equal(o.credentials,'same-origin');let n=0;await assert.rejects(createExtrasApi(async()=>{n++;return{status:409}}).create(0,{}),{status:409});assert.equal(n,1)});
+test('31.3 • shared filtering and tab invalidation, no commercial simulation',()=>{const rows=extras().rows;assert.equal(listProducts(rows,{search:'queijo'}).length,1);assert.equal(listProducts(rows,{status:'inactive'}).length,0);const ui=readFileSync(new URL('../src/features/products/ProductsIntegrated.jsx',import.meta.url),'utf8');assert.match(ui,/current.current\?\.abort\(\);inFlight.current=true;setSnapshot\(null\)/);assert.match(ui,/rights\?\.extraRead!==true/);assert.match(ui,/Cardápio — etapa 32.2/)});

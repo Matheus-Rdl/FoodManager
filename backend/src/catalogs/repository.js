@@ -5,12 +5,13 @@
  * @description EN: Unit categories and job functions / PT: Categorias e funções por unidade
  * @author Matheus Rodrigues
  * @created 2026-12-17
- * @lastModified 2026-12-21
+ * @lastModified 2026-12-22
  * @modifiedBy Matheus Rodrigues
- * @version 0.19.1
+ * @version 0.20.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-22 | 0.20.0 | Matheus Rodrigues | FEAT | Separate extra events and history / Eventos e histórico separados de acréscimos
  * @history 2026-12-21 | 0.19.1 | Matheus Rodrigues | FEAT | Product foundation / Fundação de produtos
  * @history 2026-12-21 | 0.19.0 | Matheus Rodrigues | FEAT | Controlled lifecycle access / Acesso controlado no ciclo profissional
  * @history 2026-12-21 | 0.19.0 | ERP Company | FEAT | Absence integration / Integração de ausências
@@ -34,7 +35,7 @@ export function catalogStore(connections, context, namespace = '') {
   // EN: Ordered immutable events, one version per unit. PT: Cada revisão guarda só o item alterado.
   async function load(personId) {
     const rows = new Map();
-    const links = new Map(), changes = [], products = new Map(), fillings = new Map();
+    const links = new Map(), changes = [], products = new Map(), fillings = new Map(), extras = new Map();
     let revision = 0;
     const cursor = (await db()).find(filter, { projection: { record:1, revision:1, at:1, actor:1 } }).sort({ _id:1 });
     for await (const row of cursor) {
@@ -49,6 +50,7 @@ export function catalogStore(connections, context, namespace = '') {
       }
       // EN: Separate projections, same atomic revision. PT: Projeções distintas, mesma revisão atômica.
       if (row.record.type === 'product') { products.set(row.record.id, {...row.record}); continue; }
+      if (row.record.type === 'product_extra') { extras.set(row.record.id, {...row.record}); continue; }
       if (row.record.type === 'product_filling') { fillings.set(row.record.id, {...row.record}); continue; }
       rows.set(row.record.id, { ...row.record, changedAt:row.at, changedBy:row.actor });
     }
@@ -57,14 +59,14 @@ export function catalogStore(connections, context, namespace = '') {
       job.primaryCount=assignments.filter(a=>a.lifecycle?.status!=='terminated' && a.primary===job.id).length;
       job.extraCount=assignments.filter(a=>a.lifecycle?.status!=='terminated' && a.extra.includes(job.id)).length;
     }
-    return { revision, entries:[...rows.values()], assignments, changes, products:[...products.values()], fillings:[...fillings.values()] };
+    return { revision, entries:[...rows.values()], assignments, changes, products:[...products.values()], fillings:[...fillings.values()], extras:[...extras.values()] };
   }
   async function append(revision, { record, action }, verify) {
     const collection = await db();
     const doc = { _id:prefix + String(revision).padStart(16,'0'), company, unit, actor, at:Date.now(),
       revision, action, record, ...(labUnit ? { labUnit } : {}) };
     const eventName = record.type==='assignment' ? (record.lifecycleEvent ? 'person.lifecycleChanged' : 'person.linked') :
-      record.type==='product' ? 'product.' + action : record.type==='product_filling' ? 'product.filling.' + action : 'catalog.' + action;
+      record.type==='product' ? 'product.' + action : record.type==='product_extra' ? 'product.extra.' + action : record.type==='product_filling' ? 'product.filling.' + action : 'catalog.' + action;
     const event = await trail.stage(doc, eventName, {actor, deviceId, target:record.id, historyIndex:revision}, true);
     await verify();
     try {
@@ -78,7 +80,7 @@ export function catalogStore(connections, context, namespace = '') {
   // EN: Bound the response to one item. PT: Restringir versões ao item desta unidade.
   async function history(id, before = null, jobs = false) {
     return (await db()).find({ ...filter, 'record.id':id,
-        ...(jobs ? {'record.type':'job_function'} : {'record.type':{$nin:['product','product_filling']}}), ...(before ? {revision:{$lt:before}} : {}) },
+        ...(jobs ? {'record.type':'job_function'} : {'record.type':{$nin:['product','product_filling','product_extra']}}), ...(before ? {revision:{$lt:before}} : {}) },
       { projection:{ _id:0, revision:1, action:1, actor:1, at:1, record:1 } })
       .sort({ _id:-1 }).limit(jobs ? 21 : 20).toArray();
   }

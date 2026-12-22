@@ -6,11 +6,12 @@
  * @author Matheus Rodrigues
  * @modifiedBy Matheus Rodrigues
  * @created 2026-12-21
- * @lastModified 2026-12-21
- * @version 0.1.1
+ * @lastModified 2026-12-22
+ * @version 0.2.0
  * @status Development
  * @scope Test
  * @erpCore Specific
+ * @history 2026-12-22 | 0.2.0 | Matheus Rodrigues | TEST | Integrated extra browser cases / Cenários de navegador integrado de acréscimos
  * @history 2026-12-21 | 0.1.1 | Matheus Rodrigues | FIX | Unambiguous product search and form locators / Seletores inequívocos de pesquisa e formulário de produtos
  * @history 2026-12-21 | 0.1.0 | Matheus Rodrigues | INIT | Browser and MongoDB integration test / Teste integrado de navegador e MongoDB
  */
@@ -19,7 +20,7 @@ import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {startLab} from './lab27.js';
 import {createLabApi,loginLabOwner} from './qaLabFixtures.js';
-import {seedQaProducts} from './qaProductFixtures.js';
+import {seedQaProducts,seedQaExtras} from './qaProductFixtures.js';
 const root='/api/v1/products';
 // EN: Test ordinary build, not preview. PT: Testar build normal, não a prévia.
 test('31.2 • browser HTTP/MongoDB: persistência, revisão e permissões', {timeout:300000}, async t=>{
@@ -76,4 +77,26 @@ test('31.2 • browser HTTP/MongoDB: persistência, revisão e permissões', {ti
   await api.logout();const reception=lab.accounts[8];await api.post('/api/v1/auth/login',{username:reception.username,password:reception.password});
   const response=await context.request.get(lab.origin+root,{maxRedirects:0});assert.equal(response.status(),403);await response.dispose();
   const session=await api.get('/api/v1/auth/session');assert.ok(!session.pages.includes('products'));
+});
+
+test('31.3 • browser HTTP/MongoDB: acréscimos, revisão compartilhada e permissões',{timeout:300000},async t=>{
+  const lab=await startLab();let browser;t.after(async()=>{try{await browser?.close();}finally{await lab.close();}});
+  browser=await chromium.launch({headless:true});const context=await browser.newContext();const api=createLabApi(context.request,lab.origin),owner=lab.accounts[0];
+  const scope=await loginLabOwner(api,owner,lab.code);assert.equal(await seedQaProducts(api,scope),53);assert.equal(await seedQaExtras(api,scope),4);
+  const page=await context.newPage(),region=page.getByRole('region',{name:'Produtos — integrado',exact:true}),extraPath=root+'/extras';
+  const tab=label=>region.getByRole('navigation',{name:'Seções de Produtos',exact:true}).getByRole('button',{name:label,exact:true});
+  const notice=region.getByText('Operação registrada.',{exact:true});const errors=[];page.on('pageerror',e=>errors.push(e.name));
+  await page.goto(lab.origin+'/produtos');await region.getByRole('cell',{name:'Carne QA',exact:true}).waitFor();await tab('Acréscimos').click();await region.getByText('Queijo QA',{exact:true}).waitFor();
+  assert.equal(await region.getByRole('combobox',{name:'Categoria',exact:true}).count(),0);
+  async function newExtra(name){await region.getByRole('button',{name:'＋ Novo acréscimo',exact:true}).click();const dialog=page.getByRole('dialog',{name:'Novo acréscimo',exact:true});await dialog.getByRole('textbox',{name:'Nome *',exact:true}).fill(name);await dialog.getByRole('textbox',{name:'Preço de venda (R$) *',exact:true}).fill('8,50');return dialog;}
+  let d=await newExtra('Extra persistente QA');await d.getByRole('button',{name:'Salvar',exact:true}).click();await notice.waitFor();
+  let snapshot=await api.get(extraPath),row=snapshot.rows.find(r=>r.name==='Extra persistente QA');assert.equal(row.code,58);assert.equal(row.priceCents,850);
+  await page.reload();await region.getByRole('cell',{name:'Carne QA',exact:true}).waitFor();await tab('Acréscimos').click();await region.getByRole('cell',{name:'Extra persistente QA',exact:true}).waitFor();
+  await region.getByRole('button',{name:'Editar Extra persistente QA',exact:true}).click();d=page.getByRole('dialog',{name:'Editar acréscimo',exact:true});assert.notEqual(await d.getByRole('textbox',{name:'Preço de venda (R$) *',exact:true}).getAttribute('readonly'),null);await d.getByRole('textbox',{name:'Nome *',exact:true}).fill('Extra editado QA');await d.getByRole('button',{name:'Salvar',exact:true}).click();await notice.waitFor();
+  for(const [label,active] of [['Inativar',false],['Reativar',true]]){await region.getByRole('button',{name:'Mais ações de Extra editado QA',exact:true}).click();await page.locator('.fp-more-menu:popover-open').getByRole('button',{name:label,exact:true}).click();await page.getByRole('dialog').getByRole('button',{name:'Confirmar',exact:true}).click();await notice.waitFor();snapshot=await api.get(extraPath);const updated=snapshot.rows.find(r=>r.id===row.id);assert.equal(updated.active,active);assert.equal(updated.code,58);assert.equal(updated.priceCents,850);}
+  await region.getByRole('button',{name:'Cards',exact:true}).click();await region.getByRole('heading',{name:'Extra editado QA',exact:true}).waitFor();await region.getByRole('button',{name:'Lista',exact:true}).click();
+  await tab('Produtos').click();await region.getByRole('cell',{name:'Carne QA',exact:true}).waitFor();const productView=await api.get(root);
+  await region.getByRole('button',{name:'＋ Novo produto',exact:true}).click();d=page.getByRole('dialog');await d.getByRole('combobox',{name:'Categoria *',exact:true}).selectOption(productView.categories.find(c=>c.name==='Salgados').id);await d.getByRole('textbox',{name:'Nome *',exact:true}).fill('Produto após extra QA');await d.getByRole('textbox',{name:'Preço de venda (R$) *',exact:true}).fill('14,00');await d.getByRole('button',{name:'Salvar',exact:true}).click();await notice.waitFor();assert.equal((await api.get(root)).rows.find(r=>r.name==='Produto após extra QA').code,59);
+  await tab('Acréscimos').click();await region.getByRole('cell',{name:'Extra editado QA',exact:true}).waitFor();d=await newExtra('Conflito extra QA');snapshot=await api.get(extraPath);await api.create(extraPath,{revision:snapshot.revision,value:{name:'Extra concorrente QA',description:'',priceCents:600}});await d.getByRole('button',{name:'Salvar',exact:true}).click();await region.getByText(/Conflito de revisão/).waitFor();assert.ok(!(await api.get(extraPath)).rows.some(r=>r.name==='Conflito extra QA'));await region.getByRole('button',{name:'Consultar novamente',exact:true}).click();await region.getByRole('cell',{name:'Extra concorrente QA',exact:true}).waitFor();
+  assert.deepEqual(errors,[]);await api.logout();const reception=lab.accounts[8];await api.post('/api/v1/auth/login',{username:reception.username,password:reception.password});const res=await context.request.get(lab.origin+extraPath,{maxRedirects:0});assert.equal(res.status(),403);await res.dispose();
 });

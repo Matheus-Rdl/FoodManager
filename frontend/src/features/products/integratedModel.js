@@ -6,11 +6,12 @@
  * @author Matheus Rodrigues
  * @modifiedBy Matheus Rodrigues
  * @created 2026-12-21
- * @lastModified 2026-12-21
- * @version 0.1.0
+ * @lastModified 2026-12-22
+ * @version 0.2.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-22 | 0.2.0 | Matheus Rodrigues | FEAT | Extra drafts and validation / Rascunhos e validação de acréscimos
  * @history 2026-12-21 | 0.1.0 | Matheus Rodrigues | INIT | Integrated product model and rights / Modelo integrado de produtos e direitos
  */
 import {parsePrice,filteredRows} from './productDisplay.js'
@@ -45,5 +46,17 @@ export function productValue(d,snapshot,record){
     value.priceCents=parsePrice(d.price)
     if(value.priceCents===null)throw new Error('Informe preço positivo, com até duas casas decimais.')
   }
+  return value
+}
+
+export function extraDraft(record){
+  return record?{name:record.name,description:record.description,price:(record.priceCents/100).toFixed(2).replace('.',',')}:{name:'',description:'',price:''}
+}
+export function extraValue(d,snapshot,record){
+  const rights=snapshot.rights
+  if(rights.read!==true||(record?rights.edit!==true:rights.create!==true))throw new Error('Operação não autorizada.')
+  const value={name:text(d.name,120,true),description:text(d.description,500)}
+  if(record){if(value.name===record.name&&value.description===record.description)throw new Error('Nenhuma alteração cadastral.')}
+  else{value.priceCents=parsePrice(d.price);if(value.priceCents===null)throw new Error('Informe preço positivo, com até duas casas decimais.')}
   return value
 }

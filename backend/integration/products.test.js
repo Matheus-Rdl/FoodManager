@@ -5,12 +5,13 @@
  * @description EN: Isolated HTTP and MongoDB product integration / PT: Integração de produtos HTTP e MongoDB isolado
  * @author Matheus Rodrigues
  * @created 2026-12-21
- * @lastModified 2026-12-21
+ * @lastModified 2026-12-22
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.0
+ * @version 0.2.0
  * @status Development
  * @scope Test
  * @erpCore Specific
+ * @history 2026-12-22 | 0.2.0 | Matheus Rodrigues | TEST | Cross-type HTTP and MongoDB cases / Cenários HTTP e MongoDB entre tipos
  * @history 2026-12-21 | 0.1.0 | Matheus Rodrigues | TEST | Product foundation / Fundação de produtos
  */
 
@@ -23,7 +24,7 @@ import {loadEnvironment} from '../src/config/environment.js';
 import {readCompanyRegistry} from '../src/core/tenancy/registry.js';
 import {createConnectionManager} from '../src/core/database/connections.js';
 import {catalogStore} from '../src/catalogs/repository.js';
-import {productsStore,reserveCode} from '../src/products/repository.js';
+import {productsStore,reserveCode,extrasStore} from '../src/products/repository.js';
 import {createAudit} from '../src/core/audit/service.js';
 import {mongoAudit} from '../src/core/audit/repository.js';
 
@@ -90,7 +91,22 @@ test('31.1 • HTTP real: CRUD sem exclusão, referências, preço, concorrênci
   const final=await get();
   if(final.rows.some(r=>r.categoryId===secondCategory.id))assert.equal(final.categories.find(x=>x.id===secondCategory.id).active,true);
   else assert.equal(final.categories.find(x=>x.id===secondCategory.id).active,false);
+  // EN: Exercise the distinct extra HTTP contract using the same revision.
+  // PT: Exercitar o contrato HTTP próprio de acréscimos com a mesma revisão.
+  const extraPath=root+'/extras', extraDraft={name:'Queijo QA',description:'',priceCents:600};
+  let extras=await data(await request(extraPath));assert.equal(extras.rows.length,0);assert.equal(extras.revision,final.revision);
+  assert.equal((await post(extraPath,{revision:extras.revision,value:{...extraDraft,code:1}})).status,422);
+  const extraResponse=await post(extraPath,{revision:extras.revision,value:extraDraft});assert.equal(extraResponse.status,201);
+  extras=await data(extraResponse);const extra=extras.rows[0];assert.ok(extra.code>Math.max(...final.rows.map(p=>p.code)));assert.equal(extra.availability,'pending');
+  assert.equal((await post(extraPath+'/'+p.id,{revision:extras.revision,value:{name:'Inválido',description:''}},'PATCH')).status,404);
+  assert.equal((await post(extraPath+'/'+extra.id,{revision:extras.revision,value:{name:'Novo',description:'',priceCents:1}},'PATCH')).status,422);
+  const changed=await post(extraPath+'/'+extra.id,{revision:extras.revision,value:{name:'Queijo editado QA',description:''}},'PATCH');assert.equal(changed.status,200);extras=await data(changed);assert.equal(extras.rows[0].priceCents,600);
+  for(const active of [false,true]){const r=await post(extraPath+'/'+extra.id+'/status',{revision:extras.revision,active});assert.equal(r.status,200);extras=await data(r);assert.equal(extras.rows[0].active,active);assert.equal(extras.rows[0].code,extra.code);}
+  assert.equal((await request(extraPath+'/'+extra.id,{method:'DELETE'})).status,404);
+  assert.ok(!(await get()).rows.some(r=>r.id===extra.id));
+  assert.ok(!(await data(await request('/api/v1/catalogs'))).entries.some(r=>r.id===extra.id));
   await auth.logout();assert.ok((await login(accounts[8])).operator);
+  assert.equal((await request(extraPath)).status,403);assert.equal((await post(extraPath,{revision:0,value:extraDraft})).status,403);
   assert.equal((await request(root)).status,403);
   assert.equal((await post(root,{revision:0,value:v})).status,403);
   await auth.logout();assert.ok((await login(accounts[4])).operator);
@@ -148,4 +164,32 @@ test('31.1 • MongoDB real: códigos por empresa, isolamento, disputa de refer�
   assert.ok(await db.collection('catalogs_v1').findOne({company:reopened.company,unit:reopened.unit,labUnit,'record.id':pendingProduct.id,'auditPending.0':{$exists:true}}));
   await reopened.trail.recover();await reopened.trail.recover();
   assert.equal(await db.collection('security_audit_v1').countDocuments({company:reopened.company,unit:reopened.unit,target:pendingProduct.id,result:'success'}),1);
+});
+
+test('31.3 • MongoDB real: cross-type unique index, shared sequence, corruption and isolation',async t=>{
+  loadEnvironment();const registry=readCompanyRegistry(process.env.FOODMANAGER_DB_REGISTRY);
+  assert.deepEqual([...registry.ids].sort(),['alpha','beta']);const connections=createConnectionManager(registry);
+  const labUnit='qa_extra_'+randomUUID(),scopes=[{company:'alpha',unit:labUnit+'a'},{company:'alpha',unit:labUnit+'b'},{company:'beta',unit:labUnit+'a'}];
+  const dbs={};for(const company of ['alpha','beta']){dbs[company]=await connections.getDatabase(company);assert.equal(dbs[company].databaseName,'foodmanager_test_'+company);}
+  t.after(async()=>{try{for(const scope of scopes){const db=dbs[scope.company];assert.equal(db.databaseName,'foodmanager_test_'+scope.company);await db.collection('catalogs_v1').deleteMany({...scope,labUnit});await db.collection('security_audit_v1').deleteMany(scope);await db.collection('security_pending_v1').deleteMany(scope);await db.collection('product_sequences_v1').deleteOne({_id:JSON.stringify([scope.company,labUnit]),company:scope.company,labUnit});}}finally{await connections.close();}});
+  const context=scope=>({...scope,labUnit,actor:randomUUID(),deviceId:randomUUID(),allow:()=>true,trail:createAudit({...scope,store:mongoAudit(connections,scope.company,scope.unit)})});
+  const [a,b,c]=scopes.map(context),categoryId=randomUUID(),category={...categoryValue,id:categoryId,type:'product_category'};
+  await catalogStore(connections,a).append(1,{record:category,action:'created'},async()=>a);
+  const extraValue={name:'Queijo QA',description:'',priceCents:600};
+  const [p,e,other]=await Promise.all([productsStore(connections,a).create({revision:1,value:value(categoryId)},async()=>a),extrasStore(connections,b).create({revision:0,value:extraValue},async()=>b),extrasStore(connections,c).create({revision:0,value:extraValue},async()=>c)]);
+  assert.deepEqual([p.rows[0].code,e.rows[0].code].sort((x,y)=>x-y),[1,2]);assert.equal(other.rows[0].code,1);
+  const collection=dbs.alpha.collection('catalogs_v1');
+  const indexes=await collection.listIndexes().toArray();assert.ok(indexes.some(i=>i.name==='product_initial_code'&&i.unique));assert.ok(indexes.some(i=>i.name==='commercial_initial_code'&&i.unique));
+  const committed=await collection.findOne({company:'alpha',unit:a.unit,labUnit,'record.id':p.rows[0].id});
+  // EN: Collision attempts stay in the isolated test scope and must be rejected by MongoDB itself.
+  // PT: Tentativas de colisão ficam no escopo isolado e devem ser rejeitadas pelo próprio MongoDB.
+  await assert.rejects(collection.insertOne({...committed,_id:labUnit+'-collision',unit:b.unit,record:{...committed.record,type:'product_extra',id:randomUUID()}}),err=>err.code===11000);
+  const same=await Promise.allSettled([productsStore(connections,a).create({revision:2,value:value(categoryId)},async()=>a),extrasStore(connections,a).create({revision:2,value:extraValue},async()=>a)]);
+  assert.equal(same.filter(x=>x.status==='fulfilled').length,1);assert.equal(same.find(x=>x.status==='rejected').reason.status,409);
+  await assert.rejects(extrasStore(connections,a).status(e.rows[0].id,{revision:3,active:false},async()=>a),{status:404});
+  assert.equal((await extrasStore(connections,b).view(async()=>b)).rows[0].code,e.rows[0].code);
+  assert.ok(await dbs.alpha.collection('security_audit_v1').findOne({company:'alpha',unit:b.unit,target:e.rows[0].id,event:'product.extra.created',result:'success'}));
+  const sequences=dbs.alpha.collection('product_sequences_v1'),key={_id:JSON.stringify(['alpha',labUnit]),company:'alpha',labUnit};
+  await sequences.updateOne(key,{$set:{last:0}});await assert.rejects(reserveCode(connections,b),{status:503});
+  await sequences.deleteOne(key);await assert.rejects(reserveCode(connections,b),{status:503});
 });

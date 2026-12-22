@@ -35,7 +35,8 @@
     "test:lab:qa": "node --test tests/qaLabFixtures.test.js",
     "lab:qa:products:integrated": "npm run --prefix ../frontend build -- --mode qa-products-integrated --outDir dist-qa-products-integrated && node integration/labQa.js --products-integrated",
     "test:products:ui": "node --test ../frontend/tests/productsIntegrated.test.mjs tests/qaProductFixtures.test.js",
-    "test:products:ui:mongodb": "node --test integration/productsUi.test.js"
+    "test:products:ui:mongodb": "node --test integration/productsUi.test.js",
+    "test:extras": "node --test --test-name-pattern=\"31.3\" tests/products.test.js tests/qaProductFixtures.test.js ../frontend/tests/productsIntegrated.test.mjs"
   },
   "dependencies": {
     "express": "5.3.0",

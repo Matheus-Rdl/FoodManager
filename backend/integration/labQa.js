@@ -5,11 +5,12 @@
  * @description EN: Interactive isolated browser lab / PT: Laboratório interativo com navegador isolado
  * @author Matheus Rodrigues
  * @created 2026-12-21
- * @lastModified 2026-12-21
+ * @lastModified 2026-12-22
  * @modifiedBy Matheus Rodrigues
- * @version 0.19.3
+ * @version 0.20.0
  * @status Development
  * @scope Test
+ * @history 2026-12-22 | 0.20.0 | Matheus Rodrigues | TEST | Seed extra lab samples / Semear exemplos de acréscimos no laboratório
  * @history 2026-12-21 | 0.19.3 | Matheus Rodrigues | TEST | Integrated product lab / Laboratório integrado de produtos
  * @history 2026-12-21 | 0.19.2 | Matheus Rodrigues | TEST | Product visual QA / QA visual de produtos
  * @erpCore Specific
@@ -18,7 +19,7 @@ import { fileURLToPath } from 'node:url';
 import { startLab } from './lab27.js';
 import { labOrigin, createLabApi, loginLabOwner, seedQaTeam } from './qaLabFixtures.js';
 
-import { seedQaProducts } from './qaProductFixtures.js';
+import { seedQaProducts, seedQaExtras } from './qaProductFixtures.js';
 const integrated = process.argv.includes('--products-integrated');
 const products = process.argv.includes('--products') || integrated;
 const webRoot = products ? fileURLToPath(new URL(integrated ? '../../frontend/dist-qa-products-integrated/' : '../../frontend/dist-qa-products/', import.meta.url)) : undefined;
@@ -49,10 +50,12 @@ try {
     const scope = await loginLabOwner(api, owner, lab.code);
     phase = 'Criar equipe fictícia e histórico';
     const fixtures = await seedQaTeam(api, owner, scope);
-    let productCount = 0;
+    let productCount = 0, extraCount = 0;
     if (integrated && !stopping) {
       phase = 'Cadastrar produtos fictícios no escopo isolado';
       productCount = await seedQaProducts(api, scope);
+      phase = 'Cadastrar acréscimos fictícios no escopo isolado';
+      if(!stopping) extraCount = await seedQaExtras(api,scope);
     }
     if (!stopping) {
       phase = 'Abrir interface e conferir sessão restaurada';
@@ -67,7 +70,7 @@ try {
           if (integrated) {
             await page.getByRole('button', { name: /Novo produto/ }).waitFor({timeout:30000});
             await page.getByRole('cell', {name:'Carne QA',exact:true}).waitFor({timeout:30000});
-            console.log(`Produtos: ${productCount} exemplos persistidos via API, permissões reais. Recarregue a página para verificar; fechar o laboratório limpa apenas a unidade sintética.`);
+            console.log(`Produtos: ${productCount} produtos e ${extraCount} acréscimos fictícios, todos persistidos via API, permissões reais. Recarregue a página para verificar; fechar o laboratório limpa apenas a unidade sintética.`);
           } else console.log('Produtos: prévia em memória. Perfis simulados; nenhum produto é persistido.');
         }
         console.log((products ? 'Use as três abas de Produtos.' : 'Use o menu Equipe.') + ' Feche a janela ou pressione Ctrl+C para encerrar o laboratório.');
