@@ -7,10 +7,11 @@
  * @created 2026-12-21
  * @lastModified 2026-12-21
  * @modifiedBy Matheus Rodrigues
- * @version 0.19.1
+ * @version 0.19.2
  * @status Development
  * @scope Test
  * @erpCore Specific
+ * @history 2026-12-21 | 0.19.2 | Matheus Rodrigues | TEST | Authenticated lab API for product seeding / API autenticada para dados de exemplo de produtos
  * @history 2026-12-21 | 0.19.1 | Matheus Rodrigues | FIX | Restrict commercial history / Restringir histórico comercial
  */
 import { randomUUID } from 'node:crypto';
@@ -42,6 +43,7 @@ export function createLabApi(request, origin) {
   }
   return {
     get: path => send(path, 'GET'), post: (path, body) => send(path, 'POST', body),
+    create: (path, body) => send(path, 'POST', body, 201),
     logout: () => send('/api/v1/auth/logout', 'POST', undefined, 204),
     assertAnonymous: () => send('/api/v1/auth/session', 'GET', undefined, 401),
   };

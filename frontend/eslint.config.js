@@ -8,10 +8,11 @@
  * @created unknown / desconhecida
  * @lastModified 2026-12-21
  * @modifiedBy Matheus Rodrigues
- * @version 1.0.0
+ * @version 1.0.1
  * @status Development
  * @scope MVP
  * @erpCore Adaptable
+ * @history 2026-12-21 | 1.0.1 | Matheus Rodrigues | CHORE | Ignore integrated QA build / Ignorar build do QA integrado
  * @history 2026-12-16 | unknown | Matheus Rodrigues | CHORE |
  *          Identify code owner / Identificar responsável pelo código
  */
@@ -23,7 +24,7 @@ import reactRefresh from 'eslint-plugin-react-refresh'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
-  globalIgnores(['dist', 'dist-qa-products']),
+  globalIgnores(['dist', 'dist-qa-products', 'dist-qa-products-integrated']),
   {
     files: ['**/*.{js,jsx}'],
     extends: [

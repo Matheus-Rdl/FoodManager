@@ -7,10 +7,11 @@
  * @created 2026-12-21
  * @lastModified 2026-12-21
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.0
+ * @version 0.1.1
  * @status Experimental
  * @scope QA only
  * @erpCore Specific
+ * @history 2026-12-21 | 0.1.1 | Matheus Rodrigues | TEST | Shared preview and isolation regression / Regressão da prévia compartilhada e isolamento
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -35,4 +36,4 @@ test('próximo expediente restaura temporários, nunca inativos ou manual',()=>{
 test('perfil recepção só muda disponibilidade de produto ativo; não cria, edita nem simula turno',()=>{const s=fresh(),p=s.products[0];for(const a of [{type:'create',draft},{type:'edit',id:p.id,draft:edit(p)},{type:'status',id:p.id},{type:'shift'},{type:'availability',kind:'extras',id:s.extras[0].id,value:'manual'}])assert.throws(()=>applyPreview(s,a,'reception'),/não autorizada/);assert.equal(applyPreview(s,{type:'availability',id:p.id,value:'manual'},'reception').products[0].availability,'manual')})
 test('acréscimo usa catálogo separado e sequência única de exemplo',()=>{const s=applyPreview(fresh(),{type:'create',kind:'extras',draft:{name:'Extra QA',price:'2,00'}});assert.equal(s.extras.at(-1).code,58);assert.equal(s.extras.at(-1).category,'Acréscimos');assert.equal(s.products.length,53)})
 test('pesquisa, código, categoria, recheio, situação e ordenação combinam',()=>{const s=fresh();assert.equal(filteredRows(s.products,{search:'01'})[0].name,'Carne');assert.ok(filteredRows(s.products,{search:'brocolis',category:'Salgados'}).length);assert.equal(filteredRows(s.products,{status:'inactive'}).length,1);const f=filteredRows(s.products,{filling:'Carne',sort:'price',ascending:false});assert.equal(f[0].priceCents,2500);assert.ok(f.every(p=>p.filling==='Carne'))})
-test('prévia não tem API, armazenamento persistente ou autorização alternativa',()=>{const router=readFileSync(new URL('../src/routes/router.jsx',import.meta.url),'utf8');assert.match(router,/import\.meta\.env\.MODE === 'qa-products' && window\.location\.hostname === '127\.0\.0\.1'/);assert.match(router,/id === 'products' && productPreview/);assert.match(router,/<PendingModulePage title=\{label\}/);for(const name of ['previewModel.js','ProductsPreview.jsx']){const s=readFileSync(new URL('../src/features/products/'+name,import.meta.url),'utf8');assert.doesNotMatch(s,/\b(fetch|localStorage|sessionStorage|XMLHttpRequest)\b/)} })
+test('prévia não tem API, armazenamento persistente ou autorização alternativa',()=>{const router=readFileSync(new URL('../src/routes/router.jsx',import.meta.url),'utf8');assert.match(router,/import\.meta\.env\.MODE === 'qa-products' && window\.location\.hostname === '127\.0\.0\.1'/);assert.match(router,/Component: productPreview/);assert.match(router,/<PendingModulePage title=\{label\}/);for(const name of ['previewModel.js','ProductsPreview.jsx']){const s=readFileSync(new URL('../src/features/products/'+name,import.meta.url),'utf8');assert.doesNotMatch(s,/\b(fetch|localStorage|sessionStorage|XMLHttpRequest)\b/)} })

@@ -1,0 +1,49 @@
+/* ERP COMPANY — FOODMANAGER
+ * @file src/features/products/integratedModel.js
+ * @module Products
+ * @layer Domain
+ * @description EN: Persistent product presentation and exact drafts / PT: Projeção e rascunhos de produtos persistentes
+ * @author Matheus Rodrigues
+ * @modifiedBy Matheus Rodrigues
+ * @created 2026-12-21
+ * @lastModified 2026-12-21
+ * @version 0.1.0
+ * @status Development
+ * @scope MVP
+ * @erpCore Specific
+ * @history 2026-12-21 | 0.1.0 | Matheus Rodrigues | INIT | Integrated product model and rights / Modelo integrado de produtos e direitos
+ */
+import {parsePrice,filteredRows} from './productDisplay.js'
+export const kinds=[['prepared','Preparado'],['beverage','Bebida'],['other','Outro']]
+export function displayRows(snapshot){
+  return snapshot.rows.map(p=>({...p,category:snapshot.categories.find(c=>c.id===p.categoryId)?.name??'Categoria não localizada',subcategory:snapshot.categories.find(c=>c.id===p.subcategoryId)?.name??'',filling:snapshot.fillings.find(f=>f.id===p.fillingId)?.name??'',brand:p.beverage?.brand??'',flavor:p.beverage?.flavor??'',volume:p.beverage?.volume??''}))
+}
+export function listProducts(rows,filters){
+  return filteredRows(rows.filter(p=>(!filters.category||p.categoryId===filters.category)&&(!filters.filling||p.fillingId===filters.filling)&&(!filters.subcategory||p.subcategoryId===filters.subcategory)),{...filters,category:'',filling:''})
+}
+export function productDraft(record){
+  return record?{name:record.name,description:record.description,categoryId:record.categoryId,subcategoryId:record.subcategoryId??'',fillingId:record.fillingId??'',kind:record.kind,brand:record.beverage?.brand??'',flavor:record.beverage?.flavor??'',volume:record.beverage?.volume??'',price:(record.priceCents/100).toFixed(2).replace('.',',')}:{name:'',description:'',categoryId:'',subcategoryId:'',fillingId:'',kind:'prepared',brand:'',flavor:'',volume:'',price:''}
+}
+const text=(value,max,required=false)=>{
+  if(typeof value!=='string'||value.length>max||/\p{Cc}/u.test(value)||required&&!value.trim())throw new Error('Revise os campos de texto.')
+  return value.trim().replace(/\s+/gu,' ')
+}
+export function productValue(d,snapshot,record){
+  const rights=snapshot.rights
+  if(record?!(rights.edit||rights.classify):!rights.create)throw new Error('Operação não autorizada.')
+  if(!kinds.some(([k])=>k===d.kind))throw new Error('Tipo inválido.')
+  if(!snapshot.categories.some(c=>c.id===d.categoryId&&!c.parentId&&c.active))throw new Error('Selecione uma categoria ativa.')
+  if(d.subcategoryId&&!snapshot.categories.some(c=>c.id===d.subcategoryId&&c.parentId===d.categoryId&&c.active))throw new Error('Selecione uma subcategoria ativa da categoria.')
+  if(d.fillingId&&(d.kind!=='prepared'||!snapshot.fillings.some(f=>f.id===d.fillingId&&f.active)))throw new Error('Selecione um recheio ativo.')
+  const value={name:text(d.name,120,true),description:text(d.description,500),categoryId:d.categoryId,subcategoryId:d.subcategoryId||null,fillingId:d.fillingId||null,kind:d.kind,beverage:d.kind==='beverage'?{brand:text(d.brand,80,true),flavor:text(d.flavor,80,true),volume:text(d.volume,40,true)}:null}
+  if(record){
+    const details=['name','description','beverage'].some(k=>JSON.stringify(record[k])!==JSON.stringify(value[k]))
+    const classification=['categoryId','subcategoryId','fillingId','kind'].some(k=>record[k]!==value[k])
+    if(details&&!rights.edit||classification&&!rights.classify)throw new Error('Alteração não autorizada.')
+    if(!details&&!classification)throw new Error('Nenhuma alteração cadastral.')
+  }else{
+    value.priceCents=parsePrice(d.price)
+    if(value.priceCents===null)throw new Error('Informe preço positivo, com até duas casas decimais.')
+  }
+  return value
+}

@@ -7,11 +7,12 @@
  * @author Matheus Rodrigues
  * @created unknown / desconhecida
  * @lastModified 2026-12-21
- * @modifiedBy ERP Company (elaboração assistida)
- * @version 1.4.0
+ * @modifiedBy Matheus Rodrigues
+ * @version 1.5.0
  * @status Development
  * @scope MVP
  * @erpCore Adaptable
+ * @history 2026-12-21 | 1.5.0 | Matheus Rodrigues | FEAT | Integrated product navigation / Navegação integrada de produtos
  * @history 2026-12-21 | 1.4.0 | ERP Company | FEAT | Team and combined permissions / Equipe e permissões acumuladas
  * @history 2026-12-18 | 1.3.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
  * @history 2026-12-17 | 1.2.0 | Matheus Rodrigues | FEAT | Scoped navigation / Rotas e menus por acesso
@@ -38,7 +39,7 @@ export const navigation = [
   { id: 'sales', label: 'Vendas / PDV', icon: 'cart', pending: true },
   { id: 'orders', label: 'Pedidos', icon: 'orders', pending: true },
   { id: 'deliveries', label: 'Minhas entregas', icon: 'orders', pending: true },
-  { id: 'products', label: 'Produtos', icon: 'food', pending: true },
+  { id: 'products', label: 'Produtos', icon: 'food' },
   { id: 'stock', label: 'Estoque', icon: 'stock', pending: true },
   { id: 'reports', label: 'Relatórios', icon: 'reports', pending: true },
   { id: 'finance', label: 'Financeiro', icon: 'wallet', target: 'financial-overview' },

@@ -6,12 +6,13 @@
  *              PT: Testes de permissões.
  * @author Matheus Rodrigues
  * @created 2026-12-17
- * @lastModified 2026-12-17
+ * @lastModified 2026-12-21
  * @modifiedBy Matheus Rodrigues
- * @version 0.12.0
+ * @version 0.12.1
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-21 | 0.12.1 | Matheus Rodrigues | TEST | Product read and veto navigation / Navegação por leitura de produtos e veto
  * @history 2026-12-17 | 0.12.0 | Matheus Rodrigues | FEAT | Persistent settings / Configurações persistentes e CEP
  * @history 2026-12-17 | 0.10.0 | Matheus Rodrigues | FEAT | Scoped navigation / Rotas e menus por acesso
  * @history 2026-12-17 | 0.6.0 | Matheus Rodrigues | TEST | Scoped authorization / Autorização por escopo
@@ -132,4 +133,10 @@ test('27.1 • vínculo ambíguo ou fora da empresa não libera telas de negóci
   const row = { ...account, access: [owner] };
   for (const pages of [allowedPages(row, 'beta', 'loja'), allowedPages(row, 'alpha', 'outra'),
     allowedPages({ ...row, access: [owner, owner] }, 'alpha', 'loja')]) assert.deepEqual(pages, ['overview']);
+});
+
+test('31.2 • navegação de produtos exige leitura, não criação', () => {
+  assert.ok(screens(['owner'], {denials:['product.create']}).includes('products'));
+  assert.ok(!screens(['owner'], {denials:['product.read']}).includes('products'));
+  assert.ok(!screens(['reception']).includes('products'));
 });

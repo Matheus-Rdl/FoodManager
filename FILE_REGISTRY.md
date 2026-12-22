@@ -5,19 +5,59 @@
 @description EN: File registry and responsibility map / PT: Inventário de arquivos e responsabilidades
 @author ERP Company (elaboração assistida; responsável pela aprovação: Cedeck Sylvain)
 @created 2026-12-15
-@lastModified 2026-12-15
-@modifiedBy ERP Company (elaboração assistida)
-@version 1.0.1
+@lastModified 2026-12-21
+@modifiedBy Matheus Rodrigues
+@version 1.0.6
 @status Development
 @scope Documentação do produto / Product documentation
 @erpCore Adaptable
-@history 2026-12-15 | 1.0.1 | ERP Company | DOCS | Commit 19 status / Registro do Commit 19
-@history 2026-12-15 | 1.0.0 | ERP Company | DOCS | Initial release / Primeira entrega documental
+@history 2026-12-21 | 1.0.6 | Matheus Rodrigues | FIX | Integrated browser test locators / Seletores do teste integrado de navegador
+@history 2026-12-21 | 1.0.5 | Matheus Rodrigues | FEAT | Product integration / Integração de produtos
+@history 2026-12-21 | 1.0.4 | Matheus Rodrigues | FEAT | Product foundation / Fundação de produtos
+@history 2026-12-21 | 1.0.3 | Matheus Rodrigues | FIX | Floating product actions / Acoes flutuantes de produtos
+@history 2026-12-21 | 1.0.2 | Matheus Rodrigues | DOCS | Product preview / Prévia de produtos
 -->
 # Inventário de arquivos e responsabilidades
 
 **ERP Company · FoodManager | Versão documental 1.0.1 | 15/12/2026**  
 **Marco:** Commit 18 aplicado por confirmação do responsável (hash e testes pós-aplicação pendentes); Commit 19 autorizado, implementação inicial entregue, instalação e validação HTTP pendentes. A versão documental não é a versão 1.0.0 do software.
+
+## Adendo 21/12/2026 — 31.1: fundação de Produtos
+
+Base de desenvolvimento: arquivo do commit `b64cba8` + incrementos R10/R11, conferência local do commit `aa8f326` por preflight obrigatório. Versão do produto preservada: 0.19.1. Autorização específica para desenvolvimento 31.1; sem implantação, carga de dados ou alterações do frontend.
+
+| Caminho | Responsabilidade |
+|---|---|
+| `backend/src/products/model.js` | Domínio, validação, referências e projeção de direitos; Specific, MVP |
+| `backend/src/products/repository.js` | Contador empresarial e gravação por revisão compartilhada; Specific, MVP |
+| `backend/src/products/routes.js` | API administrativa autenticada e contratos; Specific, MVP |
+| `backend/tests/products.test.js` | Regras, persistência por dublê, fronteiras e auditoria; Test |
+| `backend/integration/products.test.js` | Cenários HTTP/MongoDB real, exclusivamente bases de teste; Test |
+| `backend/src/catalogs/repository.js`, `routes.js` | Projeções separadas e proteção da referência ativa por revisão única |
+| `backend/src/auth/permissions.js`, `service.js`, `routes.js` | Direitos explícitos e contexto de Produtos; origem obrigatória para PATCH |
+| `backend/src/core/audit/sanitizer.js` | Eventos administrativos de produto/recheio |
+| `backend/integration/lab27.js` | Limpeza do contador exclusivamente na unidade sintética |
+| `backend/package.json`, `backend/README.md` | Comandos e contrato de teste, sem mudança de versão ou dependências |
+
+A integração visual continua na etapa 31.2. Sem alterações de preço, acréscimos, disponibilidade operacional ou venda em 31.1.
+
+## Adendo 21/12/2026 — QA visual de Produtos (prévio ao 31.1)
+
+Base enviada: `b64cba8feccddf1506e1c4d6944ad3bdf5faf59f`. Produto mantém 0.19.1. Prévia exclusivamente de laboratório; não é conclusão do 31.1, 31.2 ou demais entregas. Os registros anteriores abaixo permanecem históricos.
+
+| Caminho | Responsabilidade / classificação |
+|---|---|
+| `frontend/src/features/products/ProductsPreview.jsx` | UI interativa de laboratório; Specific, Experimental; 0.1.1 menu flutuante e ações superiores |
+| `frontend/src/features/products/previewModel.js` | Catálogo de exemplo e regras em memória; Specific, Experimental |
+| `frontend/src/features/products/products.css` | Estilos da prévia; Specific, Experimental; 0.1.1 menu flutuante e ações superiores |
+| `frontend/tests/productsPreview.test.mjs` | Contratos de simulação e isolamento; Test |
+| `frontend/src/routes/router.jsx` | Modo explícito `qa-products`, loopback, AuthGate preservado; Specific |
+| `frontend/.gitignore` | Ignorar saída `dist-qa-products`, alteração 21/12/2026 por Matheus Rodrigues; arquivo legado sem metadados novos |
+| `frontend/eslint.config.js` | Ignorar build separado de QA; Adaptable |
+| `backend/integration/labQa.js` | Reutilizar laboratório autenticado e escolher saída isolada; Specific, Test |
+| `backend/package.json` | Novo script `lab:qa:products`; declarar Playwright 1.66.1 já presente no lockfile; versão de produto 0.19.1, modificado 21/12/2026 por Matheus Rodrigues; Test |
+
+Não foram alterados lockfiles, rotas comerciais do backend, modelos de banco, permissões reais ou arquivos de produção. Perfil escolhido dentro da prévia é simulação de UI, não sessão real de outro usuário. `lab:qa` original preservado.
 
 ## 1. Escopo do inventário
 
@@ -139,3 +179,95 @@ A cada mudança registrar caminho, função, camada, autor/data/versão quando c
 | backend/README.md | Instalação e manutenção / Documentation | Adaptable |
 
 Documentos raiz atualizados: README, ARCHITECTURE, CHANGELOG, FILE_REGISTRY, ROADMAP v1.0.1. Novas evidências docs/validation/COMMIT19.md, logs commit19-* e manifesto MANIFEST_COMMIT19.sha256. PDFs do Commit 18 permanecem históricos; Markdown é vigente. Nenhum arquivo frontend ou histórico de impressão modificado.
+
+
+## 31.2 — Integrated product UI / Interface integrada de produtos
+
+| File / Arquivo | Purpose / Finalidade |
+|---|---|
+| `frontend/src/features/products/ProductsIntegrated.jsx` | Interface administrativa persistente, sem fallback fictício |
+| `frontend/src/features/products/ProductPresentation.jsx` | Tabela, cards, menu flutuante e diálogos compartilhados |
+| `frontend/src/features/products/productDisplay.js` | Formatação, pesquisa e filtros comuns |
+| `frontend/src/features/products/integratedModel.js` | Projeção por ID, rascunho e validação de direitos |
+| `frontend/src/features/products/productsApi.js` | Contrato HTTP, revisão e erros; sem repetição automática |
+| `frontend/tests/productsIntegrated.test.mjs` | Contratos de integração com dublê de API |
+| `backend/integration/qaProductFixtures.js` | 53 exemplos persistidos via APIs autorizadas no lab isolado |
+| `backend/tests/qaProductFixtures.test.js` | Validação das fixtures e escopo |
+| `backend/integration/productsUi.test.js` | Cenário de navegador HTTP/MongoDB real, execução local |
+| `backend/src/auth/authorization.js` | Navegação segue direito existente product.read; sem nova concessão |
+| `frontend/src/features/auth/context/AuthContext.jsx` | Remontagem por empresa, unidade e operador |
+| `frontend/src/features/products/ProductsPreview.jsx`, `previewModel.js` | Reuso de apresentação; simulação isolada preservada |
+| `frontend/src/routes/router.jsx`, `frontend/src/layouts/components/navigation.js` | Rota normal persistente e modo de prévia isolado |
+| `frontend/.gitignore`, `frontend/eslint.config.js` | Ignorar apenas saída de build adicional do laboratório |
+| `backend/integration/labQa.js`, `backend/integration/qaLabFixtures.js`, `backend/package.json` | Comandos QA integrados; sem nova dependência ou versão de produto |
+| `backend/tests/authorization.test.js`, `frontend/tests/navigation.test.mjs`, `frontend/tests/productsPreview.test.mjs` | Regressão de navegação e prévia |
+
+
+## Adendo 31.2 — R17: controle de metadados / Metadata control
+
+Correção documental da mesma entrega ainda não commitada. Versão do produto 0.19.1 e versões de arquivo R16 preservadas. Nenhuma lógica alterada.
+
+### Arquivos sem cabeçalho de código
+
+| Caminho | Identificação e histórico da alteração de 21/12/2026 |
+|---|---|
+| `backend/package.json` | Matheus Rodrigues; versão do produto 0.19.1 (mantida); CHORE — Integrated product QA scripts / Comandos do QA integrado de produtos. JSON sem comentários. |
+| `frontend/.gitignore` | Matheus Rodrigues; versão individual anterior não informada; CHORE — Ignore integrated QA output / Ignorar saída do QA integrado. Regras de exclusão intactas. |
+
+### Conferência obrigatória antes de cada entrega
+
+Comparar inventário e diff contra a base autorizada; conferir identificação, autoria, criação, data de modificação, versão por arquivo, histórico mais recente correspondente, descrição bilíngue, camada, status, escopo e ERP Core. Manter até cinco entradas no cabeçalho (mais recente primeiro) e arquivar integralmente as anteriores neste inventário ou em histórico rastreável, sem perda. Não modificar arquivos gerados ou terceiros. JSON e arquivos que não usam o cabeçalho padrão devem ser registrados aqui. Conferir consistência de manifestos/hashes e executar QA aplicável. Bloquear a entrega para correção quando houver falhas ou registrar explicitamente as exceções aceitas. Não inventar histórico ou versões desconhecidas.
+
+### Histórico de cabeçalhos arquivado integralmente
+
+Entradas antigas deslocadas exclusivamente para cumprir o limite de cinco de `CODING_STANDARDS.md` (§2). Datas, autores, versões, ações e descrições originais preservadas, inclusive identificações institucionais históricas.
+
+#### `backend/src/auth/authorization.js`
+
+```text
+ * @history 2026-12-17 | 0.6.0 | Matheus Rodrigues | FEAT | Scoped authorization / Autorização por escopo
+```
+
+#### `frontend/src/features/auth/context/AuthContext.jsx`
+
+```text
+ * @history 2026-12-16 | 1.0.0 | Matheus Rodrigues | FEAT | Demo access / Acesso demonstrativo
+```
+
+#### `frontend/src/routes/router.jsx`
+
+```text
+ * @history 2026-12-18 | 1.6.0 | Matheus Rodrigues | FEAT | Payment settings / Meios de pagamento e maquininhas
+ * @history 2026-12-17 | 1.5.0 | Matheus Rodrigues | FEAT | Unit catalogs / Categorias e funções por unidade
+ * @history 2026-12-17 | 1.4.0 | Matheus Rodrigues | FEAT | Persistent settings / Configurações persistentes e CEP
+ * @history 2026-12-17 | 1.3.0 | Matheus Rodrigues | FEAT | Settings demo / Demonstração de configurações
+ * @history 2026-12-17 | 1.2.0 | Matheus Rodrigues | FEAT | Scoped navigation / Rotas e menus por acesso
+ * @history 2026-12-17 | 1.1.0 | Matheus Rodrigues | FEAT | Web login / Login web integrado
+ * @history 2026-12-16 | unknown | Matheus Rodrigues | CHORE |
+ *          Identify code owner / Identificar responsável pelo código
+ * @history 2026-12-16 | 1.0.0 | Matheus Rodrigues | FEAT | Demo access / Acesso demonstrativo
+```
+
+#### `FILE_REGISTRY.md`
+
+```text
+@history 2026-12-15 | 1.0.0 | ERP Company | DOCS | Initial release / Primeira entrega documental
+```
+
+
+## Adendo 31.2 — correção de seletores do teste integrado / Integrated test locator fix
+
+21/12/2026 · Matheus Rodrigues · versão do produto 0.19.1 preservada. Base R17, último commit confirmado `b71b3a3`; mesma entrega 31.2 ainda não commitada.
+
+| Caminho | Versão | Alteração |
+|---|---|---|
+| `backend/integration/productsUi.test.js` | 0.1.1 | FIX — pesquisa restrita à região de Produtos, por papel textbox e nome exato; seletores do formulário por papel e nome em vez de posição; demais ações revisadas. Nenhuma alteração das regras, dos dados ou das asserções de negócio. |
+| `FILE_REGISTRY.md` | 1.0.6 | FIX — registro da correção e preservação dos históricos. |
+
+Evidência local informada: `test:products:ui` 14/14, `test:products` 18/18, `test:products:mongodb` 2/2, `check` aprovado. `test:products:ui:mongodb` 0/1: ambiguidade de `getByLabel('Pesquisar')` (botão global e campo de texto) na linha 55. Não considerar o fluxo integrado completo aprovado. Reexecutar `npm run test:products:ui:mongodb` no ambiente local após a correção; sem mudança de frontend comercial, APIs, banco ou dependências.
+
+### Histórico anterior arquivado — FILE_REGISTRY.md
+
+```text
+@history 2026-12-15 | 1.0.1 | ERP Company | DOCS | Commit 19 status / Registro do Commit 19
+```

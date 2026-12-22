@@ -5,12 +5,13 @@
  * @description EN: Local web authentication / PT: Autenticação web local
  * @author Matheus Rodrigues
  * @created 2026-12-16
- * @lastModified 2026-12-17
+ * @lastModified 2026-12-21
  * @modifiedBy Matheus Rodrigues
- * @version 1.3.0
+ * @version 1.3.1
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-21 | 1.3.1 | Matheus Rodrigues | FEAT | Product integration and scoped remount / Integração de produtos e remontagem por escopo
  * @history 2026-12-17 | 1.3.0 | Matheus Rodrigues | FEAT | Session and browser access / Sessão e acesso do navegador
  * @history 2026-12-17 | 1.2.0 | Matheus Rodrigues | FEAT | Scoped navigation / Rotas e menus por acesso
  * @history 2026-12-17 | 1.1.1 | Matheus Rodrigues | FIX | Login QA / Ajustes de acesso após QA
@@ -244,7 +245,7 @@ export default function AuthGate() {
       <PageAccess.Provider value={session.pages}>
         <DeviceAccess.Provider value={{ api, controls: session.controls, lock, warning }}>
           {warning && <aside className="fm-warning" role="alert">Sua sessão vence em até 2 minutos. A atividade renova apenas o prazo de inatividade. Após 12 horas, entre novamente.</aside>}
-          <App key={session.operator} operator={session.operator} onExit={exit}
+          <App key={JSON.stringify([session.company, session.unit, session.operator])} operator={session.operator} onExit={exit}
             checking={session.checked !== key} restricted={session.restricted} />
         </DeviceAccess.Provider>
       </PageAccess.Provider>

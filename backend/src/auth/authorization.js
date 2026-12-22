@@ -6,12 +6,13 @@
  *              PT: Decisões por escopo.
  * @author Matheus Rodrigues
  * @created 2026-12-17
- * @lastModified 2026-12-18
+ * @lastModified 2026-12-21
  * @modifiedBy Matheus Rodrigues
- * @version 0.15.0
+ * @version 0.15.1
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-21 | 0.15.1 | Matheus Rodrigues | FIX | Product read authorization / Autorização de consulta de produtos
  * @history 2026-12-18 | 0.15.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
  * @history 2026-12-17 | 0.12.0 | Matheus Rodrigues | FEAT | Persistent settings / Configurações persistentes e CEP
  * @history 2026-12-17 | 0.10.0 | Matheus Rodrigues | FEAT | Scoped navigation / Rotas e menus por acesso
@@ -81,7 +82,7 @@ export function allowedPages(account, company, unit) {
     pages.push('orders');
   }
   if (allow('screen.ownDeliveries')) pages.push('deliveries');
-  if (allow('product.create')) pages.push('products');
+  if (allow('product.read')) pages.push('products');
   if (allow('screen.stock')) pages.push('stock');
   if (allow('settings.read') || categoriesAllowed(allow)) pages.push('settings');
   // EN: Avoid reconstructing totals through another tab. PT: Evitar reconstrução de totais por outra aba.

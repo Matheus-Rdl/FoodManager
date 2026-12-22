@@ -7,12 +7,15 @@
  * @created 2026-12-21
  * @lastModified 2026-12-21
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.0
+ * @version 0.1.1
  * @status Experimental
  * @scope QA only
  * @erpCore Specific
+ * @history 2026-12-21 | 0.1.1 | Matheus Rodrigues | REFACTOR | Reuse common product display rules / Reutilizar regras comuns de apresentação de produtos
  * @history 2026-12-21 | 0.1.0 | Matheus Rodrigues | INIT | Visual QA / Prévia visual
  */
+import { parsePrice } from './productDisplay.js'
+export { codeLabel, money, normalized, parsePrice, filteredRows } from './productDisplay.js'
 // EN: In-memory fixture only; never connect this adapter to commercial APIs.
 // PT: Dados exclusivamente em memória; nunca conectar este adaptador às APIs comerciais.
 export const categories = ['Salgados', 'Doces', 'Bebidas']
@@ -43,16 +46,6 @@ export function initialPreview() {
   const extras = ['Queijo','Catupiry','Cheddar','Bacon'].map((name,i)=>record(products.length+i+1,name,6,'Acréscimos'))
   return { products, extras, nextCode: products.length+extras.length+1, shift: 1 }
 }
-export const codeLabel = code => String(code).padStart(2,'0')
-export const money = cents => (cents/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})
-export const normalized = v => String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR').trim()
-export function parsePrice(value) {
-  const text=String(value).trim()
-  if(!/^\d{1,7}(?:[,.]\d{1,2})?$/.test(text)) return null
-  const [whole,decimal='']=text.replace(',','.').split('.')
-  const cents=Number(whole)*100+Number(decimal.padEnd(2,'0'))
-  return cents>0?cents:null
-}
 export function validateDraft(draft,kind) {
   const name=String(draft.name??'').trim(), priceCents=parsePrice(draft.price)
   if(!name||name.length>120) throw new Error('Informe um nome de até 120 caracteres.')
@@ -65,11 +58,6 @@ export function validateDraft(draft,kind) {
   const filling=drink?'':String(draft.filling??'')
   if(filling&&!fillings.includes(filling)) throw new Error('Recheio inválido.')
   return {name,priceCents,category:draft.category,filling,description:String(draft.description??'').trim().slice(0,500),...details}
-}
-export function filteredRows(rows, { search='',category='',filling='',status='all',sort='code',ascending=true }={}) {
-  const q=normalized(search)
-  return rows.filter(p=>(!category||p.category===category)&&(!filling||p.filling===filling)&&(status==='all'||(status==='active'&&p.active)||(status==='inactive'&&!p.active)||(status==='available'&&p.active&&p.availability==='available')||(status==='unavailable'&&p.active&&p.availability!=='available'))&&(!q||normalized([codeLabel(p.code),p.name,p.filling,p.brand,p.flavor,p.volume].join(' ')).includes(q)))
-    .sort((a,b)=>{const cmp=sort==='name'?a.name.localeCompare(b.name,'pt-BR'):sort==='price'?a.priceCents-b.priceCents:a.code-b.code;return (ascending?1:-1)*cmp||a.code-b.code})
 }
 export function applyPreview(state,action,role='owner') {
   const access=roles[role]; if(!access) throw new Error('Perfil de simulação inválido.')

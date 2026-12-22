@@ -8,10 +8,11 @@
  * @created unknown / desconhecida
  * @lastModified 2026-12-21
  * @modifiedBy Matheus Rodrigues
- * @version 1.10.0
+ * @version 1.11.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-21 | 1.11.0 | Matheus Rodrigues | FEAT | Persistent product route and isolated preview / Rota persistente de produtos e prévia isolada
  * @history 2026-12-21 | 1.10.0 | Matheus Rodrigues | TEST | Isolated product preview / Prévia isolada de produtos
  * @history 2026-12-18 | 1.9.0 | Matheus Rodrigues | REFACTOR | Retire parameter center / Retirar central e sugestão de perfil
  * @history 2026-12-18 | 1.8.0 | Matheus Rodrigues | FEAT | Parameter center / Central de parâmetros
@@ -42,8 +43,8 @@ if (window.location.pathname === '/' && [...Object.values(routePaths), '/finance
   window.history.replaceState(window.history.state, '', legacy)
 }
 
-// EN: The ordinary build always keeps the reserved Products page.
-// PT: O build comum mantém sempre a página reservada de Produtos.
+// EN: Preview only in the explicit loopback build; ordinary builds use the real API.
+// PT: Prévia apenas no build local explícito; builds comuns usam a API real.
 const productPreview = import.meta.env.MODE === 'qa-products' && window.location.hostname === '127.0.0.1'
 
 export const router = createBrowserRouter([
@@ -56,11 +57,13 @@ export const router = createBrowserRouter([
       financialRoute,
       { path: 'cadastros/:personId?/:tab?', handle: { active:'people' },
         lazy: async () => ({ Component: (await import('../features/people/People.jsx')).default }) },
+      { path: routePaths.products, handle: { active: 'products' },
+        lazy: async () => ({ Component: productPreview
+          ? (await import('../features/products/ProductsPreview.jsx')).default
+          : (await import('../features/products/ProductsIntegrated.jsx')).default }) },
       ...pendingModules.map(({ id, label }) => ({
         path: routePaths[id],
-        ...(id === 'products' && productPreview
-          ? { lazy: async () => ({ Component: (await import('../features/products/ProductsPreview.jsx')).default }) }
-          : { element: <PendingModulePage title={label} /> }),
+        element: <PendingModulePage title={label} />,
         handle: { active: id },
       })),
       { path: routePaths.settings, element: <SettingsPage />, handle: { active: 'settings' } },

@@ -1,0 +1,33 @@
+/* ERP COMPANY — FOODMANAGER
+ * @file tests/productsIntegrated.test.mjs
+ * @module Products
+ * @layer Test
+ * @description EN: Integrated product contracts / PT: Contratos de produtos integrados
+ * @author Matheus Rodrigues
+ * @modifiedBy Matheus Rodrigues
+ * @version 0.1.0
+ * @created 2026-12-21
+ * @lastModified 2026-12-21
+ * @status Development
+ * @scope Test
+ * @erpCore Specific
+ * @history 2026-12-21 | 0.1.0 | Matheus Rodrigues | INIT | Integrated product contracts / Contratos integrados de produtos
+ */
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {createProductsApi,validateSnapshot,productError} from '../src/features/products/productsApi.js'
+import {displayRows,listProducts,productDraft,productValue} from '../src/features/products/integratedModel.js'
+const id=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0')
+const snapshot=()=>({revision:8,rights:{read:true,create:true,edit:true,classify:true,disable:true,enable:true,fillings:true},categories:[{id:id(1),name:'Refeições',parentId:'',active:true},{id:id(2),name:'Subcategoria',parentId:id(1),active:true},{id:id(3),name:'Bebidas',parentId:'',active:true}],fillings:[{id:id(4),name:'Carne',active:true}],rows:[{id:id(5),code:100,name:'Pastel',description:'',kind:'prepared',categoryId:id(1),subcategoryId:id(2),fillingId:id(4),beverage:null,priceCents:1400,active:true,availability:'pending',revision:1}]})
+const draft=()=>({...productDraft(),categoryId:id(1),name:'Pastel QA',price:'14,50',fillingId:id(4)})
+test('snapshot requires explicit rights, identity and pending availability',()=>{assert.equal(validateSnapshot(snapshot()).revision,8);for(const change of [s=>delete s.rights.edit,s=>s.rights.read=false,s=>s.rows[0].code=0,s=>s.rows[0].availability='available',s=>s.rows.push({...s.rows[0],id:id(8)}),s=>s.rows[0].priceCents=0.1]){const s=snapshot();change(s);assert.throws(()=>validateSnapshot(s))}})
+test('display joins IDs and filters by identity, not labels',()=>{const s=snapshot();s.categories.push({id:id(7),name:'Refeições',active:true,parentId:''});const rows=displayRows(s);assert.equal(rows[0].category,'Refeições');assert.equal(rows[0].subcategory,'Subcategoria');assert.equal(listProducts(rows,{category:id(7)}).length,0);assert.equal(listProducts(rows,{category:id(1),filling:id(4),search:'100'}).length,1)})
+test('create sends exact commercial fields and cents; no code, scope or revision inside value',()=>{const v=productValue({...draft(),id:id(8),code:1,company:'foreign'},snapshot());assert.deepEqual(Object.keys(v).sort(),['name','description','categoryId','subcategoryId','fillingId','kind','beverage','priceCents'].sort());assert.equal(v.priceCents,1450)})
+test('beverage independent from category name; no stale filling',()=>{const d={...draft(),kind:'beverage',brand:'Marca QA',flavor:'Uva',volume:'350 ml'};assert.throws(()=>productValue(d,snapshot()));d.fillingId='';assert.deepEqual(productValue(d,snapshot()).beverage,{brand:'Marca QA',flavor:'Uva',volume:'350 ml'});assert.equal(productValue({...draft(),categoryId:id(3)},snapshot()).kind,'prepared')})
+test('inactive category, invalid child and inactive filling fail closed',()=>{const s=snapshot();s.fillings[0].active=false;assert.throws(()=>productValue(draft(),s));assert.throws(()=>productValue({...draft(),categoryId:id(3),subcategoryId:id(2),fillingId:''},s));s.categories[0].active=false;assert.throws(()=>productValue({...draft(),fillingId:''},s))})
+test('edit does not send price, code or identity',()=>{const s=snapshot(),p=s.rows[0];const value=productValue({...productDraft(p),name:'Novo',price:'99,00',code:8},s,p);assert.equal(value.name,'Novo');assert.equal(Object.hasOwn(value,'priceCents'),false);assert.equal(Object.hasOwn(value,'code'),false)})
+test('distinct edit and classification rights are enforced; no no-op',()=>{const s=snapshot(),p=s.rows[0],d=productDraft(p);assert.throws(()=>productValue(d,s,p));s.rights.classify=false;assert.throws(()=>productValue({...d,subcategoryId:''},s,p));assert.equal(productValue({...d,name:'Outro'},s,p).name,'Outro');s.rights.edit=false;s.rights.classify=true;assert.throws(()=>productValue({...d,name:'Outro'},s,p));assert.equal(productValue({...d,subcategoryId:''},s,p).subcategoryId,null)})
+test('API uses exact paths, methods, payload and same-origin credentials',async()=>{const calls=[],api=createProductsApi(async(url,opts)=>{calls.push([url,opts]);return {status:opts.method==='POST'&&url.endsWith('/products')?201:200,json:async()=>({success:true,data:snapshot()})}});await api.read();const v=productValue(draft(),snapshot());await api.create(8,v);await api.edit(id(5),8,{name:'x'});await api.status(id(5),9,false);await api.filling(null,10,{name:'Queijo',active:true});assert.deepEqual(calls.map(([url,o])=>[url,o.method]),[['/api/v1/products','GET'],['/api/v1/products','POST'],['/api/v1/products/'+id(5),'PATCH'],['/api/v1/products/'+id(5)+'/status','POST'],['/api/v1/products/fillings','POST']]);for(const [,o] of calls){assert.equal(o.credentials,'same-origin');assert.equal(o.mode,'same-origin');assert.equal(o.redirect,'error');assert.equal(o.cache,'no-store');assert.ok(o.signal)}assert.deepEqual(JSON.parse(calls[1][1].body),{revision:8,value:v});assert.throws(()=>api.edit('../invalid',8,{}));assert.equal(calls.length,5)})
+test('conflicts, denial, malformed payload and uncertain writes never retry',async()=>{for(const status of [401,403,409,422,503]){let n=0;const api=createProductsApi(async()=>{n++;return {status}});await assert.rejects(api.create(0,{}),e=>e.status===status);assert.equal(n,1)}let n=0;const api=createProductsApi(async()=>{n++;throw Error('network')});await assert.rejects(api.create(0,{}));assert.equal(n,1);assert.match(productError({},true),/confira se a operação/);await assert.rejects(createProductsApi(async()=>({status:200,json:async()=>({success:true,data:{}})})).read())})
+test('integrated component contains no preview fallback or role selector; shared menu and normal route',()=>{const read=p=>readFileSync(new URL(p,import.meta.url),'utf8');const ui=read('../src/features/products/ProductsIntegrated.jsx'),router=read('../src/routes/router.jsx'),auth=read('../src/features/auth/context/AuthContext.jsx');assert.doesNotMatch(ui,/initialPreview|applyPreview|Perfil simulado|localStorage|sessionStorage/);assert.match(ui,/ProductPresentation/);assert.match(ui,/setSnapshot\(null\)/);assert.match(ui,/inFlight\.current/);assert.match(router,/ProductsIntegrated\.jsx/);assert.match(router,/MODE === 'qa-products'/);assert.match(auth,/key=\{JSON.stringify\(\[session.company, session.unit, session.operator\]\)\}/)})

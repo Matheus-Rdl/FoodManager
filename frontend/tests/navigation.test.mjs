@@ -6,12 +6,13 @@
  *              PT: Testes de links de navegação.
  * @author Matheus Rodrigues
  * @created unknown / desconhecida
- * @lastModified 2026-12-18
+ * @lastModified 2026-12-21
  * @modifiedBy Matheus Rodrigues
- * @version 1.3.0
+ * @version 1.3.1
  * @status Development
  * @scope MVP
  * @erpCore Adaptable
+ * @history 2026-12-21 | 1.3.1 | Matheus Rodrigues | TEST | Integrated product navigation regression / Regressão da navegação integrada de produtos
  * @history 2026-12-18 | 1.3.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
  * @history 2026-12-17 | 1.2.0 | Matheus Rodrigues | FEAT | Scoped navigation / Rotas e menus por acesso
  * @history 2026-12-16 | unknown | Matheus Rodrigues | CHORE |
@@ -76,9 +77,11 @@ test('abas financeiras não são repetidas no menu principal', () => {
 test('30.1 • pessoas usa a rota estável e sai dos módulos pendentes', () => {
   assert.equal(routePaths.people, '/cadastros')
   assert.ok(!pendingModules.some(row => row.id === 'people'))
+  assert.equal(routePaths.products, '/produtos')
+  assert.ok(!pendingModules.some(row => row.id === 'products'))
 })
 
-const expectedPending = { sales: '/vendas', orders: '/pedidos', deliveries: '/minhas-entregas', products: '/produtos', stock: '/estoque', reports: '/relatorios' }
+const expectedPending = { sales: '/vendas', orders: '/pedidos', deliveries: '/minhas-entregas', stock: '/estoque', reports: '/relatorios' }
 
 test('módulos futuros têm páginas reservadas e URLs estáveis', () => {
   assert.deepEqual(pendingModules.map(({ id }) => id), Object.keys(expectedPending))
