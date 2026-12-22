@@ -29,10 +29,14 @@
     "lab:30.4.2": "node integration/lab27.js",
     "test:qa": "node --test ../frontend/tests/individualHistory.test.mjs ../frontend/tests/professionalLifecycle.test.mjs ../frontend/tests/profileNavigation.test.mjs tests/individualHistory.test.js tests/lifecycle.test.js tests/absenceIntegration.test.js integration/qaHistory.test.js",
     "lab:qa": "npm run --prefix ../frontend build && node integration/labQa.js",
+    "lab:qa:products": "npm run --prefix ../frontend build -- --mode qa-products --outDir dist-qa-products && node integration/labQa.js --products",
     "test:lab:qa": "node --test tests/qaLabFixtures.test.js"
   },
   "dependencies": {
     "express": "5.3.0",
     "mongodb": "7.10.1"
+  },
+  "devDependencies": {
+    "playwright": "1.66.1"
   }
 }

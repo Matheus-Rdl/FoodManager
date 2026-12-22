@@ -7,14 +7,18 @@
  * @created 2026-12-21
  * @lastModified 2026-12-21
  * @modifiedBy Matheus Rodrigues
- * @version 0.19.1
+ * @version 0.19.2
  * @status Development
  * @scope Test
+ * @history 2026-12-21 | 0.19.2 | Matheus Rodrigues | TEST | Product visual QA / QA visual de produtos
  * @erpCore Specific
  */
+import { fileURLToPath } from 'node:url';
 import { startLab } from './lab27.js';
 import { labOrigin, createLabApi, loginLabOwner, seedQaTeam } from './qaLabFixtures.js';
 
+const products = process.argv.includes('--products');
+const webRoot = products ? fileURLToPath(new URL('../../frontend/dist-qa-products/', import.meta.url)) : undefined;
 let lab, browser, context;
 let finish;
 const stopped = new Promise(resolve => { finish = resolve; });
@@ -27,7 +31,7 @@ try {
   if (!process.stdout.isTTY) throw new Error('Terminal interativo obrigatório.');
   const { chromium } = await import('playwright');
   phase = 'Iniciar laboratório local isolado';
-  lab = await startLab();
+  lab = await startLab(webRoot);
   labOrigin(lab.origin);
   if (!stopping) {
     phase = 'Abrir Chromium do Playwright';
@@ -46,11 +50,15 @@ try {
       phase = 'Abrir interface e conferir sessão restaurada';
       const page = await context.newPage();
       page.once('close', stop);
-      await page.goto(lab.origin + '/', { waitUntil: 'domcontentloaded', timeout: 30000 });
+      await page.goto(lab.origin + (products ? '/produtos' : '/'), { waitUntil: 'domcontentloaded', timeout: 30000 });
       await page.locator('.fm-operator-id').filter({ hasText: owner.username }).waitFor({ state: 'attached', timeout: 30000 });
       if (!stopping) {
         console.log(`FoodManager QA • ${fixtures.count} profissionais fictícios • proprietário autenticado.`);
-        console.log('Use o menu Equipe. Feche a janela ou pressione Ctrl+C para encerrar o laboratório.');
+        if (products) {
+          await page.getByRole('region', { name: 'Produtos — laboratório QA' }).waitFor({ timeout: 30000 });
+          console.log('Produtos: prévia em memória. Perfis simulados; nenhum produto é persistido.');
+        }
+        console.log((products ? 'Use as três abas de Produtos.' : 'Use o menu Equipe.') + ' Feche a janela ou pressione Ctrl+C para encerrar o laboratório.');
         await stopped;
       }
     }

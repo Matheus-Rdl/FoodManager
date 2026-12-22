@@ -6,9 +6,9 @@
  *              PT: Regras de análise estática.
  * @author Matheus Rodrigues
  * @created unknown / desconhecida
- * @lastModified 2026-12-16
+ * @lastModified 2026-12-21
  * @modifiedBy Matheus Rodrigues
- * @version unknown / desconhecida
+ * @version 1.0.0
  * @status Development
  * @scope MVP
  * @erpCore Adaptable
@@ -23,7 +23,7 @@ import reactRefresh from 'eslint-plugin-react-refresh'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
-  globalIgnores(['dist']),
+  globalIgnores(['dist', 'dist-qa-products']),
   {
     files: ['**/*.{js,jsx}'],
     extends: [
