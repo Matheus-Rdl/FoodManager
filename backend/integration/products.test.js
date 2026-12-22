@@ -7,10 +7,11 @@
  * @created 2026-12-21
  * @lastModified 2026-12-22
  * @modifiedBy Matheus Rodrigues
- * @version 0.2.0
+ * @version 0.3.0
  * @status Development
  * @scope Test
  * @erpCore Specific
+ * @history 2026-12-22 | 0.3.0 | Matheus Rodrigues | TEST | Price confirmation and persistence scenarios / Cenários de confirmação e persistência de preços
  * @history 2026-12-22 | 0.2.0 | Matheus Rodrigues | TEST | Cross-type HTTP and MongoDB cases / Cenários HTTP e MongoDB entre tipos
  * @history 2026-12-21 | 0.1.0 | Matheus Rodrigues | TEST | Product foundation / Fundação de produtos
  */
@@ -68,6 +69,10 @@ test('31.1 • HTTP real: CRUD sem exclusão, referências, preço, concorrênci
   const patch={revision:view.revision,value:edit({...v,name:'Pastel editado QA'})};
   assert.equal((await post(root+'/'+p.id,patch,'PATCH')).status,200);
   view=await get();assert.equal(view.rows[0].code,p.code);assert.equal(view.rows[0].priceCents,1400);
+  const priceChange={previousCents:1400,newCents:1600};
+  assert.equal((await post(root+'/'+p.id,{revision:view.revision,value:{priceChange:{...priceChange,previousCents:1300}}},'PATCH')).status,409);
+  assert.equal((await post(root+'/'+p.id,{revision:view.revision,value:{priceChange}},'PATCH')).status,200);
+  view=await get();assert.equal(view.rows[0].priceCents,1600);assert.equal(view.rows[0].code,p.code);
   const noOrigin=await fetch(origin+root+'/'+p.id,{method:'PATCH',headers:{cookie:[...cookies].map(([k,v])=>k+'='+v).join('; '),'Content-Type':'application/json'},body:JSON.stringify({revision:view.revision,value:edit(v)})});
   assert.equal(noOrigin.status,403);
   assert.equal((await post(root+'/'+p.id+'/status',{revision:view.revision,active:false})).status,200);
@@ -101,6 +106,7 @@ test('31.1 • HTTP real: CRUD sem exclusão, referências, preço, concorrênci
   assert.equal((await post(extraPath+'/'+p.id,{revision:extras.revision,value:{name:'Inválido',description:''}},'PATCH')).status,404);
   assert.equal((await post(extraPath+'/'+extra.id,{revision:extras.revision,value:{name:'Novo',description:'',priceCents:1}},'PATCH')).status,422);
   const changed=await post(extraPath+'/'+extra.id,{revision:extras.revision,value:{name:'Queijo editado QA',description:''}},'PATCH');assert.equal(changed.status,200);extras=await data(changed);assert.equal(extras.rows[0].priceCents,600);
+  const changedPrice=await post(extraPath+'/'+extra.id,{revision:extras.revision,value:{name:'Queijo reajustado QA',description:'',priceChange:{previousCents:600,newCents:750}}},'PATCH');assert.equal(changedPrice.status,200);extras=await data(changedPrice);assert.equal(extras.rows[0].priceCents,750);assert.equal(extras.rows[0].name,'Queijo reajustado QA');
   for(const active of [false,true]){const r=await post(extraPath+'/'+extra.id+'/status',{revision:extras.revision,active});assert.equal(r.status,200);extras=await data(r);assert.equal(extras.rows[0].active,active);assert.equal(extras.rows[0].code,extra.code);}
   assert.equal((await request(extraPath+'/'+extra.id,{method:'DELETE'})).status,404);
   assert.ok(!(await get()).rows.some(r=>r.id===extra.id));
@@ -144,7 +150,13 @@ test('31.1 • MongoDB real: códigos por empresa, isolamento, disputa de refer�
   await assert.rejects(productsStore(connections,contexts[1]).status(p.id,{revision:2,active:false},async()=>contexts[1]),{status:404});
   const simultaneous=await Promise.allSettled([store.create({revision:2,value:value(categoryId)},async()=>ctx),store.create({revision:2,value:value(categoryId)},async()=>ctx)]);
   assert.equal(simultaneous.filter(x=>x.status==='fulfilled').length,1);assert.equal(simultaneous.find(x=>x.status==='rejected').reason.status,409);
-  const before=await store.view(async()=>ctx);assert.equal(before.rows.length,2);
+  const prePrice=await store.view(async()=>ctx);assert.equal(prePrice.rows.length,2);
+  const before=await store.edit(p.id,{revision:prePrice.revision,value:{priceChange:{previousCents:1400,newCents:1550}}},async()=>ctx);
+  const scope={company:'alpha',unit:ctx.unit,labUnit,'record.id':p.id};
+  const ledger=databases.alpha.collection('catalogs_v1');
+  assert.equal((await ledger.findOne({...scope,action:'created'})).record.priceCents,1400);
+  const priceEvent=await ledger.findOne({...scope,action:'priceChanged'});assert.deepEqual(priceEvent.priceChange,{previousCents:1400,newCents:1550});assert.equal(priceEvent.actor,ctx.actor);assert.equal(priceEvent.record.code,p.code);assert.equal(priceEvent.record.priceCents,1550);
+  assert.ok(await databases.alpha.collection('security_audit_v1').findOne({company:'alpha',unit:ctx.unit,target:p.id,event:'product.priceChanged',result:'success'}));
   assert.equal((await databases.alpha.collection('security_audit_v1').findOne({company:'alpha',unit:ctx.unit,target:p.id,event:'product.created',result:'success'})).target,p.id);
   // EN: A new connection must recover the same committed data. PT: Nova conexão recupera os mesmos dados confirmados.
   await connections.close();connections=createConnectionManager(registry);

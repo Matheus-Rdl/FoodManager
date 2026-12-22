@@ -7,17 +7,18 @@
  * @created 2026-12-21
  * @lastModified 2026-12-22
  * @modifiedBy Matheus Rodrigues
- * @version 0.2.0
+ * @version 0.3.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-22 | 0.3.0 | Matheus Rodrigues | FEAT | Authorized atomic price changes / Alterações atômicas de preços autorizadas
  * @history 2026-12-22 | 0.2.0 | Matheus Rodrigues | FEAT | Shared commercial counter and extra projection / Contador comercial compartilhado e projeção de acréscimos
  * @history 2026-12-21 | 0.1.0 | Matheus Rodrigues | FEAT | Product foundation / Fundação de produtos
  */
 
 import { HttpProblem } from '../core/http/problem.js';
 import { catalogStore } from '../catalogs/repository.js';
-import { createProduct, editProduct, changeStatus, prepareFilling, productRights, createExtra, editExtra, changeExtraStatus, extraRights } from './model.js';
+import { createProduct, editProduct, changeStatus, prepareFilling, productRights, createExtra, editExtra, changeExtraStatus, extraRights, prepareCommercialEdit } from './model.js';
 
 const writeConcern = {w:'majority',j:true};
 const indexed = new WeakMap();
@@ -107,14 +108,15 @@ export function productsStore(connections,ctx) {
   }
   async function edit(id,input,verify) {
     const state=await load(input.revision),old=local(state,id);
-    let record;
-    try { record=editProduct(state,old,input.value,productRights(ctx.allow)); }
+    let change;
+    const prepare=rights=>prepareCommercialEdit(old,input.value,rights,details=>editProduct(state,old,details,rights));
+    try { change=prepare(productRights(ctx.allow)); }
     catch (error) {
       if (error instanceof HttpProblem && error.status===403) await ctx.trail.record('access.denied',{actor:ctx.actor,deviceId:ctx.deviceId,target:id});
       throw error;
     }
-    Object.assign(record,{revision:old.revision+1,updatedAt:Date.now(),updatedBy:ctx.actor});
-    await store.append(state.revision+1,{record,action:'edited'},verify);
+    Object.assign(change.record,{revision:old.revision+1,updatedAt:Date.now(),updatedBy:ctx.actor});
+    await store.append(state.revision+1,change,async()=>{const fresh=await verify();prepare(productRights(fresh.allow));});
     return view(verify);
   }
   async function status(id,input,verify) {
@@ -164,11 +166,14 @@ export function extrasStore(connections,ctx){
     return view(verify);
   }
   async function edit(id,input,verify){
-    await authorized(verify,'edit');
-    const state=await load(input.revision),old=local(state,id),record=editExtra(old,input.value);
+    const rights=await authorized(verify);
+    const state=await load(input.revision),old=local(state,id);
+    const prepare=r=>prepareCommercialEdit(old,input.value,r,details=>{if(!r.edit)throw new HttpProblem(403);return editExtra(old,details);});
+    let change;
+    try { change=prepare(rights); } catch(error){if(error instanceof HttpProblem&&error.status===403)await ctx.trail.record('access.denied',{actor:ctx.actor,deviceId:ctx.deviceId,target:id});throw error;}
     await ensureIndex(await connections.getDatabase(ctx.company));
-    Object.assign(record,{revision:old.revision+1,updatedAt:Date.now(),updatedBy:ctx.actor});
-    await store.append(state.revision+1,{record,action:'edited'},()=>authorized(verify,'edit'));
+    Object.assign(change.record,{revision:old.revision+1,updatedAt:Date.now(),updatedBy:ctx.actor});
+    await store.append(state.revision+1,change,async()=>{prepare(await authorized(verify));});
     return view(verify);
   }
   async function status(id,input,verify){

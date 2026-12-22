@@ -7,17 +7,17 @@
  * @created 2026-12-17
  * @lastModified 2026-12-22
  * @modifiedBy Matheus Rodrigues
- * @version 0.20.1
+ * @version 0.21.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-22 | 0.21.0 | Matheus Rodrigues | FEAT | Authorized atomic price changes / Alterações atômicas de preços autorizadas
  * @history 2026-12-22 | 0.20.1 | Matheus Rodrigues | DOCS | Header history reconciliation / Conciliação do histórico do cabeçalho
  * @history 2026-12-22 | 0.20.0 | Matheus Rodrigues | FEAT | Separate extra events and history / Eventos e histórico separados de acréscimos
  * @history 2026-12-21 | 0.19.1 | Matheus Rodrigues | FEAT | Product foundation / Fundação de produtos
  * @history 2026-12-21 | 0.19.0 | Matheus Rodrigues | FEAT | Controlled lifecycle access / Acesso controlado no ciclo profissional
  * @history 2026-12-21 | 0.19.0 | ERP Company | FEAT | Absence integration / Integração de ausências
  * @history 2026-12-19 | 0.18.0-rc.2 | ERP Company | FIX | Explicit laboratory scope / Escopo explícito do laboratório
- * @history 2026-12-18 | 0.17.0 | Matheus Rodrigues | FEAT | Job permissions / Permissões por função
  */
 
 import { HttpProblem } from '../core/http/problem.js';
@@ -57,10 +57,10 @@ export function catalogStore(connections, context, namespace = '') {
     }
     return { revision, entries:[...rows.values()], assignments, changes, products:[...products.values()], fillings:[...fillings.values()], extras:[...extras.values()] };
   }
-  async function append(revision, { record, action }, verify) {
+  async function append(revision, { record, action, priceChange }, verify) {
     const collection = await db();
     const doc = { _id:prefix + String(revision).padStart(16,'0'), company, unit, actor, at:Date.now(),
-      revision, action, record, ...(labUnit ? { labUnit } : {}) };
+      revision, action, record, ...(priceChange ? {priceChange} : {}), ...(labUnit ? { labUnit } : {}) };
     const eventName = record.type==='assignment' ? (record.lifecycleEvent ? 'person.lifecycleChanged' : 'person.linked') :
       record.type==='product' ? 'product.' + action : record.type==='product_extra' ? 'product.extra.' + action : record.type==='product_filling' ? 'product.filling.' + action : 'catalog.' + action;
     const event = await trail.stage(doc, eventName, {actor, deviceId, target:record.id, historyIndex:revision}, true);

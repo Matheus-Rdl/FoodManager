@@ -7,16 +7,17 @@
  * @modifiedBy Matheus Rodrigues
  * @created 2026-12-21
  * @lastModified 2026-12-22
- * @version 0.2.0
+ * @version 0.3.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-22 | 0.3.0 | Matheus Rodrigues | FEAT | Authorized atomic price changes / Alterações atômicas de preços autorizadas
  * @history 2026-12-22 | 0.2.0 | Matheus Rodrigues | FEAT | Distinct extra API contract / Contrato próprio da API de acréscimos
  * @history 2026-12-21 | 0.1.0 | Matheus Rodrigues | INIT | Product API contract and errors / Contrato da API de produtos e erros
  */
 const root='/api/v1/products'
 export const validId=v=>typeof v==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(v)
-const rightKeys=['read','create','edit','classify','disable','enable','fillings']
+const rightKeys=['read','create','edit','classify','disable','enable','fillings','price']
 const integer=v=>Number.isSafeInteger(v)&&v>=0
 const positive=v=>integer(v)&&v>0
 const str=v=>typeof v==='string'
@@ -47,7 +48,7 @@ function makeRequest(send,validate){
   return request
 }
 export function validateExtrasSnapshot(s){
-  const keys=['read','create','edit','disable','enable']
+  const keys=['read','create','edit','disable','enable','price']
   if(!s||!integer(s.revision)||!keys.every(k=>active(s.rights?.[k]))||s.rights.read!==true||!Array.isArray(s.rows)||!s.rows.every(p=>p&&validId(p.id)&&positive(p.code)&&positive(p.priceCents)&&positive(p.revision)&&str(p.name)&&str(p.description)&&active(p.active)&&p.availability==='pending'&&p.saleUnit==='unit')||!unique(s.rows,'id')||!unique(s.rows,'code'))throw new Error('Resposta de acréscimos inválida.')
   return s
 }

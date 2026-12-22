@@ -7,10 +7,11 @@
  * @created 2026-12-21
  * @lastModified 2026-12-22
  * @modifiedBy Matheus Rodrigues
- * @version 0.2.0
+ * @version 0.3.0
  * @status Development
  * @scope Test
  * @erpCore Specific
+ * @history 2026-12-22 | 0.3.0 | Matheus Rodrigues | TEST | Price confirmation and persistence scenarios / Cenários de confirmação e persistência de preços
  * @history 2026-12-22 | 0.2.0 | Matheus Rodrigues | TEST | Extra invariants and shared sequence tests / Testes de invariantes de acréscimos e sequência compartilhada
  * @history 2026-12-21 | 0.1.0 | Matheus Rodrigues | TEST | Product foundation / Fundação de produtos
  */
@@ -292,4 +293,56 @@ test('31.3 • permission revoked before append and index failure block write',a
   assert.equal((await extras.create({revision:0,value:extraValue},f.verify)).rows[0].code,3);
   const broken=fixture(),original=broken.alpha.db.collection;broken.alpha.db.collection=n=>{const c=original(n);return n==='catalogs_v1'?{...c,createIndex:async(_k,o)=>{if(o.name==='commercial_initial_code')throw Error('unsupported');}}:c;};
   await assert.rejects(extrasStore(broken.connections,broken.ctx).create({revision:0,value:extraValue},broken.verify),{status:503});assert.equal((await extrasStore(broken.connections,broken.ctx).view(broken.verify)).rows.length,0);
+});
+
+
+test('32.1 • atomic price-only and mixed edits, durable previous price and immutable identity',async()=>{
+  const f=fixture(),store=await seed(f),p=(await store.create({revision:3,value},f.verify)).rows[0];
+  const next=await store.edit(p.id,{revision:4,value:{...edit({...value,name:'Novo QA'}),priceChange:{previousCents:1400,newCents:1600}}},f.verify);
+  assert.equal(next.revision,5);assert.equal(next.rows[0].name,'Novo QA');assert.equal(next.rows[0].priceCents,1600);assert.equal(next.rows[0].code,p.code);
+  const docs=f.alpha.tables.get('catalogs_v1');assert.equal(docs.length,5);assert.equal(docs[3].record.priceCents,1400);assert.equal(docs[4].action,'priceChanged');assert.deepEqual(docs[4].priceChange,{previousCents:1400,newCents:1600});assert.equal(docs[4].actor,f.ctx.actor);assert.equal(docs[4].record.id,p.id);
+  assert.equal((await productsStore(f.connections,f.ctx).view(f.verify)).rows[0].priceCents,1600);assert.equal((await catalogStore(f.connections,f.ctx).history(p.id)).length,0);
+  assert.ok(f.events.some(e=>e[1]==='product.priceChanged'));
+});
+test('32.1 • strict confirmation and no-op, stale revision/price, untrusted fields rejected',async()=>{
+  const f=fixture(),store=await seed(f),p=(await store.create({revision:3,value},f.verify)).rows[0];
+  for(const priceChange of [{previousCents:1400,newCents:0},{previousCents:1400,newCents:1.1},{previousCents:1400,newCents:Infinity},{previousCents:1400,newCents:1600,actor:'other'},{newCents:1600},null])await assert.rejects(store.edit(p.id,{revision:4,value:{priceChange}},f.verify),{status:422});
+  for(const priceChange of [{previousCents:1300,newCents:1600},{previousCents:1400,newCents:1400}])await assert.rejects(store.edit(p.id,{revision:4,value:{priceChange}},f.verify),{status:409});
+  await assert.rejects(store.edit(p.id,{revision:3,value:{priceChange:{previousCents:1400,newCents:1600}}},f.verify),{status:409});
+  await assert.rejects(store.edit(p.id,{revision:4,value:{priceChange:{previousCents:1400,newCents:1600},code:2}},f.verify),{status:422});
+  assert.equal((await store.view(f.verify)).revision,4);
+});
+test('32.1 • price right independent, veto and revalidation prevent mixed partial writes',async()=>{
+  const f=fixture(),store=await seed(f),p=(await store.create({revision:3,value},f.verify)).rows[0];
+  const change={priceChange:{previousCents:1400,newCents:1600}},denied={...f.ctx,allow:k=>k!=='product.price'};
+  await assert.rejects(productsStore(f.connections,denied).edit(p.id,{revision:4,value:change},async()=>denied),{status:403});
+  const onlyPrice={...f.ctx,allow:k=>['product.read','product.price'].includes(k)};
+  await assert.rejects(productsStore(f.connections,onlyPrice).edit(p.id,{revision:4,value:{...edit({...value,name:'Vedado'}),...change}},async()=>onlyPrice),{status:403});
+  await assert.rejects(store.edit(p.id,{revision:4,value:change},async()=>denied),{status:403});
+  assert.equal((await store.view(f.verify)).revision,4);
+  assert.equal((await productsStore(f.connections,onlyPrice).edit(p.id,{revision:4,value:change},async()=>onlyPrice)).rows[0].priceCents,1600);
+});
+test('32.1 • extras isolated, concurrent price revisions and no sequence allocation',async()=>{
+  const f=fixture(),products=await seed(f),extras=extrasStore(f.connections,f.ctx),p=(await products.create({revision:3,value},f.verify)).rows[0],e=(await extras.create({revision:4,value:extraValue},f.verify)).rows[0];
+  const priceChange={previousCents:600,newCents:750};
+  const denied={...f.ctx,allow:k=>k!=='product.extra.price'};
+  await assert.rejects(extrasStore(f.connections,denied).edit(e.id,{revision:5,value:{priceChange}},async()=>denied),{status:403});
+  await assert.rejects(extras.edit(p.id,{revision:5,value:{priceChange}},f.verify),{status:404});
+  const results=await Promise.allSettled([extras.edit(e.id,{revision:5,value:{priceChange}},f.verify),products.edit(p.id,{revision:5,value:{priceChange:{previousCents:1400,newCents:1550}}},f.verify)]);
+  assert.equal(results.filter(x=>x.status==='fulfilled').length,1);assert.equal(results.find(x=>x.status==='rejected').reason.status,409);
+  assert.equal(f.alpha.tables.get('product_sequences_v1')[0].last,2);assert.equal((await extras.view(f.verify)).revision,6);
+});
+test('32.1 • explicit matrix rights and sanitized technical audit',()=>{
+  for(const role of ['owner','manager','supervisor','reception']){
+    const allowFor=(denials=[])=>k=>evaluate({actor:'qa',company:'alpha',active:true,member:true,units:['unit'],access:[{unit:'unit',roles:[role],grants:['product.price','product.extra.price'],custom:[],denials}]},'alpha','unit',k,{company:'alpha',unit:'unit'})==='allow';
+    const expected=['owner','manager'].includes(role);assert.equal(productRights(allowFor()).price,expected);assert.equal(extraRights(allowFor()).price,expected);assert.equal(productRights(allowFor(['product.price'])).price,false);assert.equal(extraRights(allowFor(['product.extra.price'])).price,false);
+  }
+  for(const event of ['product.priceChanged','product.extra.priceChanged']){const audit=entry('alpha','qa',1,event,{actor:'owner',target:'product',historyIndex:1,previousCents:1400,newCents:1600});assert.equal(audit.event,event);assert.equal(audit.historyIndex,1);assert.ok(!('previousCents' in audit)&&!('newCents' in audit));}
+});
+
+test('32.1 • price mutation fails closed when audit staging fails',async()=>{
+  const f=fixture(),store=await seed(f),p=(await store.create({revision:3,value},f.verify)).rows[0];
+  f.ctx.trail.stage=async()=>{throw Error('audit unavailable');};
+  await assert.rejects(store.edit(p.id,{revision:4,value:{priceChange:{previousCents:1400,newCents:1600}}},f.verify),/audit unavailable/);
+  const current=await store.view(f.verify);assert.equal(current.revision,4);assert.equal(current.rows[0].priceCents,1400);
 });

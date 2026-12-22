@@ -7,10 +7,11 @@
  * @modifiedBy Matheus Rodrigues
  * @created 2026-12-21
  * @lastModified 2026-12-22
- * @version 0.2.0
+ * @version 0.3.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-22 | 0.3.0 | Matheus Rodrigues | FEAT | Authorized atomic price changes / Alterações atômicas de preços autorizadas
  * @history 2026-12-22 | 0.2.0 | Matheus Rodrigues | FEAT | Extra drafts and validation / Rascunhos e validação de acréscimos
  * @history 2026-12-21 | 0.1.0 | Matheus Rodrigues | INIT | Integrated product model and rights / Modelo integrado de produtos e direitos
  */
@@ -31,7 +32,12 @@ const text=(value,max,required=false)=>{
 }
 export function productValue(d,snapshot,record){
   const rights=snapshot.rights
-  if(record?!(rights.edit||rights.classify):!rights.create)throw new Error('Operação não autorizada.')
+  if(record?!(rights.edit||rights.classify||rights.price===true):!rights.create)throw new Error('Operação não autorizada.')
+  const original=record?productDraft(record):null
+  if(original&&Object.keys(original).filter(k=>k!=='price').every(k=>d[k]===original[k])){
+    const change=confirmedPrice(d,record,rights);
+    if(change)return {priceChange:change};
+  }
   if(!kinds.some(([k])=>k===d.kind))throw new Error('Tipo inválido.')
   if(!snapshot.categories.some(c=>c.id===d.categoryId&&!c.parentId&&c.active))throw new Error('Selecione uma categoria ativa.')
   if(d.subcategoryId&&!snapshot.categories.some(c=>c.id===d.subcategoryId&&c.parentId===d.categoryId&&c.active))throw new Error('Selecione uma subcategoria ativa da categoria.')
@@ -41,7 +47,9 @@ export function productValue(d,snapshot,record){
     const details=['name','description','beverage'].some(k=>JSON.stringify(record[k])!==JSON.stringify(value[k]))
     const classification=['categoryId','subcategoryId','fillingId','kind'].some(k=>record[k]!==value[k])
     if(details&&!rights.edit||classification&&!rights.classify)throw new Error('Alteração não autorizada.')
-    if(!details&&!classification)throw new Error('Nenhuma alteração cadastral.')
+    const change=confirmedPrice(d,record,rights)
+    if(!details&&!classification){if(change)return {priceChange:change};throw new Error('Nenhuma alteração cadastral.')}
+    if(change)value.priceChange=change
   }else{
     value.priceCents=parsePrice(d.price)
     if(value.priceCents===null)throw new Error('Informe preço positivo, com até duas casas decimais.')
@@ -54,9 +62,23 @@ export function extraDraft(record){
 }
 export function extraValue(d,snapshot,record){
   const rights=snapshot.rights
-  if(rights.read!==true||(record?rights.edit!==true:rights.create!==true))throw new Error('Operação não autorizada.')
+  if(rights.read!==true||(record?!(rights.edit===true||rights.price===true):rights.create!==true))throw new Error('Operação não autorizada.')
   const value={name:text(d.name,120,true),description:text(d.description,500)}
-  if(record){if(value.name===record.name&&value.description===record.description)throw new Error('Nenhuma alteração cadastral.')}
+  if(record){
+    const changed=value.name!==record.name||value.description!==record.description, change=confirmedPrice(d,record,rights)
+    if(changed&&rights.edit!==true)throw new Error('Alteração não autorizada.')
+    if(!changed){if(change)return {priceChange:change};throw new Error('Nenhuma alteração cadastral.')}
+    if(change)value.priceChange=change
+  }
   else{value.priceCents=parsePrice(d.price);if(value.priceCents===null)throw new Error('Informe preço positivo, com até duas casas decimais.')}
   return value
+}
+
+// EN: The server independently checks both prices and the catalog revision.
+// PT: O servidor confere ambos os preços e a revisão do catálogo de forma independente.
+function confirmedPrice(d,record,rights){
+  if(rights.price!==true||d.price===(record.priceCents/100).toFixed(2).replace('.',','))return null
+  const newCents=parsePrice(d.price)
+  if(newCents===null)throw new Error('Informe preço positivo, com até duas casas decimais.')
+  return newCents===record.priceCents?null:{previousCents:record.priceCents,newCents}
 }

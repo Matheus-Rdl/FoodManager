@@ -7,10 +7,11 @@
  * @modifiedBy Matheus Rodrigues
  * @created 2026-12-21
  * @lastModified 2026-12-22
- * @version 0.2.0
+ * @version 0.3.0
  * @status Development
  * @scope Test
  * @erpCore Specific
+ * @history 2026-12-22 | 0.3.0 | Matheus Rodrigues | TEST | Price confirmation and persistence scenarios / Cenários de confirmação e persistência de preços
  * @history 2026-12-22 | 0.2.0 | Matheus Rodrigues | TEST | Integrated extra browser cases / Cenários de navegador integrado de acréscimos
  * @history 2026-12-21 | 0.1.1 | Matheus Rodrigues | FIX | Unambiguous product search and form locators / Seletores inequívocos de pesquisa e formulário de produtos
  * @history 2026-12-21 | 0.1.0 | Matheus Rodrigues | INIT | Browser and MongoDB integration test / Teste integrado de navegador e MongoDB
@@ -59,14 +60,20 @@ test('31.2 • browser HTTP/MongoDB: persistência, revisão e permissões', {ti
   await search.fill('Persistência 31.2 QA');
   await page.getByRole('cell',{name:created.name,exact:true}).waitFor();
   await products.getByRole('button',{name:'Editar '+created.name,exact:true}).click();
-  dialog=page.getByRole('dialog');assert.notEqual(await dialog.getByRole('textbox',{name:'Preço de venda (R$) *',exact:true}).getAttribute('readonly'),null);
+  dialog=page.getByRole('dialog');assert.equal(await dialog.getByRole('textbox',{name:'Preço de venda (R$) *',exact:true}).getAttribute('readonly'),null);
   await dialog.getByRole('textbox',{name:'Nome *',exact:true}).fill('Editado 31.2 QA');await dialog.getByRole('button',{name:'Salvar',exact:true}).click();await page.getByText('Operação registrada.',{exact:true}).waitFor();
   await search.fill('Editado 31.2 QA');
+  await products.getByRole('button',{name:'Editar Editado 31.2 QA',exact:true}).click();dialog=page.getByRole('dialog');
+  await dialog.getByRole('textbox',{name:'Preço de venda (R$) *',exact:true}).fill('19,00');await dialog.getByRole('button',{name:'Salvar',exact:true}).click();
+  let confirmation=page.getByRole('dialog',{name:'Confirmar alteração de preço',exact:true});await confirmation.waitFor();assert.equal((await api.get(root)).rows.find(p=>p.id===created.id).priceCents,1750);
+  await confirmation.getByRole('button',{name:'Cancelar',exact:true}).click();dialog=page.getByRole('dialog',{name:'Editar produto',exact:true});await dialog.getByRole('button',{name:'Salvar',exact:true}).click();
+  await confirmation.getByRole('button',{name:'Confirmar alteração',exact:true}).click();await page.getByText('Operação registrada.',{exact:true}).waitFor();
+  assert.equal((await api.get(root)).rows.find(p=>p.id===created.id).priceCents,1900);
   for(const [label,active] of [['Inativar',false],['Reativar',true]]){
     await products.getByRole('button',{name:'Mais ações de Editado 31.2 QA',exact:true}).click();
     await page.locator('.fp-more-menu:popover-open').getByRole('button',{name:label,exact:true}).click();
     await page.getByRole('dialog').getByRole('button',{name:'Confirmar',exact:true}).click();await page.getByText('Operação registrada.',{exact:true}).waitFor();
-    view=await api.get(root);const p=view.rows.find(p=>p.id===created.id);assert.equal(p.active,active);assert.equal(p.code,created.code);assert.equal(p.priceCents,1750);
+    view=await api.get(root);const p=view.rows.find(p=>p.id===created.id);assert.equal(p.active,active);assert.equal(p.code,created.code);assert.equal(p.priceCents,1900);
   }
   dialog=await draft('Conflito 31.2 QA');view=await api.get(root);
   await api.post(root+'/fillings',{revision:view.revision,id:null,value:{name:'Concorrência QA',active:true}});
@@ -92,8 +99,8 @@ test('31.3 • browser HTTP/MongoDB: acréscimos, revisão compartilhada e permi
   let d=await newExtra('Extra persistente QA');await d.getByRole('button',{name:'Salvar',exact:true}).click();await notice.waitFor();
   let snapshot=await api.get(extraPath),row=snapshot.rows.find(r=>r.name==='Extra persistente QA');assert.equal(row.code,58);assert.equal(row.priceCents,850);
   await page.reload();await region.getByRole('cell',{name:'Carne QA',exact:true}).waitFor();await tab('Acréscimos').click();await region.getByRole('cell',{name:'Extra persistente QA',exact:true}).waitFor();
-  await region.getByRole('button',{name:'Editar Extra persistente QA',exact:true}).click();d=page.getByRole('dialog',{name:'Editar acréscimo',exact:true});assert.notEqual(await d.getByRole('textbox',{name:'Preço de venda (R$) *',exact:true}).getAttribute('readonly'),null);await d.getByRole('textbox',{name:'Nome *',exact:true}).fill('Extra editado QA');await d.getByRole('button',{name:'Salvar',exact:true}).click();await notice.waitFor();
-  for(const [label,active] of [['Inativar',false],['Reativar',true]]){await region.getByRole('button',{name:'Mais ações de Extra editado QA',exact:true}).click();await page.locator('.fp-more-menu:popover-open').getByRole('button',{name:label,exact:true}).click();await page.getByRole('dialog').getByRole('button',{name:'Confirmar',exact:true}).click();await notice.waitFor();snapshot=await api.get(extraPath);const updated=snapshot.rows.find(r=>r.id===row.id);assert.equal(updated.active,active);assert.equal(updated.code,58);assert.equal(updated.priceCents,850);}
+  await region.getByRole('button',{name:'Editar Extra persistente QA',exact:true}).click();d=page.getByRole('dialog',{name:'Editar acréscimo',exact:true});assert.equal(await d.getByRole('textbox',{name:'Preço de venda (R$) *',exact:true}).getAttribute('readonly'),null);await d.getByRole('textbox',{name:'Nome *',exact:true}).fill('Extra editado QA');await d.getByRole('textbox',{name:'Preço de venda (R$) *',exact:true}).fill('9,50');await d.getByRole('button',{name:'Salvar',exact:true}).click();const confirmation=page.getByRole('dialog',{name:'Confirmar alteração de preço',exact:true});await confirmation.waitFor();assert.equal((await api.get(extraPath)).rows.find(r=>r.id===row.id).priceCents,850);await confirmation.getByRole('button',{name:'Confirmar alteração',exact:true}).click();await notice.waitFor();
+  for(const [label,active] of [['Inativar',false],['Reativar',true]]){await region.getByRole('button',{name:'Mais ações de Extra editado QA',exact:true}).click();await page.locator('.fp-more-menu:popover-open').getByRole('button',{name:label,exact:true}).click();await page.getByRole('dialog').getByRole('button',{name:'Confirmar',exact:true}).click();await notice.waitFor();snapshot=await api.get(extraPath);const updated=snapshot.rows.find(r=>r.id===row.id);assert.equal(updated.active,active);assert.equal(updated.code,58);assert.equal(updated.priceCents,950);}
   await region.getByRole('button',{name:'Cards',exact:true}).click();await region.getByRole('heading',{name:'Extra editado QA',exact:true}).waitFor();await region.getByRole('button',{name:'Lista',exact:true}).click();
   await tab('Produtos').click();await region.getByRole('cell',{name:'Carne QA',exact:true}).waitFor();const productView=await api.get(root);
   await region.getByRole('button',{name:'＋ Novo produto',exact:true}).click();d=page.getByRole('dialog');await d.getByRole('combobox',{name:'Categoria *',exact:true}).selectOption(productView.categories.find(c=>c.name==='Salgados').id);await d.getByRole('textbox',{name:'Nome *',exact:true}).fill('Produto após extra QA');await d.getByRole('textbox',{name:'Preço de venda (R$) *',exact:true}).fill('14,00');await d.getByRole('button',{name:'Salvar',exact:true}).click();await notice.waitFor();assert.equal((await api.get(root)).rows.find(r=>r.name==='Produto após extra QA').code,59);

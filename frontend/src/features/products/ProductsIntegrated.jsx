@@ -7,10 +7,11 @@
  * @modifiedBy Matheus Rodrigues
  * @created 2026-12-21
  * @lastModified 2026-12-22
- * @version 0.2.0
+ * @version 0.3.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-22 | 0.3.0 | Matheus Rodrigues | FEAT | Authorized atomic price changes / Alterações atômicas de preços autorizadas
  * @history 2026-12-22 | 0.2.0 | Matheus Rodrigues | FEAT | Persistent extras and fresh tab revisions / Acréscimos persistentes e revisão atualizada por aba
  * @history 2026-12-21 | 0.1.0 | Matheus Rodrigues | INIT | Persistent product interface / Interface persistente de produtos
  */
@@ -25,13 +26,23 @@ import {displayRows,listProducts,productDraft,productValue,kinds,extraDraft,extr
 const api=createProductsApi(),extrasApi=createExtrasApi()
 const initialFilters={search:'',category:'',subcategory:'',filling:'',status:'all',sort:'code',ascending:true}
 const selectOptions=(rows)=>rows.map(r=><option key={r.id} value={r.id}>{r.name}{r.active?'':' (inativo)'}</option>)
+// EN: Review the exact payload before the only write. PT: Conferir o payload exato antes da única gravação.
+function PriceConfirmation({record,value,busy,back,save}){
+  const {previousCents,newCents}=value.priceChange
+  return <Modal title="Confirmar alteração de preço" onClose={()=>{if(!busy)back()}}><div className="fp-dialog-body">
+    <p>{codeLabel(record.code)} — {record.name}</p><p>Preço anterior: <strong>{money(previousCents)}</strong></p><p>Novo preço: <strong>{money(newCents)}</strong></p>
+    <p>O novo valor será usado em futuras inclusões de itens em pedidos. A alteração será registrada internamente.</p>
+    {Object.keys(value).length>1&&<p>As alterações cadastrais também serão salvas na mesma operação.</p>}
+    </div><footer><button disabled={busy} onClick={back}>Cancelar</button><button className="fp-primary" disabled={busy} onClick={()=>save(value)}>{busy?'Salvando…':'Confirmar alteração'}</button></footer></Modal>
+}
 function ProductEditor({snapshot,record,save,close,busy}){
-  const [draft,setDraft]=useState(()=>productDraft(record)),[error,setError]=useState('')
+  const [draft,setDraft]=useState(()=>productDraft(record)),[error,setError]=useState(''),[confirmation,setConfirmation]=useState(null)
   const details=!record||snapshot.rights.edit, classification=!record||snapshot.rights.classify
   const field=(key,value)=>{setDraft(d=>({...d,[key]:value,...(key==='categoryId'?{subcategoryId:''}:{}),...(key==='kind'&&value!=='prepared'?{fillingId:''}:{})}));setError('')}
   const roots=snapshot.categories.filter(c=>!c.parentId&&(c.active||c.id===draft.categoryId))
   const subs=snapshot.categories.filter(c=>c.parentId===draft.categoryId&&(c.active||c.id===draft.subcategoryId))
-  const submit=e=>{e.preventDefault();if(busy)return;try{save(productValue(draft,snapshot,record))}catch(err){setError(err.message)}}
+  const submit=e=>{e.preventDefault();if(busy)return;try{const value=productValue(draft,snapshot,record);if(value.priceChange)setConfirmation(value);else save(value)}catch(err){setError(err.message)}}
+  if(confirmation)return <PriceConfirmation record={record} value={confirmation} busy={busy} back={()=>setConfirmation(null)} save={save}/>
   return <Modal title={record?'Editar produto':'Novo produto'} onClose={close}><form onSubmit={submit}><div className="fp-dialog-body">
     <p className="fp-code">Código: {record?codeLabel(record.code):'gerado automaticamente pelo servidor'}</p>
     <label>Categoria *<select required disabled={!classification||busy} value={draft.categoryId} onChange={e=>field('categoryId',e.target.value)}><option value="">Selecione</option>{selectOptions(roots)}</select></label>
@@ -40,21 +51,22 @@ function ProductEditor({snapshot,record,save,close,busy}){
     <label>Nome *<input required maxLength={120} disabled={!details||busy} value={draft.name} onChange={e=>field('name',e.target.value)}/></label>
     {draft.kind==='beverage'?<div className="fp-fields">{[['brand','Marca',80],['flavor','Sabor',80],['volume','Tamanho / volume',40]].map(([key,label,max])=><label key={key}>{label} *<input required maxLength={max} disabled={!details||busy} value={draft[key]} onChange={e=>field(key,e.target.value)}/></label>)}</div>:draft.kind==='prepared'&&<label>Recheio principal<select disabled={!classification||busy} value={draft.fillingId} onChange={e=>field('fillingId',e.target.value)}><option value="">Não informado</option>{selectOptions(snapshot.fillings.filter(f=>f.active||f.id===draft.fillingId))}</select></label>}
     <label>Descrição<textarea rows={3} maxLength={500} disabled={!details||busy} value={draft.description} onChange={e=>field('description',e.target.value)}/></label>
-    <label>Preço de venda (R$) *<input required inputMode="decimal" readOnly={!!record} disabled={busy} value={draft.price} onChange={e=>field('price',e.target.value)}/></label>
-    <p>{record?'Alteração de preço e histórico serão habilitados no 32.1.':'Cadastro ativo; disponibilidade comercial pendente da etapa 32.2.'}</p>
+    <label>Preço de venda (R$) *<input required inputMode="decimal" readOnly={!!record&&snapshot.rights.price!==true} disabled={busy} value={draft.price} onChange={e=>field('price',e.target.value)}/></label>
+    <p>{record?(snapshot.rights.price===true?'Mudanças de preço exigem confirmação.':'Sem permissão para alterar o preço.'):'Cadastro ativo; disponibilidade comercial pendente da etapa 32.2.'}</p>
     {error&&<p role="alert" className="fp-error">{error}</p>}
     </div><footer><button type="button" disabled={busy} onClick={close}>Cancelar</button><button className="fp-primary" disabled={busy} type="submit">{busy?'Salvando…':'Salvar'}</button></footer></form></Modal>
 }
 function ExtraEditor({snapshot,record,save,close,busy}){
-  const [draft,setDraft]=useState(()=>extraDraft(record)),[error,setError]=useState('')
+  const [draft,setDraft]=useState(()=>extraDraft(record)),[error,setError]=useState(''),[confirmation,setConfirmation]=useState(null)
   const field=(key,value)=>{setDraft(d=>({...d,[key]:value}));setError('')}
-  const submit=e=>{e.preventDefault();if(busy)return;try{save(extraValue(draft,snapshot,record))}catch(err){setError(err.message)}}
+  const submit=e=>{e.preventDefault();if(busy)return;try{const value=extraValue(draft,snapshot,record);if(value.priceChange)setConfirmation(value);else save(value)}catch(err){setError(err.message)}}
+  if(confirmation)return <PriceConfirmation record={record} value={confirmation} busy={busy} back={()=>setConfirmation(null)} save={save}/>
   return <Modal title={record?'Editar acréscimo':'Novo acréscimo'} onClose={close}><form onSubmit={submit}><div className="fp-dialog-body">
     <p className="fp-code">Código: {record?codeLabel(record.code):'gerado automaticamente pelo servidor'}</p>
-    <label>Nome *<input required maxLength={120} disabled={busy} value={draft.name} onChange={e=>field('name',e.target.value)}/></label>
-    <label>Descrição<textarea maxLength={500} disabled={busy} value={draft.description} onChange={e=>field('description',e.target.value)}/></label>
-    <label>Preço de venda (R$) *<input required inputMode="decimal" readOnly={!!record} disabled={busy} value={draft.price} onChange={e=>field('price',e.target.value)}/></label>
-    <p>{record?'Alteração de preço e histórico serão habilitados no 32.1.':'Cadastro ativo; disponibilidade comercial pendente da etapa 32.2.'}</p>
+    <label>Nome *<input required maxLength={120} disabled={busy||!!record&&snapshot.rights.edit!==true} value={draft.name} onChange={e=>field('name',e.target.value)}/></label>
+    <label>Descrição<textarea maxLength={500} disabled={busy||!!record&&snapshot.rights.edit!==true} value={draft.description} onChange={e=>field('description',e.target.value)}/></label>
+    <label>Preço de venda (R$) *<input required inputMode="decimal" readOnly={!!record&&snapshot.rights.price!==true} disabled={busy} value={draft.price} onChange={e=>field('price',e.target.value)}/></label>
+    <p>{record?(snapshot.rights.price===true?'Mudanças de preço exigem confirmação.':'Sem permissão para alterar o preço.'):'Cadastro ativo; disponibilidade comercial pendente da etapa 32.2.'}</p>
     {error&&<p role="alert" className="fp-error">{error}</p>}</div><footer><button type="button" disabled={busy} onClick={close}>Cancelar</button><button className="fp-primary" disabled={busy} type="submit">{busy?'Salvando…':'Salvar'}</button></footer></form></Modal>
 }
 function FillingEditor({snapshot,save,close,busy}){
@@ -83,7 +95,7 @@ export default function ProductsIntegrated(){
   const rows=snapshot?(isExtra?snapshot.rows:displayRows(snapshot)):[],listed=listProducts(rows,filters),result=paginateRows(listed,page,size),rights=snapshot?.rights
   const counts=[['all','Total',rows.length],['active','Ativos',rows.filter(p=>p.active).length],['inactive','Inativos',rows.filter(p=>!p.active).length]]
   const open=(type,record)=>{if(!busy&&snapshot)setModal({type,record,revision:snapshot.revision})}
-  const tools=p=><Actions p={p} kind={isExtra?'extras':'products'} access={{edit:rights.edit||rights.classify,disable:rights.disable,enable:rights.enable,history:false}} open={open}/>
+  const tools=p=><Actions p={p} kind={isExtra?'extras':'products'} access={{edit:rights.edit||rights.classify||rights.price===true,disable:rights.disable,enable:rights.enable,history:false}} open={open}/>
   const lab=import.meta.env.MODE==='qa-products-integrated'&&window.location.hostname==='127.0.0.1'
   return <section className="fp" aria-label="Produtos — integrado">
     {lab&&<div className="fp-lab"><div><strong>LAB QA · Produtos integrados</strong><p>Dados fictícios persistidos nesta unidade de teste. A recarga preserva os cadastros; encerrar o laboratório limpa somente esta unidade.</p></div></div>}

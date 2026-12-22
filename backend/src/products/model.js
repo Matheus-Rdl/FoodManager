@@ -7,10 +7,11 @@
  * @created 2026-12-21
  * @lastModified 2026-12-22
  * @modifiedBy Matheus Rodrigues
- * @version 0.2.0
+ * @version 0.3.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-22 | 0.3.0 | Matheus Rodrigues | FEAT | Authorized atomic price changes / Alterações atômicas de preços autorizadas
  * @history 2026-12-22 | 0.2.0 | Matheus Rodrigues | FEAT | Independent extra domain / Domínio independente de acréscimos
  * @history 2026-12-21 | 0.1.0 | Matheus Rodrigues | FEAT | Product foundation / Fundação de produtos
  */
@@ -65,7 +66,7 @@ export function productRights(allow) {
   return { read:allow('product.read') === true, create:['product.create','product.initialPrice'].every(k => allow(k) === true),
     edit:allow('product.edit') === true, classify:allow('product.classify') === true,
     disable:allow('product.disable') === true, enable:allow('product.enable') === true,
-    fillings:allow('product.filling') === true };
+    fillings:allow('product.filling') === true, price:allow('product.read')===true && allow('product.price')===true };
 }
 export function createProduct(state,value,code,id=randomUUID()) {
   check(validPrice(code) && validId(id));
@@ -114,7 +115,7 @@ export function extraRights(allow) {
   const read=['product.read','product.extra.read'].every(k=>allow(k)===true);
   return {read,create:read&&['product.extra.create','product.extra.initialPrice'].every(k=>allow(k)===true),
     edit:read&&allow('product.extra.edit')===true,disable:read&&allow('product.extra.disable')===true,
-    enable:read&&allow('product.extra.enable')===true};
+    enable:read&&allow('product.extra.enable')===true,price:read&&allow('product.extra.price')===true};
 }
 function extraFields(value,create) {
   exact(value,['name','description',...(create?['priceCents']:[])]);
@@ -136,4 +137,18 @@ export function changeExtraStatus(old,active) {
   check(old?.type==='product_extra'&&typeof active==='boolean');
   if(old.active===active)throw new HttpProblem(409);
   return {...old,active,availability:'pending'};
+}
+
+// EN: One confirmed price change and optional cadastral edit, one immutable event.
+// PT: Uma alteração confirmada de preço e edição cadastral opcional, um evento imutável.
+export function prepareCommercialEdit(old,value,rights,editDetails){
+  check(object(value));
+  if(!Object.hasOwn(value,'priceChange'))return {record:editDetails(value),action:'edited'};
+  const {priceChange,...details}=value;
+  exact(priceChange,['previousCents','newCents']);
+  check(validPrice(priceChange.previousCents)&&validPrice(priceChange.newCents));
+  if(rights.price!==true)throw new HttpProblem(403);
+  if(old.priceCents!==priceChange.previousCents||priceChange.newCents===old.priceCents)throw new HttpProblem(409);
+  const record=Object.keys(details).length?editDetails(details):old;
+  return {record:{...record,priceCents:priceChange.newCents},action:'priceChanged',priceChange:{previousCents:old.priceCents,newCents:priceChange.newCents}};
 }

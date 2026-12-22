@@ -7,9 +7,10 @@
  * @created 2026-12-21
  * @lastModified 2026-12-22
  * @modifiedBy Matheus Rodrigues
- * @version 0.20.0
+ * @version 0.21.0
  * @status Development
  * @scope Test
+ * @history 2026-12-22 | 0.21.0 | Matheus Rodrigues | TEST | Price confirmation and persistence scenarios / Cenários de confirmação e persistência de preços
  * @history 2026-12-22 | 0.20.0 | Matheus Rodrigues | TEST | Seed extra lab samples / Semear exemplos de acréscimos no laboratório
  * @history 2026-12-21 | 0.19.3 | Matheus Rodrigues | TEST | Integrated product lab / Laboratório integrado de produtos
  * @history 2026-12-21 | 0.19.2 | Matheus Rodrigues | TEST | Product visual QA / QA visual de produtos
@@ -71,6 +72,7 @@ try {
             await page.getByRole('button', { name: /Novo produto/ }).waitFor({timeout:30000});
             await page.getByRole('cell', {name:'Carne QA',exact:true}).waitFor({timeout:30000});
             console.log(`Produtos: ${productCount} produtos e ${extraCount} acréscimos fictícios, todos persistidos via API, permissões reais. Recarregue a página para verificar; fechar o laboratório limpa apenas a unidade sintética.`);
+            console.log('32.1: altere o preço pelo lápis, confira os valores, cancele ou confirme e recarregue a página. Histórico de consulta adiado.');
           } else console.log('Produtos: prévia em memória. Perfis simulados; nenhum produto é persistido.');
         }
         console.log((products ? 'Use as três abas de Produtos.' : 'Use o menu Equipe.') + ' Feche a janela ou pressione Ctrl+C para encerrar o laboratório.');

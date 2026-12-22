@@ -7,10 +7,11 @@
  * @created 2026-12-21
  * @lastModified 2026-12-22
  * @modifiedBy Matheus Rodrigues
- * @version 0.2.0
+ * @version 0.3.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-22 | 0.3.0 | Matheus Rodrigues | FEAT | Authorized atomic price changes / Alterações atômicas de preços autorizadas
  * @history 2026-12-22 | 0.2.0 | Matheus Rodrigues | FEAT | Authenticated extra endpoints / Rotas autenticadas de acréscimos
  * @history 2026-12-21 | 0.1.0 | Matheus Rodrigues | FEAT | Product foundation / Fundação de produtos
  */
@@ -49,7 +50,7 @@ export function mountProducts(app,{auth,connections,guard,handle,readToken}) {
     sendData(res,await extrasStore(connections,await verify()).create(res.locals.input,verify),201);
   }));
   app.patch(extra+'/:id',guard,input,handle(async(req,res)=>{
-    const verify=extraAccess(req,res,['product.extra.edit']),ctx=await verify();
+    const verify=access(req,res,['product.extra.read'],['product.extra.edit','product.extra.price']),ctx=await verify();
     if(!validId(req.params.id))throw new HttpProblem(422);
     sendData(res,await extrasStore(connections,ctx).edit(req.params.id,res.locals.input,verify));
   }));
@@ -67,7 +68,7 @@ export function mountProducts(app,{auth,connections,guard,handle,readToken}) {
     sendData(res,await productsStore(connections,await verify()).create(res.locals.input,verify),201);
   }));
   app.patch(root+'/:id',guard,input,handle(async(req,res)=>{
-    const verify=access(req,res,[],['product.edit','product.classify']);
+    const verify=access(req,res,[],['product.edit','product.classify','product.price']);
     const ctx=await verify();
     if (!validId(req.params.id)) throw new HttpProblem(422);
     sendData(res,await productsStore(connections,ctx).edit(req.params.id,res.locals.input,verify));
