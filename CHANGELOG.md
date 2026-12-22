@@ -5,15 +5,42 @@
 @description EN: Delivery history and change log / PT: Histórico de entregas e decisões
 @author ERP Company (elaboração assistida; responsável pela aprovação: Cedeck Sylvain)
 @created 2026-12-15
-@lastModified 2026-12-15
-@modifiedBy ERP Company (elaboração assistida)
-@version 1.0.1
+@lastModified 2026-12-22
+@modifiedBy Matheus Rodrigues
+@version 1.0.2
 @status Development
 @scope Documentação do produto / Product documentation
 @erpCore Adaptable
+@history 2026-12-22 | 1.0.2 | Matheus Rodrigues | DOCS | Release candidate and confirmed module acceptance / Candidata de versão e aceite confirmado do módulo
 @history 2026-12-15 | 1.0.1 | ERP Company | DOCS | Commit 19 status / Registro do Commit 19
 @history 2026-12-15 | 1.0.0 | ERP Company | DOCS | Initial release / Primeira entrega documental
 -->
+# Histórico de entregas — candidata 0.20.0 (R27)
+
+**ERP Company · FoodManager | Versão documental 1.0.2 | 22/12/2026**
+
+Produtos, Acréscimos, Preços e Cardápio: 31.1–32.2 commitados; aceite funcional do Cardápio e atualização das Fontes R26 confirmados pelo responsável em 22/12/2026. QA local da base 0.19.1: 814/814 execuções aprovadas, com sobreposição; frontend 364, backend 336, MongoDB 26, QA rápido 76, fixtures Lab 6, MongoDB Produtos 3 e navegador integrado 3. Lint, build e Lab aprovados; aviso de bundle 750,94 kB não bloqueante. Não somar resultados de outras revisões.
+
+32.3 autorizado: versão do produto 0.20.0 preparada nesta entrega candidata a QA. Frontend e backend devem ser aplicados juntos. A versão 0.19.1 continua sendo a última confirmada no Git até a aplicação, validação e novo commit. Base informada `a4708b67d2aa92ac66a59085a0a4edb72e546104`; reconstrução ZIP 6bba665 + R21 + 32.1 + 32.2, hashes dos manifestos conferidos e 321 caminhos coincidentes com a cópia de trabalho. Preflight obrigatório; não equivale a conferir HEAD integral do PC. Sem consulta remota, mudança de lógica, dependências, schema, migração ou implantação.
+
+| Etapa | Commit confirmado no relato local |
+|---|---|
+| 31.1 Backend | `b71b3a3` |
+| 31.2 Frontend | `f294562` |
+| 31.3 Acréscimos | `6bba665` |
+| R21 correções | `7539aba` |
+| 32.1 Preços | `5bfe264` |
+| 32.2 Cardápio | `a4708b6` |
+| 32.3 Versionamento | Entrega candidata, sem commit confirmado |
+
+Validação da candidata em Node 22.16.0/npm 10.9.2: `npm run test:products` 34/34; `npm run test:products:ui` 28/28; autorização, contas, prévia e direitos 65/65; total 127/127; `npm run check` aprovado. Os quatro JSON foram atualizados por `npm --offline version 0.20.0 --no-git-tag-version --ignore-scripts` nas respectivas pastas. Comparação estrutural: somente a versão raiz e versão do pacote raiz nos lockfiles mudaram, 79 e 355 entradas de dependências respectivamente preservadas. Lint/build e MongoDB/Playwright reais não reexecutados na candidata por ausência das dependências locais; QA real R26 pertence à base anterior. No PC, conferir versões, executar check e testes direcionados, lint/build, integração de navegador e Lab isolado. Não exigir nova regressão completa se preflight e diff confirmarem exclusivamente versionamento/documentação; qualquer divergência exige reavaliação.
+
+Próximo: 33 — abertura e sessão compartilhada do Caixa, data operacional e bloqueios. Restaurar `next` somente por abertura real posterior, confiável e idempotente; não restaurar `manual`, `pending`, inativos nem no mesmo expediente. 34–37: PDV, carrinho, pedidos e pagamentos; revalidar disponibilidade no servidor e preservar snapshots de preço por inclusão. Sem bloqueio de venda real ou restauração automática já integrados. Manter 38–71 e prazo operacional 04/01/2027 (risco alto); sem autorização de produção. Pendências de Equipe e 21 cenários 28.2, agendamentos 30.5.6, gestão coletiva 30.6 e consulta visual de histórico de preços, gráfico e reajuste coletivo mantidos; não cancelados.
+
+---
+
+## Documento anterior integral preservado (histórico)
+
 # Histórico de entregas e decisões
 
 **ERP Company · FoodManager | Versão documental 1.0.1 | 15/12/2026**  

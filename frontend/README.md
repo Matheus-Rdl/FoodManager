@@ -7,18 +7,34 @@
 @created 2026-12-18
 @lastModified 2026-12-22
 @modifiedBy Matheus Rodrigues
-@version 1.9.1
+@version 1.9.2
 @status Development
 @scope MVP
 @erpCore Adaptable
+@history 2026-12-22 | 1.9.2 | Matheus Rodrigues | DOCS | Release candidate and confirmed module acceptance / Candidata de versão e aceite confirmado do módulo
 @history 2026-12-22 | 1.9.1 | Matheus Rodrigues | DOCS | Header history reconciliation / Conciliação do histórico do cabeçalho
 @history 2026-12-21 | 1.9.0 | ERP Company | FEAT | Team and combined permissions / Equipe e permissões acumuladas
 @history 2026-12-19 | 1.8.0 | ERP Company | DOCS | Sticky profile / Navegação fixa do perfil
 @history 2026-12-19 | 1.7.0 | ERP Company | DOCS | Managed account consolidation / Consolidação de contas gerenciadas
 @history 2026-12-18 | 1.6.0 | ERP Company | DOCS | Job permissions / Permissões por função
 @history 2026-12-18 | 1.5.0 | ERP Company | DOCS | Job functions / Retirada da central de parâmetros
-@history 2026-12-18 | 1.4.0 | ERP Company | DOCS | Parameter center / Central de parâmetros
 -->
+# Frontend local — estado vigente R27
+
+**ERP Company · FoodManager | Versão documental 1.9.2 | 22/12/2026**
+
+Produtos, Acréscimos, Preços e Cardápio: 31.1–32.2 commitados; aceite funcional do Cardápio e atualização das Fontes R26 confirmados pelo responsável em 22/12/2026. QA local da base 0.19.1: 814/814 execuções aprovadas, com sobreposição; frontend 364, backend 336, MongoDB 26, QA rápido 76, fixtures Lab 6, MongoDB Produtos 3 e navegador integrado 3. Lint, build e Lab aprovados; aviso de bundle 750,94 kB não bloqueante. Não somar resultados de outras revisões.
+
+32.3 autorizado: versão do produto 0.20.0 preparada nesta entrega candidata a QA. Frontend e backend devem ser aplicados juntos. A versão 0.19.1 continua sendo a última confirmada no Git até a aplicação, validação e novo commit. Base informada `a4708b67d2aa92ac66a59085a0a4edb72e546104`; reconstrução ZIP 6bba665 + R21 + 32.1 + 32.2, hashes dos manifestos conferidos e 321 caminhos coincidentes com a cópia de trabalho. Preflight obrigatório; não equivale a conferir HEAD integral do PC. Sem consulta remota, mudança de lógica, dependências, schema, migração ou implantação.
+
+O módulo `/produtos` integrado possui três abas; acesso operacional não concede cadastro administrativo. Preços existentes alteráveis mediante confirmação e direitos; disponibilidade sincronizada a cada 10 s enquanto visível e no foco, sem fallback fictício. No PC, em `frontend/`, execute `npm run lint` e `npm run build`; as suítes direcionadas são executadas pelo backend. Lab integrado pelo comando `npm run lab:qa:products:integrated` na pasta backend.
+
+Próximo: 33 — abertura e sessão compartilhada do Caixa, data operacional e bloqueios. Restaurar `next` somente por abertura real posterior, confiável e idempotente; não restaurar `manual`, `pending`, inativos nem no mesmo expediente. 34–37: PDV, carrinho, pedidos e pagamentos; revalidar disponibilidade no servidor e preservar snapshots de preço por inclusão. Sem bloqueio de venda real ou restauração automática já integrados. Manter 38–71 e prazo operacional 04/01/2027 (risco alto); sem autorização de produção. Pendências de Equipe e 21 cenários 28.2, agendamentos 30.5.6, gestão coletiva 30.6 e consulta visual de histórico de preços, gráfico e reajuste coletivo mantidos; não cancelados.
+
+---
+
+## Documento anterior integral preservado (histórico)
+
 # FoodManager — Frontend
 
 **Guia 1.8.0 · 30.4.3 · 0.18.0-rc.3**
