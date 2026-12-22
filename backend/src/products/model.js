@@ -7,10 +7,11 @@
  * @created 2026-12-21
  * @lastModified 2026-12-22
  * @modifiedBy Matheus Rodrigues
- * @version 0.3.0
+ * @version 0.4.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-22 | 0.4.0 | Matheus Rodrigues | FEAT | Operational menu and availability / Cardápio operacional e disponibilidade
  * @history 2026-12-22 | 0.3.0 | Matheus Rodrigues | FEAT | Authorized atomic price changes / Alterações atômicas de preços autorizadas
  * @history 2026-12-22 | 0.2.0 | Matheus Rodrigues | FEAT | Independent extra domain / Domínio independente de acréscimos
  * @history 2026-12-21 | 0.1.0 | Matheus Rodrigues | FEAT | Product foundation / Fundação de produtos
@@ -86,7 +87,7 @@ export function changeStatus(state,old,active) {
   if (old.active === active) throw new HttpProblem(409);
   if (active) validateReferences(state,old);
   // EN: No sale authorization before 32.2. PT: Nenhuma autorização de venda antes de 32.2.
-  return {...old,active,availability:'pending'};
+  return {...old,active,availability:'pending',availabilityAt:null};
 }
 export function prepareFilling(state,id,value) {
   exact(value,['name','active']);
@@ -136,7 +137,7 @@ export function editExtra(old,value) {
 export function changeExtraStatus(old,active) {
   check(old?.type==='product_extra'&&typeof active==='boolean');
   if(old.active===active)throw new HttpProblem(409);
-  return {...old,active,availability:'pending'};
+  return {...old,active,availability:'pending',availabilityAt:null};
 }
 
 // EN: One confirmed price change and optional cadastral edit, one immutable event.
@@ -151,4 +152,28 @@ export function prepareCommercialEdit(old,value,rights,editDetails){
   if(old.priceCents!==priceChange.previousCents||priceChange.newCents===old.priceCents)throw new HttpProblem(409);
   const record=Object.keys(details).length?editDetails(details):old;
   return {record:{...record,priceCents:priceChange.newCents},action:'priceChanged',priceChange:{previousCents:old.priceCents,newCents:priceChange.newCents}};
+}
+
+// EN: Operational permissions are independent of administration. PT: Direitos operacionais independem da administração.
+export const availabilityStates=['pending','available','next','manual'];
+export function menuRights(allow){
+  const read=['menu.read','menu.availability.read'].every(k=>allow(k)===true);
+  return {read,disable:read&&allow('product.availability.disable')===true,enable:read&&allow('product.availability.enable')===true,
+    extraDisable:read&&allow('product.extra.availability.disable')===true,extraEnable:read&&allow('product.extra.availability.enable')===true};
+}
+export function prepareAvailability(old,destination,rights,at){
+  check(['available','next','manual'].includes(destination)&&Number.isSafeInteger(at)&&at>0);
+  if(!old||!old.active)throw new HttpProblem(404);
+  if(!availabilityStates.includes(old.availability))throw new HttpProblem(503);
+  const right=old.type==='product_extra'?(destination==='available'?'extraEnable':'extraDisable'):(destination==='available'?'enable':'disable');
+  if(rights.read!==true||rights[right]!==true)throw new HttpProblem(403);
+  if(old.availability===destination)throw new HttpProblem(409);
+  return {record:{...old,availability:destination,availabilityAt:at},action:'availabilityChanged',availabilityChange:{previous:old.availability,next:destination}};
+}
+// EN: Pure future cashier contract; no public endpoint, timer or synthetic commercial shift.
+// PT: Contrato puro para o Caixa futuro; sem rota pública, relógio ou turno comercial simulado.
+export function eligibleNextShift(records,event,scope){
+  check(object(event)&&validId(event.id)&&Number.isSafeInteger(event.openedAt)&&event.openedAt>0&&event.company===scope.company&&event.unit===scope.unit&&(event.labUnit??null)===(scope.labUnit??null));
+  // EN: A trusted persisted opening timestamp must be reused for repeated IDs. PT: Repetições do ID conservam a abertura persistida.
+  return records.filter(p=>p.active===true&&p.availability==='next'&&Number.isSafeInteger(p.availabilityAt)&&p.availabilityAt<event.openedAt).map(p=>p.id);
 }

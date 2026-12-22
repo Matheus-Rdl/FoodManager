@@ -5,12 +5,13 @@
  * @description EN: Unit categories and job functions / PT: Categorias e funções por unidade
  * @author Matheus Rodrigues
  * @created 2026-12-17
- * @lastModified 2026-12-18
+ * @lastModified 2026-12-22
  * @modifiedBy Matheus Rodrigues
- * @version 0.17.0
+ * @version 0.18.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-22 | 0.18.0 | Matheus Rodrigues | TEST | Operational menu scenarios and fixtures / Cenários e exemplos do cardápio operacional
  * @history 2026-12-18 | 0.17.0 | Matheus Rodrigues | FEAT | Job permissions / Permissões por função
  * @history 2026-12-18 | 0.14.0 | Matheus Rodrigues | FEAT | Payment settings / Meios de pagamento e maquininhas
  * @history 2026-12-17 | 0.13.0 | Matheus Rodrigues | FEAT | Unit catalogs / Categorias e funções por unidade
@@ -187,7 +188,7 @@ test('30.3.4 • conjuntos, revisão, acesso restrito, prévia e histórico',asy
   await enter(accounts[0]);
   const body=async()=>(await (await read()).json()).data;
   const options=(await body()).jobOptions;
-  assert.equal(options.choices.filter(c=>c.editable).length,5);
+  assert.equal(options.choices.filter(c=>c.editable).length,9);
   const value={name:'A',sector:'Loja',color:'#112233',position:1,active:true,description:'',actions:['staff.create','order.dineIn']};
   const input={id:null,type:'job_function',revision:0,value};
   assert.equal((await post({...input,value:{...value,actions:['access.edit']}})).status,422);

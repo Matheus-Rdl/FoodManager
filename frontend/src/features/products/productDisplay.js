@@ -5,12 +5,13 @@
  * @description EN: Shared display helpers / PT: Auxiliares de apresentação
  * @author Matheus Rodrigues
  * @created 2026-12-21
- * @lastModified 2026-12-21
+ * @lastModified 2026-12-22
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.0
+ * @version 0.2.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-22 | 0.2.0 | Matheus Rodrigues | FEAT | Operational menu and availability / Cardápio operacional e disponibilidade
  * @history 2026-12-21 | 0.1.0 | Matheus Rodrigues | INIT | Shared product formatting and filters / Formatação e filtros compartilhados de produtos
  */
 export const codeLabel = code => String(code).padStart(2,'0')
@@ -28,4 +29,4 @@ export function filteredRows(rows, { search='',category='',filling='',status='al
   return rows.filter(p=>(!category||p.category===category)&&(!filling||p.filling===filling)&&(status==='all'||(status==='active'&&p.active)||(status==='inactive'&&!p.active)||(status==='available'&&p.active&&p.availability==='available')||(status==='unavailable'&&p.active&&p.availability!=='available'))&&(!q||normalized([codeLabel(p.code),p.name,p.filling,p.brand,p.flavor,p.volume].join(' ')).includes(q)))
     .sort((a,b)=>{const cmp=sort==='name'?a.name.localeCompare(b.name,'pt-BR'):sort==='price'?a.priceCents-b.priceCents:a.code-b.code;return (ascending?1:-1)*cmp||a.code-b.code})
 }
-export const statusText=p=>!p.active?'Inativo':p.availability==='available'?'Disponível':p.availability==='next'?'Até próximo expediente':'Até liberação manual'
+export const statusText=p=>!p.active?'Inativo':p.availability==='available'?'Disponível':p.availability==='next'?'Até próximo expediente':p.availability==='manual'?'Até liberação manual':'Aguardando liberação'

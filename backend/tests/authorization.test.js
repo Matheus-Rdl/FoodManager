@@ -6,12 +6,13 @@
  *              PT: Testes de permissões.
  * @author Matheus Rodrigues
  * @created 2026-12-17
- * @lastModified 2026-12-21
+ * @lastModified 2026-12-22
  * @modifiedBy Matheus Rodrigues
- * @version 0.12.1
+ * @version 0.13.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-22 | 0.13.0 | Matheus Rodrigues | TEST | Operational menu scenarios and fixtures / Cenários e exemplos do cardápio operacional
  * @history 2026-12-21 | 0.12.1 | Matheus Rodrigues | TEST | Product read and veto navigation / Navegação por leitura de produtos e veto
  * @history 2026-12-17 | 0.12.0 | Matheus Rodrigues | FEAT | Persistent settings / Configurações persistentes e CEP
  * @history 2026-12-17 | 0.10.0 | Matheus Rodrigues | FEAT | Scoped navigation / Rotas e menus por acesso
@@ -120,7 +121,7 @@ test('27.1 • proprietário e gestor têm painel financeiro, gerente não receb
 });
 test('27.1 • veto financeiro bloqueia totais derivados e veto de categoria preserva as demais configurações', () => {
   const pages = screens(['manager'], { denials: ['finance.gross', 'category.rename'] });
-  assert.deepEqual(pages.sort(), ['orders', 'overview', 'people', 'products', 'sales', 'settings', 'stock']);
+  assert.deepEqual(pages.sort(), ['orders', 'overview', 'people', 'products', 'products-admin', 'products-extras', 'products-menu', 'sales', 'settings', 'stock']);
 });
 test('27.1 • funções personalizadas, concessão direta, veto e perfil combinado', () => {
   assert.deepEqual(screens([], { grants: ['staff.create'], custom: [['order.delivery']] }), ['overview', 'people', 'sales']);
@@ -137,6 +138,18 @@ test('27.1 • vínculo ambíguo ou fora da empresa não libera telas de negóci
 
 test('31.2 • navegação de produtos exige leitura, não criação', () => {
   assert.ok(screens(['owner'], {denials:['product.create']}).includes('products'));
-  assert.ok(!screens(['owner'], {denials:['product.read']}).includes('products'));
-  assert.ok(!screens(['reception']).includes('products'));
+  assert.ok(!screens(['owner'], {denials:['product.read']}).includes('products-admin'));
+  assert.ok(screens(['reception']).includes('products-menu'));
+  assert.ok(!screens(['reception']).includes('products-admin'));
+});
+
+test('32.2 • operational menu requires both rights, never admin; explicit managed grants and veto',()=>{
+  for(const role of ['owner','manager','supervisor','reception','attendant']) assert.ok(screens([role]).includes('products-menu'));
+  for(const role of ['production','courier','technicalAdmin']) assert.ok(!screens([role]).includes('products'));
+  assert.ok(!screens(['reception'],{denials:['menu.read']}).includes('products'));
+  assert.ok(!screens([],{grants:['menu.read']}).includes('products'));
+  assert.ok(!screens([],{grants:['product.availability.enable']}).includes('products'));
+  const pages=screens([],{grants:['menu.read','menu.availability.read']});
+  assert.ok(pages.includes('products')&&pages.includes('products-menu')&&!pages.includes('products-admin')&&!pages.includes('products-extras'));
+  assert.ok(!screens([],{grants:['menu.read','menu.availability.read'],denials:['menu.availability.read']}).includes('products'));
 });

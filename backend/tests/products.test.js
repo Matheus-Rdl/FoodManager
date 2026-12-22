@@ -7,10 +7,11 @@
  * @created 2026-12-21
  * @lastModified 2026-12-22
  * @modifiedBy Matheus Rodrigues
- * @version 0.3.0
+ * @version 0.4.0
  * @status Development
  * @scope Test
  * @erpCore Specific
+ * @history 2026-12-22 | 0.4.0 | Matheus Rodrigues | TEST | Operational menu scenarios and fixtures / Cenários e exemplos do cardápio operacional
  * @history 2026-12-22 | 0.3.0 | Matheus Rodrigues | TEST | Price confirmation and persistence scenarios / Cenários de confirmação e persistência de preços
  * @history 2026-12-22 | 0.2.0 | Matheus Rodrigues | TEST | Extra invariants and shared sequence tests / Testes de invariantes de acréscimos e sequência compartilhada
  * @history 2026-12-21 | 0.1.0 | Matheus Rodrigues | TEST | Product foundation / Fundação de produtos
@@ -19,8 +20,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
-import {createProduct,editProduct,changeStatus,prepareFilling,protectCategory,productRights,createExtra,editExtra,changeExtraStatus,extraRights} from '../src/products/model.js';
-import {productsStore,reserveCode,extrasStore} from '../src/products/repository.js';
+import {createProduct,editProduct,changeStatus,prepareFilling,protectCategory,productRights,createExtra,editExtra,changeExtraStatus,extraRights,menuRights,prepareAvailability,eligibleNextShift} from '../src/products/model.js';
+import {productsStore,reserveCode,extrasStore,menuStore} from '../src/products/repository.js';
 import {catalogStore} from '../src/catalogs/repository.js';
 import {evaluate} from '../src/auth/authorization.js';
 import {entry} from '../src/core/audit/sanitizer.js';
@@ -209,7 +210,7 @@ test('31.1 • fronteira HTTP usa contexto de Produtos e revalida autoridade',as
     assert.ok(required.every(allow));calls++;return {...f.ctx,rights:changed&&calls>=2?'revoked':'initial'};
   }};
   mountProducts(app,{auth,connections:f.connections,guard:(_req,_res,next)=>next(),handle:fn=>fn,readToken:()=>null});
-  assert.deepEqual([...routes.keys()],['get /api/v1/products/extras','post /api/v1/products/extras','patch /api/v1/products/extras/:id','post /api/v1/products/extras/:id/status','get /api/v1/products','post /api/v1/products','patch /api/v1/products/:id',
+  assert.deepEqual([...routes.keys()],['get /api/v1/products/menu','post /api/v1/products/menu/:id/availability','get /api/v1/products/extras','post /api/v1/products/extras','patch /api/v1/products/extras/:id','post /api/v1/products/extras/:id/status','get /api/v1/products','post /api/v1/products','patch /api/v1/products/:id',
     'post /api/v1/products/:id/status','post /api/v1/products/fillings']);
   async function invoke(route,body){
     const req={body},res={locals:{device:'fake'},status(n){this.code=n;return this;},json(v){this.payload=v;return this;}};
@@ -345,4 +346,55 @@ test('32.1 • price mutation fails closed when audit staging fails',async()=>{
   f.ctx.trail.stage=async()=>{throw Error('audit unavailable');};
   await assert.rejects(store.edit(p.id,{revision:4,value:{priceChange:{previousCents:1400,newCents:1600}}},f.verify),/audit unavailable/);
   const current=await store.view(f.verify);assert.equal(current.revision,4);assert.equal(current.rows[0].priceCents,1400);
+});
+
+test('32.2 • explicit menu rights, independent extra rights and veto',()=>{
+  const ctx=(role,denials=[])=>key=>evaluate({actor:'qa',company:'alpha',active:true,member:true,units:['u'],access:[{unit:'u',roles:[role],grants:[],denials,custom:[]}]},'alpha','u',key,{company:'alpha',unit:'u'})==='allow';
+  assert.deepEqual(menuRights(ctx('reception')),{read:true,disable:true,enable:true,extraDisable:false,extraEnable:false});
+  assert.deepEqual(menuRights(ctx('attendant')),{read:true,disable:false,enable:false,extraDisable:false,extraEnable:false});
+  assert.ok(menuRights(ctx('manager')).extraDisable);assert.ok(!menuRights(ctx('production')).read);
+  assert.ok(!menuRights(ctx('reception',['product.availability.enable'])).enable);assert.ok(!menuRights(ctx('owner',['menu.read'])).read);
+});
+test('32.2 • availability transitions, no implicit release, no-op and exact target rights',()=>{
+  const p=createProduct(state,value,1),r=menuRights(allow),at=100;
+  assert.equal(p.availability,'pending');const change=prepareAvailability(p,'available',r,at);
+  assert.deepEqual(change.availabilityChange,{previous:'pending',next:'available'});assert.equal(change.record.priceCents,p.priceCents);assert.equal(change.record.code,p.code);
+  const off=prepareAvailability(change.record,'next',r,101).record;
+  assert.equal(prepareAvailability(off,'manual',r,102).record.availability,'manual');
+  assert.throws(()=>prepareAvailability(off,'next',r,102),{status:409});assert.throws(()=>prepareAvailability(off,'pending',r,102),{status:422});
+  assert.throws(()=>prepareAvailability(off,'available',{...r,enable:false},102),{status:403});
+  const disabled=changeStatus(state,off,false);assert.equal(disabled.availability,'pending');assert.equal(changeStatus(state,disabled,true).availability,'pending');assert.throws(()=>prepareAvailability(disabled,'available',r,103),{status:404});
+  assert.throws(()=>prepareAvailability(createExtra({name:'QA',description:'',priceCents:600},2),'available',{...r,extraEnable:false},103),{status:403});
+});
+test('32.2 • menu projection, persistence, shared revision and immutable price/code',async()=>{
+  const f=fixture(),products=await seed(f),extras=extrasStore(f.connections,f.ctx),p=(await products.create({revision:3,value},f.verify)).rows[0];
+  const e=(await extras.create({revision:4,value:{name:'Extra',description:'private',priceCents:600}},f.verify)).rows[0];
+  const menu=menuStore(f.connections,f.ctx),initial=await menu.view(f.verify);assert.equal(initial.rows.length,2);assert.ok(initial.rows.every(x=>!('description' in x)&&!('updatedBy' in x)&&x.availability==='pending'));
+  const first=await menu.availability(p.id,{revision:5,kind:'product',availability:'available'},f.verify);assert.equal(first.rows[0].availability,'available');assert.equal(first.rows[0].priceCents,1400);
+  await assert.rejects(menu.availability(e.id,{revision:5,kind:'extra',availability:'next'},f.verify),{status:409});
+  await assert.rejects(menu.availability(e.id,{revision:6,kind:'product',availability:'manual'},f.verify),{status:404});
+  await menu.availability(e.id,{revision:6,kind:'extra',availability:'manual'},f.verify);
+  const reopened=await menuStore(f.connections,f.ctx).view(f.verify);assert.equal(reopened.revision,7);assert.equal(reopened.rows[1].availability,'manual');
+  const event=f.alpha.tables.get('catalogs_v1').at(-1);assert.deepEqual(event.availabilityChange,{previous:'pending',next:'manual'});assert.equal(event.actor,'qa');assert.equal(event.record.code,2);assert.equal(event.record.priceCents,600);
+  assert.ok(f.events.some(e=>e[1]==='product.extra.availabilityChanged'));
+  await products.status(p.id,{revision:7,active:false},f.verify);assert.equal((await menu.view(f.verify)).rows.length,1);await products.status(p.id,{revision:8,active:true},f.verify);assert.equal((await menu.view(f.verify)).rows[0].availability,'pending');
+  const other={...f.ctx,unit:'other'};assert.equal((await menuStore(f.connections,other).view(async()=>other)).rows.length,0);
+});
+test('32.2 • shared price race, revoked right and audit failure never partially write',async()=>{
+  const f=fixture(),products=await seed(f),p=(await products.create({revision:3,value},f.verify)).rows[0],menu=menuStore(f.connections,f.ctx);
+  const input={revision:4,kind:'product',availability:'available'};
+  const denied={...f.ctx,allow:k=>k!=='product.availability.enable'};await assert.rejects(menu.availability(p.id,input,async()=>denied),{status:403});
+  const stage=f.ctx.trail.stage;f.ctx.trail.stage=async()=>{throw Error('audit unavailable')};await assert.rejects(menu.availability(p.id,input,f.verify),/audit unavailable/);f.ctx.trail.stage=stage;
+  assert.equal((await menu.view(f.verify)).revision,4);
+  const race=await Promise.allSettled([menu.availability(p.id,input,f.verify),products.edit(p.id,{revision:4,value:{priceChange:{previousCents:1400,newCents:1500}}},f.verify)]);
+  assert.equal(race.filter(x=>x.status==='fulfilled').length,1);assert.equal(race.find(x=>x.status==='rejected').reason.status,409);
+});
+test('32.2 • future trusted shift contract excludes same/earlier opening, repeated ID, pending/manual/inactive',()=>{
+  const scope={company:'alpha',unit:'u',labUnit:'lab'},event={...scope,id:randomUUID(),openedAt:200};
+  const p={id:randomUUID(),active:true,availability:'next',availabilityAt:100};
+  const other=[{...p,id:randomUUID(),availabilityAt:200},{...p,id:randomUUID(),availabilityAt:201},{...p,id:randomUUID(),availability:'manual'},{...p,id:randomUUID(),availability:'pending'},{...p,id:randomUUID(),active:false}];
+  assert.deepEqual(eligibleNextShift([p,...other],event,scope),[p.id]);
+  assert.deepEqual(eligibleNextShift([{...p,availability:'available'},...other],event,scope),[]);
+  assert.deepEqual(eligibleNextShift([{...p,availabilityAt:201}],event,scope),[]);
+  assert.throws(()=>eligibleNextShift([p],{...event,unit:'foreign'},scope),{status:422});
 });

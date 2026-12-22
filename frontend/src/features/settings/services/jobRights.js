@@ -5,12 +5,13 @@
  * @description EN: Job permission sets / PT: Conjuntos de permissões por função
  * @author Matheus Rodrigues
  * @created 2026-12-18
- * @lastModified 2026-12-18
+ * @lastModified 2026-12-22
  * @modifiedBy Matheus Rodrigues
- * @version 1.0.0
+ * @version 1.1.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-22 | 1.1.0 | Matheus Rodrigues | FEAT | Operational menu and availability / Cardápio operacional e disponibilidade
  * @history 2026-12-18 | 1.0.0 | Matheus Rodrigues | FEAT | Job permissions / Permissões por função
  */
 
@@ -34,7 +35,7 @@ export function summary(choices,before,after) {
   return {
     added:labels(after.filter(k=>!before.includes(k))),
     removed:labels(before.filter(k=>!after.includes(k))),
-    menus:[...new Set(choices.filter(c=>after.includes(c.key) && c.menu).map(c=>c.menu))],
+    menus:[...new Set([...choices.filter(c=>after.includes(c.key) && c.menu).map(c=>c.menu),...(['menu.read','menu.availability.read'].every(key=>after.includes(key))?['Produtos']:[])])],
   }
 }
 export async function jobRequest(path,payload,signal) {

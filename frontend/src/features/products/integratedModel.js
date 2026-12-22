@@ -7,10 +7,11 @@
  * @modifiedBy Matheus Rodrigues
  * @created 2026-12-21
  * @lastModified 2026-12-22
- * @version 0.3.0
+ * @version 0.4.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-22 | 0.4.0 | Matheus Rodrigues | FEAT | Operational menu and availability / Cardápio operacional e disponibilidade
  * @history 2026-12-22 | 0.3.0 | Matheus Rodrigues | FEAT | Authorized atomic price changes / Alterações atômicas de preços autorizadas
  * @history 2026-12-22 | 0.2.0 | Matheus Rodrigues | FEAT | Extra drafts and validation / Rascunhos e validação de acréscimos
  * @history 2026-12-21 | 0.1.0 | Matheus Rodrigues | INIT | Integrated product model and rights / Modelo integrado de produtos e direitos
@@ -81,4 +82,14 @@ function confirmedPrice(d,record,rights){
   const newCents=parsePrice(d.price)
   if(newCents===null)throw new Error('Informe preço positivo, com até duas casas decimais.')
   return newCents===record.priceCents?null:{previousCents:record.priceCents,newCents}
+}
+
+// EN: Explicit operational rights, not administrative rights. PT: Direitos operacionais explícitos, não administrativos.
+export function menuDestinations(row,rights){
+  if(row?.active!==true||rights?.read!==true)return []
+  const extra=row.kind==='extra'
+  return [...(rights[extra?'extraEnable':'enable']===true?['available']:[]),...(rights[extra?'extraDisable':'disable']===true?['next','manual']:[])].filter(v=>v!==row.availability)
+}
+export function menuTabs(pages){
+  return [['products','products-admin'],['menu','products-menu'],['extras','products-extras']].filter(([,cap])=>pages.includes(cap)).map(([tab])=>tab)
 }

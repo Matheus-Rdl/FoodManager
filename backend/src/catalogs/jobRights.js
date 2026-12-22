@@ -6,12 +6,13 @@
  * @description EN: Job permission sets / PT: Conjuntos de permissões por função
  * @author Matheus Rodrigues
  * @created 2026-12-18
- * @lastModified 2026-12-21
- * @modifiedBy ERP Company (elaboração assistida)
- * @version 0.19.0-rc.1
+ * @lastModified 2026-12-22
+ * @modifiedBy Matheus Rodrigues
+ * @version 0.20.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-22 | 0.20.0 | Matheus Rodrigues | FEAT | Operational menu and availability / Cardápio operacional e disponibilidade
  * @history 2026-12-21 | 0.19.0-rc.1 | ERP Company | FEAT | Team and combined permissions / Equipe e permissões acumuladas
  * @history 2026-12-19 | 0.18.0-rc.2 | Matheus Rodrigues | FIX | Preserve preview compatibility / Preservar compatibilidade da simulação
  * @history 2026-12-18 | 0.18.0-rc.2 | Matheus Rodrigues | FEAT | Permission selection and validation / Seleção e validação de permissões
@@ -32,6 +33,10 @@ const definitions = [
   ['order.takeaway','Vendas / PDV','Criar pedido para viagem','Vendas / PDV'],
   ['order.delivery','Vendas / PDV','Criar pedido de delivery','Vendas / PDV'],
   ['sales.total','Caixa','Consultar faturamento acumulado',null],
+  ['menu.read','Cardápio','Consultar cardápio e preços atuais',null],
+  ['menu.availability.read','Cardápio','Consultar disponibilidade',null],
+  ['product.availability.disable','Cardápio','Indisponibilizar produto',null],
+  ['product.availability.enable','Cardápio','Liberar produto',null],
 ].map(([key,group,label,menu])=>({key,group,label,menu})).filter(d=>permission(d.key)?.delegate);
 const validId = v => typeof v==='string' && /^[a-f0-9-]{36}$/.test(v);
 
@@ -92,7 +97,7 @@ export function preview(entries,ids) {
   const jobs=ids.map(id=>entries.find(e=>e.id===id && e.type==='job_function' && e.active));
   if (jobs.some(j=>!j)) throw new HttpProblem(422);
   const actions=definitions.filter(d=>jobs.some(j=>j.actions?.includes(d.key)));
-  return {actions:actions.map(d=>d.key),menus:[...new Set(actions.map(d=>d.menu).filter(Boolean))]};
+  return {actions:actions.map(d=>d.key),menus:[...new Set([...actions.map(d=>d.menu).filter(Boolean),...( ['menu.read','menu.availability.read'].every(k=>actions.some(d=>d.key===k))?['Produtos']:[])])]};
 }
 
 // EN: Build initial account rights from all active jobs.

@@ -7,10 +7,11 @@
  * @created 2026-12-21
  * @lastModified 2026-12-22
  * @modifiedBy Matheus Rodrigues
- * @version 0.3.0
+ * @version 0.4.0
  * @status Development
  * @scope Test
  * @erpCore Specific
+ * @history 2026-12-22 | 0.4.0 | Matheus Rodrigues | TEST | Operational menu scenarios and fixtures / Cenários e exemplos do cardápio operacional
  * @history 2026-12-22 | 0.3.0 | Matheus Rodrigues | TEST | Price confirmation and persistence scenarios / Cenários de confirmação e persistência de preços
  * @history 2026-12-22 | 0.2.0 | Matheus Rodrigues | TEST | Cross-type HTTP and MongoDB cases / Cenários HTTP e MongoDB entre tipos
  * @history 2026-12-21 | 0.1.0 | Matheus Rodrigues | TEST | Product foundation / Fundação de produtos
@@ -111,12 +112,29 @@ test('31.1 • HTTP real: CRUD sem exclusão, referências, preço, concorrênci
   assert.equal((await request(extraPath+'/'+extra.id,{method:'DELETE'})).status,404);
   assert.ok(!(await get()).rows.some(r=>r.id===extra.id));
   assert.ok(!(await data(await request('/api/v1/catalogs'))).entries.some(r=>r.id===extra.id));
+  // EN: Availability is independent of administrative activity. PT: Disponibilidade independente da situação administrativa.
+  const menuPath=root+'/menu';let menu=await data(await request(menuPath));
+  assert.equal(menu.rows.find(r=>r.id===p.id).availability,'pending');
+  const changeMenu=(id,kind,availability,revision=menu.revision)=>post(menuPath+'/'+id+'/availability',{revision,kind,availability});
+  assert.equal((await changeMenu(p.id,'product','available')).status,200);menu=await data(await request(menuPath));
+  assert.equal(menu.rows.find(r=>r.id===p.id).priceCents,1600);assert.equal(menu.rows.find(r=>r.id===p.id).availability,'available');
+  assert.equal((await changeMenu(extra.id,'extra','manual',menu.revision-1)).status,409);
+  assert.equal((await changeMenu(extra.id,'extra','manual')).status,200);menu=await data(await request(menuPath));
+  assert.equal(menu.rows.find(r=>r.id===extra.id).priceCents,750);assert.equal(menu.rows.find(r=>r.id===extra.id).availability,'manual');
+  assert.ok(menu.rows.every(r=>!('updatedBy' in r)&&!('description' in r)));
   await auth.logout();assert.ok((await login(accounts[8])).operator);
+  assert.equal((await request(menuPath)).status,200);menu=await data(await request(menuPath));
+  assert.equal((await changeMenu(extra.id,'extra','available')).status,403);
+  assert.equal((await changeMenu(p.id,'product','next')).status,200);menu=await data(await request(menuPath));
+  assert.equal((await post(menuPath+'/'+p.id+'/availability',{revision:menu.revision,kind:'product',availability:'manual',actor:'forged'})).status,422);
   assert.equal((await request(extraPath)).status,403);assert.equal((await post(extraPath,{revision:0,value:extraDraft})).status,403);
   assert.equal((await request(root)).status,403);
   assert.equal((await post(root,{revision:0,value:v})).status,403);
+  await auth.logout();assert.ok((await login(accounts[5])).operator);
+  menu=await data(await request(menuPath));assert.equal(menu.rows.find(r=>r.id===p.id).availability,'next');
+  assert.equal((await changeMenu(p.id,'product','available')).status,403);
   await auth.logout();assert.ok((await login(accounts[4])).operator);
-  assert.equal((await request(root)).status,403);
+  assert.equal((await request(root)).status,403);menu=await data(await request(menuPath));assert.equal((await changeMenu(p.id,'product','available')).status,200);
   await auth.logout();assert.ok((await login(accounts[3])).operator);
   assert.ok((await get()).rows.some(row=>row.id===p.id));
 });

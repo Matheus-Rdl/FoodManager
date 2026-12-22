@@ -7,9 +7,10 @@
  * @created 2026-12-21
  * @lastModified 2026-12-22
  * @modifiedBy Matheus Rodrigues
- * @version 0.21.0
+ * @version 0.22.0
  * @status Development
  * @scope Test
+ * @history 2026-12-22 | 0.22.0 | Matheus Rodrigues | TEST | Operational menu scenarios and fixtures / Cenários e exemplos do cardápio operacional
  * @history 2026-12-22 | 0.21.0 | Matheus Rodrigues | TEST | Price confirmation and persistence scenarios / Cenários de confirmação e persistência de preços
  * @history 2026-12-22 | 0.20.0 | Matheus Rodrigues | TEST | Seed extra lab samples / Semear exemplos de acréscimos no laboratório
  * @history 2026-12-21 | 0.19.3 | Matheus Rodrigues | TEST | Integrated product lab / Laboratório integrado de produtos
@@ -20,7 +21,7 @@ import { fileURLToPath } from 'node:url';
 import { startLab } from './lab27.js';
 import { labOrigin, createLabApi, loginLabOwner, seedQaTeam } from './qaLabFixtures.js';
 
-import { seedQaProducts, seedQaExtras } from './qaProductFixtures.js';
+import { seedQaProducts, seedQaExtras, seedQaMenu } from './qaProductFixtures.js';
 const integrated = process.argv.includes('--products-integrated');
 const products = process.argv.includes('--products') || integrated;
 const webRoot = products ? fileURLToPath(new URL(integrated ? '../../frontend/dist-qa-products-integrated/' : '../../frontend/dist-qa-products/', import.meta.url)) : undefined;
@@ -57,6 +58,8 @@ try {
       productCount = await seedQaProducts(api, scope);
       phase = 'Cadastrar acréscimos fictícios no escopo isolado';
       if(!stopping) extraCount = await seedQaExtras(api,scope);
+      phase = 'Preparar disponibilidade fictícia';
+      if(!stopping) await seedQaMenu(api,scope);
     }
     if (!stopping) {
       phase = 'Abrir interface e conferir sessão restaurada';
@@ -73,6 +76,7 @@ try {
             await page.getByRole('cell', {name:'Carne QA',exact:true}).waitFor({timeout:30000});
             console.log(`Produtos: ${productCount} produtos e ${extraCount} acréscimos fictícios, todos persistidos via API, permissões reais. Recarregue a página para verificar; fechar o laboratório limpa apenas a unidade sintética.`);
             console.log('32.1: altere o preço pelo lápis, confira os valores, cancele ou confirme e recarregue a página. Histórico de consulta adiado.');
+            console.log('32.2: Cardápio com disponibilidade real por unidade; restauração automática depende do Caixa.');
           } else console.log('Produtos: prévia em memória. Perfis simulados; nenhum produto é persistido.');
         }
         console.log((products ? 'Use as três abas de Produtos.' : 'Use o menu Equipe.') + ' Feche a janela ou pressione Ctrl+C para encerrar o laboratório.');

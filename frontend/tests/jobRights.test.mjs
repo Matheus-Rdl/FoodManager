@@ -5,12 +5,13 @@
  * @description EN: Job permission sets / PT: Conjuntos de permissões por função
  * @author Matheus Rodrigues
  * @created 2026-12-18
- * @lastModified 2026-12-18
+ * @lastModified 2026-12-22
  * @modifiedBy Matheus Rodrigues
- * @version 1.0.0
+ * @version 1.1.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-22 | 1.1.0 | Matheus Rodrigues | TEST | Operational menu scenarios and fixtures / Cenários e exemplos do cardápio operacional
  * @history 2026-12-18 | 1.0.0 | Matheus Rodrigues | FEAT | Job permissions / Permissões por função
  */
 
@@ -35,3 +36,9 @@ test('30.3.4 • prévia deduplica menus e não libera tela com uma ação isola
   assert.deepEqual(summary(choices,['a','c'],['a','b']),{added:['Viagem'],removed:['Total'],menus:['PDV']})
   assert.deepEqual(summary(choices,[],['c']).menus,[])
 })
+
+test('32.2 • menu preview requires both read permissions',()=>{
+ const options=[{key:'menu.read',label:'Cardápio',menu:null},{key:'menu.availability.read',label:'Disponibilidade',menu:null},{key:'product.availability.enable',label:'Liberar',menu:null}];
+ assert.deepEqual(summary(options,[],['menu.read']).menus,[]);assert.deepEqual(summary(options,[],['product.availability.enable']).menus,[]);
+ assert.deepEqual(summary(options,[],['menu.read','menu.availability.read']).menus,['Produtos']);
+});

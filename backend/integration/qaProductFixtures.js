@@ -7,10 +7,11 @@
  * @modifiedBy Matheus Rodrigues
  * @created 2026-12-21
  * @lastModified 2026-12-22
- * @version 0.2.0
+ * @version 0.3.0
  * @status Development
  * @scope Test
  * @erpCore Specific
+ * @history 2026-12-22 | 0.3.0 | Matheus Rodrigues | TEST | Operational menu scenarios and fixtures / Cenários e exemplos do cardápio operacional
  * @history 2026-12-22 | 0.2.0 | Matheus Rodrigues | TEST | Isolated extra fixtures / Exemplos isolados de acréscimos
  * @history 2026-12-21 | 0.1.0 | Matheus Rodrigues | INIT | Persistent isolated product samples / Exemplos persistentes de produtos isolados
  */
@@ -57,6 +58,21 @@ export async function seedQaExtras(api,scope){
     await verify();
     view=await api.create(path,{revision:view.revision,value:{name:name+' QA',description:'Acréscimo fictício QA',priceCents:600}});
     ensure(view.rows.length===i+1&&view.rows[i].code===54+i&&view.rows[i].name===name+' QA'&&view.rows[i].availability==='pending'&&view.rows[i].priceCents===600&&view.rows[i].active===true);
+  }
+  return view.rows.length;
+}
+
+// EN: Prepare mixed availability exclusively in a fresh isolated catalog. PT: Preparar disponibilidades apenas no catálogo isolado recém-criado.
+export async function seedQaMenu(api,scope){
+  ensure(scope?.company==='alpha'&&/^lab_[a-f0-9]{24}$/.test(scope.unit)&&typeof scope.username==='string');
+  const verify=async()=>{const s=await api.get('/api/v1/auth/session');ensure(s.company===scope.company&&s.unit===scope.unit&&s.username===scope.username);};
+  const path=root+'/menu';await verify();let view=await api.get(path);
+  ensure(view.rows.length===56&&view.rows.filter(r=>r.kind==='product').length===52&&view.rows.filter(r=>r.kind==='extra').length===4&&view.rows.every(r=>r.active===true&&r.availability==='pending')&&['read','enable','disable','extraEnable','extraDisable'].every(k=>view.rights?.[k]===true));
+  for(const [i,row] of view.rows.entries()){
+    if(i===2)continue;
+    await verify();const availability=i===3?'next':i===4?'manual':'available';
+    view=await api.post(path+'/'+row.id+'/availability',{revision:view.revision,kind:row.kind,availability});
+    ensure(view.rows.find(r=>r.id===row.id)?.availability===availability);
   }
   return view.rows.length;
 }

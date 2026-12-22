@@ -6,12 +6,13 @@
  *              PT: Decisões por escopo.
  * @author Matheus Rodrigues
  * @created 2026-12-17
- * @lastModified 2026-12-21
+ * @lastModified 2026-12-22
  * @modifiedBy Matheus Rodrigues
- * @version 0.15.1
+ * @version 0.16.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-22 | 0.16.0 | Matheus Rodrigues | FEAT | Operational menu and availability / Cardápio operacional e disponibilidade
  * @history 2026-12-21 | 0.15.1 | Matheus Rodrigues | FIX | Product read authorization / Autorização de consulta de produtos
  * @history 2026-12-18 | 0.15.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
  * @history 2026-12-17 | 0.12.0 | Matheus Rodrigues | FEAT | Persistent settings / Configurações persistentes e CEP
@@ -82,7 +83,12 @@ export function allowedPages(account, company, unit) {
     pages.push('orders');
   }
   if (allow('screen.ownDeliveries')) pages.push('deliveries');
-  if (allow('product.read')) pages.push('products');
+  // EN: Tab capabilities never grant administrative APIs. PT: Capacidades das abas não concedem APIs administrativas.
+  const admin=allow('product.read'), menu=all('menu.read','menu.availability.read');
+  if (admin || menu) pages.push('products');
+  if (admin) pages.push('products-admin');
+  if (admin && allow('product.extra.read')) pages.push('products-extras');
+  if (menu) pages.push('products-menu');
   if (allow('screen.stock')) pages.push('stock');
   if (allow('settings.read') || categoriesAllowed(allow)) pages.push('settings');
   // EN: Avoid reconstructing totals through another tab. PT: Evitar reconstrução de totais por outra aba.

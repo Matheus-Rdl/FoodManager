@@ -8,17 +8,17 @@
  * @created 2026-12-17
  * @lastModified 2026-12-22
  * @modifiedBy Matheus Rodrigues
- * @version 0.21.0
+ * @version 0.22.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-22 | 0.22.0 | Matheus Rodrigues | FEAT | Operational menu and availability / Cardápio operacional e disponibilidade
  * @history 2026-12-22 | 0.21.0 | Matheus Rodrigues | FEAT | Authorized atomic price changes / Alterações atômicas de preços autorizadas
  * @history 2026-12-22 | 0.20.1 | Matheus Rodrigues | DOCS | Header history reconciliation / Conciliação do histórico do cabeçalho
  * @history 2026-12-22 | 0.20.0 | Matheus Rodrigues | FEAT | Independent extra rights / Direitos independentes de acréscimos
  * @history 2026-12-21 | 0.19.1 | Matheus Rodrigues | FEAT | Product foundation / Fundação de produtos
  * @history 2026-12-18 | 0.16.0 | Matheus Rodrigues | FEAT | Team assignments / Vínculos e funções por unidade
  * @history 2026-12-18 | 0.15.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
- * @history 2026-12-18 | 0.14.0 | Matheus Rodrigues | FEAT | Payment settings / Meios de pagamento e maquininhas
  */
 
 // EN: Explicit defaults, no inheritance from another account. IDs refer to the product matrix.
@@ -63,6 +63,12 @@ const catalog = new Map([
   ['product.enable', { id: 136, roles: management }],
   ['product.initialPrice', { id: 139, roles: management }],
   ['product.price', { id: 140, roles: management }],
+  ['menu.read', { id: 152, roles: counter, delegate: true }],
+  ['menu.availability.read', { id: 148, roles: counter, delegate: true }],
+  ['product.availability.disable', { id: 146, roles: reception, delegate: true }],
+  ['product.availability.enable', { id: 147, roles: reception, delegate: true }],
+  ['product.extra.availability.disable', { roles: management }],
+  ['product.extra.availability.enable', { roles: management }],
   // EN: Independent nondelegable extra rights. PT: Direitos independentes de acréscimos, sem delegação.
   ['product.extra.read', { roles: management }],
   ['product.extra.create', { roles: management }],
