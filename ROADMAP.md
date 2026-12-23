@@ -5,16 +5,24 @@
 @description EN: Complete implementation and maintenance roadmap / PT: Roadmap permanente — FoodManager
 @author ERP Company (elaboração assistida; responsável pela aprovação: Cedeck Sylvain)
 @created 2026-12-15
-@lastModified 2026-12-22
+@lastModified 2026-12-23
 @modifiedBy Matheus Rodrigues
-@version 1.0.2
+@version 1.0.3
 @status Development
 @scope Documentação do produto / Product documentation
 @erpCore Adaptable
+@history 2026-12-23 | 1.0.3 | Matheus Rodrigues | DOCS | Cash visual QA stage / Etapa de QA visual do Caixa
 @history 2026-12-22 | 1.0.2 | Matheus Rodrigues | DOCS | Release candidate and confirmed module acceptance / Candidata de versão e aceite confirmado do módulo
 @history 2026-12-15 | 1.0.1 | ERP Company | DOCS | Commit 19 status / Registro do Commit 19
 @history 2026-12-15 | 1.0.0 | ERP Company | DOCS | Initial release / Primeira entrega documental
 -->
+
+## Atualização R31
+
+**R31 — 23/12/2026.** Base confirmada pelo relatório local R28: 0.20.0, `fb04f9c`. R30 aprovado e implementação 33.1 autorizada. Prévia de Caixa em memória produzida para QA, aplicação, testes integrados, aceite visual e commit pendentes. Sem nova dependência, alteração comercial, banco de Caixa ou produção. 33.2 backend após aceite e autorização; 33.3 Cardápio; 33.4 QA; 33.5 consolidação 0.21.0. Preservar R29, 34–71 e pendências. Conteúdo anterior abaixo é histórico.
+
+---
+
 # Roadmap permanente — atualização R27
 
 **ERP Company · FoodManager | Versão documental 1.0.2 | 22/12/2026**

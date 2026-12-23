@@ -5,11 +5,12 @@
  * @description EN: Interactive isolated browser lab / PT: Laboratório interativo com navegador isolado
  * @author Matheus Rodrigues
  * @created 2026-12-21
- * @lastModified 2026-12-22
+ * @lastModified 2026-12-23
  * @modifiedBy Matheus Rodrigues
- * @version 0.22.0
+ * @version 0.22.1
  * @status Development
  * @scope Test
+ * @history 2026-12-23 | 0.22.1 | Matheus Rodrigues | TEST | Cash lab mode / Modo de laboratório do Caixa
  * @history 2026-12-22 | 0.22.0 | Matheus Rodrigues | TEST | Operational menu scenarios and fixtures / Cenários e exemplos do cardápio operacional
  * @history 2026-12-22 | 0.21.0 | Matheus Rodrigues | TEST | Price confirmation and persistence scenarios / Cenários de confirmação e persistência de preços
  * @history 2026-12-22 | 0.20.0 | Matheus Rodrigues | TEST | Seed extra lab samples / Semear exemplos de acréscimos no laboratório
@@ -24,7 +25,9 @@ import { labOrigin, createLabApi, loginLabOwner, seedQaTeam } from './qaLabFixtu
 import { seedQaProducts, seedQaExtras, seedQaMenu } from './qaProductFixtures.js';
 const integrated = process.argv.includes('--products-integrated');
 const products = process.argv.includes('--products') || integrated;
-const webRoot = products ? fileURLToPath(new URL(integrated ? '../../frontend/dist-qa-products-integrated/' : '../../frontend/dist-qa-products/', import.meta.url)) : undefined;
+const cash = process.argv.includes('--cash');
+if (cash && products) throw new Error('Escolha somente um modo de laboratório.');
+const webRoot = cash ? fileURLToPath(new URL('../../frontend/dist-qa-cash/', import.meta.url)) : products ? fileURLToPath(new URL(integrated ? '../../frontend/dist-qa-products-integrated/' : '../../frontend/dist-qa-products/', import.meta.url)) : undefined;
 let lab, browser, context;
 let finish;
 const stopped = new Promise(resolve => { finish = resolve; });
@@ -65,10 +68,14 @@ try {
       phase = 'Abrir interface e conferir sessão restaurada';
       const page = await context.newPage();
       page.once('close', stop);
-      await page.goto(lab.origin + (products ? '/produtos' : '/'), { waitUntil: 'domcontentloaded', timeout: 30000 });
+      await page.goto(lab.origin + (cash ? '/vendas' : products ? '/produtos' : '/'), { waitUntil: 'domcontentloaded', timeout: 30000 });
       await page.locator('.fm-operator-id').filter({ hasText: owner.username }).waitFor({ state: 'attached', timeout: 30000 });
       if (!stopping) {
         console.log(`FoodManager QA • ${fixtures.count} profissionais fictícios • proprietário autenticado.`);
+        if (cash) {
+          await page.getByRole('region', { name: 'Caixa — laboratório QA', exact:true }).waitFor({ timeout: 30000 });
+          console.log('Caixa: prévia em memória, perfis e dispositivos simulados; sem vendas ou impressão real.');
+        }
         if (products) {
           await page.getByRole('region', { name: integrated ? 'Produtos — integrado' : 'Produtos — laboratório QA' }).waitFor({ timeout: 30000 });
           if (integrated) {
@@ -79,7 +86,7 @@ try {
             console.log('32.2: Cardápio com disponibilidade real por unidade; restauração automática depende do Caixa.');
           } else console.log('Produtos: prévia em memória. Perfis simulados; nenhum produto é persistido.');
         }
-        console.log((products ? 'Use as três abas de Produtos.' : 'Use o menu Equipe.') + ' Feche a janela ou pressione Ctrl+C para encerrar o laboratório.');
+        console.log((cash ? 'Use os controles de cenário do Caixa.' : products ? 'Use as três abas de Produtos.' : 'Use o menu Equipe.') + ' Feche a janela ou pressione Ctrl+C para encerrar o laboratório.');
         await stopped;
       }
     }

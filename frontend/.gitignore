@@ -27,3 +27,5 @@ dist-ssr
 *.sw?
 
 dist-qa-products-integrated
+
+dist-qa-cash

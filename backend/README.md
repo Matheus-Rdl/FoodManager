@@ -5,20 +5,29 @@
 @description EN: Local backend and isolated database testing / PT: Backend local e teste de bancos isolados
 @author ERP Company (elaboração assistida)
 @created 2026-12-15
-@lastModified 2026-12-22
+@lastModified 2026-12-23
 @modifiedBy Matheus Rodrigues
-@version 1.19.3
+@version 1.19.4
 @status Development
 @scope MVP
 @erpCore Adaptable
+@history 2026-12-23 | 1.19.4 | Matheus Rodrigues | DOCS | Cash QA commands / Comandos de QA do Caixa
 @history 2026-12-22 | 1.19.3 | Matheus Rodrigues | DOCS | Release candidate and confirmed module acceptance / Candidata de versão e aceite confirmado do módulo
 @history 2026-12-22 | 1.19.2 | Matheus Rodrigues | DOCS | Header history reconciliation / Conciliação do histórico do cabeçalho
 @history 2026-12-21 | 1.19.0 | ERP Company | FEAT | Team and combined permissions / Equipe e permissões acumuladas
 @history 2026-12-19 | 1.18.0 | ERP Company | DOCS | Sticky profile / Navegação fixa do perfil
 @history 2026-12-19 | 1.17.0 | ERP Company | DOCS | Managed account consolidation / Consolidação de contas gerenciadas
 @history 2026-12-18 | 1.16.0 | ERP Company | DOCS | Job permissions / Permissões por função
-@history 2026-12-18 | 1.15.0 | ERP Company | DOCS | Job functions / Retirada da central de parâmetros
 -->
+
+## Atualização R31
+
+**R31 — 23/12/2026.** Base confirmada pelo relatório local R28: 0.20.0, `fb04f9c`. R30 aprovado e implementação 33.1 autorizada. Prévia de Caixa em memória produzida para QA, aplicação, testes integrados, aceite visual e commit pendentes. Sem nova dependência, alteração comercial, banco de Caixa ou produção. 33.2 backend após aceite e autorização; 33.3 Cardápio; 33.4 QA; 33.5 consolidação 0.21.0. Preservar R29, 34–71 e pendências. Conteúdo anterior abaixo é histórico.
+
+No backend, `npm run test:cash:ui`, `npm run check`, `npm run test:cash:ui:mongodb` (builds normal/QA e Chromium autenticado, banco sintético) e `npm run lab:qa:cash` (interativo, loopback). Node 24/26 e MongoDB de teste conforme configuração existente. Não usar credenciais ou dados de produção.
+
+---
+
 # Backend local — estado vigente R27
 
 **ERP Company · FoodManager | Versão documental 1.19.3 | 22/12/2026**

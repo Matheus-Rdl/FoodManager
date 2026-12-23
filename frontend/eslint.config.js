@@ -6,12 +6,13 @@
  *              PT: Regras de análise estática.
  * @author Matheus Rodrigues
  * @created unknown / desconhecida
- * @lastModified 2026-12-21
+ * @lastModified 2026-12-23
  * @modifiedBy Matheus Rodrigues
- * @version 1.0.1
+ * @version 1.0.2
  * @status Development
  * @scope MVP
  * @erpCore Adaptable
+ * @history 2026-12-23 | 1.0.2 | Matheus Rodrigues | CHORE | Ignore cash QA output / Ignorar saída QA do Caixa
  * @history 2026-12-21 | 1.0.1 | Matheus Rodrigues | CHORE | Ignore integrated QA build / Ignorar build do QA integrado
  * @history 2026-12-16 | unknown | Matheus Rodrigues | CHORE |
  *          Identify code owner / Identificar responsável pelo código
@@ -24,7 +25,7 @@ import reactRefresh from 'eslint-plugin-react-refresh'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
-  globalIgnores(['dist', 'dist-qa-products', 'dist-qa-products-integrated']),
+  globalIgnores(['dist', 'dist-qa-products', 'dist-qa-products-integrated', 'dist-qa-cash']),
   {
     files: ['**/*.{js,jsx}'],
     extends: [

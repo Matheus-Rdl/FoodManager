@@ -6,19 +6,19 @@
  *              PT: Rotas da aplicação.
  * @author Matheus Rodrigues
  * @created unknown / desconhecida
- * @lastModified 2026-12-22
+ * @lastModified 2026-12-23
  * @modifiedBy Matheus Rodrigues
- * @version 1.11.1
+ * @version 1.11.2
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-23 | 1.11.2 | Matheus Rodrigues | TEST | Isolated cash preview route / Rota isolada da prévia do Caixa
  * @history 2026-12-22 | 1.11.1 | Matheus Rodrigues | DOCS | Header history reconciliation / Conciliação do histórico do cabeçalho
  * @history 2026-12-21 | 1.11.0 | Matheus Rodrigues | FEAT | Persistent product route and isolated preview / Rota persistente de produtos e prévia isolada
  * @history 2026-12-21 | 1.10.0 | Matheus Rodrigues | TEST | Isolated product preview / Prévia isolada de produtos
  * @history 2026-12-18 | 1.9.0 | Matheus Rodrigues | REFACTOR | Retire parameter center / Retirar central e sugestão de perfil
  * @history 2026-12-18 | 1.8.0 | Matheus Rodrigues | FEAT | Parameter center / Central de parâmetros
  * @history 2026-12-18 | 1.7.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
- * @history 2026-12-18 | 1.6.0 | Matheus Rodrigues | FEAT | Payment settings / Meios de pagamento e maquininhas
  */
 
 import { createBrowserRouter, Navigate } from 'react-router-dom'
@@ -40,6 +40,12 @@ if (window.location.pathname === '/' && [...Object.values(routePaths), '/finance
 // PT: Prévia apenas no build local explícito; builds comuns usam a API real.
 const productPreview = import.meta.env.MODE === 'qa-products' && window.location.hostname === '127.0.0.1'
 
+// EN: Compile the cash preview only into the explicit QA build.
+// PT: Compilar a prévia do Caixa somente no build QA explícito.
+const cashRoute = import.meta.env.MODE === 'qa-cash' && window.location.hostname === '127.0.0.1'
+  ? [{ path: routePaths.sales, handle: { active: 'sales' }, lazy: async () => ({ Component: (await import('../features/cash/CashPreview.jsx')).default }) }]
+  : []
+
 export const router = createBrowserRouter([
   {
     path: '/',
@@ -54,7 +60,8 @@ export const router = createBrowserRouter([
         lazy: async () => ({ Component: productPreview
           ? (await import('../features/products/ProductsPreview.jsx')).default
           : (await import('../features/products/ProductsIntegrated.jsx')).default }) },
-      ...pendingModules.map(({ id, label }) => ({
+      ...cashRoute,
+      ...pendingModules.filter(({ id }) => !cashRoute.length || id !== 'sales').map(({ id, label }) => ({
         path: routePaths[id],
         element: <PendingModulePage title={label} />,
         handle: { active: id },
