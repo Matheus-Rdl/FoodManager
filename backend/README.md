@@ -7,18 +7,27 @@
 @created 2026-12-15
 @lastModified 2026-12-23
 @modifiedBy Matheus Rodrigues
-@version 1.19.4
+@version 1.19.5
 @status Development
 @scope MVP
 @erpCore Adaptable
+@history 2026-12-23 | 1.19.5 | Matheus Rodrigues | DOCS | Integrated cash QA commands / Comandos de QA integrado do Caixa
 @history 2026-12-23 | 1.19.4 | Matheus Rodrigues | DOCS | Cash QA commands / Comandos de QA do Caixa
 @history 2026-12-22 | 1.19.3 | Matheus Rodrigues | DOCS | Release candidate and confirmed module acceptance / Candidata de versão e aceite confirmado do módulo
 @history 2026-12-22 | 1.19.2 | Matheus Rodrigues | DOCS | Header history reconciliation / Conciliação do histórico do cabeçalho
 @history 2026-12-21 | 1.19.0 | ERP Company | FEAT | Team and combined permissions / Equipe e permissões acumuladas
 @history 2026-12-19 | 1.18.0 | ERP Company | DOCS | Sticky profile / Navegação fixa do perfil
 @history 2026-12-19 | 1.17.0 | ERP Company | DOCS | Managed account consolidation / Consolidação de contas gerenciadas
-@history 2026-12-18 | 1.16.0 | ERP Company | DOCS | Job permissions / Permissões por função
 -->
+
+## Atualização R35
+
+**R35 — 23/12/2026.** 33.1 commitada em `6e395a7da1b1780abd14c92769e24aef6cade265`; conferência local 327/327, zero divergências, 219 CRLF/LF. Matheus autorizou 33.2 e confirmou direitos 77/78/81 explicitamente por função, sem abertura padrão pela recepção (possibilidade adiada), sem inferir permissões pelo nome. Candidata 33.2 integra `/vendas`, persistência por revisão atômica em `cash_sessions_v1`, solicitação e abertura, auditoria, consulta e sincronização 10 s; prévia isolada preservada. Sem faturamento fictício no integrado, vendas/pagamentos/impressão bloqueados, sem fechamento real e sem restauração `next` nesta etapa. QA direcionado aprovado; aplicação, QA MongoDB/Chromium, lint/build local, aceite e commit pendentes. Software 0.20.0; 33.3 Cardápio, 33.4 QA, 33.5 0.21.0. Preservar 34–71, R29 e pendências anteriores.
+
+Na pasta backend: `npm run test:cash`, `npm run check`, `npm run test:cash:integrated:mongodb` (build normal + navegador/MongoDB sintético), `npm run test:cash:ui:mongodb` (prévia e isolamento), `npm run lab:qa:cash:integrated` (login automático e banco sintético). O modo `lab:qa:cash` continua em memória. Use Node 24/26 conforme engines. Não executar builds simultaneamente. Não executar contra produção. A alteração de função é explícita pela interface de permissões de Equipe/Configurações; o direito de acesso ao PDV continua independente.
+
+---
+
 
 ## Atualização R31
 

@@ -6,12 +6,13 @@
  *              PT: Persistência da auditoria.
  * @author Matheus Rodrigues
  * @created 2026-12-17
- * @lastModified 2026-12-18
+ * @lastModified 2026-12-23
  * @modifiedBy Matheus Rodrigues
- * @version 0.15.0
+ * @version 0.16.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-23 | 0.16.0 | Matheus Rodrigues | FEAT | Recover cash audit queue / Recuperar fila de auditoria do Caixa
  * @history 2026-12-18 | 0.15.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
  * @history 2026-12-17 | 0.13.0 | Matheus Rodrigues | FEAT | Unit catalogs / Categorias e funções por unidade
  * @history 2026-12-17 | 0.12.0 | Matheus Rodrigues | FEAT | Persistent settings / Configurações persistentes e CEP
@@ -27,7 +28,7 @@ import { isDeepStrictEqual } from 'node:util';
 export function mongoAudit(connections, company, unit) {
   const scope = { company, unit };
   const sources = ['auth_accounts_v1', 'auth_devices_v1', 'technical_identities_v1', 'technical_grants_v1',
-    'company_settings_v1', 'unit_settings_v1', 'catalogs_v1', 'people_v1', 'people_fields_v1'];
+    'company_settings_v1', 'unit_settings_v1', 'catalogs_v1', 'people_v1', 'people_fields_v1', 'cash_sessions_v1'];
   const collection = async name => (await connections.getDatabase(company)).collection(name);
   const journal = () => collection('security_audit_v1');
   async function append(row) {

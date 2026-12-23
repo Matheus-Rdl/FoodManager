@@ -6,19 +6,19 @@
  *              PT: Decisões por escopo.
  * @author Matheus Rodrigues
  * @created 2026-12-17
- * @lastModified 2026-12-22
+ * @lastModified 2026-12-23
  * @modifiedBy Matheus Rodrigues
- * @version 0.16.0
+ * @version 0.17.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-23 | 0.17.0 | Matheus Rodrigues | FEAT | Cash job rights and request veto / Direitos de Caixa por função e veto de solicitação
  * @history 2026-12-22 | 0.16.0 | Matheus Rodrigues | FEAT | Operational menu and availability / Cardápio operacional e disponibilidade
  * @history 2026-12-21 | 0.15.1 | Matheus Rodrigues | FIX | Product read authorization / Autorização de consulta de produtos
  * @history 2026-12-18 | 0.15.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
  * @history 2026-12-17 | 0.12.0 | Matheus Rodrigues | FEAT | Persistent settings / Configurações persistentes e CEP
  * @history 2026-12-17 | 0.10.0 | Matheus Rodrigues | FEAT | Scoped navigation / Rotas e menus por acesso
  * @history 2026-12-17 | 0.7.0 | Matheus Rodrigues | FEAT | Device authorization / Autorização de dispositivos
- * @history 2026-12-17 | 0.6.0 | Matheus Rodrigues | FEAT | Scoped authorization / Autorização por escopo
  */
 
 import { permission } from './permissions.js';
@@ -63,8 +63,18 @@ export function evaluate(account, company, unit, action, resource) {
     if (resource.cents === 0) return evaluate(account, company, unit, 'delivery.free', resource);
   }
   if (rule.active === true || rule.roles.some(has)) return 'allow';
-  if (rule.delegate && (grants.includes(action) || custom.some(group => group.includes(action)))) return 'allow';
+  if (rule.delegate && (!rule.jobOnly || account.managedAccount === true) && (grants.includes(action) || custom.some(group => group.includes(action)))) return 'allow';
   return rule.request?.some(has) ? 'request' : 'deny';
+}
+
+// EN: A request never overrides an opening veto or grants execution.
+// PT: Solicitar nunca contorna veto de abertura nem concede execução.
+export function cashRequestAllowed(account, company, unit) {
+  const resource={company,unit};
+  if(evaluate(account,company,unit,'cash.request',resource)!=='allow' ||
+     evaluate(account,company,unit,'cash.open',resource)==='allow') return false;
+  const binding=account.access.find(entry=>entry.unit===unit);
+  return !binding.denials.includes('cash.open');
 }
 
 // EN: A composite screen requires all the data it displays. No client-supplied scope.

@@ -7,15 +7,23 @@
 @created 2026-12-15
 @lastModified 2026-12-23
 @modifiedBy Matheus Rodrigues
-@version 1.0.3
+@version 1.0.4
 @status Development
 @scope Documentação do produto / Product documentation
 @erpCore Adaptable
+@history 2026-12-23 | 1.0.4 | Matheus Rodrigues | DOCS | Cash integration and job rights / Integração de Caixa e direitos por função
 @history 2026-12-23 | 1.0.3 | Matheus Rodrigues | DOCS | Cash preview candidate / Candidata da prévia do Caixa
 @history 2026-12-22 | 1.0.2 | Matheus Rodrigues | DOCS | Release candidate and confirmed module acceptance / Candidata de versão e aceite confirmado do módulo
 @history 2026-12-15 | 1.0.1 | ERP Company | DOCS | Commit 19 status / Registro do Commit 19
 @history 2026-12-15 | 1.0.0 | ERP Company | DOCS | Initial release / Primeira entrega documental
 -->
+
+## Atualização R35
+
+**R35 — 23/12/2026.** 33.1 commitada em `6e395a7da1b1780abd14c92769e24aef6cade265`; conferência local 327/327, zero divergências, 219 CRLF/LF. Matheus autorizou 33.2 e confirmou direitos 77/78/81 explicitamente por função, sem abertura padrão pela recepção (possibilidade adiada), sem inferir permissões pelo nome. Candidata 33.2 integra `/vendas`, persistência por revisão atômica em `cash_sessions_v1`, solicitação e abertura, auditoria, consulta e sincronização 10 s; prévia isolada preservada. Sem faturamento fictício no integrado, vendas/pagamentos/impressão bloqueados, sem fechamento real e sem restauração `next` nesta etapa. QA direcionado aprovado; aplicação, QA MongoDB/Chromium, lint/build local, aceite e commit pendentes. Software 0.20.0; 33.3 Cardápio, 33.4 QA, 33.5 0.21.0. Preservar 34–71, R29 e pendências anteriores.
+
+---
+
 
 ## Atualização R31
 

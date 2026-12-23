@@ -6,19 +6,19 @@
  *              PT: Projeção segura de eventos.
  * @author Matheus Rodrigues
  * @created 2026-12-17
- * @lastModified 2026-12-22
+ * @lastModified 2026-12-23
  * @modifiedBy Matheus Rodrigues
- * @version 0.22.0
+ * @version 0.23.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-23 | 0.23.0 | Matheus Rodrigues | FEAT | Sanitized cash events / Eventos sanitizados do Caixa
  * @history 2026-12-22 | 0.22.0 | Matheus Rodrigues | FEAT | Operational menu and availability / Cardápio operacional e disponibilidade
  * @history 2026-12-22 | 0.21.0 | Matheus Rodrigues | FEAT | Authorized atomic price changes / Alterações atômicas de preços autorizadas
  * @history 2026-12-22 | 0.20.1 | Matheus Rodrigues | DOCS | Header history reconciliation / Conciliação do histórico do cabeçalho
  * @history 2026-12-22 | 0.20.0 | Matheus Rodrigues | FEAT | Extra audit allowlist / Lista permitida da auditoria de acréscimos
  * @history 2026-12-21 | 0.19.1 | Matheus Rodrigues | FEAT | Product foundation / Fundação de produtos
  * @history 2026-12-21 | 0.19.1 | Matheus Rodrigues | FEAT | Individual history / Histórico individual
- * @history 2026-12-21 | 0.19.0 | ERP Company | FEAT | Absence integration / Integração de ausências
  */
 
 import { randomUUID } from 'node:crypto';
@@ -38,6 +38,7 @@ const events = new Set([...technical, ...refused, 'login.accepted', 'logout', 'p
   'revoke.membership', 'revoke.all', 'device.request', 'device.approve', 'device.resume',
   'device.suspend', 'device.revoke', 'device.expire', 'settings.saved',
   'person.historyRead', 'person.historyExport', 'person.linked', 'person.lifecycleChanged', 'person.created', 'person.edited', 'person.field', 'person.read', 'catalog.created', 'catalog.edited', 'catalog.disabled', 'catalog.enabled',
+  'cash.opened', 'cash.requested',
   'product.availabilityChanged', 'product.extra.availabilityChanged',
   'product.priceChanged', 'product.extra.priceChanged', 'product.extra.created', 'product.extra.edited', 'product.extra.disabled', 'product.extra.enabled',
   'product.created', 'product.edited', 'product.disabled', 'product.enabled',

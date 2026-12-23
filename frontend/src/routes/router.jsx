@@ -8,17 +8,17 @@
  * @created unknown / desconhecida
  * @lastModified 2026-12-23
  * @modifiedBy Matheus Rodrigues
- * @version 1.11.2
+ * @version 1.12.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-23 | 1.12.0 | Matheus Rodrigues | FEAT | Integrated cash route and isolated preview / Rota de Caixa integrada e prévia isolada
  * @history 2026-12-23 | 1.11.2 | Matheus Rodrigues | TEST | Isolated cash preview route / Rota isolada da prévia do Caixa
  * @history 2026-12-22 | 1.11.1 | Matheus Rodrigues | DOCS | Header history reconciliation / Conciliação do histórico do cabeçalho
  * @history 2026-12-21 | 1.11.0 | Matheus Rodrigues | FEAT | Persistent product route and isolated preview / Rota persistente de produtos e prévia isolada
  * @history 2026-12-21 | 1.10.0 | Matheus Rodrigues | TEST | Isolated product preview / Prévia isolada de produtos
  * @history 2026-12-18 | 1.9.0 | Matheus Rodrigues | REFACTOR | Retire parameter center / Retirar central e sugestão de perfil
  * @history 2026-12-18 | 1.8.0 | Matheus Rodrigues | FEAT | Parameter center / Central de parâmetros
- * @history 2026-12-18 | 1.7.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
  */
 
 import { createBrowserRouter, Navigate } from 'react-router-dom'
@@ -44,7 +44,7 @@ const productPreview = import.meta.env.MODE === 'qa-products' && window.location
 // PT: Compilar a prévia do Caixa somente no build QA explícito.
 const cashRoute = import.meta.env.MODE === 'qa-cash' && window.location.hostname === '127.0.0.1'
   ? [{ path: routePaths.sales, handle: { active: 'sales' }, lazy: async () => ({ Component: (await import('../features/cash/CashPreview.jsx')).default }) }]
-  : []
+  : [{ path: routePaths.sales, handle: { active: 'sales' }, lazy: async () => ({ Component: (await import('../features/cash/CashIntegrated.jsx')).default }) }]
 
 export const router = createBrowserRouter([
   {

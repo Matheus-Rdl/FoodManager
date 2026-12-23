@@ -6,19 +6,19 @@
  *              PT: Catálogo de permissões.
  * @author Matheus Rodrigues
  * @created 2026-12-17
- * @lastModified 2026-12-22
+ * @lastModified 2026-12-23
  * @modifiedBy Matheus Rodrigues
- * @version 0.22.0
+ * @version 0.23.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-23 | 0.23.0 | Matheus Rodrigues | FEAT | Independent job rights 77 78 81 / Direitos independentes 77 78 81 por função
  * @history 2026-12-22 | 0.22.0 | Matheus Rodrigues | FEAT | Operational menu and availability / Cardápio operacional e disponibilidade
  * @history 2026-12-22 | 0.21.0 | Matheus Rodrigues | FEAT | Authorized atomic price changes / Alterações atômicas de preços autorizadas
  * @history 2026-12-22 | 0.20.1 | Matheus Rodrigues | DOCS | Header history reconciliation / Conciliação do histórico do cabeçalho
  * @history 2026-12-22 | 0.20.0 | Matheus Rodrigues | FEAT | Independent extra rights / Direitos independentes de acréscimos
  * @history 2026-12-21 | 0.19.1 | Matheus Rodrigues | FEAT | Product foundation / Fundação de produtos
  * @history 2026-12-18 | 0.16.0 | Matheus Rodrigues | FEAT | Team assignments / Vínculos e funções por unidade
- * @history 2026-12-18 | 0.15.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
  */
 
 // EN: Explicit defaults, no inheritance from another account. IDs refer to the product matrix.
@@ -126,7 +126,11 @@ const catalog = new Map([
   ['order.takeaway', { id: 42, roles: counter, delegate: true }],
   ['order.delivery', { id: 43, roles: reception, delegate: true }],
   ['discount.request', { id: 68, roles: [], request: ['attendant', 'reception'] }],
-  ['cash.open', { id: 77, roles: leadership, request: ['reception'] }],
+  ['cash.open', { id: 77, roles: leadership, request: ['reception'], delegate: true, jobOnly: true }],
+  // EN: Separate request authority; managers can configure this right, but cannot request when they can open.
+  // PT: Solicitação independente; gestores podem configurar o direito, mas não solicitam quando podem abrir.
+  ['cash.request', { id: 78, roles: reception, delegate: true, jobOnly: true }],
+  ['cash.read', { id: 81, roles: reception, delegate: true, jobOnly: true }],
   ['sales.total', { id: 82, roles: leadership, delegate: true, blind: true }],
   ['sales.byPayment', { id: 83, roles: leadership, blind: true }],
   ['cash.expected', { id: 93, roles: management }],

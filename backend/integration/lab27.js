@@ -5,19 +5,19 @@
  * @description EN: Isolated login lab / PT: Laboratório de acesso isolado
  * @author Matheus Rodrigues
  * @created 2026-12-17
- * @lastModified 2026-12-22
+ * @lastModified 2026-12-23
  * @modifiedBy Matheus Rodrigues
- * @version 0.19.2
+ * @version 0.19.3
  * @status Development
  * @scope Test
  * @erpCore Specific
+ * @history 2026-12-23 | 0.19.3 | Matheus Rodrigues | TEST | Scoped cleanup of synthetic cash data / Limpeza delimitada do Caixa sintético
  * @history 2026-12-22 | 0.19.2 | Matheus Rodrigues | DOCS | Header history reconciliation / Conciliação do histórico do cabeçalho
  * @history 2026-12-21 | 0.19.1 | Matheus Rodrigues | FEAT | Product foundation / Fundação de produtos
  * @history 2026-12-21 | 0.19.0-rc.1 | ERP Company | FEAT | Team and combined permissions / Equipe e permissões acumuladas
  * @history 2026-12-19 | 0.18.0-rc.2 | Matheus Rodrigues | FIX | Effective job permissions / Permissões efetivas da função
  * @history 2026-12-18 | 0.18.0-rc.1 | Matheus Rodrigues | FIX | Managed account cleanup / Limpeza de contas gerenciadas
  * @history 2026-12-18 | 0.16.0 | Matheus Rodrigues | FEAT | Team assignments / Vínculos e funções por unidade
- * @history 2026-12-18 | 0.15.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
  */
 
 import { randomBytes, randomUUID, createHash } from 'node:crypto';
@@ -65,7 +65,7 @@ export async function startLab(webRoot = fileURLToPath(new URL('../../frontend/d
           managedAccount: true,
         });
 
-        for (const name of ['company_settings_v1', 'unit_settings_v1', 'catalogs_v1', 'people_v1', 'people_fields_v1']) {
+        for (const name of ['company_settings_v1', 'unit_settings_v1', 'catalogs_v1', 'people_v1', 'people_fields_v1', 'cash_sessions_v1']) {
           await db.collection(name).deleteMany({ ...scope, labUnit: unit });
         }
         await db.collection('product_sequences_v1').deleteOne({_id:JSON.stringify([company,unit]),company,labUnit:unit});

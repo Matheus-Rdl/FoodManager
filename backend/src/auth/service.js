@@ -6,25 +6,25 @@
  *              PT: Ciclo das sessões e janela móvel de tentativas.
  * @author Matheus Rodrigues
  * @created 2026-12-16
- * @lastModified 2026-12-22
+ * @lastModified 2026-12-23
  * @modifiedBy Matheus Rodrigues
- * @version 0.20.0
+ * @version 0.21.0
  * @status Development
  * @scope MVP
  * @erpCore Adaptable
+ * @history 2026-12-23 | 0.21.0 | Matheus Rodrigues | FEAT | Scoped current cash authority / Autoridade vigente e escopo do Caixa
  * @history 2026-12-22 | 0.20.0 | Matheus Rodrigues | FEAT | Operational menu and availability / Cardápio operacional e disponibilidade
  * @history 2026-12-22 | 0.19.2 | Matheus Rodrigues | DOCS | Header history reconciliation / Conciliação do histórico do cabeçalho
  * @history 2026-12-21 | 0.19.1 | Matheus Rodrigues | FEAT | Product foundation / Fundação de produtos
  * @history 2026-12-21 | 0.19.0 | Matheus Rodrigues | FEAT | Controlled lifecycle access / Acesso controlado no ciclo profissional
  * @history 2026-12-21 | 0.19.0-rc.1 | ERP Company | FEAT | Team and combined permissions / Equipe e permissões acumuladas
  * @history 2026-12-19 | 0.18.0-rc.2 | ERP Company | FIX | Current rights and technical reset / Direitos atuais e redefinição técnica
- * @history 2026-12-19 | 0.18.0-rc.2 | Matheus Rodrigues | FIX | Session revalidation / Revalidação das sessões
  */
 
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { permission } from './permissions.js';
 import { managedBinding, validJobGrants, canManageProfessionalAccount, withPersonAccess } from './managedAccount.js';
-import { evaluate, allowedPages, categoriesAllowed } from './authorization.js';
+import { evaluate, allowedPages, categoriesAllowed, cashRequestAllowed } from './authorization.js';
 import { HttpProblem } from '../core/http/problem.js';
 import { matches, hashPassword, temporaryPassword, acceptable } from './password.js';
 
@@ -396,7 +396,7 @@ export function createAuth({ labUnit, trail, devices, accounts, company, unit, n
     const session = current.session;
     const allow = action => evaluate(account, company, unit, action, { company, unit }) === 'allow';
     const categories = categoriesAllowed(allow);
-    const accessible = products === 'menu' ? allow('menu.read') && allow('menu.availability.read') : products ? allow('product.read') : people ? allow('staff.read') || allow('staff.create') : allow('settings.read') || categories;
+    const accessible = products === 'cash' ? ['order.dineIn','order.takeaway','order.delivery'].some(allow) : products === 'menu' ? allow('menu.read') && allow('menu.availability.read') : products ? allow('product.read') : people ? allow('staff.read') || allow('staff.create') : allow('settings.read') || categories;
     if (!accessible || !required.every(allow)) {
       if (products) await trail.record('access.denied',{actor:account.actor,deviceId:session.deviceId});
       const error = new HttpProblem(403);
@@ -405,6 +405,7 @@ export function createAuth({ labUnit, trail, devices, accounts, company, unit, n
     }
     const binding = account.access.find(entry=>entry.unit===unit);
     return { company, unit, labUnit, trail, actor: account.actor, deviceId: session.deviceId,
+      ...(products === 'cash' ? { operator: account._id, requestOpen: cashRequestAllowed(account,company,unit) } : {}),
       // EN: Source and destination require authority. PT: Nunca aceitar unidades enviadas pelo cliente.
       sources: people && allow('staff.private') && allow('staff.link') ?
         account.units.filter(other => other !== unit && ['staff.read','staff.private','staff.link'].every(action =>
@@ -419,6 +420,7 @@ export function createAuth({ labUnit, trail, devices, accounts, company, unit, n
   const settingsContext = (token, device, required) => scopedContext(token, device, required, false);
   const peopleContext = (token, device, required) => scopedContext(token, device, required, true);
   const productsContext = (token, device, required) => scopedContext(token, device, required, false, true);
+  const cashContext = (token, device) => scopedContext(token, device, [], false, 'cash');
   const menuContext = (token, device, required) => scopedContext(token, device, required, false, 'menu');
 
   // EN: Resolve the combined job binding exclusively through a trusted server adapter.
@@ -568,6 +570,6 @@ export function createAuth({ labUnit, trail, devices, accounts, company, unit, n
     typeof input?.id === 'string' && input.id.trim() ?
       withPersonAccess(company, input.id, () => operation(token, device, input, resolve)) :
       operation(token, device, input, resolve);
-  const api = { manageAccount: serialized(manageAccount), createAccount: serialized(createAccount), peopleContext, settingsContext, productsContext, menuContext, auditPage, manageDevice, login, session, authorize, authorizeById, revoke, issueTemporary, changePassword };
+  const api = { manageAccount: serialized(manageAccount), createAccount: serialized(createAccount), peopleContext, settingsContext, productsContext, menuContext, cashContext, auditPage, manageDevice, login, session, authorize, authorizeById, revoke, issueTemporary, changePassword };
   return Object.fromEntries(Object.entries(api).map(([name, operation]) => [name, guarded(operation)]));
 }

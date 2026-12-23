@@ -6,12 +6,13 @@
  * @description EN: Job permission sets / PT: Conjuntos de permissões por função
  * @author Matheus Rodrigues
  * @created 2026-12-18
- * @lastModified 2026-12-22
+ * @lastModified 2026-12-23
  * @modifiedBy Matheus Rodrigues
- * @version 0.20.0
+ * @version 0.21.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-23 | 0.21.0 | Matheus Rodrigues | FEAT | Cash rights in job configuration / Direitos de Caixa na configuração de funções
  * @history 2026-12-22 | 0.20.0 | Matheus Rodrigues | FEAT | Operational menu and availability / Cardápio operacional e disponibilidade
  * @history 2026-12-21 | 0.19.0-rc.1 | ERP Company | FEAT | Team and combined permissions / Equipe e permissões acumuladas
  * @history 2026-12-19 | 0.18.0-rc.2 | Matheus Rodrigues | FIX | Preserve preview compatibility / Preservar compatibilidade da simulação
@@ -32,6 +33,9 @@ const definitions = [
   ['order.dineIn','Vendas / PDV','Criar pedido de salão','Vendas / PDV'],
   ['order.takeaway','Vendas / PDV','Criar pedido para viagem','Vendas / PDV'],
   ['order.delivery','Vendas / PDV','Criar pedido de delivery','Vendas / PDV'],
+  ['cash.open','Caixa','Abrir Caixa',null],
+  ['cash.request','Caixa','Solicitar abertura do Caixa',null],
+  ['cash.read','Caixa','Consultar situação do Caixa',null],
   ['sales.total','Caixa','Consultar faturamento acumulado',null],
   ['menu.read','Cardápio','Consultar cardápio e preços atuais',null],
   ['menu.availability.read','Cardápio','Consultar disponibilidade',null],
