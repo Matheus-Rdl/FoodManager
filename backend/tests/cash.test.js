@@ -7,10 +7,11 @@
  * @created 2026-12-23
  * @lastModified 2026-12-23
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.0
+ * @version 0.2.0
  * @status Development
  * @scope Test
  * @erpCore Specific
+ * @history 2026-12-23 | 0.2.0 | Matheus Rodrigues | TEST | Restoration eligibility, recovery and concurrency / Elegibilidade, recuperação e concorrência da restauração
  * @history 2026-12-23 | 0.1.0 | Matheus Rodrigues | FEAT | Cash permissions and durable transitions / Permissões e transições persistentes de Caixa
  */
 import test from 'node:test';
@@ -20,6 +21,8 @@ import { HttpProblem } from '../src/core/http/problem.js';
 import { entry } from '../src/core/audit/sanitizer.js';
 import { initialCash, dateAt, transition, projectCash, validateState } from '../src/cash/model.js';
 import { cashStore } from '../src/cash/repository.js';
+import { catalogStore } from '../src/catalogs/repository.js';
+import { menuStore } from '../src/products/repository.js';
 const zone='America/Sao_Paulo',instant=Date.parse('2026-12-24T02:50:00Z');
 import {accountBinding,jobOptions} from '../src/catalogs/jobRights.js';
 import {grantsFor} from '../src/people/jobRightsResolver.js';
@@ -71,18 +74,19 @@ test('33.2 • previous pending permits opening, checking blocks, corrupt state 
   assert.throws(()=>validateState({...opened,status:'closed'}),status(503));
 });
 function fake(){
-  const docs=new Map(),events=[];let failAudit=false,uncertain=false;
+  const docs=new Map(),catalogs=new Map(),events=[];let failAudit=false,uncertain=false,catalogFault=null;
   const cash={async findOne(filter){return [...docs.values()].filter(x=>x.company===filter.company&&x.unit===filter.unit&&x.labUnit===filter.labUnit&&x._id>=filter._id.$gte&&x._id<filter._id.$lt).sort((a,b)=>b._id.localeCompare(a._id))[0]??null;},async insertOne(doc,options){assert.deepEqual(options.writeConcern,{w:'majority',j:true});if(docs.has(doc._id))throw Object.assign(new Error(),{code:11000});docs.set(doc._id,structuredClone(doc));if(uncertain)throw new Error('unknown');}};
-  const connections={async getDatabase(company){assert.ok(['alpha','beta'].includes(company));return {collection:n=>n==='cash_sessions_v1'?cash:{findOne:async()=>null}};}};
-  const trail={async stage(doc,event,facts,critical){assert.ok(critical);if(failAudit)throw new HttpProblem(503);const row=entry(doc.company,doc.unit,instant,event,facts);doc.auditPending=[row];events.push(['stage',row]);return row;},async publish(source,doc,row){assert.equal(source,'cash_sessions_v1');assert.ok(docs.has(doc._id));events.push(['publish',row]);},async record(event){events.push([event]);}};
+  const catalog={find(filter){let rows=[...catalogs.values()].filter(x=>x.company===filter.company&&x.unit===filter.unit&&(x.labUnit??null)===filter.labUnit&&x._id>=filter._id.$gte&&x._id<filter._id.$lt);return {sort(){rows.sort((a,b)=>a._id.localeCompare(b._id));return this;},async *[Symbol.asyncIterator](){yield*structuredClone(rows);}};},async insertOne(doc,options){assert.deepEqual(options.writeConcern,{w:'majority',j:true});if(catalogFault==='before'){catalogFault=null;throw new HttpProblem(503);}if(catalogs.has(doc._id))throw Object.assign(new Error(),{code:11000});catalogs.set(doc._id,structuredClone(doc));if(catalogFault==='after'){catalogFault=null;throw new Error('unknown catalog write');}}};
+  const connections={async getDatabase(company){assert.ok(['alpha','beta'].includes(company));return {collection:n=>n==='cash_sessions_v1'?cash:n==='catalogs_v1'?catalog:{findOne:async()=>null}};}};
+  const trail={async stage(doc,event,facts,critical){assert.ok(critical);if(failAudit)throw new HttpProblem(503);const row=entry(doc.company,doc.unit,instant,event,facts);(doc.auditPending??=[]).push(row);events.push(['stage',row]);return row;},async publish(source,doc,row){assert.ok((source==='cash_sessions_v1'?docs:catalogs).has(doc._id));events.push(['publish',row,source]);},async record(event){events.push([event]);}};
   function actor(role,changes,s){return {...ctx(role,changes,s),trail};}
-  return {docs,events,connections,actor,fail:()=>{failAudit=true;},uncertain:()=>{uncertain=true;}};
+  return {docs,catalogs,events,connections,actor,fail:()=>{failAudit=true;},uncertain:()=>{uncertain=true;},catalogFault:value=>{catalogFault=value;}};
 }
 test('33.2 • repository concurrent append yields one success, persists and retains audit',async()=>{
   const f=fake(),a=f.actor('owner'),b=f.actor('manager');
   const results=await Promise.allSettled([cashStore(f.connections,a,()=>instant).change('open',0,async()=>a),cashStore(f.connections,b,()=>instant).change('open',0,async()=>b)]);
   assert.equal(results.filter(x=>x.status==='fulfilled').length,1);assert.equal(results.find(x=>x.status==='rejected').reason.status,409);assert.equal(f.docs.size,1);
-  const restored=await cashStore(f.connections,b,()=>instant+86400000).view(async()=>b);assert.equal(restored.status,'open');assert.equal(restored.detail.date,'2026-12-23');assert.equal(f.events.filter(e=>e[0]==='publish').length,1);
+  const restored=await cashStore(f.connections,b,()=>instant+86400000).view(async()=>b);assert.equal(restored.status,'open');assert.equal(restored.detail.date,'2026-12-23');assert.equal(f.events.filter(e=>e[0]==='publish'&&e[2]==='cash_sessions_v1').length,1);
   const persisted=[...f.docs.values()][0];assert.equal(persisted.auditPending[0].event,'cash.opened');assert.equal(persisted.auditPending[0].target,persisted.state.shift.id);
 });
 test('33.2 • persisted request resolution and isolation by company, unit and lab',async()=>{
@@ -95,7 +99,7 @@ test('33.2 • audit outage and lost permission prevent append',async()=>{
   const g=fake(),b=g.actor('owner');let checks=0;await assert.rejects(cashStore(g.connections,b,()=>instant).change('open',0,async()=>++checks===1?b:g.actor('owner',{denials:['cash.open']})),status(403));assert.equal(g.docs.size,0);
 });
 test('33.2 • unknown write result must be read, not replayed',async()=>{
-  const f=fake(),a=f.actor('owner');f.uncertain();const store=cashStore(f.connections,a,()=>instant);await assert.rejects(store.change('open',0,async()=>a));assert.equal(f.docs.size,1);assert.equal((await store.view(async()=>a)).status,'open');await assert.rejects(store.change('open',0,async()=>a),status(409));assert.equal(f.docs.size,1);assert.equal(f.events.filter(e=>e[0]==='publish').length,0);
+  const f=fake(),a=f.actor('owner');f.uncertain();const store=cashStore(f.connections,a,()=>instant);await assert.rejects(store.change('open',0,async()=>a));assert.equal(f.docs.size,1);assert.equal((await store.view(async()=>a)).status,'open');await assert.rejects(store.change('open',0,async()=>a),status(409));assert.equal(f.docs.size,1);assert.equal(f.events.filter(e=>e[0]==='publish'&&e[2]==='cash_sessions_v1').length,0);
 });
 test('33.2 • audit projection includes stable id but never names or credentials',()=>{
   for(const event of ['cash.opened','cash.requested']){const row=entry('alpha','loja',instant,event,{actor:'actor',target:'shift',deviceId:'device',historyIndex:1,operator:'private',password:'secret'});assert.equal(row.target,'shift');assert.equal(row.historyIndex,1);assert.equal(row.operator,undefined);assert.equal(row.password,undefined);}
@@ -123,4 +127,61 @@ test('33.2 • job catalog, accumulated rights, removal, and request distinct fr
   assert.deepEqual(rights(effective([a,b])),{open:true,request:false,detail:true});
   const veto=effective([a,b]);veto.access[0].denials=['cash.open'];assert.deepEqual(rights(veto),{open:false,request:false,detail:true});
   assert.throws(()=>accountBinding(a,{...admin,allow:k=>k!=='cash.open'}),{status:403});
+});
+
+// EN: Persisted opening and catalog contract doubles, not real MongoDB. PT: Dublês de abertura e catálogo, não MongoDB real.
+const productId=n=>`10000000-0000-4000-8000-${String(n).padStart(12,'0')}`;
+async function seedMenu(f,actor,records){
+  const store=catalogStore(f.connections,actor);
+  for(const [i,fields] of records.entries())await store.append(i+1,{action:'created',record:{type:'product',id:productId(i+1),name:'QA '+i,code:i+1,priceCents:1500,active:true,availability:'next',availabilityAt:instant-1,revision:1,...fields}},async()=>actor);
+  return store;
+}
+const markers=f=>[...f.catalogs.values()].filter(x=>x.record.type==='menu_shift_restoration');
+test('33.3 • only eligible products and extras restored in one catalog revision, original actor and prices preserved',async()=>{
+  const f=fake(),owner=f.actor('owner'),r=f.actor('reception');
+  const store=await seedMenu(f,owner,[{}, {type:'product_extra'}, {availability:'manual'}, {availability:'pending'}, {active:false}, {availabilityAt:instant}, {availabilityAt:instant+1}, {availability:'available'}]);
+  await cashStore(f.connections,r,()=>instant-1).change('request',0,async()=>r);
+  assert.equal(markers(f).length,0);
+  const before=await store.load();
+  await cashStore(f.connections,owner,()=>instant).change('open',1,async()=>owner);
+  const after=await store.load(),rows=[...after.products,...after.extras];
+  assert.equal(after.revision,before.revision+1);assert.equal(markers(f).length,1);
+  for(const n of [1,2]){const row=rows.find(x=>x.id===productId(n));assert.equal(row.availability,'available');assert.equal(row.priceCents,1500);assert.equal(row.code,n);assert.equal(row.revision,2);assert.equal(row.updatedBy,owner.actor);}
+  for(const row of [...before.products,...before.extras].filter(x=>![productId(1),productId(2)].includes(x.id)))assert.deepEqual(rows.find(x=>x.id===row.id),row);
+  const marker=markers(f)[0];assert.equal(marker.record.changes.length,2);assert.equal(marker.auditPending.length,3);assert.equal(after.restoredShifts.get(marker.record.id),instant);
+  assert.deepEqual(marker.auditPending.map(x=>x.event),['menu.shiftRestored','product.availabilityChanged','product.extra.availabilityChanged']);
+  await cashStore(f.connections,r,()=>instant+86400000).view(async()=>r);assert.equal(markers(f).length,1);
+  assert.equal((await menuStore(f.connections,r).view(async()=>r)).revision,after.revision);
+});
+test('33.3 • recovery after failed or uncertain catalog insert, no second opening and no repeated restoration',async()=>{
+  for(const fault of ['before','after']){
+    const f=fake(),owner=f.actor('owner'),r=f.actor('reception'),store=await seedMenu(f,owner,[{}]);
+    f.catalogFault(fault);await assert.rejects(cashStore(f.connections,owner,()=>instant).change('open',0,async()=>owner));
+    assert.equal(f.docs.size,1);assert.equal(markers(f).length,fault==='after'?1:0);
+    const menu=await menuStore(f.connections,r).view(async()=>r);assert.equal(menu.rows[0].availability,'available');assert.equal(markers(f).length,1);
+    assert.equal(markers(f)[0].actor,owner.actor);assert.equal(markers(f)[0].auditPending[0].deviceId,owner.deviceId);
+    const cash=await cashStore(f.connections,owner,()=>instant+1).view(async()=>owner);assert.equal(cash.status,'open');
+    assert.equal((await store.load()).revision,2);await assert.rejects(cashStore(f.connections,owner,()=>instant+2).change('open',0,async()=>owner),status(409));
+    assert.equal(markers(f).length,1);assert.equal(f.docs.size,1);
+  }
+});
+test('33.3 • competing reconciliations, reblock in same shift and isolation',async()=>{
+  const f=fake(),owner=f.actor('owner'),r=f.actor('reception'),store=await seedMenu(f,owner,[{}]);
+  f.catalogFault('before');await assert.rejects(cashStore(f.connections,owner,()=>instant).change('open',0,async()=>owner));
+  await Promise.all([cashStore(f.connections,owner).view(async()=>owner),menuStore(f.connections,r).view(async()=>r)]);
+  assert.equal(markers(f).length,1);
+  const state=await store.load(),old=state.products[0];
+  await store.append(state.revision+1,{action:'availabilityChanged',record:{...old,availability:'next',availabilityAt:instant+1,revision:old.revision+1}},async()=>owner);
+  assert.equal((await menuStore(f.connections,r).view(async()=>r)).rows[0].availability,'next');assert.equal(markers(f).length,1);
+  for(const other of [{...scope,unit:'other'},{...scope,labUnit:'other'},{...scope,company:'beta'}]){
+    const a=f.actor('owner',{},other);assert.equal((await cashStore(f.connections,a).view(async()=>a)).status,'closed');assert.equal((await menuStore(f.connections,a).view(async()=>a)).rows.length,0);
+  }
+  assert.equal(markers(f).length,1);
+});
+test('33.3 • legacy opening does not trigger retroactive restoration; denied menu cannot recover',async()=>{
+  const f=fake(),owner=f.actor('owner'),r=f.actor('reception'),store=await seedMenu(f,owner,[{}]);
+  f.catalogFault('before');await assert.rejects(cashStore(f.connections,owner,()=>instant).change('open',0,async()=>owner));
+  const denied={...r,allow:()=>false};await assert.rejects(menuStore(f.connections,denied).view(async()=>denied),status(403));assert.equal(markers(f).length,0);
+  delete [...f.docs.values()][0].menuOpening;
+  assert.equal((await cashStore(f.connections,owner).view(async()=>owner)).status,'open');assert.equal((await store.load()).products[0].availability,'next');assert.equal(markers(f).length,0);
 });

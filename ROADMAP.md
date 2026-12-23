@@ -7,16 +7,23 @@
 @created 2026-12-15
 @lastModified 2026-12-23
 @modifiedBy Matheus Rodrigues
-@version 1.0.4
+@version 1.0.5
 @status Development
 @scope Documentação do produto / Product documentation
 @erpCore Adaptable
+@history 2026-12-23 | 1.0.5 | Matheus Rodrigues | DOCS | Cash and menu integration candidate / Candidata de integração Caixa e Cardápio
 @history 2026-12-23 | 1.0.4 | Matheus Rodrigues | DOCS | Integrated cash candidate / Candidata de Caixa integrado
 @history 2026-12-23 | 1.0.3 | Matheus Rodrigues | DOCS | Cash visual QA stage / Etapa de QA visual do Caixa
 @history 2026-12-22 | 1.0.2 | Matheus Rodrigues | DOCS | Release candidate and confirmed module acceptance / Candidata de versão e aceite confirmado do módulo
 @history 2026-12-15 | 1.0.1 | ERP Company | DOCS | Commit 19 status / Registro do Commit 19
 @history 2026-12-15 | 1.0.0 | ERP Company | DOCS | Initial release / Primeira entrega documental
 -->
+
+## Atualização R38
+
+**R38 — 23/12/2026.** Base comercial 0.20.0, HEAD `1f7d3d42a6b4157df27a3381570f310c9fb2097d`, 335/335 caminhos e zero divergências no relatório local; ZIP Git archive recebido e CRC/comentário conferidos. Etapa 33.3 previamente autorizada. Candidata de integração: abertura persistida dispara restauração somente de produtos/acréscimos ativos `next` cujo bloqueio antecede o instante real de abertura; revisão única de catálogo, marcador por expediente (inclusive vazio), trilha de auditoria por item e recuperação por consulta autenticada, sem novo endpoint ou concessão de direitos. Sessões antigas sem marcador não são reprocessadas. Lab de Caixa passa a semear 53 produtos e 4 acréscimos fictícios, com um produto e um acréscimo em `next`. Sem mudanças de versão global, dependência, coleção, índice, migração ou dados comerciais. Aplicação, QA real MongoDB/Chromium, lint/build, aceite e commit pendentes; 33.4 QA integrado e 33.5 consolidação 0.21.0 permanecem. Preservar 34–71, R29 e pendências anteriores; meta 04/01/2027, risco alto. R37 foi informado na conversa mas o ZIP documental R37 não foi recuperado neste chat; nenhum registro intermediário de QA inventado.
+
+---
 
 ## Atualização R35
 

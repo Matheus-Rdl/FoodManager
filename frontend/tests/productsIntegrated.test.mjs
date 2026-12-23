@@ -5,12 +5,13 @@
  * @description EN: Integrated product contracts / PT: Contratos de produtos integrados
  * @author Matheus Rodrigues
  * @modifiedBy Matheus Rodrigues
- * @version 0.4.0
+ * @version 0.5.0
  * @created 2026-12-21
- * @lastModified 2026-12-22
+ * @lastModified 2026-12-23
  * @status Development
  * @scope Test
  * @erpCore Specific
+ * @history 2026-12-23 | 0.5.0 | Matheus Rodrigues | TEST | Real shift restoration notice / Aviso de restauração real por expediente
  * @history 2026-12-22 | 0.4.0 | Matheus Rodrigues | TEST | Operational menu scenarios and fixtures / Cenários e exemplos do cardápio operacional
  * @history 2026-12-22 | 0.3.0 | Matheus Rodrigues | TEST | Price confirmation and persistence scenarios / Cenários de confirmação e persistência de preços
  * @history 2026-12-22 | 0.2.0 | Matheus Rodrigues | TEST | Extra UI contract tests / Testes de contratos da interface de acréscimos
@@ -82,3 +83,4 @@ test('32.2 • menu API exact payload and no retry',async()=>{
  assert.deepEqual(JSON.parse(calls[1][1].body),{revision:8,kind:'product',availability:'next'});assert.equal(calls[1][1].credentials,'same-origin');
  assert.throws(()=>api.availability(id(5),8,'product','pending'));let n=0;await assert.rejects(createMenuApi(async()=>{n++;return {status:409}}).availability(id(5),8,'product','next'),{status:409});assert.equal(n,1);
 });
+ test('33.3 • cardápio describes real shift restoration and distinguishes future PDV',()=>{const ui=readFileSync(new URL('../src/features/products/ProductsIntegrated.jsx',import.meta.url),'utf8');assert.match(ui,/liberados na abertura de um novo Caixa/);assert.match(ui,/bloqueio de venda no PDV será integrado em etapa posterior/);assert.doesNotMatch(ui,/Retorno automático por expediente e bloqueio de venda dependem do Caixa/);});

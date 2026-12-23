@@ -5,12 +5,13 @@
  * @description EN: Isolated product fixture contracts / PT: Contratos dos exemplos isolados
  * @author Matheus Rodrigues
  * @modifiedBy Matheus Rodrigues
- * @version 0.3.0
+ * @version 0.4.0
  * @created 2026-12-21
- * @lastModified 2026-12-22
+ * @lastModified 2026-12-23
  * @status Development
  * @scope Test
  * @erpCore Specific
+ * @history 2026-12-23 | 0.4.0 | Matheus Rodrigues | TEST | Combined menu fixture / Fixture conjunta de Cardápio
  * @history 2026-12-22 | 0.3.0 | Matheus Rodrigues | TEST | Operational menu scenarios and fixtures / Cenários e exemplos do cardápio operacional
  * @history 2026-12-22 | 0.2.0 | Matheus Rodrigues | TEST | Extra fixture contracts / Contratos de exemplos de acréscimos
  * @history 2026-12-21 | 0.1.0 | Matheus Rodrigues | INIT | Product fixture isolation contracts / Contratos de isolamento dos exemplos de produtos
@@ -37,3 +38,4 @@ function menuMock(){
 }
 test('32.2 • lab menu seeds only active items, distinct states and extra scope via API',async()=>{const m=menuMock();assert.equal(await seedQaMenu(m.api,scope),56);assert.equal(m.writes(),55);assert.equal(m.view.rows.filter(x=>x.availability==='available').length,53);assert.equal(m.view.rows.filter(x=>x.availability==='pending').length,1);assert.equal(m.view.rows.filter(x=>x.availability==='next').length,1);assert.equal(m.view.rows.filter(x=>x.availability==='manual').length,1);});
 test('32.2 • lab menu rejects prior availability, foreign scope and changed authority before next write',async()=>{const m=menuMock();await assert.rejects(seedQaMenu(m.api,{...scope,unit:'commercial'}));m.view.rows[0].availability='available';await assert.rejects(seedQaMenu(m.api,scope));m.view.rows[0].availability='pending';m.view.rights.extraEnable=false;await assert.rejects(seedQaMenu(m.api,scope));assert.equal(m.writes(),0);m.view.rights.extraEnable=true;const original=m.api.get;m.api.get=async path=>path.endsWith('/session')&&m.writes()>0?{...scope,unit:'foreign'}:original(path);await assert.rejects(seedQaMenu(m.api,scope));assert.equal(m.writes(),1);});
+ test('33.3 • combined lab also blocks one extra until next shift',async()=>{const m=menuMock();assert.equal(await seedQaMenu(m.api,scope,{includeExtraNext:true}),56);assert.equal(m.view.rows.filter(r=>r.availability==='next').length,2);assert.equal(m.view.rows.filter(r=>r.kind==='extra'&&r.availability==='next').length,1);assert.equal(m.writes(),55);});

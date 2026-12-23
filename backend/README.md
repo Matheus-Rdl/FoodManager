@@ -7,18 +7,32 @@
 @created 2026-12-15
 @lastModified 2026-12-23
 @modifiedBy Matheus Rodrigues
-@version 1.19.5
+@version 1.19.6
 @status Development
 @scope MVP
 @erpCore Adaptable
+@history 2026-12-23 | 1.19.6 | Matheus Rodrigues | DOCS | Combined lab and recovery instructions / Instruções de laboratório conjunto e recuperação
 @history 2026-12-23 | 1.19.5 | Matheus Rodrigues | DOCS | Integrated cash QA commands / Comandos de QA integrado do Caixa
 @history 2026-12-23 | 1.19.4 | Matheus Rodrigues | DOCS | Cash QA commands / Comandos de QA do Caixa
 @history 2026-12-22 | 1.19.3 | Matheus Rodrigues | DOCS | Release candidate and confirmed module acceptance / Candidata de versão e aceite confirmado do módulo
 @history 2026-12-22 | 1.19.2 | Matheus Rodrigues | DOCS | Header history reconciliation / Conciliação do histórico do cabeçalho
 @history 2026-12-21 | 1.19.0 | ERP Company | FEAT | Team and combined permissions / Equipe e permissões acumuladas
 @history 2026-12-19 | 1.18.0 | ERP Company | DOCS | Sticky profile / Navegação fixa do perfil
-@history 2026-12-19 | 1.17.0 | ERP Company | DOCS | Managed account consolidation / Consolidação de contas gerenciadas
 -->
+
+## Atualização R38
+
+**R38 — 23/12/2026.** Base comercial 0.20.0, HEAD `1f7d3d42a6b4157df27a3381570f310c9fb2097d`, 335/335 caminhos e zero divergências no relatório local; ZIP Git archive recebido e CRC/comentário conferidos. Etapa 33.3 previamente autorizada. Candidata de integração: abertura persistida dispara restauração somente de produtos/acréscimos ativos `next` cujo bloqueio antecede o instante real de abertura; revisão única de catálogo, marcador por expediente (inclusive vazio), trilha de auditoria por item e recuperação por consulta autenticada, sem novo endpoint ou concessão de direitos. Sessões antigas sem marcador não são reprocessadas. Lab de Caixa passa a semear 53 produtos e 4 acréscimos fictícios, com um produto e um acréscimo em `next`. Sem mudanças de versão global, dependência, coleção, índice, migração ou dados comerciais. Aplicação, QA real MongoDB/Chromium, lint/build, aceite e commit pendentes; 33.4 QA integrado e 33.5 consolidação 0.21.0 permanecem. Preservar 34–71, R29 e pendências anteriores; meta 04/01/2027, risco alto. R37 foi informado na conversa mas o ZIP documental R37 não foi recuperado neste chat; nenhum registro intermediário de QA inventado.
+
+### Validação e recuperação
+
+- Na pasta backend, `npm run test:cash`, `npm run test:products`, `npm run test:products:ui`, `npm run check`. Após lint e build, `npm run test:cash:integrated:mongodb` executa quatro cenários integrados, incluindo a abertura e sincronização do Cardápio; também executar `npm run test:products:mongodb` e `npm run test:products:ui:mongodb`. Executar um build por vez.
+- `npm run lab:qa:cash:integrated`: login automático e semeadura de equipe, produtos e acréscimos no banco sintético. Abra Produtos → Cardápio antes de abrir o Caixa. O laboratório separado de Produtos mantém as fixtures anteriores.
+- A confirmação de abertura só retorna após conciliação. Se a abertura foi persistida mas o catálogo falhou, consultar o Caixa/Cardápio com sessão autorizada: o servidor continua o evento de abertura original, não cria outro expediente. Não repetir POST incerto. O marcador `menu_shift_restoration` em `catalogs_v1` guarda ID/instante do expediente e mudanças individuais na revisão atômica; as consultas não concedem direito de mutação manual. Sem fechamento comercial nesta etapa; futuras operações de encerramento/PDV devem exigir conciliação do expediente.
+- Não misturar binários de versões diferentes. Depois que houver eventos novos no banco, não reverter somente o código: versão antiga não interpreta o marcador. Antes de qualquer uso real, testar compatibilidade, recuperação e estratégia de reversão; no laboratório use apenas a limpeza sintética existente. O limite BSON de documento e o tempo de repetição sob alta concorrência exigem validação em catálogos excepcionalmente grandes.
+
+
+---
 
 ## Atualização R35
 

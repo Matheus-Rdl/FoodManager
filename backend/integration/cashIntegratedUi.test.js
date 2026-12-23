@@ -7,10 +7,11 @@
  * @created 2026-12-23
  * @lastModified 2026-12-23
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.0
+ * @version 0.2.0
  * @status Development
  * @scope Test
  * @erpCore Specific
+ * @history 2026-12-23 | 0.2.0 | Matheus Rodrigues | TEST | Real cash and menu browser flow / Fluxo real de Caixa e Cardápio no navegador
  * @history 2026-12-23 | 0.1.0 | Matheus Rodrigues | FEAT | Cash HTTP MongoDB and browser integration / Integração HTTP MongoDB e navegador do Caixa
  */
 import test from 'node:test';
@@ -19,6 +20,7 @@ import {randomUUID} from 'node:crypto';
 import {chromium} from 'playwright';
 import {startLab} from './lab27.js';
 import {createLabApi,loginLabOwner} from './qaLabFixtures.js';
+import {seedQaProducts,seedQaExtras,seedQaMenu} from './qaProductFixtures.js';
 const root='/api/v1/cash';
 async function status(context,origin,path,body){const res=await context.request.post(origin+path,{headers:{Origin:origin},data:body,maxRedirects:0});try{return res.status();}finally{await res.dispose();}}
 async function secondDevice(browser,lab,ownerApi,index){
@@ -84,4 +86,34 @@ test('33.2 • managed jobs through Equipe, live removal, request cannot open',{
   assert.equal(await status(manager.context,lab.origin,root+'/open',{revision:1}),403);
   await update(manager.value.actions);assert.equal((await manager.api.get(root+'/current')).rights.open,true);
   const opened=await manager.api.post(root+'/open',{revision:1});assert.equal(opened.status,'open');assert.equal(opened.pending,null);assert.equal((await reception.api.get(root+'/current')).detail.id,opened.detail.id);
+});
+
+// EN: Full synthetic cardapio and two actual browser sessions. PT: Cardápio sintético completo e duas sessões reais de navegador.
+test('33.3 • persisted cash opening restores product and extra, shared menu and no same-shift replay',{timeout:300000},async t=>{
+  const lab=await startLab();let browser;t.after(async()=>{try{await browser?.close();}finally{await lab.close();}});
+  browser=await chromium.launch();const context=await browser.newContext(),api=createLabApi(context.request,lab.origin);
+  const scope=await loginLabOwner(api,lab.accounts[0],lab.code);
+  assert.equal(await seedQaProducts(api,scope),53);assert.equal(await seedQaExtras(api,scope),4);assert.equal(await seedQaMenu(api,scope,{includeExtraNext:true}),56);
+  const menu='/api/v1/products/menu',before=await api.get(menu),product=before.rows.find(r=>r.kind==='product'&&r.availability==='next'),extra=before.rows.find(r=>r.kind==='extra'&&r.availability==='next');
+  assert.ok(product&&extra);assert.equal(before.rows.filter(r=>r.availability==='next').length,2);
+  const reception=await secondDevice(browser,lab,api,8),cash=await context.newPage(),menuPage=await reception.context.newPage(),errors=[];
+  for(const page of [cash,menuPage])page.on('pageerror',e=>errors.push(e.name));
+  await menuPage.goto(lab.origin+'/produtos');const row=name=>menuPage.getByRole('row').filter({has:menuPage.getByRole('cell',{name,exact:true})});
+  await row(product.name).getByText('Até próximo expediente',{exact:true}).waitFor();
+  await reception.api.post(root+'/requests',{revision:0});assert.deepEqual((await reception.api.get(menu)).rows,before.rows);
+  assert.equal(await status(reception.context,lab.origin,root+'/open',{revision:1}),403);
+  await cash.goto(lab.origin+'/vendas');await cash.getByRole('button',{name:'Abrir Caixa',exact:true}).click();await cash.getByRole('dialog').getByRole('button',{name:'Confirmar abertura',exact:true}).click();
+  await cash.getByRole('button',{name:'Caixa aberto',exact:true}).waitFor();
+  const after=await api.get(menu);assert.equal(after.revision,before.revision+1);
+  for(const item of before.rows){const current=after.rows.find(r=>r.id===item.id);assert.deepEqual(current,{...item,availability:item.availability==='next'?'available':item.availability});}
+  await menuPage.bringToFront();await menuPage.evaluate(()=>window.dispatchEvent(new Event('focus')));
+  await row(product.name).getByText('Disponível',{exact:true}).waitFor({timeout:25000});
+  await menuPage.getByRole('combobox',{name:'Itens',exact:true}).selectOption('extra');await row(extra.name).getByText('Disponível',{exact:true}).waitFor();
+  assert.equal(await menuPage.getByRole('button',{name:'Alterar disponibilidade de '+extra.name,exact:true}).count(),0);
+  const changed=await api.post(menu+'/'+product.id+'/availability',{revision:after.revision,kind:'product',availability:'next'});
+  assert.equal(changed.rows.find(r=>r.id===product.id).availability,'next');
+  assert.equal(await status(context,lab.origin,root+'/open',{revision:2}),409);
+  await cash.reload();await cash.getByRole('button',{name:'Caixa aberto',exact:true}).waitFor();
+  assert.equal((await api.get(menu)).revision,changed.revision);await menuPage.reload();await row(product.name).getByText('Até próximo expediente',{exact:true}).waitFor();
+  assert.deepEqual(errors,[]);
 });

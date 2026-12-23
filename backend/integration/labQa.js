@@ -7,16 +7,16 @@
  * @created 2026-12-21
  * @lastModified 2026-12-23
  * @modifiedBy Matheus Rodrigues
- * @version 0.22.2
+ * @version 0.23.0
  * @status Development
  * @scope Test
+ * @history 2026-12-23 | 0.23.0 | Matheus Rodrigues | TEST | Combined cash and menu lab / Laboratório conjunto de Caixa e Cardápio
  * @history 2026-12-23 | 0.22.2 | Matheus Rodrigues | TEST | Integrated cash lab / Laboratório integrado de Caixa
  * @history 2026-12-23 | 0.22.1 | Matheus Rodrigues | TEST | Cash lab mode / Modo de laboratório do Caixa
  * @history 2026-12-22 | 0.22.0 | Matheus Rodrigues | TEST | Operational menu scenarios and fixtures / Cenários e exemplos do cardápio operacional
  * @history 2026-12-22 | 0.21.0 | Matheus Rodrigues | TEST | Price confirmation and persistence scenarios / Cenários de confirmação e persistência de preços
  * @history 2026-12-22 | 0.20.0 | Matheus Rodrigues | TEST | Seed extra lab samples / Semear exemplos de acréscimos no laboratório
  * @history 2026-12-21 | 0.19.3 | Matheus Rodrigues | TEST | Integrated product lab / Laboratório integrado de produtos
- * @history 2026-12-21 | 0.19.2 | Matheus Rodrigues | TEST | Product visual QA / QA visual de produtos
  * @erpCore Specific
  */
 import { fileURLToPath } from 'node:url';
@@ -58,13 +58,13 @@ try {
     phase = 'Criar equipe fictícia e histórico';
     const fixtures = await seedQaTeam(api, owner, scope);
     let productCount = 0, extraCount = 0;
-    if (integrated && !stopping) {
+    if ((integrated || cashIntegrated) && !stopping) {
       phase = 'Cadastrar produtos fictícios no escopo isolado';
       productCount = await seedQaProducts(api, scope);
       phase = 'Cadastrar acréscimos fictícios no escopo isolado';
       if(!stopping) extraCount = await seedQaExtras(api,scope);
       phase = 'Preparar disponibilidade fictícia';
-      if(!stopping) await seedQaMenu(api,scope);
+      if(!stopping) await seedQaMenu(api,scope,{includeExtraNext:cashIntegrated});
     }
     if (!stopping) {
       phase = 'Abrir interface e conferir sessão restaurada';
@@ -77,7 +77,8 @@ try {
         if (cashIntegrated) {
           await page.getByRole('region',{name:'Caixa — integrado',exact:true}).waitFor({timeout:30000});
           await page.getByRole('button',{name:'Abrir Caixa',exact:true}).waitFor({timeout:30000});
-          console.log('Caixa integrado: sessão real no banco sintético; vendas indisponíveis.');
+          console.log(`Caixa + Cardápio integrados: ${productCount} produtos e ${extraCount} acréscimos fictícios persistidos via API; vendas indisponíveis.`);
+          console.log('Antes de abrir, consulte Produtos > Cardápio; depois abra o Caixa e confira a restauração dos itens até próximo expediente.');
         }
         if (cash) {
           await page.getByRole('region', { name: 'Caixa — laboratório QA', exact:true }).waitFor({ timeout: 30000 });
@@ -90,7 +91,7 @@ try {
             await page.getByRole('cell', {name:'Carne QA',exact:true}).waitFor({timeout:30000});
             console.log(`Produtos: ${productCount} produtos e ${extraCount} acréscimos fictícios, todos persistidos via API, permissões reais. Recarregue a página para verificar; fechar o laboratório limpa apenas a unidade sintética.`);
             console.log('32.1: altere o preço pelo lápis, confira os valores, cancele ou confirme e recarregue a página. Histórico de consulta adiado.');
-            console.log('32.2: Cardápio com disponibilidade real por unidade; restauração automática depende do Caixa.');
+            console.log('32.2: Cardápio com disponibilidade real por unidade; restauração automática ocorre na abertura real do Caixa.');
           } else console.log('Produtos: prévia em memória. Perfis simulados; nenhum produto é persistido.');
         }
         console.log((cashIntegrated ? 'Use a abertura real do Caixa no ambiente sintético.' : cash ? 'Use os controles de cenário do Caixa.' : products ? 'Use as três abas de Produtos.' : 'Use o menu Equipe.') + ' Feche a janela ou pressione Ctrl+C para encerrar o laboratório.');

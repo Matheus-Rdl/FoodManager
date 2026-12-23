@@ -5,12 +5,13 @@
  * @description EN: Company product sequence and unit projections / PT: Sequência empresarial e projeções por unidade
  * @author Matheus Rodrigues
  * @created 2026-12-21
- * @lastModified 2026-12-22
+ * @lastModified 2026-12-23
  * @modifiedBy Matheus Rodrigues
- * @version 0.4.0
+ * @version 0.5.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-23 | 0.5.0 | Matheus Rodrigues | FEAT | Reconcile authorized opening before operational reads and writes / Conciliar abertura autorizada antes de consultas e gravações operacionais
  * @history 2026-12-22 | 0.4.0 | Matheus Rodrigues | FEAT | Operational menu and availability / Cardápio operacional e disponibilidade
  * @history 2026-12-22 | 0.3.0 | Matheus Rodrigues | FEAT | Authorized atomic price changes / Alterações atômicas de preços autorizadas
  * @history 2026-12-22 | 0.2.0 | Matheus Rodrigues | FEAT | Shared commercial counter and extra projection / Contador comercial compartilhado e projeção de acréscimos
@@ -19,6 +20,7 @@
 
 import { HttpProblem } from '../core/http/problem.js';
 import { catalogStore } from '../catalogs/repository.js';
+import { cashStore } from '../cash/repository.js';
 import { createProduct, editProduct, changeStatus, prepareFilling, productRights, createExtra, editExtra, changeExtraStatus, extraRights, prepareCommercialEdit, menuRights, prepareAvailability, availabilityStates } from './model.js';
 
 const writeConcern = {w:'majority',j:true};
@@ -193,7 +195,13 @@ export function extrasStore(connections,ctx){
 // PT: Projeção operacional mínima, revisão comum e sem campos administrativos.
 export function menuStore(connections,ctx){
   const store=catalogStore(connections,ctx);
+  async function reconcile(verify){
+    const fresh=await verify();
+    if(!menuRights(fresh.allow).read)throw new HttpProblem(403);
+    await cashStore(connections,ctx).reconcile(verify);
+  }
   async function view(verify){
+    await reconcile(verify);
     const state=await store.load(),fresh=await verify(),rights=menuRights(fresh.allow);
     if(!rights.read)throw new HttpProblem(403);
     const names=new Map(state.entries.filter(c=>c.type==='product_category').map(c=>[c.id,c.name]));
@@ -207,6 +215,7 @@ export function menuStore(connections,ctx){
   }
   async function availability(id,input,verify){
     if(!['product','extra'].includes(input.kind))throw new HttpProblem(422);
+    await reconcile(verify);
     const state=await store.load();
     if(state.revision!==input.revision)throw new HttpProblem(409);
     const old=(input.kind==='extra'?state.extras:state.products).find(p=>p.id===id);

@@ -6,11 +6,12 @@
  * @author Matheus Rodrigues
  * @modifiedBy Matheus Rodrigues
  * @created 2026-12-21
- * @lastModified 2026-12-22
- * @version 0.4.0
+ * @lastModified 2026-12-23
+ * @version 0.5.0
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-23 | 0.5.0 | Matheus Rodrigues | UI | Clarify real shift restoration / Esclarecer restauração real por expediente
  * @history 2026-12-22 | 0.4.0 | Matheus Rodrigues | FEAT | Operational menu and availability / Cardápio operacional e disponibilidade
  * @history 2026-12-22 | 0.3.0 | Matheus Rodrigues | FEAT | Authorized atomic price changes / Alterações atômicas de preços autorizadas
  * @history 2026-12-22 | 0.2.0 | Matheus Rodrigues | FEAT | Persistent extras and fresh tab revisions / Acréscimos persistentes e revisão atualizada por aba
@@ -133,7 +134,7 @@ function ProductsWorkspace({tabs}){
     <div className="fp-heading"><div><h1>Produtos</h1><p>Cadastro comercial e disponibilidade do cardápio.</p></div><div className="fp-actions">{tab==='products'&&rights?.fillings&&<button disabled={busy} onClick={()=>open('fillings')}>Gerenciar recheios</button>}{tab==='products'&&rights?.create&&<button className="fp-primary" disabled={busy||!snapshot.categories.some(c=>c.active&&!c.parentId)} onClick={()=>open('new')}>＋ Novo produto</button>}{isExtra&&rights?.create&&<button className="fp-primary" disabled={busy} onClick={()=>open('new')}>＋ Novo acréscimo</button>}</div></div>
     <nav className="fp-tabs" aria-label="Seções de Produtos">{[['products','Produtos'],['menu','Cardápio'],['extras','Acréscimos']].filter(([id])=>tabs.includes(id)).map(([id,label])=><button key={id} disabled={busy} aria-current={tab===id?'page':undefined} onClick={()=>switchTab(id)}>{label}</button>)}</nav>
     {loading?<p role="status">Carregando {isMenu?'cardápio':isExtra?'acréscimos':'produtos'}…</p>:error?<div className="fp-panel"><p role="alert" className="fp-error">{error}</p><button onClick={reload}>Consultar novamente</button></div>:!snapshot?<p role="alert">Consulta não confirmada.</p>:<>
-    {isMenu&&<div className="fp-notice">Disponibilidade por unidade. Atualização automática a cada 10 segundos enquanto a aba estiver visível. Retorno automático por expediente e bloqueio de venda dependem do Caixa e PDV.</div>}
+    {isMenu&&<div className="fp-notice">Disponibilidade por unidade. Atualização automática a cada 10 segundos enquanto a aba estiver visível. Itens bloqueados até o próximo expediente são liberados na abertura de um novo Caixa. O bloqueio de venda no PDV será integrado em etapa posterior.</div>}
     {!isMenu&&!isExtra&&!snapshot.categories.some(c=>c.active&&!c.parentId)&&<div className="fp-notice">Cadastre uma categoria ativa em Configurações → Categorias antes de criar produtos.</div>}
     <div className="fp-indicators">{counts.map(([id,label,n])=><button key={id} className="fp-stat" aria-pressed={filters.status===id} onClick={()=>setFilter('status',id)}><span>{label}</span><strong>{n}</strong></button>)}</div>
     {isMenu&&refreshing&&<p role="status">Atualizando cardápio…</p>}
