@@ -7,18 +7,40 @@
 @created 2026-12-15
 @lastModified 2026-12-24
 @modifiedBy Matheus Rodrigues
-@version 1.0.26
+@version 1.0.28
 @status Development
 @scope Documentação do produto / Product documentation
 @erpCore Adaptable
+@history 2026-12-24 | 1.0.28 | Matheus Rodrigues | DOCS | HTTP QA stabilization R70 / Estabilização QA HTTP R70
+@history 2026-12-24 | 1.0.27 | Matheus Rodrigues | DOCS | Authoritative volatile cart R69 / Carrinho temporário autoritativo R69
 @history 2026-12-24 | 1.0.26 | Matheus Rodrigues | DOCS | Focused QA and integrated locator correction / QA direcionado e correção do seletor integrado
 @history 2026-12-24 | 1.0.25 | Matheus Rodrigues | DOCS | Read-only PDV integration and QA / Integração do PDV em leitura e QA
 @history 2026-12-24 | 1.0.24 | Matheus Rodrigues | DOCS | Stable accessible notes selectors and fullscreen completion / Seletores acessíveis de observações e conclusão da tela cheia
 @history 2026-12-24 | 1.0.23 | Matheus Rodrigues | DOCS | Scoped catalog selectors and exact delegation assertions / Seletores de catálogo com escopo e verificação exata da delegação
 @history 2026-12-24 | 1.0.22 | Matheus Rodrigues | DOCS | Checkout preview refinements and collapsible extras / Refinamentos do recebimento e acréscimos recolhíveis
-@history 2026-12-24 | 1.0.21 | Matheus Rodrigues | DOCS | Shared desktop catalog and compact side cart / Catálogo compartilhado e carrinho lateral compacto
-@history 2026-12-24 | 1.0.20 | Matheus Rodrigues | DOCS | Native fullscreen with internal fallback / Tela cheia nativa com alternativa interna
 -->
+
+## Atualização R70 — Estabilização do QA HTTP/MongoDB (35.1)
+
+**24/12/2026 · 0.21.0.** R69 aplicada no Windows com preflight 359/359, 14 entradas conferidas, backup externo, oito modificados/seis novos. QA local: motor e regressões 83/83 (4,29 s), autenticação 7/7 (5,85 s), integração 0/1 (11,44 s), `fetch failed`/`ECONNRESET` sem identificação da requisição; 90/91 execuções. Preservar evidências originais e não tratar causa como confirmada no Windows. Matheus autorizou R70 exclusivamente para corrigir o teste e registros, sem código funcional.
+
+**Correção:** `backend/integration/pdvCart.test.js` 0.1.0 → 0.1.1: cliente HTTP nativo de teste com `agent:false`, `Connection: close`, timeout por requisição, cookies isolados em RAM e origem loopback verificada. Sem redirecionamento ou repetição automática. Diagnóstico por sequência, método e rota sanitizada, sem corpos, cookies, credenciais ou valores da query. Todas as asserções comerciais preservadas, incluindo reinício do servidor na mesma porta, perda de rascunhos, persistência do catálogo, concorrência e revogação. Nenhum arquivo em src, frontend, schema, dependência, versão global ou lockfile alterado.
+
+**Validação de engenharia R70:** cinco testes isolados do cliente HTTP aprovados (incluindo dez reinícios na mesma porta, sem repetição automática, cookies isolados, concorrência e erros sanitizados); sintaxe aprovada. A tentativa HTTP/MongoDB não iniciou o cenário por ausência do pacote `mongodb` neste ambiente Node 22.16.0. Não equivale a QA real.
+
+**Validação e próximo passo:** verificar a base R69 completa (365 caminhos/hashes) antes de aplicar R70, inclusive `backend/src/auth/routes.js` omitido na listagem resumida recebida. Não presumir ausência nem sobrescrever divergência. Executar somente `npm run test:pdv:cart:mongodb` no laboratório Windows, sem build/frontend/navegador. Reutilizar 90 resultados aprovados da R69 se a base e as dependências estiverem preservadas. Não realizar commit antes do resultado e conferência Git. Commit 1/2 previsto `feat(pdv): valida carrinho e calcula valores no servidor`; 35.2 após autorização/gate. D10 e homologação complementar pendentes; sem venda/pagamento/produção. R37 e prazo de risco alto preservados.
+
+---
+
+## Atualização R69 — Motor de cálculos do PDV (candidata 35.1)
+
+**24/12/2026 · 0.21.0.** R67 incluída nas Fontes, R68 aprovado com dois commits, limites e memória temporária. Gate Windows confirmado: HEAD `387f9fee31ff8c386b3c11a25c050692489a51d2`, árvore limpa, 359/359 caminhos, conteúdos HEAD, índice e hashes (142 exatos, 217 LF/CRLF), zero divergência. R65/R66 e 34.2 fechadas tecnicamente; QA consolidado anterior 893/893, não reexecutado integralmente. R69 candidata de backend; aplicação, QA local e commit pendentes.
+
+**Escopo:** `/api/v1/pdv/workspaces` com rascunhos em RAM por sessão, dispositivo, operador, empresa/unidade/lab e expediente. Direitos 41–43 e 148/152 simultâneos, vetos, revisões de Caixa/Cardápio antes de publicação; sem exigir detalhes 81 ou ampliar permissões. Centavos inteiros, snapshots de inclusão, personalização parcial, extras somente em preparados, bloqueio de indisponíveis, subtotal separado da taxa futura, comandos/recibos deduplicados em RAM. Limites R68 e defensivos adicionais: 128 registros globais incluindo fechados até expiração, 512 recibos por workspace (último reservado para encerramento), 32 operações simultâneas por aplicação, 64 MiB estimados de estado retido (não RSS), dois workspaces ativos por sessão. Contenção retorna 409, sem fila ilimitada. Recibo indica revisão aplicada e projeção atual revalidada. Logout limpa RAM; revogação/expiração bloqueiam; estado abandonado expira. Reinício não recupera. Sem frontend, pedido, confirmação, venda, pagamento, taxa implícita, impressão, migração, dependência ou versão global alterados. Sem acesso remoto ou produção.
+
+**QA engenharia:** `npm run test:pdv:cart` 83/83 (19 novos e 64 regressões de autorização/Caixa/Produtos), `npm run check` aprovado. Node 22.16.0 fora da faixa aprovada 24/26. `test:pdv:cart:auth` bloqueado na importação Express; `test:pdv:cart:mongodb` bloqueado na importação MongoDB. Não comprovam HTTP/MongoDB reais. No Windows, laboratório sintético, `npm run test:pdv:cart:qa`, sem build do frontend. Falha interrompe a sequência; não fazer commit antes de QA e conferência. D10 (interface) na 35.2; homologação integral D01–D12 e demais critérios pendentes. Próximo: aplicação, QA e commit `feat(pdv): valida carrinho e calcula valores no servidor`, gate e implementação 35.2 mediante autorização; 36, 37, release 0.22.0, 38–71. Meta 04/01/2027, risco alto. R37 e pendências anteriores preservadas.
+
+---
 
 ## Atualização R66 — Correção direcionada do QA
 

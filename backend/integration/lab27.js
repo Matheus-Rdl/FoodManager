@@ -5,19 +5,19 @@
  * @description EN: Isolated login lab / PT: Laboratório de acesso isolado
  * @author Matheus Rodrigues
  * @created 2026-12-17
- * @lastModified 2026-12-23
+ * @lastModified 2026-12-24
  * @modifiedBy Matheus Rodrigues
- * @version 0.19.4
+ * @version 0.19.5
  * @status Development
  * @scope Test
  * @erpCore Specific
+ * @history 2026-12-24 | 0.19.5 | Matheus Rodrigues | TEST | HTTP-only lab without frontend build / Laboratório somente HTTP sem build do frontend
  * @history 2026-12-23 | 0.19.4 | Matheus Rodrigues | TEST | Opt-in isolated cash QA controls and HTTP recreation / Controles opcionais isolados de QA Caixa e recriação HTTP
  * @history 2026-12-23 | 0.19.3 | Matheus Rodrigues | TEST | Scoped cleanup of synthetic cash data / Limpeza delimitada do Caixa sintético
  * @history 2026-12-22 | 0.19.2 | Matheus Rodrigues | DOCS | Header history reconciliation / Conciliação do histórico do cabeçalho
  * @history 2026-12-21 | 0.19.1 | Matheus Rodrigues | FEAT | Product foundation / Fundação de produtos
  * @history 2026-12-21 | 0.19.0-rc.1 | ERP Company | FEAT | Team and combined permissions / Equipe e permissões acumuladas
  * @history 2026-12-19 | 0.18.0-rc.2 | Matheus Rodrigues | FIX | Effective job permissions / Permissões efetivas da função
- * @history 2026-12-18 | 0.18.0-rc.1 | Matheus Rodrigues | FIX | Managed account cleanup / Limpeza de contas gerenciadas
  */
 
 import { randomBytes, randomUUID, createHash } from 'node:crypto';
@@ -41,7 +41,8 @@ import { createCashQaControls } from './cashQaControls.js';
 
 // EN: Test-only fixture, no public provisioning route. PT: Dados isolados, sem rota pública de provisionamento.
 export async function startLab(webRoot = fileURLToPath(new URL('../../frontend/dist/', import.meta.url)), {cashQa=false} = {}) {
-  await access(join(webRoot, 'index.html'));
+  // EN: Explicit null enables HTTP-only tests without a UI build. PT: null explícito permite testes HTTP sem build da UI.
+  if (webRoot !== null) await access(join(webRoot, 'index.html'));
   loadEnvironment();
   const registry = readCompanyRegistry(process.env.FOODMANAGER_DB_REGISTRY);
   if ([...registry.ids].sort().join(',') !== 'alpha,beta') throw new Error('Test registry required');
