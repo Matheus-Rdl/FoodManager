@@ -7,18 +7,33 @@
 @created 2026-12-15
 @lastModified 2026-12-23
 @modifiedBy Matheus Rodrigues
-@version 1.19.6
+@version 1.19.7
 @status Development
 @scope MVP
 @erpCore Adaptable
+@history 2026-12-23 | 1.19.7 | Matheus Rodrigues | DOCS | Contingency test and acceptance instructions / Instruções de testes de contingência e aceite
 @history 2026-12-23 | 1.19.6 | Matheus Rodrigues | DOCS | Combined lab and recovery instructions / Instruções de laboratório conjunto e recuperação
 @history 2026-12-23 | 1.19.5 | Matheus Rodrigues | DOCS | Integrated cash QA commands / Comandos de QA integrado do Caixa
 @history 2026-12-23 | 1.19.4 | Matheus Rodrigues | DOCS | Cash QA commands / Comandos de QA do Caixa
 @history 2026-12-22 | 1.19.3 | Matheus Rodrigues | DOCS | Release candidate and confirmed module acceptance / Candidata de versão e aceite confirmado do módulo
 @history 2026-12-22 | 1.19.2 | Matheus Rodrigues | DOCS | Header history reconciliation / Conciliação do histórico do cabeçalho
 @history 2026-12-21 | 1.19.0 | ERP Company | FEAT | Team and combined permissions / Equipe e permissões acumuladas
-@history 2026-12-19 | 1.18.0 | ERP Company | DOCS | Sticky profile / Navegação fixa do perfil
 -->
+
+## Atualização R40
+
+**R40 — 23/12/2026.** 33.3 fechada tecnicamente em `ce0551df6e448d37703db85bd38099fca9380cc5`, main e árvore limpa conforme relato local R39; QA local R38 833/833 execuções sobrepostas, 17/17 hashes positivos por relato, sintaxe/lint/build e Lab aprovados no escopo registrado. Aceite manual agrupado pendente. Matheus autorizou 33.4. Base de desenvolvimento reconstruída do ZIP integral 1f7d3d4 e incremental R38 com CRC e hashes 335+17 conferidos; equivalência integral ao novo HEAD depende de preflight local. Candidata QA 33.4: três novos cenários integrados e extensão do cenário existente de permissões, um teste de unidade do decorador de falhas, recriação HTTP e recuperação explícita da auditoria em laboratório isolado, sem alteração em `src/` comercial, frontend, versão global, dependência, lockfile, coleção, índice ou produção. 93/93 execuções direcionadas (23 Caixa, 34 Produtos, 30 UI/fixtures, 6 Lab), sintaxe aprovada em Node 22.16.0; não somar aos QA anteriores. Vite/Playwright indisponíveis nesta cópia, testes MongoDB/navegador, medição BSON, aplicação, checklist manual e commit ainda pendentes. Medir catálogos sintéticos sem gravar lotes grandes; nenhuma prova de capacidade de produção. 33.5 0.21.0 somente após homologação e autorização. Manter roadmap 34–71, R29, Equipe/28.2, demais adiamentos e prazo 04/01/2027 de risco alto. R37 externo ainda não recuperado.
+
+### QA complementar 33.4
+
+- Executar sequencialmente em Node 24/26 e MongoDB de teste. `npm run check`, `npm run test:cash`, `npm run test:lab:qa`; `npm run test:cash:integrated:mongodb` recompila a interface e executa sete casos (quatro anteriores, um deles ampliado, mais três novos). Repetição da suíte integrada justificada pela alteração do laboratório comum; não repetir automaticamente as 833 execuções. `npm run test:cash:qa:mongodb` é o recorte dos três novos e do cenário de permissões ampliado, não substitui regressão do Lab quando houver alteração do fixture.
+- O decorador `cashQaControls.js` é usado apenas por `startLab(undefined,{cashQa:true})` dentro dos testes. Simula indisponibilidade na inserção de restauração antes da gravação ou após confirmação real do MongoDB. Sem desligar MongoDB, failpoint de servidor, privilégio administrativo, mudança global de driver ou rota de injeção; restrito à unidade sintética alpha e banco `foodmanager_test_alpha`. A recriação do servidor HTTP preserva banco e porta/cookies; não equivale à reinicialização de processo do SO ou failover de cluster. O teste chama explicitamente o recuperador de auditoria existente, sem alterar agendador comercial.
+- Teste de navegador: `setOffline`, perda controlada da resposta de POST já confirmado, nenhuma repetição, retorno por consulta, cinco viewports, retirada de permissão de função e revogação de dispositivo durante expediente; vendas continuam bloqueadas. A homologação física em PC/tablet e checklist manual são separados.
+- Medição `BSON pre-insert` registra tamanho do documento real de dois itens incluindo fila de auditoria e extrapola a forma do documento para 100/1.000/10.000 itens fictícios em memória (sem escrever lotes). Limite MongoDB de 16 MiB; não representa capacidade máxima, duração, vazão ou garantia de implantação. Cenários de queda de processo e indisponibilidade física de banco permanecem para ambiente dedicado, se necessários.
+- Em caso de falha, preservar o log e a árvore; não repetir POST incerto, não forçar aplicação, não mexer no banco comercial. Encerrar laboratório com Ctrl+C. Antes do commit, checklist agrupado e revisão de todas as evidências. Nenhuma mudança de regra de negócio nesta candidata.
+
+
+---
 
 ## Atualização R38
 

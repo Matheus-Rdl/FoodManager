@@ -7,17 +7,17 @@
  * @created 2026-12-17
  * @lastModified 2026-12-23
  * @modifiedBy Matheus Rodrigues
- * @version 0.19.3
+ * @version 0.19.4
  * @status Development
  * @scope Test
  * @erpCore Specific
+ * @history 2026-12-23 | 0.19.4 | Matheus Rodrigues | TEST | Opt-in isolated cash QA controls and HTTP recreation / Controles opcionais isolados de QA Caixa e recriação HTTP
  * @history 2026-12-23 | 0.19.3 | Matheus Rodrigues | TEST | Scoped cleanup of synthetic cash data / Limpeza delimitada do Caixa sintético
  * @history 2026-12-22 | 0.19.2 | Matheus Rodrigues | DOCS | Header history reconciliation / Conciliação do histórico do cabeçalho
  * @history 2026-12-21 | 0.19.1 | Matheus Rodrigues | FEAT | Product foundation / Fundação de produtos
  * @history 2026-12-21 | 0.19.0-rc.1 | ERP Company | FEAT | Team and combined permissions / Equipe e permissões acumuladas
  * @history 2026-12-19 | 0.18.0-rc.2 | Matheus Rodrigues | FIX | Effective job permissions / Permissões efetivas da função
  * @history 2026-12-18 | 0.18.0-rc.1 | Matheus Rodrigues | FIX | Managed account cleanup / Limpeza de contas gerenciadas
- * @history 2026-12-18 | 0.16.0 | Matheus Rodrigues | FEAT | Team assignments / Vínculos e funções por unidade
  */
 
 import { randomBytes, randomUUID, createHash } from 'node:crypto';
@@ -37,9 +37,10 @@ import { mongoDevices } from '../src/auth/deviceRepository.js';
 import { createAudit } from '../src/core/audit/service.js';
 import { mongoAudit } from '../src/core/audit/repository.js';
 import { createJobRightsResolver } from '../src/people/jobRightsResolver.js';
+import { createCashQaControls } from './cashQaControls.js';
 
 // EN: Test-only fixture, no public provisioning route. PT: Dados isolados, sem rota pública de provisionamento.
-export async function startLab(webRoot = fileURLToPath(new URL('../../frontend/dist/', import.meta.url))) {
+export async function startLab(webRoot = fileURLToPath(new URL('../../frontend/dist/', import.meta.url)), {cashQa=false} = {}) {
   await access(join(webRoot, 'index.html'));
   loadEnvironment();
   const registry = readCompanyRegistry(process.env.FOODMANAGER_DB_REGISTRY);
@@ -101,13 +102,28 @@ export async function startLab(webRoot = fileURLToPath(new URL('../../frontend/d
     await db.collection('auth_devices_v1').insertOne({ ...scope, _id: 'initial:' + JSON.stringify([company, unit]),
       revision: randomUUID(), owner: accounts[0].actor, state: 'setup', history: [],
       codeHash: createHash('sha256').update(code).digest('hex'), expiresAt: Date.now() + 1800000 });
-    const trail = createAudit({ ...scope, store: mongoAudit(connections, company, unit) });
-    const devices = createDevices({ ...scope, trail, store: mongoDevices(connections, company, unit) });
-    const auth = createAuth({ ...scope, labUnit: unit, trail, devices, accounts: mongoAccounts(connections, company),
-      resolveJobRights: createJobRightsResolver(connections, { ...scope, labUnit: unit }), write() {} });
-    server = createApp({ webRoot, setup: true, auth, connections, writeLog() {} }).listen(0, '127.0.0.1');
-    await once(server, 'listening');
-    return { origin: 'http://127.0.0.1:' + server.address().port, accounts, code, close };
+    const qa = cashQa === true ? createCashQaControls(connections, scope) : null;
+    let currentTrail;
+    async function listen(port) {
+      const trail = createAudit({ ...scope, store: mongoAudit(connections, company, unit) });
+      const devices = createDevices({ ...scope, trail, store: mongoDevices(connections, company, unit) });
+      const auth = createAuth({ ...scope, labUnit: unit, trail, devices, accounts: mongoAccounts(connections, company),
+        resolveJobRights: createJobRightsResolver(connections, { ...scope, labUnit: unit }), write() {} });
+      currentTrail=trail;
+      server = createApp({ webRoot, setup: true, auth, connections: qa?.connections ?? connections, writeLog() {} }).listen(port, '127.0.0.1');
+      await once(server, 'listening');
+    }
+    await listen(0);
+    const port = server.address().port;
+    // EN: Recreate HTTP app and services on the same test origin; preserve MongoDB and cookies.
+    // PT: Recriar app HTTP e serviços na mesma origem de teste; preservar MongoDB e cookies.
+    async function restartHttp(){
+      if(!qa||!server.listening)throw new Error('QA HTTP server required');
+      await new Promise((resolve,reject)=>{server.close(error=>error?reject(error):resolve());server.closeAllConnections();});
+      await listen(port);
+    }
+    return { origin: 'http://127.0.0.1:' + port, accounts, code, close,
+      ...(qa?{cashQa:{setFault:qa.setFault,hits:qa.hits,sample:qa.sample,inspect:qa.inspect,inspectAudit:qa.inspectAudit,recoverAudit:()=>currentTrail.recover(),restartHttp}}:{}) };
   } catch (error) {
     await close();
     throw error;

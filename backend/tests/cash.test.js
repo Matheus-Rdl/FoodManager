@@ -7,10 +7,11 @@
  * @created 2026-12-23
  * @lastModified 2026-12-23
  * @modifiedBy Matheus Rodrigues
- * @version 0.2.0
+ * @version 0.3.0
  * @status Development
  * @scope Test
  * @erpCore Specific
+ * @history 2026-12-23 | 0.3.0 | Matheus Rodrigues | TEST | Scoped fault decorator validation / Validação do decorador delimitado de falhas
  * @history 2026-12-23 | 0.2.0 | Matheus Rodrigues | TEST | Restoration eligibility, recovery and concurrency / Elegibilidade, recuperação e concorrência da restauração
  * @history 2026-12-23 | 0.1.0 | Matheus Rodrigues | FEAT | Cash permissions and durable transitions / Permissões e transições persistentes de Caixa
  */
@@ -184,4 +185,27 @@ test('33.3 • legacy opening does not trigger retroactive restoration; denied m
   const denied={...r,allow:()=>false};await assert.rejects(menuStore(f.connections,denied).view(async()=>denied),status(403));assert.equal(markers(f).length,0);
   delete [...f.docs.values()][0].menuOpening;
   assert.equal((await cashStore(f.connections,owner).view(async()=>owner)).status,'open');assert.equal((await store.load()).products[0].availability,'next');assert.equal(markers(f).length,0);
+});
+
+
+// EN: QA controls must never turn a scoped failure into a global database operation.
+// PT: Controles QA nunca convertem falha delimitada em operação global de banco.
+test('33.4 • QA fault decorator scopes before and after failures and preserves other writes',async()=>{
+  const {createCashQaControls}=await import('../integration/cashQaControls.js');
+  const scope={company:'alpha',unit:'lab_'+'a'.repeat(24)},writes=[],reads=[];
+  const collection={async insertOne(doc,options){writes.push({doc:structuredClone(doc),options});return {acknowledged:true};},find(filter){reads.push(filter);return {toArray:async()=>[]};}};
+  const manager={async getDatabase(){return {databaseName:'foodmanager_test_alpha',collection:()=>collection};}};
+  assert.throws(()=>createCashQaControls(manager,{company:'alpha',unit:'real'}));
+  const qa=createCashQaControls(manager,scope);await assert.rejects(qa.connections.getDatabase('beta'));
+  const db=await qa.connections.getDatabase('alpha'),catalog=db.collection('catalogs_v1');
+  const doc={...scope,labUnit:scope.unit,record:{type:'menu_shift_restoration',id:'synthetic',changes:[]}},options={writeConcern:{w:'majority',j:true}};
+  qa.setFault('before');await assert.rejects(catalog.insertOne(doc,options),{status:503});assert.equal(writes.length,0);
+  await assert.rejects(catalog.insertOne({...doc,labUnit:'foreign'},options));assert.equal(qa.hits(),1);
+  await catalog.insertOne({...doc,record:{type:'product'}},options);assert.equal(writes.length,1);
+  qa.setFault('after');await assert.rejects(catalog.insertOne(doc,options),{status:503});assert.equal(writes.length,2);assert.deepEqual(writes[1],{doc,options});
+  qa.setFault(null);assert.equal((await catalog.insertOne(doc,options)).acknowledged,true);assert.equal(qa.hits(),2);
+  const sample=qa.sample();sample.record.id='changed';assert.equal(qa.sample().record.id,'synthetic');
+  assert.deepEqual(await qa.inspect(),{openings:[],markers:[]});assert.equal(reads.length,2);
+  assert.ok(reads.every(row=>row.company===scope.company&&row.unit===scope.unit&&row.labUnit===scope.unit));
+  const wrong=createCashQaControls({getDatabase:async()=>({databaseName:'commercial'})},scope);await assert.rejects(wrong.connections.getDatabase('alpha'));
 });
