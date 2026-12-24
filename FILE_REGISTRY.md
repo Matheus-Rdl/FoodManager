@@ -5,20 +5,47 @@
 @description EN: File registry and responsibility map / PT: Inventário de arquivos e responsabilidades
 @author ERP Company (elaboração assistida; responsável pela aprovação: Cedeck Sylvain)
 @created 2026-12-15
-@lastModified 2026-12-23
+@lastModified 2026-12-24
 @modifiedBy Matheus Rodrigues
-@version 1.3.8
+@version 1.3.11
 @status Development
 @scope Documentação do produto / Product documentation
 @erpCore Adaptable
+@history 2026-12-24 | 1.3.11 | Matheus Rodrigues | DOCS | PDV product card readability / Legibilidade dos cards do PDV
+@history 2026-12-24 | 1.3.10 | Matheus Rodrigues | DOCS | PDV attendance mode / Modo atendimento do PDV
+@history 2026-12-23 | 1.3.9 | Matheus Rodrigues | DOCS | Isolated PDV preview / Prévia isolada do PDV
 @history 2026-12-23 | 1.3.8 | Matheus Rodrigues | DOCS | Release 0.21.0 candidate and cash QA records / Candidata 0.21.0 e registros de QA do Caixa
 @history 2026-12-23 | 1.3.7 | Matheus Rodrigues | DOCS | Cash QA inventory / Inventário de QA do Caixa
 @history 2026-12-23 | 1.3.6 | Matheus Rodrigues | DOCS | Cash and menu restoration inventory / Inventário de restauração Caixa e Cardápio
 @history 2026-12-23 | 1.3.5 | Matheus Rodrigues | DOCS | Cash lint correction inventory / Inventário da correção de lint do Caixa
-@history 2026-12-23 | 1.3.4 | Matheus Rodrigues | DOCS | Integrated cash inventory / Inventário de Caixa integrado
-@history 2026-12-23 | 1.3.3 | Matheus Rodrigues | DOCS | Cash test locator correction / Correção dos seletores do teste de Caixa
-@history 2026-12-23 | 1.3.2 | Matheus Rodrigues | DOCS | Cash preview inventory / Inventário da prévia do Caixa
 -->
+
+## Atualização R47 — correção dos cards do PDV
+
+**R47 — 24/12/2026 — candidata 0.21.0, sem commit.** Após experimentar R46, Matheus aprovou visualmente o modo tela cheia e relatou nomes e preços cortados em cards longos. Autorização expressa: “Autorizo a R47 para corrigir os cards dos produtos conforme a proposta, preservando o modo tela cheia e todas as funcionalidades existentes.” A grade passa a reservar linhas independentes para código, nome (duas linhas com reticências), detalhe de bebida (uma linha com reticências), preço (sem quebra) e situação de indisponibilidade (pode crescer sem truncamento). Altura mínima de 124 px contra 92 px anteriores; a grade pode crescer para acomodar situações maiores, sem comprimir linhas. Nome integral mantido no DOM, título de ponteiro e nome acessível dos botões; lápis dos produtos disponíveis abre personalização com nome integral, lista compacta não trunca nomes. Produto indisponível segue bloqueado; contraste do texto mantido, sem liberar ações. Cards sem imagens; nenhuma mudança de modelo, sessão, preços, permissões, dependências, banco ou modo atendimento. Tablet físico chegou; teste de rede isolada após commit, exige planejamento e autorização próprios, sem expor Lab atual (loopback).
+
+**Base e QA:** 343/343 hashes brutos de R46 reconstruída verificados; HEAD confirmado anterior `600beb3155c4a5857742de8a6b43cc2f2fcdd7ec`. Preflight local exige R46 integral e HEAD original, incluindo seis arquivos R45 ainda não commitados. 18/18 testes direcionados; `npm run check` aprovado; JSX/CSS parsing aprovado. DOM estático com CSS de Caixa/PDV e 52 produtos ativos do catálogo fictício: 5 resoluções × 2 modos = 10/10 combinações; 520 inspeções de cards (repetidas, não casos únicos), preços em linha única, código/nome/detalhe/situação dentro dos cards, altura de 124 px e posição de preço uniformes na fixture. Não é execução React. Regressão frontend 332 aprovações e três erros de carregamento por React ausente (R46: 331 e mesmos três erros). Node 22.16.0 fora de 24/26; lint e integração/build bloqueados por ausência de ESLint/Vite. QA real, aceite dos cards e commit pendentes. 8 modificados, 335 preservados byte a byte, nenhum novo/excluído/movido. Escopo 34.1 exclusivamente; R44–R46 e demais pendências preservados. R37 externa ausente.
+
+---
+
+## Atualização R46 — ajuste visual da 34.1
+
+**R46 — 24/12/2026 — candidata 0.21.0, sem commit.** Matheus autorizou expressamente o ajuste de modo atendimento em tela cheia após experimentar a R45. A captura mostrou área útil reduzida e quebra de preços na lista de bebidas. Em modo `qa-pdv`, o botão Tela cheia esconde somente menu lateral, cabeçalho administrativo e controles de cenário QA; faixa compacta com data civil local, operador autenticado do Lab, perfil simulado, aviso QA, central de pedidos, status do Caixa e saída visível. Não confundir data civil com data operacional; não altera o expediente. Sem Fullscreen API, independente do F11. Estado e rascunhos mantidos durante alternância; voltar restaura shell e controles, sem remontar a simulação. Cards continuam sem imagens; lista com colunas explícitas e moeda indivisível; tablet vertical até 800 px úteis usa painel do carrinho. Não altera código comercial, permissões, dados, dependências ou lockfiles; não modifica App/shell global. A preferência de tela cheia é temporária e inicia desativada. R44/R45 continuam vigentes exceto a adição expressa deste modo e correção visual.
+
+**Base e QA:** 343/343 hashes brutos da candidata R45 reconstruída conferidos, HEAD local ainda informado `600beb3155c4a5857742de8a6b43cc2f2fcdd7ec`; captura indica execução de prévia, mas logs de aplicação, testes e Git locais da R45 ainda não foram enviados. Preflight R46 confere a árvore R45 completa, inclusive seis arquivos novos não commitados, sem aceitar alterações divergentes. 17/17 testes direcionados (16 anteriores e um estrutural novo); check Node aprovado; regressão frontend 331 aprovações e três falhas de carregamento por React ausente, mesmas da R45. JSX/CSS parsing e teste de layout CSS isolado em Chromium, cinco resoluções, aprovado; fixture DOM estática não comprova execução React nem laboratório completo. Lint e teste integrado não executados efetivamente por ausência de ESLint/Vite; Node 22.16.0 fora da faixa 24/26. A execução real dos testes de navegador ampliados, aceite visual, tablet físico e commit seguem pendentes. 8 arquivos modificados sobre R45, 335 preservados byte a byte, nenhum novo, excluído ou movido. Manter históricos e pendências R43–R45; R37 externa ausente. 34.2 não autorizada.
+
+---
+
+## Atualização R45 — estado vigente (histórico)
+
+**R45 — 23/12/2026 — candidata de 34.1, versão global 0.21.0.** R43: etapa 33 tecnicamente concluída, HEAD confirmado por Matheus `600beb3155c4a5857742de8a6b43cc2f2fcdd7ec`; 745/745 execuções locais da release, seis referências de versão e preflight anterior 337/337 aprovados. R44 adicionado ao planejamento; Matheus aprovou integralmente a rodada 8 e autorizou exclusivamente 34.1. Base reconstruída da R42 conferida por 337/337 hashes brutos do manifesto; equivalência com HEAD atual ainda depende de preflight local. R44 e histórico das decisões continuam vigentes; nenhuma autorização para 34.2, 35–37 ou produção.
+
+**Escopo:** prévia PDV em modo `qa-pdv`, loopback, AuthGate e validação de sessão sintética do Lab; reaproveita catálogo fictício (53 produtos, 4 acréscimos), apresentação do Caixa, autenticação e infraestrutura QA. Cards sem imagens, busca, lista, carrinho com lápis e snapshots, acréscimos, três modalidades, preferência simulada por dispositivo, rascunhos em memória, central fictícia, pagamento parcial/misto, troco, cenários de bloqueio, perda de resposta e expiração. Dados, numeração e pagamentos fictícios, sem cobrança, impressão, persistência comercial, APIs comerciais, armazenamento de rascunhos ou alteração do backend comercial. Caixa integrado normal preservado. Ajustes no shell restritos ao modo QA (recolher menu ao entrar e aviso antes de logout voluntário com rascunhos); ESLint e gitignore ignoram apenas a saída de build QA adicional. Sem atualização de dependências/lockfiles ou versão global. Taxas, descontos, cancelamentos/estornos comerciais, armazenamento de preferências e sincronização real permanecem fora da 34.1.
+
+**QA no ambiente disponível:** Node 22.16.0 fora da faixa suportada 24/26; 16/16 testes de PDV, sintaxe Node e parsing JSX/CSS aprovados. Regressão geral frontend 330 aprovações e 3 arquivos de teste com erro de importação por ausência de React (base original: 314 aprovações, os mesmos 3 erros). Suítes direcionadas 23/23 Caixa, 34/34 Produtos, 30/30 Produtos UI/fixtures e 6/6 Lab, com sobreposição de testes; não somar como casos únicos. Lint e builds normal/QA bloqueados pela ausência de ESLint/Vite; teste Chromium/MongoDB não chegou a executar, pois exige build. Não declarar aceite visual/responsividade, isolamento de bundle compilado ou regressão integral aprovados até validar Windows. Aplicação, teste real, aceite e commit pendentes. C01–C15 e tablet físico, limpeza do Lab, aceite de cliente e produção continuam pendentes conforme R43. R37 externa não recuperada. Próxima etapa 34.2 somente após aceite e autorização. Preservar 35–71 e prazo 04/01/2027 de risco alto. Conteúdo anterior preservado como histórico, superado apenas quanto ao estado corrente.
+
+---
+
 
 ## Atualização R42 — estado vigente
 
@@ -34,7 +61,7 @@
 
 # Inventário de arquivos e responsabilidades
 
-**ERP Company · FoodManager | Versão documental 1.3.8 | 23/12/2026**
+**ERP Company · FoodManager | Versão documental 1.3.10 | 24/12/2026**
 
 **Estado histórico — R27:** Produtos, Acréscimos, Preços e Cardápio: 31.1–32.2 commitados; aceite funcional do Cardápio e atualização das Fontes R26 confirmados pelo responsável em 22/12/2026. QA local da base 0.19.1: 814/814 execuções aprovadas, com sobreposição; frontend 364, backend 336, MongoDB 26, QA rápido 76, fixtures Lab 6, MongoDB Produtos 3 e navegador integrado 3. Lint, build e Lab aprovados; aviso de bundle 750,94 kB não bloqueante. Não somar resultados de outras revisões. 32.3 autorizado: versão do produto 0.20.0 preparada nesta entrega candidata a QA. Frontend e backend devem ser aplicados juntos. A versão 0.19.1 continua sendo a última confirmada no Git até a aplicação, validação e novo commit. Base informada `a4708b67d2aa92ac66a59085a0a4edb72e546104`; reconstrução ZIP 6bba665 + R21 + 32.1 + 32.2, hashes dos manifestos conferidos e 321 caminhos coincidentes com a cópia de trabalho. Preflight obrigatório; não equivale a conferir HEAD integral do PC. Sem consulta remota, mudança de lógica, dependências, schema, migração ou implantação.
 
@@ -48,7 +75,7 @@
 
 **R40 — 23/12/2026.** 33.3 fechada tecnicamente em `ce0551df6e448d37703db85bd38099fca9380cc5`, main e árvore limpa conforme relato local R39; QA local R38 833/833 execuções sobrepostas, 17/17 hashes positivos por relato, sintaxe/lint/build e Lab aprovados no escopo registrado. Aceite manual agrupado pendente. Matheus autorizou 33.4. Base de desenvolvimento reconstruída do ZIP integral 1f7d3d4 e incremental R38 com CRC e hashes 335+17 conferidos; equivalência integral ao novo HEAD depende de preflight local. Candidata QA 33.4: três novos cenários integrados e extensão do cenário existente de permissões, um teste de unidade do decorador de falhas, recriação HTTP e recuperação explícita da auditoria em laboratório isolado, sem alteração em `src/` comercial, frontend, versão global, dependência, lockfile, coleção, índice ou produção. 93/93 execuções direcionadas (23 Caixa, 34 Produtos, 30 UI/fixtures, 6 Lab), sintaxe aprovada em Node 22.16.0; não somar aos QA anteriores. Vite/Playwright indisponíveis nesta cópia, testes MongoDB/navegador, medição BSON, aplicação, checklist manual e commit ainda pendentes. Medir catálogos sintéticos sem gravar lotes grandes; nenhuma prova de capacidade de produção. 33.5 0.21.0 somente após homologação e autorização. Manter roadmap 34–71, R29, Equipe/28.2, demais adiamentos e prazo 04/01/2027 de risco alto. R37 externo ainda não recuperado.
 
-## 1. Inventário vigente — 337 arquivos
+## 1. Inventário vigente — 343 arquivos
 
 Lista completa dos caminhos existentes no ZIP do commit informado, incluindo documentação e recursos históricos. Os campos foram extraídos dos cabeçalhos, quando existentes, e manifestos; não constituem comprovação independente de autoria, data de criação ou commit individual. A coluna de cobertura indica localização por caminho completo ou relativo explícito no inventário anterior (não ausência absoluta de menção). 197 caminhos sem correspondência explícita foram incluídos na lista; nenhum arquivo gerado/terceiro foi editado. Arquivos sem informação permanecem sem metadados inventados. Nos arquivos alterados, versões e datas refletem a entrega R27; nos demais, a base reconstruída 6bba665 + R21 + 32.1 + 32.2. Os quatro manifestos/lockfiles JSON foram versionados pelo npm, sem alterar dependências; não inserir comentários nesses formatos. Os 321 caminhos permanecem no inventário. A versão dos manifests é a versão do pacote, não a versão individual.
 
@@ -56,16 +83,16 @@ Lista completa dos caminhos existentes no ZIP do commit informado, incluindo doc
 |---|---|---|---|---|---|---|---|
 | `.gitignore` | Regras de exclusão do Git | — | — | — | — / — | — | Incluído nesta conferência |
 | `ARCHITECTURE.md` | Arquitetura técnica e integração futura | 1.0.1 | ERP Company (elaboração assistida; responsável pela aprovação: Cedeck Sylvain) | 2026-12-15 | 2026-12-15 / ERP Company (elaboração assistida) | Documentation; Development; Documentação do produto / Product documentation; Adaptable | Incluído nesta conferência |
-| `CHANGELOG.md` | Histórico de entregas e decisões | 1.0.7 | ERP Company (elaboração assistida; responsável pela aprovação: Cedeck Sylvain) | 2026-12-15 | 2026-12-23 / Matheus Rodrigues | Documentation; Development; Documentação do produto / Product documentation; Adaptable | Candidata R42 |
+| `CHANGELOG.md` | Histórico de entregas e decisões | 1.0.10 | ERP Company (elaboração assistida; responsável pela aprovação: Cedeck Sylvain) | 2026-12-15 | 2026-12-24 / Matheus Rodrigues | Documentation; Development; Documentação do produto / Product documentation; Adaptable | Ajuste R47 |
 | `CODING_STANDARDS.md` | Padrões de código e documentação | 1.0.1 | ERP Company (elaboração assistida; responsável pela aprovação: Cedeck Sylvain) | 2026-12-15 | 2026-12-22 / Matheus Rodrigues | Documentation; Development; Documentação do produto / Product documentation; Adaptable | Já localizado |
 | `CONTRIBUTING.md` | Manual de desenvolvimento e manutenção | 1.0.0 | ERP Company (elaboração assistida; responsável pela aprovação: Cedeck Sylvain) | 2026-12-15 | 2026-12-15 / ERP Company (elaboração assistida) | Documentation; Development; Documentação do produto / Product documentation; Adaptable | Incluído nesta conferência |
-| `FILE_REGISTRY.md` | Inventário de arquivos e responsabilidades | 1.3.8 | ERP Company (elaboração assistida; responsável pela aprovação: Cedeck Sylvain) | 2026-12-15 | 2026-12-23 / Matheus Rodrigues | Documentation; Development; Documentação do produto / Product documentation; Adaptable | Candidata R42 |
+| `FILE_REGISTRY.md` | Inventário de arquivos e responsabilidades | 1.3.11 | ERP Company (elaboração assistida; responsável pela aprovação: Cedeck Sylvain) | 2026-12-15 | 2026-12-24 / Matheus Rodrigues | Documentation; Development; Documentação do produto / Product documentation; Adaptable | Ajuste R47 |
 | `FoodManager.code-workspace` | Configuração de workspace | — | — | — | — / — | — | Incluído nesta conferência |
 | `README.md` | FoodManager — guia de entrada | 1.0.3 | ERP Company (elaboração assistida; responsável pela aprovação: Cedeck Sylvain) | 2026-12-15 | 2026-12-23 / Matheus Rodrigues | Documentation; Development; Documentação do produto / Product documentation; Adaptable | Candidata R42 |
-| `ROADMAP.md` | Roadmap permanente — FoodManager | 1.0.7 | ERP Company (elaboração assistida; responsável pela aprovação: Cedeck Sylvain) | 2026-12-15 | 2026-12-23 / Matheus Rodrigues | Documentation; Development; Documentação do produto / Product documentation; Adaptable | Candidata R42 |
+| `ROADMAP.md` | Roadmap permanente — FoodManager | 1.0.10 | ERP Company (elaboração assistida; responsável pela aprovação: Cedeck Sylvain) | 2026-12-15 | 2026-12-24 / Matheus Rodrigues | Documentation; Development; Documentação do produto / Product documentation; Adaptable | Ajuste R47 |
 | `backend/.env.example` | Modelo de ambiente | — | — | — | — / — | — | Já localizado |
 | `backend/.gitignore` | Regras de exclusão do Git | — | — | — | — / — | — | Já localizado |
-| `backend/README.md` | Backend local e teste de bancos isolados | 1.19.8 | ERP Company (elaboração assistida) | 2026-12-15 | 2026-12-23 / Matheus Rodrigues | Documentation; Development; MVP; Adaptable | Candidata R42 |
+| `backend/README.md` | Backend local e teste de bancos isolados | 1.19.11 | ERP Company (elaboração assistida) | 2026-12-15 | 2026-12-24 / Matheus Rodrigues | Documentation; Development; MVP; Adaptable | Ajuste R47 |
 | `backend/integration/accountCreation.test.js` | Criação de contas, primeiro acesso e limpeza isolada. | 0.19.0-rc.1 | Matheus Rodrigues | 2026-12-18 | 2026-12-21 / ERP Company (elaboração assistida) | Tests; Development; Test; Specific | Incluído nesta conferência |
 | `backend/integration/audit.test.js` | Testes de auditoria. | 0.8.0 | Matheus Rodrigues | 2026-12-17 | 2026-12-17 / Matheus Rodrigues | Test; Development; MVP; Specific | Incluído nesta conferência |
 | `backend/integration/auth.test.js` | Verificação multiempresa com MongoDB. | 0.8.0 | Matheus Rodrigues | 2026-12-16 | 2026-12-17 / Matheus Rodrigues | Test; Development; MVP; Adaptable | Incluído nesta conferência |
@@ -73,8 +100,9 @@ Lista completa dos caminhos existentes no ZIP do commit informado, incluindo doc
 | `backend/integration/devices.test.js` | Testes do ciclo de dispositivos. | 0.8.0 | Matheus Rodrigues | 2026-12-17 | 2026-12-17 / Matheus Rodrigues | Test; Development; MVP; Specific | Incluído nesta conferência |
 | `backend/integration/grants.test.js` | Testes de autorização no MongoDB. | 0.8.2 | Matheus Rodrigues | 2026-12-17 | 2026-12-17 / Matheus Rodrigues | Test; Development; MVP; Specific | Incluído nesta conferência |
 | `backend/integration/lab27.js` | Laboratório de acesso isolado | 0.19.4 | Matheus Rodrigues | 2026-12-17 | 2026-12-23 / Matheus Rodrigues | Tests; Development; Test; Specific | Atualizado R40 |
-| `backend/integration/labQa.js` | Laboratório interativo com navegador isolado | 0.23.0 | Matheus Rodrigues | 2026-12-21 | 2026-12-23 / Matheus Rodrigues | Tests; Development; Test; Specific | Atualizado R38 |
+| `backend/integration/labQa.js` | Laboratório interativo com navegador isolado | 0.24.0 | Matheus Rodrigues | 2026-12-21 | 2026-12-23 / Matheus Rodrigues | Tests; Development; Test; Specific | Candidata R45 |
 | `backend/integration/mongodb.test.js` | Teste real de autorização no banco; somente dados sintéticos. | 0.2.0 | Matheus Rodrigues | 2026-12-16 | 2026-12-16 / Matheus Rodrigues | Test; Development; MVP; Adaptable | Incluído nesta conferência |
+| `backend/integration/pdvPreviewUi.test.js` | Verificação de navegador e laboratório isolado | 0.1.2 | Matheus Rodrigues | 2026-12-23 | 2026-12-24 / Matheus Rodrigues | Tests; Development; Test; Specific | Ajuste R47 |
 | `backend/integration/people.test.js` | Cadastro e consulta de pessoas | 0.19.1 | Matheus Rodrigues | 2026-12-18 | 2026-12-21 / Matheus Rodrigues | Tests; Development; MVP; Specific | Incluído nesta conferência |
 | `backend/integration/products.test.js` | Integração de produtos HTTP e MongoDB isolado | 0.4.0 | Matheus Rodrigues | 2026-12-21 | 2026-12-22 / Matheus Rodrigues | Tests; Development; Test; Specific | Já localizado |
 | `backend/integration/productsUi.test.js` | Integração de navegador e MongoDB real | 0.4.0 | Matheus Rodrigues | 2026-12-21 | 2026-12-22 / Matheus Rodrigues | Test; Development; Test; Specific | Já localizado |
@@ -86,7 +114,7 @@ Lista completa dos caminhos existentes no ZIP do commit informado, incluindo doc
 | `backend/integration/technical.test.js` | Testes da identidade técnica. | 0.8.1 | Matheus Rodrigues | 2026-12-17 | 2026-12-17 / Matheus Rodrigues | Test; Development; MVP; Specific | Incluído nesta conferência |
 | `backend/integration/web27.test.js` | Integração do login web | 0.12.0 | Matheus Rodrigues | 2026-12-17 | 2026-12-17 / Matheus Rodrigues | Tests; Development; Test; Specific | Incluído nesta conferência |
 | `backend/package-lock.json` | Lockfile gerado pelo npm, não editar manualmente | 0.21.0 | — | — | 2026-12-23 / Matheus Rodrigues | — | Candidata R42 |
-| `backend/package.json` | Manifesto de dependências e scripts | 0.21.0 | — | — | 2026-12-23 / Matheus Rodrigues | — | Candidata R42 |
+| `backend/package.json` | Manifesto de dependências e scripts | 0.21.0 | — | — | 2026-12-23 / Matheus Rodrigues | — | Candidata R45 |
 | `backend/src/app.js` | Compõe a aplicação Express sem abrir uma porta. | 0.12.1 | Matheus Rodrigues | 2026-12-15 | 2026-12-22 / Matheus Rodrigues | Application; Development; MVP; Specific | Já localizado |
 | `backend/src/auth/authorization.js` | Decisões por escopo. | 0.17.0 | Matheus Rodrigues | 2026-12-17 | 2026-12-23 / Matheus Rodrigues | Domain; Development; MVP; Specific | Já localizado |
 | `backend/src/auth/deviceRepository.js` | Registros de dispositivos por escopo. | 0.7.0 | Matheus Rodrigues | 2026-12-17 | 2026-12-17 / Matheus Rodrigues | Infrastructure; Development; MVP; Specific | Incluído nesta conferência |
@@ -233,15 +261,15 @@ Lista completa dos caminhos existentes no ZIP do commit informado, incluindo doc
 | `docs/validation/commit19-frontend-build.txt` | Evidência histórica, preservar original | — | — | — | — / — | — | Incluído nesta conferência |
 | `docs/validation/commit19-frontend-lint.txt` | Evidência histórica, preservar original | — | — | — | — / — | — | Incluído nesta conferência |
 | `docs/validation/commit19-frontend-tests.txt` | Evidência histórica, preservar original | — | — | — | — / — | — | Incluído nesta conferência |
-| `frontend/.gitignore` | Regras de exclusão do Git | — | — | — | 2026-12-23 / Matheus Rodrigues | — | Já localizado |
+| `frontend/.gitignore` | Regras de exclusão do Git | — | — | — | 2026-12-23 / Matheus Rodrigues | — | Candidata R45 |
 | `frontend/README.md` | Interface local e testes integrados | 1.9.3 | ERP Company (elaboração assistida) | 2026-12-18 | 2026-12-23 / Matheus Rodrigues | Documentation; Development; MVP; Adaptable | Candidata R42 |
-| `frontend/eslint.config.js` | Regras de análise estática. | 1.0.2 | Matheus Rodrigues | unknown / desconhecida | 2026-12-23 / Matheus Rodrigues | Infrastructure; Development; MVP; Adaptable | Já localizado |
+| `frontend/eslint.config.js` | Regras de análise estática. | 1.0.3 | Matheus Rodrigues | unknown / desconhecida | 2026-12-23 / Matheus Rodrigues | Infrastructure; Development; MVP; Adaptable | Candidata R45 |
 | `frontend/index.html` | Arquivo versionado; metadados não confirmados | — | — | — | — / — | — | Já localizado |
 | `frontend/package-lock.json` | Lockfile gerado pelo npm, não editar manualmente | 0.21.0 | — | — | 2026-12-23 / Matheus Rodrigues | — | Candidata R42 |
 | `frontend/package.json` | Manifesto de dependências e scripts | 0.21.0 | — | — | 2026-12-23 / Matheus Rodrigues | — | Candidata R42 |
 | `frontend/public/foodmanager.svg` | Ativo visual versionado | — | — | — | — / — | — | Incluído nesta conferência |
 | `frontend/src/App.css` | Estilos da aplicação. | 1.2.2 | Matheus Rodrigues | unknown / desconhecida | 2026-12-21 / Matheus Rodrigues | UI; Development; MVP; Specific | Já localizado |
-| `frontend/src/App.jsx` | Layout principal e navegação. | 1.2.0 | Matheus Rodrigues | unknown / desconhecida | 2026-12-16 / Matheus Rodrigues | UI; Development; MVP; Specific | Já localizado |
+| `frontend/src/App.jsx` | Layout principal e navegação. | 1.2.1 | Matheus Rodrigues | unknown / desconhecida | 2026-12-23 / Matheus Rodrigues | UI; Development; MVP; Specific | Candidata R45 |
 | `frontend/src/components/global/charts/BreakdownDonut.jsx` | Gráfico de distribuição. | unknown / desconhecida | Matheus Rodrigues | unknown / desconhecida | 2026-12-16 / Matheus Rodrigues | UI; Development; MVP; Reusable | Já localizado |
 | `frontend/src/components/global/charts/CashFlowChart.jsx` | Gráfico de fluxo de caixa. | 1.0.0 | Matheus Rodrigues | unknown / desconhecida | 2026-12-21 / Matheus Rodrigues | UI; Development; MVP; Reusable | Já localizado |
 | `frontend/src/components/global/feedback/NotFound.jsx` | Mensagem de rota inexistente. | unknown / desconhecida | Matheus Rodrigues | unknown / desconhecida | 2026-12-16 / Matheus Rodrigues | UI; Development; MVP; Reusable | Já localizado |
@@ -301,6 +329,10 @@ Lista completa dos caminhos existentes no ZIP do commit informado, incluindo doc
 | `frontend/src/features/home/components/PaymentBreakdown.jsx` | Distribuição por meio de pagamento. | unknown / desconhecida | Matheus Rodrigues | unknown / desconhecida | 2026-12-16 / Matheus Rodrigues | UI; Development; MVP; Specific | Já localizado |
 | `frontend/src/features/home/data/dashboardDemo.js` | Dados demonstrativos do painel. | 1.0.0 | Matheus Rodrigues | unknown / desconhecida | 2026-12-21 / Matheus Rodrigues | Domain; Development; MVP; Specific | Já localizado |
 | `frontend/src/features/home/pages/Home.jsx` | Painel inicial. | 1.2.1 | Matheus Rodrigues | unknown / desconhecida | 2026-12-21 / Matheus Rodrigues | UI; Development; MVP; Specific | Já localizado |
+| `frontend/src/features/pdv/PdvPresentation.jsx` | Diálogos da prévia do PDV | 0.1.0 | Matheus Rodrigues | 2026-12-23 | 2026-12-23 / Matheus Rodrigues | UI; Development; Test; Specific | Novo R45 |
+| `frontend/src/features/pdv/PdvPreview.jsx` | Prévia autenticada e isolada do PDV | 0.1.2 | Matheus Rodrigues | 2026-12-23 | 2026-12-24 / Matheus Rodrigues | UI; Development; Test; Specific | Ajuste R47 |
+| `frontend/src/features/pdv/pdv.css` | Layout responsivo da prévia PDV | 0.1.2 | Matheus Rodrigues | 2026-12-23 | 2026-12-24 / Matheus Rodrigues | UI; Development; Test; Specific | Ajuste R47 |
+| `frontend/src/features/pdv/previewModel.js` | Estado e exemplos isolados do PDV | 0.1.0 | Matheus Rodrigues | 2026-12-23 | 2026-12-23 / Matheus Rodrigues | Domain; Development; Test; Specific | Novo R45 |
 | `frontend/src/features/people/Account.jsx` | Criação, vinculação e gerenciamento de contas de acesso | 1.3.1 | Matheus Rodrigues | 2026-12-18 | 2026-12-21 / Matheus Rodrigues | UI; Development; MVP; Specific | Incluído nesta conferência |
 | `frontend/src/features/people/Editor.jsx` | Cadastro e consulta de pessoas | 1.0.0 | Matheus Rodrigues | 2026-12-18 | 2026-12-18 / Matheus Rodrigues | UI; Development; MVP; Specific | Incluído nesta conferência |
 | `frontend/src/features/people/History.jsx` | Histórico individual somente leitura | 0.19.1 | Matheus Rodrigues | 2026-12-21 | 2026-12-21 / Matheus Rodrigues | UI; Development; MVP; Specific | Incluído nesta conferência |
@@ -342,7 +374,7 @@ Lista completa dos caminhos existentes no ZIP do commit informado, incluindo doc
 | `frontend/src/layouts/components/Sidebar.jsx` | Navegação lateral. | 1.2.0 | Matheus Rodrigues | unknown / desconhecida | 2026-12-16 / Matheus Rodrigues | UI; Development; MVP; Adaptable | Já localizado |
 | `frontend/src/layouts/components/navigation.js` | Links de navegação. | 1.5.0 | Matheus Rodrigues | unknown / desconhecida | 2026-12-21 / Matheus Rodrigues | Application; Development; MVP; Adaptable | Já localizado |
 | `frontend/src/main.jsx` | Inicialização do React. | unknown / desconhecida | Matheus Rodrigues | unknown / desconhecida | 2026-12-16 / Matheus Rodrigues | Application; Development; MVP; Specific | Já localizado |
-| `frontend/src/routes/router.jsx` | Rotas da aplicação. | 1.12.0 | Matheus Rodrigues | unknown / desconhecida | 2026-12-23 / Matheus Rodrigues | Application; Development; MVP; Specific | Já localizado |
+| `frontend/src/routes/router.jsx` | Rotas da aplicação. | 1.13.0 | Matheus Rodrigues | unknown / desconhecida | 2026-12-23 / Matheus Rodrigues | Application; Development; MVP; Specific | Candidata R45 |
 | `frontend/src/theme/system.js` | Tema do Chakra. | 1.0.1 | Matheus Rodrigues | unknown / desconhecida | 2026-12-21 / Matheus Rodrigues | UI; Development; MVP; Adaptable | Já localizado |
 | `frontend/src/utils/pagination.js` | Cálculos de paginação. | unknown / desconhecida | Matheus Rodrigues | unknown / desconhecida | 2026-12-16 / Matheus Rodrigues | Domain; Development; MVP; Reusable | Já localizado |
 | `frontend/tests/access-rules.test.mjs` | Validação de acesso | 1.1.1 | Matheus Rodrigues | 2026-12-17 | 2026-12-17 / Matheus Rodrigues | Tests; Development; MVP; Specific | Incluído nesta conferência |
@@ -366,6 +398,7 @@ Lista completa dos caminhos existentes no ZIP do commit informado, incluindo doc
 | `frontend/tests/movements.test.mjs` | Testes de movimentações de contas. | unknown / desconhecida | Matheus Rodrigues | unknown / desconhecida | 2026-12-16 / Matheus Rodrigues | Test; Development; MVP; Adaptable | Já localizado |
 | `frontend/tests/navigation.test.mjs` | Testes de links de navegação. | 1.3.1 | Matheus Rodrigues | unknown / desconhecida | 2026-12-21 / Matheus Rodrigues | Test; Development; MVP; Adaptable | Já localizado |
 | `frontend/tests/obligations.test.mjs` | Testes de contas a pagar e a receber. | unknown / desconhecida | Matheus Rodrigues | unknown / desconhecida | 2026-12-16 / Matheus Rodrigues | Test; Development; MVP; Adaptable | Já localizado |
+| `frontend/tests/pdvPreview.test.mjs` | Testes de modelo e isolamento PDV | 0.1.2 | Matheus Rodrigues | 2026-12-23 | 2026-12-24 / Matheus Rodrigues | Tests; Development; Test; Specific | Ajuste R47 |
 | `frontend/tests/people.test.mjs` | Cadastro de pessoas, vínculos profissionais e ciclo de vida das contas | 1.4.0 | Matheus Rodrigues | 2026-12-18 | 2026-12-21 / ERP Company (elaboração assistida) | Tests; Development; MVP; Specific | Incluído nesta conferência |
 | `frontend/tests/productsIntegrated.test.mjs` | Contratos de produtos integrados | 0.5.0 | Matheus Rodrigues | 2026-12-21 | 2026-12-23 / Matheus Rodrigues | Test; Development; Test; Specific | Atualizado R38 |
 | `frontend/tests/productsPreview.test.mjs` | Contratos de domínio do QA visual | 0.1.1 | Matheus Rodrigues | 2026-12-21 | 2026-12-21 / Matheus Rodrigues | Test; Experimental; QA only; Specific | Já localizado |
@@ -1422,3 +1455,107 @@ Preservar as 53 pendências de identificação histórica R21 e os demais regist
 | `backend/package-lock.json` | 0.20.0 | 0.21.0 |
 | `frontend/package.json` | 0.20.0 | 0.21.0 |
 | `frontend/package-lock.json` | 0.20.0 | 0.21.0 |
+
+
+## R45 — Histórico excedente preservado
+
+### `frontend/src/routes/router.jsx`
+
+```text
+ * @history 2026-12-18 | 1.8.0 | Matheus Rodrigues | FEAT | Parameter center / Central de parâmetros
+```
+
+### `backend/integration/labQa.js`
+
+```text
+ * @history 2026-12-21 | 0.19.3 | Matheus Rodrigues | TEST | Integrated product lab / Laboratório integrado de produtos
+```
+
+### `CHANGELOG.md`
+
+```text
+@history 2026-12-15 | 1.0.1 | ERP Company | DOCS | Commit 19 status / Registro do Commit 19
+```
+
+### `ROADMAP.md`
+
+```text
+@history 2026-12-15 | 1.0.1 | ERP Company | DOCS | Commit 19 status / Registro do Commit 19
+```
+
+### `FILE_REGISTRY.md`
+
+```text
+@history 2026-12-23 | 1.3.2 | Matheus Rodrigues | DOCS | Cash preview inventory / Inventário da prévia do Caixa
+```
+
+### `backend/README.md`
+
+```text
+@history 2026-12-22 | 1.19.2 | Matheus Rodrigues | DOCS | Header history reconciliation / Conciliação do histórico do cabeçalho
+```
+
+| Arquivo | Versão anterior | Versão candidata |
+|---|---|---|
+| `frontend/src/App.jsx` | 1.2.0 | 1.2.1 |
+| `frontend/src/routes/router.jsx` | 1.12.0 | 1.13.0 |
+| `frontend/eslint.config.js` | 1.0.2 | 1.0.3 |
+| `backend/integration/labQa.js` | 0.23.0 | 0.24.0 |
+| `CHANGELOG.md` | 1.0.7 | 1.0.8 |
+| `ROADMAP.md` | 1.0.7 | 1.0.8 |
+| `FILE_REGISTRY.md` | 1.3.8 | 1.3.9 |
+| `backend/README.md` | 1.19.8 | 1.19.9 |
+| `frontend/.gitignore` | — | — |
+| `backend/package.json` | — | 0.21.0 |
+
+## R46 — Histórico excedente preservado
+
+### `CHANGELOG.md`
+
+```text
+@history 2026-12-22 | 1.0.2 | Matheus Rodrigues | DOCS | Release candidate and confirmed module acceptance / Candidata de versão e aceite confirmado do módulo
+```
+
+### `ROADMAP.md`
+
+```text
+@history 2026-12-22 | 1.0.2 | Matheus Rodrigues | DOCS | Release candidate and confirmed module acceptance / Candidata de versão e aceite confirmado do módulo
+```
+
+### `FILE_REGISTRY.md`
+
+```text
+@history 2026-12-23 | 1.3.3 | Matheus Rodrigues | DOCS | Cash test locator correction / Correção dos seletores do teste de Caixa
+```
+
+### `backend/README.md`
+
+```text
+@history 2026-12-22 | 1.19.3 | Matheus Rodrigues | DOCS | Release candidate and confirmed module acceptance / Candidata de versão e aceite confirmado do módulo
+```
+
+## R47 — Histórico excedente preservado
+
+### `CHANGELOG.md`
+
+```text
+@history 2026-12-23 | 1.0.3 | Matheus Rodrigues | DOCS | Cash preview candidate / Candidata da prévia do Caixa
+```
+
+### `ROADMAP.md`
+
+```text
+@history 2026-12-23 | 1.0.3 | Matheus Rodrigues | DOCS | Cash visual QA stage / Etapa de QA visual do Caixa
+```
+
+### `FILE_REGISTRY.md`
+
+```text
+@history 2026-12-23 | 1.3.4 | Matheus Rodrigues | DOCS | Integrated cash inventory / Inventário de Caixa integrado
+```
+
+### `backend/README.md`
+
+```text
+@history 2026-12-23 | 1.19.4 | Matheus Rodrigues | DOCS | Cash QA commands / Comandos de QA do Caixa
+```

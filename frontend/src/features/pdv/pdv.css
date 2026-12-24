@@ -1,0 +1,80 @@
+/* ERP COMPANY — FOODMANAGER
+ * @file src/features/pdv/pdv.css
+ * @module Frontend
+ * @layer UI
+ * @description EN: Responsive QA PDV layout / PT: Layout responsivo da prévia PDV
+ * @author Matheus Rodrigues
+ * @created 2026-12-23
+ * @lastModified 2026-12-24
+ * @modifiedBy Matheus Rodrigues
+ * @version 0.1.2
+ * @status Development
+ * @scope Test
+ * @erpCore Specific
+ * @history 2026-12-24 | 0.1.2 | Matheus Rodrigues | STYLE | PDV product card readability / Legibilidade dos cards do PDV
+ * @history 2026-12-24 | 0.1.1 | Matheus Rodrigues | STYLE | PDV attendance mode / Modo atendimento do PDV
+ * @history 2026-12-23 | 0.1.0 | Matheus Rodrigues | TEST | PDV visual layout / Layout visual do PDV
+ */
+.fm-content:has(>.pdv){padding:12px 18px;overflow:hidden;display:flex;flex-direction:column}
+.pdv{container-type:inline-size;display:flex;flex-direction:column;gap:9px;flex:1;min-height:0;min-width:0;overflow:hidden;color:#20332e;font-size:14px}
+.pdv h1{font-size:23px;font-weight:700;margin:0;line-height:1.1}.pdv h2{font-size:17px;font-weight:700;margin:0}.pdv h3{font-size:15px;font-weight:600}.pdv small{display:block;color:#49635d;font-size:12px;overflow-wrap:anywhere}
+.pdv button{min-height:40px;min-width:40px;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:7px 10px;background:white;border:1px solid #d9e5e1;border-radius:7px;color:#013e34;font-weight:600;line-height:1.25;cursor:pointer;white-space:normal}.pdv button:disabled{opacity:.5;cursor:not-allowed}.pdv button[aria-pressed=true],.pdv .pdv-primary{background:#013e34;color:white;border-color:#013e34}.pdv button:focus-visible,.pdv input:focus-visible,.pdv select:focus-visible,.pdv textarea:focus-visible{outline:2px solid #086b59;outline-offset:2px}
+.pdv input:not([type=checkbox]),.pdv select,.pdv textarea{display:block;width:100%;min-width:0;min-height:40px;border:1px solid #d9e5e1;border-radius:7px;background:white;padding:8px;color:#20332e}.pdv textarea{min-height:65px;resize:vertical}.pdv label{display:grid;gap:4px;font-size:12px;color:#49635d}.pdv .pdv-check{display:flex;align-items:center;gap:8px;min-height:34px}.pdv input[type=checkbox]{width:18px;height:18px;accent-color:#013e34}
+.pdv-header{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-shrink:0}.pdv-actions,.pdv-choices,.pdv-step{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.pdv-choices button{flex:1}.pdv-split{display:flex;justify-content:space-between;align-items:center;gap:8px;min-width:0;flex-wrap:wrap}.pdv-split strong{overflow-wrap:anywhere}.pdv-step{flex-wrap:nowrap}.pdv-step button{min-width:42px;padding:6px}.pdv-lab{border:1px dashed #98b5aa;border-radius:7px;padding:5px 9px;flex-shrink:0;font-size:11px;background:#f6faf8;max-height:26dvh;overflow:auto}.pdv-lab summary{cursor:pointer;color:#49635d}.pdv-controls{display:flex;gap:8px;align-items:end;flex-wrap:wrap;padding:8px 0}.pdv-controls label{flex:1 1 130px}.pdv-notice,.pdv-warning{margin:0;padding:7px 10px;background:#fff3e5;border:1px solid #e8cfab;border-radius:7px;font-size:12px;flex-shrink:0}.pdv-error{color:#a23c36!important;font-size:12px}.pdv-tabs{display:flex;align-items:center;gap:6px;overflow-x:auto;flex-shrink:0;padding:2px 0}.pdv-tabs button{flex-shrink:0;max-width:240px;overflow-wrap:anywhere;font-size:12px}.pdv-columns{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(310px,1fr);gap:10px;flex:1;min-height:0;overflow:hidden}.pdv-card{display:flex;flex-direction:column;min-width:0;min-height:0;border:1px solid #d9e5e1;background:white;border-radius:10px;overflow:hidden}.pdv-catalog-head,.pdv-cart-head{display:grid;gap:7px;padding:10px;flex-shrink:0;border-bottom:1px solid #e9efec}.pdv-search{display:flex!important;align-items:center;gap:7px!important}.pdv-search input{flex:1}.pdv-filters{display:flex;gap:7px}.pdv-filters label{flex:1}.pdv-products{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,135px),1fr));align-content:start;gap:8px;padding:10px;overflow:auto;min-height:0;flex:1}.pdv-product{position:relative;min-width:0;border:1px solid #d9e5e1;border-radius:7px;display:flex;align-items:flex-start;min-height:92px;overflow:hidden}.pdv .pdv-product-add{border:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;text-align:left;gap:5px;min-width:0;flex:1;padding:10px 5px 10px 10px;align-self:stretch;overflow-wrap:anywhere}.pdv-product-add strong{font-size:13px;font-weight:600;overflow-wrap:anywhere}.pdv-product-add span{margin-top:auto;font-weight:700;color:#013e34}.pdv .pdv-icon{border:0;padding:5px;min-width:40px;min-height:40px}.pdv-unavailable{background:#f3f5f4}.pdv-unavailable button{background:transparent}.pdv-list{display:flex;flex-direction:column}.pdv-list .pdv-product{min-height:48px;flex-shrink:0}.pdv-list .pdv-product-add{display:grid;grid-template-columns:38px minmax(0,1fr) auto;align-items:center;gap:7px}.pdv-list .pdv-product-add span{margin:0}.pdv-cart-scroll{min-height:0;flex:1;overflow:auto;padding:10px;display:flex;flex-direction:column;gap:10px}.pdv-line{padding:8px 0;border-bottom:1px solid #e9efec;display:grid;gap:4px}.pdv-line .pdv-step{justify-content:flex-start}.pdv-cart-foot{padding:9px;display:grid;gap:5px;border-top:1px solid #d9e5e1;flex-shrink:0}.pdv-cart-foot .pdv-split button{font-size:11px;padding:5px;min-height:34px}.pdv-total{display:flex;align-items:center;justify-content:space-between;gap:8px}.pdv-total strong{font-size:23px;font-variant-numeric:tabular-nums;color:#013e34}.pdv-delivery{display:grid;gap:6px}.pdv-empty{color:#49635d;font-size:13px}.pdv .pdv-cart-trigger,.pdv .pdv-mobile-close{display:none}.pdv .fc-dialog .pdv-choices{display:grid;grid-template-columns:1fr 1fr}.pdv .fc-dialog .pdv-actions button{flex:1}
+@container(max-width:800px){.pdv-columns{grid-template-columns:minmax(0,1fr)}.pdv-cart{display:none}.pdv-cart.pdv-cart-open{display:flex;position:absolute;inset:0;z-index:5}.pdv-columns{position:relative}.pdv .pdv-cart-trigger,.pdv .pdv-mobile-close{display:flex}.pdv-header h1{font-size:19px}.pdv-header .pdv-actions{justify-content:flex-end}.pdv-header .pdv-actions button{font-size:11px;min-height:36px}.pdv-cart-scroll{flex:1}.pdv-products{grid-template-columns:repeat(auto-fill,minmax(min(100%,140px),1fr))}.pdv-lab{max-height:20dvh}}
+@container(max-width:360px){.pdv-header{align-items:start}.pdv-header .pdv-actions{flex-direction:column;align-items:stretch}.pdv-products{grid-template-columns:1fr}.pdv-cart-foot .pdv-split{gap:3px}.pdv-cart-foot .pdv-split button{min-height:30px}.pdv-catalog-head,.pdv-cart-head{padding:6px}.pdv-list .pdv-product-add{grid-template-columns:30px minmax(0,1fr)}.pdv-header small{font-size:10px}}
+
+.pdv button[aria-pressed=true]:hover:not(:disabled),.pdv .pdv-primary:hover:not(:disabled){background:#086b59;color:white;border-color:#086b59}
+.pdv .pdv-primary:disabled{background:#e1ebe6;color:#49635d;border-color:#d9e5e1;opacity:1}
+.pdv .fc-dialog{max-height:calc(100dvh - 24px)}
+@container(max-width:800px){.pdv-cart.pdv-cart-open{overflow:auto}.pdv-cart.pdv-cart-open .pdv-cart-scroll{min-height:86px}.pdv-cart.pdv-cart-open .pdv-cart-foot{position:sticky;bottom:0;background:#fff}}
+
+/* EN: Expand only the mounted QA preview; keep the shell mounted for restoration.
+ * PT: Expandir somente a prévia QA montada; preservar o shell para restaurar o layout. */
+.fm-shell:has(> .fm-workspace > .fm-content > .pdv-attendance) > .fm-sidebar,
+.fm-shell:has(> .fm-workspace > .fm-content > .pdv-attendance) > .fm-mobile-overlay,
+.fm-shell:has(> .fm-workspace > .fm-content > .pdv-attendance) > .fm-workspace > .fm-header {display:none}
+.fm-content:has(> .pdv-attendance){padding:6px 8px;min-height:0}
+.pdv-attendance{gap:6px}
+.pdv-attendance .pdv-lab{display:none}
+.pdv-attendance .pdv-header{gap:6px;min-height:38px;flex-wrap:wrap}
+.pdv-attendance-context{min-width:0;flex:1 1 150px}
+.pdv-attendance .pdv-header .pdv-actions{flex-wrap:wrap;justify-content:flex-end}
+.pdv-attendance .pdv-header .pdv-actions button{min-height:38px;font-size:12px}
+.pdv-attendance .pdv-catalog-head,.pdv-attendance .pdv-cart-head{padding:8px;gap:5px}
+.pdv-attendance .pdv-cart-foot{padding:7px;gap:4px}
+/* EN: Keep currency together and assign explicit list columns, including beverages.
+ * PT: Manter moeda unida e posicionar colunas explícitas da lista, inclusive bebidas. */
+.pdv-product-price{white-space:nowrap;overflow-wrap:normal;font-variant-numeric:tabular-nums}
+.pdv-list .pdv-product-add{grid-template-columns:40px minmax(0,1fr) minmax(0,1fr) max-content}
+.pdv-list .pdv-product-code{grid-column:1;grid-row:1}
+.pdv-list .pdv-product-add strong{grid-column:2;grid-row:1}
+.pdv-list .pdv-product-detail{grid-column:3;grid-row:1}
+.pdv-list .pdv-product-price{grid-column:4;grid-row:1;justify-self:end}
+.pdv-list .pdv-product-add .pdv-error{grid-column:2/-1;grid-row:2}
+@container(max-width:800px){
+  .pdv-list .pdv-product-add{grid-template-columns:34px minmax(0,1fr) max-content}
+  .pdv-list .pdv-product-price{grid-column:3;grid-row:1}
+  .pdv-list .pdv-product-detail{grid-column:2/-1;grid-row:2}
+  .pdv-list .pdv-product-add .pdv-error{grid-column:2/-1;grid-row:3}
+  .pdv-attendance .pdv-header .pdv-actions{flex-direction:row;align-items:center;justify-content:flex-start}
+}
+@container(max-width:360px){
+  .pdv-list .pdv-product-add{grid-template-columns:30px minmax(0,1fr)}
+  .pdv-list .pdv-product-price{grid-column:2;grid-row:2;justify-self:start}
+  .pdv-list .pdv-product-detail{grid-column:2;grid-row:3}
+  .pdv-list .pdv-product-add .pdv-error{grid-column:2;grid-row:4}
+  .pdv-attendance .pdv-header .pdv-actions button{font-size:11px;padding:5px;min-height:36px}
+}
+
+/* EN: Reserve separate rows so long names never push prices or status outside the card.
+ * PT: Reservar linhas independentes para nomes longos não cortarem preço ou situação. */
+.pdv-products:not(.pdv-list){grid-auto-rows:minmax(124px,max-content)}
+.pdv-products:not(.pdv-list) .pdv-product{min-height:124px}
+.pdv-products:not(.pdv-list) .pdv-product-add{display:grid;grid-template-rows:15px 32px 14px 18px minmax(14px,auto);align-content:start;align-items:start;gap:2px;padding:8px 5px 8px 9px;line-height:16px;min-width:0}
+.pdv-products:not(.pdv-list) .pdv-product-code{grid-row:1;line-height:15px}
+.pdv-products:not(.pdv-list) .pdv-product-name{grid-row:2;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:16px;max-height:32px;overflow:hidden;min-width:0;overflow-wrap:anywhere}
+.pdv-products:not(.pdv-list) .pdv-product-detail{grid-row:3;display:block;line-height:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.pdv-products:not(.pdv-list) .pdv-product-price{grid-row:4;line-height:18px;margin:0}
+.pdv-products:not(.pdv-list) .pdv-product-add .pdv-error{grid-row:5;line-height:14px;overflow-wrap:anywhere}
+.pdv-products:not(.pdv-list) .pdv-unavailable .pdv-product-add:disabled{opacity:1;color:#49635d}

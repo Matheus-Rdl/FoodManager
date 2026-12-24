@@ -6,12 +6,13 @@
  *              PT: Layout principal e navegação.
  * @author Matheus Rodrigues
  * @created unknown / desconhecida
- * @lastModified 2026-12-16
+ * @lastModified 2026-12-23
  * @modifiedBy Matheus Rodrigues
- * @version 1.2.0
+ * @version 1.2.1
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-23 | 1.2.1 | Matheus Rodrigues | TEST | Isolated PDV preview / Prévia isolada do PDV
  * @history 2026-12-17 | 1.2.0 | Matheus Rodrigues | FEAT | Scoped navigation / Rotas e menus por acesso
  * @history 2026-12-16 | unknown | Matheus Rodrigues | CHORE |
  *          Identify code owner / Identificar responsável pelo código
@@ -31,6 +32,9 @@ function App({ operator, onExit, checking, restricted }) {
   const navigate = useNavigate()
   const matches = useMatches()
   const active = matches.at(-1)?.handle?.active ?? ''
+  // EN: Scope preview navigation behavior to the explicit local QA build.
+  // PT: Limitar comportamento da navegação da prévia ao build QA local explícito.
+  const pdvLab = import.meta.env.MODE === 'qa-pdv' && window.location.hostname === '127.0.0.1' && active === 'sales'
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false)
   const menuTrigger = useRef(null)
 
@@ -48,11 +52,11 @@ function App({ operator, onExit, checking, restricted }) {
 
   return (
     <div className="fm-shell">
-      <NavBar active={active} onNavigate={handleNavigate} isMobileOpen={isMobileNavOpen} onMobileClose={closeMobileNav} />
+      <NavBar key={pdvLab ? 'pdv-qa' : 'normal'} active={active} onNavigate={handleNavigate} isMobileOpen={isMobileNavOpen} onMobileClose={closeMobileNav} />
       <div className="fm-workspace" inert={isMobileNavOpen}>
         <Header
           operator={operator}
-          onExit={onExit}
+          onExit={pdvLab ? (...args) => { if (window.dispatchEvent(new Event('fm-pdv-qa-exit', { cancelable: true }))) return onExit(...args) } : onExit}
           menuTriggerRef={menuTrigger}
           isMobileNavOpen={isMobileNavOpen}
           onOpenMobileNav={() => setIsMobileNavOpen(true)}
