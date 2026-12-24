@@ -7,18 +7,42 @@
 @created 2026-12-15
 @lastModified 2026-12-24
 @modifiedBy Matheus Rodrigues
-@version 1.0.24
+@version 1.0.26
 @status Development
 @scope Documentação do produto / Product documentation
 @erpCore Adaptable
+@history 2026-12-24 | 1.0.26 | Matheus Rodrigues | DOCS | Focused QA and integrated locator correction / QA direcionado e correção do seletor integrado
+@history 2026-12-24 | 1.0.25 | Matheus Rodrigues | DOCS | Read-only PDV integration and QA / Integração do PDV em leitura e QA
 @history 2026-12-24 | 1.0.24 | Matheus Rodrigues | DOCS | Stable accessible notes selectors and fullscreen completion / Seletores acessíveis de observações e conclusão da tela cheia
 @history 2026-12-24 | 1.0.23 | Matheus Rodrigues | DOCS | Scoped catalog selectors and exact delegation assertions / Seletores de catálogo com escopo e verificação exata da delegação
 @history 2026-12-24 | 1.0.22 | Matheus Rodrigues | DOCS | Checkout preview refinements and collapsible extras / Refinamentos do recebimento e acréscimos recolhíveis
 @history 2026-12-24 | 1.0.21 | Matheus Rodrigues | DOCS | Shared desktop catalog and compact side cart / Catálogo compartilhado e carrinho lateral compacto
 @history 2026-12-24 | 1.0.20 | Matheus Rodrigues | DOCS | Native fullscreen with internal fallback / Tela cheia nativa com alternativa interna
-@history 2026-12-24 | 1.0.19 | Matheus Rodrigues | DOCS | Stable contextual filter and split-screen alignment / Filtro contextual estável e alinhamento em tela dividida
-@history 2026-12-24 | 1.0.18 | Matheus Rodrigues | DOCS | Compact responsive toolbar and interaction contrast / Barra compacta responsiva e contraste de interação
 -->
+
+## Atualização R66 — Correção direcionada do QA
+
+**24/12/2026 — R66 (candidata de correção de QA, 0.21.0).** R65 aplicada e avaliação visual inicial positiva. Logs Windows R65: frontend 444/444; backend 354/354; PDV integrado 0/1; tablet direcionado 54/54; tablet navegador 1/1; prévia autenticada 3/3; Caixa integrado 7/7; MongoDB 26/26; Produtos/Cardápio 3/3. Total 892/893 execuções (há sobreposição); ESLint e builds aprovados. Sintaxe local R65 não confirmável pelo início truncado do log backend. Falha em `pdvIntegratedUi.test.js:37`: timeout ao localizar Carne QA. O seletor interno `has` incluía a região ancestral do catálogo, embora seja relativo a cada artigo. Corrigido para seletor relativo, mantendo identificação exata, unicidade, preços (normalização apenas de espaços), disponibilidade, ausência de botões comerciais, permissões, atualização, responsividade e reconexão. Acrescentada confirmação de recuperação do produto persistido após 403 e offline. Nenhum código funcional, permissão, banco, dependência ou layout alterado.
+
+**QA direcionado:** Matheus autorizou R66 e priorização de testes conforme impacto: reutilizar resultados aprovados apenas quando a implementação e as verificações relacionadas permanecem válidas; manter cobertura crítica, reservar regressão ampla para releases e mudanças transversais. Reexecutar somente `npm run test:pdv:integrated:mongodb` no backend, em laboratório. R65 892/893 continua sendo o último resultado local até a reexecução. Não inferir aceite integral B01–B13, commit ou produção. HEAD anterior `c43e158`; R65/R66 sem commit confirmado. Pendências R63/R64, inclusive R37 documental, preservadas. Próximo: validar R66, conferir Git, homologar critérios de aceite restantes, consolidar etapa 34.2; etapa 35, 36, 37 e release 0.22.0; demais etapas 38–71 preservadas.
+
+**QA de engenharia R66:** base R65 359/359 hashes e ZIP conferidos; `node --check` do teste alterado aprovado; frontend `node --test tests/pdvIntegrated.test.mjs tests/cashIntegrated.test.mjs` 15/15; reprodução em Chromium via Playwright Python com HTML isolado aprovou seletor antigo (0), corrigido (1), nome exato, espaços no preço, mudança de estado, retirada e remontagem do card. Não equivale a React/MongoDB reais. Tentativa do teste Node bloqueada por `ERR_MODULE_NOT_FOUND` do Playwright; Node 22.16.0 fora da faixa aprovada. Aplicador PowerShell não executado neste ambiente. Sem nova execução de suítes não afetadas.
+
+---
+
+
+## Atualização R65 — PDV integrado somente leitura (candidata)
+
+**24/12/2026 · candidata 0.21.0.** R63 adicionada às Fontes; R64 aprovado e implementação R65 autorizada após gate local. HEAD confirmado `c43e1581252e7c99be7881dc1d108d850b6e0f13`, árvore limpa, 352/352 caminhos e hashes equivalentes (132 exatos, 220 LF/CRLF), nenhuma divergência. Base de engenharia conferida novamente com manifesto R62. QA anterior 34.1: 880/880 execuções consolidadas R60–R62, não é QA da integração R65.
+
+**Escopo:** rota `/vendas` preservada, único controlador de Caixa existente; projeção operacional GET `/api/v1/products/menu` após Caixa aberto, verificação de sessão/empresa/unidade/operador, sem autoridade implícita. Catálogo compartilhado, filtros e agrupamento pelo tipo declarado, preço em centavos, disponibilidade real, extras em leitura; modo atendimento e painel responsivo. Nenhuma inclusão de item, pedido, número oficial, recebimento, impressão, nova API, nova permissão, backend comercial, schema, dependência ou versão global alterados. Preservar recuperação idempotente do Caixa/Cardápio já existente, que pode gravar marcadores em consultas; leituras não constituem transação conjunta. Prévia QA continua isolada.
+
+**QA de engenharia:** Node 22.16.0 (fora da faixa local aprovada 24/26); 54/54 testes tablet/prévia, 15/15 contratos da integração/Caixa (9 novos e 6 existentes), `npm run check` aprovado, parser TypeScript de 9 JSX sem erros de sintaxe. Frontend 374 aprovados e 3 arquivos de teste não carregados por React ausente; backend 258 aprovados e 4 arquivos não carregados por Express/MongoDB ausentes. Totais locais não equivalem às suítes Windows completas. Lint e build bloqueados por executáveis ausentes; novo teste Playwright/MongoDB bloqueado na importação. Nenhum E2E ou build completo R65 comprovado. Primeira regressão direcionada anterior 45/57, ajustada para novos caminhos de componentes; 57/57 em segunda execução. Preservar logs, incluindo falha do comando auxiliar de parser por exitCode booleano corrigida na nova execução. Aplicador PowerShell não executado aqui. B01–B13 aguardam homologação integral. Commit, produção e aplicação local não realizados.
+
+**Continuidade:** rodar `npm run test:pdv:integrated:mongodb` em backend e demais regressões, depois `npm run lab:qa:cash:integrated` para conferir catálogo persistido sintético. Sem commit até aceite. Etapa 35 (cálculos autoritativos), 36 (pedidos), 37 (pagamentos), release 0.22.0, 38–71 preservadas. Meta 04/01/2027, risco alto. R37 documental e demais pendências R63 permanecem. Não reabrir revisão geral de layout agora.
+
+---
+
 
 ## Atualização R62 — estabilização dos testes de navegador 34.1
 

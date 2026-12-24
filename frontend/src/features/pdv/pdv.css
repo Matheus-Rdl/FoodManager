@@ -2,22 +2,22 @@
  * @file src/features/pdv/pdv.css
  * @module Frontend
  * @layer UI
- * @description EN: Responsive QA PDV layout / PT: Layout responsivo da prévia PDV
+ * @description EN: Shared responsive PDV layout / PT: Layout responsivo compartilhado do PDV
  * @author Matheus Rodrigues
  * @created 2026-12-23
  * @lastModified 2026-12-24
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.12
+ * @version 0.1.13
  * @status Development
- * @scope Test
+ * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-24 | 0.1.13 | Matheus Rodrigues | STYLE | Integrated read-only responsive layout / Layout responsivo integrado somente leitura
  * @history 2026-12-24 | 0.1.12 | Matheus Rodrigues | STYLE | Checkout preview refinements and collapsible extras / Refinamentos do recebimento e acréscimos recolhíveis
  * @history 2026-12-24 | 0.1.11 | Matheus Rodrigues | STYLE | Shared desktop catalog and compact side cart / Catálogo compartilhado e carrinho lateral compacto
  * @history 2026-12-24 | 0.1.10 | Matheus Rodrigues | STYLE | Stable contextual filter and split-screen alignment / Filtro contextual estável e alinhamento em tela dividida
  * @history 2026-12-24 | 0.1.9 | Matheus Rodrigues | STYLE | Compact responsive toolbar and interaction contrast / Barra compacta responsiva e contraste de interação
  * @history 2026-12-24 | 0.1.8 | Matheus Rodrigues | STYLE | Compact drafts, collapsible groups and tablet contrast / Rascunhos compactos, grupos recolhíveis e contraste do tablet
  * @history 2026-12-24 | 0.1.7 | Matheus Rodrigues | STYLE | Grouped tablet catalog and contextual filters / Catálogo agrupado e filtros contextuais do tablet
- * @history 2026-12-24 | 0.1.6 | Matheus Rodrigues | STYLE | Tablet catalog scrolling and compact search / Rolagem do catálogo e pesquisa compacta
  */
 .fm-content:has(>.pdv){padding:12px 18px;overflow:hidden;display:flex;flex-direction:column}
 .pdv{container-type:inline-size;container-name:pdv-layout;display:flex;flex-direction:column;gap:9px;flex:1;min-height:0;min-width:0;overflow:hidden;color:#20332e;font-size:14px}
@@ -354,3 +354,21 @@
 .pdv .pdv-extras>summary:focus-visible{outline:2px solid #086b59;outline-offset:2px}
 .pdv .pdv-extras>summary small{display:inline;margin-left:6px;font-weight:400}
 .pdv .pdv-extras-list{display:grid;gap:8px;padding:8px 10px;border-top:1px solid #d9e5e1}
+
+/* EN: Passive operational cards and compact status; no commercial interaction.
+ * PT: Cards operacionais passivos e estado compacto; sem interação comercial. */
+.pdv-integrated .pdv-product-add:not(button){cursor:default;background:transparent;color:var(--pdv-ink)}
+.pdv-integrated .pdv-product-add:not(button):hover{background:transparent;color:var(--pdv-ink)}
+.pdv-integrated .pdv-product-status{grid-row:5;color:#17603d;font-size:11px}
+.pdv-integrated .pdv-list .pdv-product-status{grid-column:2/-1;grid-row:auto}
+.pdv-integrated .pdv-integrated-notice{flex-shrink:0;padding:4px 6px}
+.pdv-integrated .pdv-integrated-notice button{min-height:36px;font-size:12px}
+.pdv-integrated .pdv-integrated-empty{padding:12px;gap:8px}
+.pdv-integrated-extras{padding:8px 10px;margin:8px 10px;background:white;border:1px solid #d9e5e1;border-radius:7px;overflow-wrap:anywhere}
+.pdv-integrated-extras summary{cursor:pointer;color:#013e34;font-weight:600}
+.pdv-integrated-extras ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
+.pdv-integrated-extras li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px;border-top:1px solid #d9e5e1;padding:5px 0}
+.pdv-integrated-extras li small{grid-column:1/-1}
+.pdv-integrated .pdv-cart-trigger{flex-shrink:0;min-height:44px}
+.pdv-integrated .pdv-header small{overflow-wrap:anywhere}
+@container pdv-layout (max-width:800px){.pdv-integrated .pdv-cart-trigger:not([hidden]){display:flex}.pdv-integrated .pdv-header{flex-wrap:wrap}.pdv-integrated .pdv-header .pdv-actions{justify-content:flex-start}}

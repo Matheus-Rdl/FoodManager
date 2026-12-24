@@ -7,16 +7,18 @@
  * @created 2026-12-23
  * @lastModified 2026-12-24
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.2
+ * @version 0.1.3
  * @status Development
  * @scope Test
  * @erpCore Specific
+ * @history 2026-12-24 | 0.1.3 | Matheus Rodrigues | REFAC | Reuse neutral catalog grouping / Reusar agrupamento neutro de catálogo
  * @history 2026-12-24 | 0.1.2 | Matheus Rodrigues | FEAT | Grouped tablet catalog and contextual filters / Catálogo agrupado e filtros contextuais do tablet
  * @history 2026-12-24 | 0.1.1 | Matheus Rodrigues | TEST | Isolated tablet visual lab / Laboratório visual isolado do tablet
  * @history 2026-12-23 | 0.1.0 | Matheus Rodrigues | TEST | PDV preview state / Estado da prévia PDV
  */
 import {initialPreview as catalog} from '../products/previewModel.js'
-import {normalized,codeLabel} from '../products/productDisplay.js'
+import {available} from './catalogModel.js'
+export {filterProducts,groupProducts,available} from './catalogModel.js'
 export {money,statusText,codeLabel} from '../products/productDisplay.js'
 // EN: All values and identifiers below are synthetic, not a server contract.
 // PT: Todos os valores e identificadores abaixo são fictícios, não um contrato do servidor.
@@ -29,7 +31,6 @@ const permitted=(s,mode)=>rights(s.role).operate&&(mode!=='delivery'||rights(s.r
 const draft=(s,id)=>({id,mode:permitted(s,s.preferences[s.device])?s.preferences[s.device]:'salao',customer:{name:'',phone:'',address:'',number:'',district:'',complement:'',reference:''},note:'',lines:[]})
 export function initialState(device='computer'){const c=catalog();c.extras[3].availability='manual';const s={...c,role:'owner',device:device==='tablet'?'tablet':'computer',preferences:{computer:'salao',tablet:'delivery'},scenario:'open',active:1,nextDraft:2,nextLine:1,nextOrder:1,drafts:[],orders:[],notice:'',unknown:null};return {...s,drafts:[draft(s,1)]}}
 export const current=s=>s.drafts.find(d=>d.id===s.active)
-export const available=p=>!!p?.active&&p.availability==='available'
 export const unit=line=>line.price+line.extras.reduce((sum,x)=>sum+x.price*x.qty,0)
 export const total=d=>d.lines.reduce((sum,l)=>sum+unit(l)*l.qty,0)
 export const count=d=>d.lines.reduce((sum,l)=>sum+l.qty,0)
@@ -38,29 +39,6 @@ export const canOperate=s=>rights(s.role).operate&&['open','uncertain','paymentU
 export const badLine=(s,l)=>!available(s.products.find(p=>p.id===l.productId))||l.extras.some(e=>!available(s.extras.find(x=>x.id===e.id)))
 export const canConfirm=s=>{const d=current(s);return canOperate(s)&&!!d?.lines.length&&permitted(s,d.mode)&&!d.lines.some(l=>badLine(s,l))&&(d.mode!=='delivery'||['name','phone','address','number','district'].every(k=>d.customer[k].trim()))}
 export const visibleOrders=s=>rights(s.role).operate&&!['expired','offline'].includes(s.scenario)?s.orders.filter(o=>permitted(s,o.mode)):[]
-export function filterProducts(products,{query='',category='',detail='',sort='name'}={}){const q=normalized(query);return products.filter(p=>p.active&&(!category||p.category===category)&&(!detail||[p.filling,p.brand].includes(detail))&&(!q||normalized([p.name,codeLabel(p.code),p.category,p.filling,p.brand,p.flavor,p.volume].join(' ')).includes(q))).sort((a,b)=>sort==='code'?a.code-b.code:a.name.localeCompare(b.name,'pt-BR')||a.code-b.code)}
-// EN: Group filtered rows by registered category and primary filling/brand, without copying products or changing their codes.
-// PT: Agrupa resultados por categoria cadastrada e recheio principal/marca, sem duplicar produtos ou alterar códigos.
-export function groupProducts(rows, catalog=rows){
-  const categoryOf=p=>p.category||''
-  const detailOf=p=>p.category==='Bebidas'||p.brand?{kind:'brand',value:p.brand||''}:{kind:'filling',value:p.filling||''}
-  const detailKey=p=>{const {kind,value}=detailOf(p);return JSON.stringify([kind,value])}
-  const ranks=new Map()
-  for(const p of catalog){if(!p.active)continue;const key=JSON.stringify([categoryOf(p),detailKey(p)]);ranks.set(key,Math.min(ranks.get(key)??Infinity,p.code))}
-  const categories=new Map()
-  for(const p of rows){
-    if(!p.active)continue
-    const category=categoryOf(p),key=detailKey(p),{kind,value}=detailOf(p)
-    if(!categories.has(category))categories.set(category,{key:category,label:category||'Sem categoria',details:new Map()})
-    const group=categories.get(category)
-    if(!group.details.has(key))group.details.set(key,{key,label:value||(kind==='brand'?'Sem marca informada':'Sem recheio informado'),rows:[],rank:ranks.get(JSON.stringify([category,key]))??p.code})
-    group.details.get(key).rows.push(p)
-  }
-  const known=['Salgados','Doces','Bebidas']
-  const priority=key=>{const i=known.indexOf(key);return i===-1?known.length:i}
-  const byName=(a,b)=>a.name.localeCompare(b.name,'pt-BR')||a.code-b.code
-  return [...categories.values()].sort((a,b)=>priority(a.key)-priority(b.key)||a.label.localeCompare(b.label,'pt-BR')).map(g=>({key:g.key,label:g.label,details:[...g.details.values()].sort((a,b)=>a.rank-b.rank||a.label.localeCompare(b.label,'pt-BR')).map(({key,label,rows})=>({key,label,rows:rows.sort(byName)}))}))
-}
 export function parseCents(value){const v=String(value).trim();if(!/^\d{1,7}(?:[,.]\d{1,2})?$/.test(v))return null;const [a,b='']=v.replace(',','.').split('.');return Number(a)*100+Number(b.padEnd(2,'0'))}
 const validQty=n=>Number.isSafeInteger(n)&&n>0&&n<=999 // EN: QA bound only. PT: Limite apenas da demonstração.
 const text=v=>String(v??'').trim().slice(0,500)

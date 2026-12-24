@@ -7,10 +7,11 @@
  * @created 2026-12-23
  * @lastModified 2026-12-24
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.3
+ * @version 0.1.4
  * @status Development
  * @scope Test
  * @erpCore Specific
+ * @history 2026-12-24 | 0.1.4 | Matheus Rodrigues | TEST | Preserve shared catalog assertions / Preservar verificações do catálogo compartilhado
  * @history 2026-12-24 | 0.1.3 | Matheus Rodrigues | TEST | Checkout preview refinements and collapsible extras / Refinamentos do recebimento e acréscimos recolhíveis
  * @history 2026-12-24 | 0.1.2 | Matheus Rodrigues | TEST | PDV product card readability / Legibilidade dos cards do PDV
  * @history 2026-12-24 | 0.1.1 | Matheus Rodrigues | TEST | PDV attendance mode / Modo atendimento do PDV
@@ -44,7 +45,7 @@ test('34.1 • compile guard, session guard, lab-only commands and no commercial
 test('34.1 R46 • attendance mode stays local to the mounted QA preview and preserves the simulation state',()=>{const src=p=>readFileSync(new URL(p,import.meta.url),'utf8');const jsx=src('../src/features/pdv/PdvPreview.jsx'),css=src('../src/features/pdv/pdv.css');assert.match(jsx,/\[attendance,setAttendance\]=useState\(false\)/);assert.match(jsx,/setAttendance\(v=>!v\)/);assert.match(jsx,/Sair da tela cheia/);assert.match(jsx,/Simulação QA/);assert.match(jsx,/Simulation operator=\{access.operator\}/);assert.match(css,/\.fm-shell:has\(> \.fm-workspace > \.fm-content > \.pdv-attendance\)/);assert.match(css,/\.pdv-attendance \.pdv-lab\{display:none\}/);assert.doesNotMatch(jsx,/requestFullscreen|localStorage|sessionStorage/);assert.match(css,/\.pdv-product-price\{white-space:nowrap/);assert.match(css,/\.pdv-list \.pdv-product-price\{grid-column:4/);})
 
 
-test('34.1 R47 • cards reserve price and status rows, clamp names only in cards and preserve full labels',()=>{const src=p=>readFileSync(new URL(p,import.meta.url),'utf8');const jsx=src('../src/features/pdv/PdvPreview.jsx'),css=src('../src/features/pdv/pdv.css');assert.match(jsx,/className="pdv-product-name" title=\{p.name\}/);assert.match(jsx,/aria-label=\{'Adicionar '\+p.name\}/);assert.match(jsx,/className="pdv-product-detail" title=/);assert.match(css,/\.pdv-products:not\(\.pdv-list\)\{grid-auto-rows:minmax\(124px,max-content\)\}/);assert.match(css,/\.pdv-products:not\(\.pdv-list\) \.pdv-product-name\{[^}]*-webkit-line-clamp:2/);assert.match(css,/\.pdv-products:not\(\.pdv-list\) \.pdv-product-price\{grid-row:4/);assert.match(css,/\.pdv-products:not\(\.pdv-list\) \.pdv-product-add \.pdv-error\{grid-row:5/);assert.match(css,/\.pdv-product-price\{white-space:nowrap/);assert.doesNotMatch(jsx,/<img\b/);})
+test('34.1 R47 • cards reserve price and status rows, clamp names only in cards and preserve full labels',()=>{const src=p=>readFileSync(new URL(p,import.meta.url),'utf8');const jsx=src('../src/features/pdv/PdvCatalog.jsx'),css=src('../src/features/pdv/pdv.css');assert.match(jsx,/className="pdv-product-name" title=\{p.name\}/);assert.match(jsx,/(?:aria-label=\{'Adicionar '\+p.name\}|'aria-label':'Adicionar '\+p.name)/);assert.match(jsx,/className="pdv-product-detail" title=/);assert.match(css,/\.pdv-products:not\(\.pdv-list\)\{grid-auto-rows:minmax\(124px,max-content\)\}/);assert.match(css,/\.pdv-products:not\(\.pdv-list\) \.pdv-product-name\{[^}]*-webkit-line-clamp:2/);assert.match(css,/\.pdv-products:not\(\.pdv-list\) \.pdv-product-price\{grid-row:4/);assert.match(css,/\.pdv-products:not\(\.pdv-list\) \.pdv-product-add \.pdv-error\{grid-row:5/);assert.match(css,/\.pdv-product-price\{white-space:nowrap/);assert.doesNotMatch(jsx,/<img\b/);})
 
 // EN: R60 UI contracts; authenticated browser coverage lives in pdvPreviewUi.test.js.
 // PT: Contratos de UI R60; cobertura de navegador autenticado em pdvPreviewUi.test.js.

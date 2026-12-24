@@ -5,12 +5,13 @@
  * @description EN: Web authentication client / PT: Cliente de autenticação web
  * @author Matheus Rodrigues
  * @created 2026-12-17
- * @lastModified 2026-12-17
+ * @lastModified 2026-12-24
  * @modifiedBy Matheus Rodrigues
- * @version 1.3.0
+ * @version 1.3.1
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-24 | 1.3.1 | Matheus Rodrigues | FEAT | Cancelable session read / Consulta de sessão cancelável
  * @history 2026-12-17 | 1.3.0 | Matheus Rodrigues | FEAT | Session and browser access / Sessão e acesso do navegador
  * @history 2026-12-17 | 1.2.0 | Matheus Rodrigues | FEAT | Scoped navigation / Rotas e menus por acesso
  * @history 2026-12-17 | 1.1.0 | Matheus Rodrigues | FEAT | Web login / Login web integrado
@@ -22,13 +23,13 @@ const denied = { denied: true, error: 'Acesso recusado. Verifique os dados e a a
 // EN: Never persist or forward credentials to a redirect.
 // PT: Nunca persistir credenciais nem encaminhá-las em redirecionamentos.
 export function createAuthApi(send = globalThis.fetch) {
-  async function request(path, body) {
+  async function request(path, body, signal) {
     try {
       const started = Date.now()
       const response = await send('/api/v1/auth/' + path, {
         method: path === 'devices' || path === 'session' || path.startsWith('pages/') ? 'GET' : 'POST',
         credentials: 'same-origin', mode: 'same-origin', redirect: 'error',
-        cache: 'no-store', signal: AbortSignal.timeout(15000),
+        cache: 'no-store', signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(15000)]) : AbortSignal.timeout(15000),
         ...(body && { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
       })
       if (response.status === 401) return denied
@@ -78,7 +79,7 @@ export function createAuthApi(send = globalThis.fetch) {
     devices: () => request('devices'),
     approve: (id, name, purpose) => request('devices/approve', { id, name, purpose, confirm: true, expiresAt: null }),
     revoke: (id, reason) => request('devices/revoke', { id, reason, confirm: true }),
-    read: () => request('session'),
+    read: signal => request('session', undefined, signal),
     page: async page => {
       if (typeof page !== 'string' || !/^[a-z-]+$/.test(page)) return unavailable
       const data = await request('pages/' + page)
