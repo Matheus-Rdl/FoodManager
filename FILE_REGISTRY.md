@@ -7,21 +7,34 @@
 @created 2026-12-15
 @lastModified 2026-12-23
 @modifiedBy Matheus Rodrigues
-@version 1.3.7
+@version 1.3.8
 @status Development
 @scope Documentação do produto / Product documentation
 @erpCore Adaptable
+@history 2026-12-23 | 1.3.8 | Matheus Rodrigues | DOCS | Release 0.21.0 candidate and cash QA records / Candidata 0.21.0 e registros de QA do Caixa
 @history 2026-12-23 | 1.3.7 | Matheus Rodrigues | DOCS | Cash QA inventory / Inventário de QA do Caixa
 @history 2026-12-23 | 1.3.6 | Matheus Rodrigues | DOCS | Cash and menu restoration inventory / Inventário de restauração Caixa e Cardápio
 @history 2026-12-23 | 1.3.5 | Matheus Rodrigues | DOCS | Cash lint correction inventory / Inventário da correção de lint do Caixa
 @history 2026-12-23 | 1.3.4 | Matheus Rodrigues | DOCS | Integrated cash inventory / Inventário de Caixa integrado
 @history 2026-12-23 | 1.3.3 | Matheus Rodrigues | DOCS | Cash test locator correction / Correção dos seletores do teste de Caixa
 @history 2026-12-23 | 1.3.2 | Matheus Rodrigues | DOCS | Cash preview inventory / Inventário da prévia do Caixa
-@history 2026-12-22 | 1.3.1 | Matheus Rodrigues | DOCS | Release candidate and confirmed module acceptance / Candidata de versão e aceite confirmado do módulo
 -->
+
+## Atualização R42 — estado vigente
+
+**R42 — 23/12/2026 — candidata 0.21.0, etapa 33.5 autorizada.** Última versão confirmada 0.20.0; HEAD informado `91127d39b66fb1d288aaf05e13fa3ff8287cab8a` (`test(caixa): consolida homologacao integrada`), main, árvore limpa e referências locais do remoto alinhadas. Base de 337 arquivos reconstruída do Git archive `1f7d3d4` + R38 + R40; CRC e SHA-256 dos manifestos conferidos. Equivalência integral ao HEAD local exige preflight; R40 foi aplicada manualmente e a saída dos nove hashes não foi enviada. Matheus autorizou 33.5. Frontend e backend candidatos 0.21.0, manifests e lockfiles gerados por `npm version` sem tag, scripts de ciclo de vida ou atualização de dependências; identidade de todas as demais propriedades JSON conferida. Nenhuma alteração de código comercial, scripts npm, dependências resolvidas, layout, schema, coleção, índice, migração ou produção.
+
+**Estado e QA:** 33.1 prévia visual, 33.2 backend e sessão compartilhada (`1f7d3d4`), 33.3 integração com Cardápio (`ce0551d`) e 33.4 QA integrado (`91127d3`) tecnicamente encerradas. R39: 833/833 execuções locais sobrepostas, sintaxe/lint/build e MongoDB/navegador aprovados. R41: 36/36 execuções locais (23 Caixa, 6 Lab, 7 integradas), sintaxe e build aprovados; aceite rápido 5/5 confirmado, incluindo abertura, restauração de produto/acréscimo, bloqueios preservados, recarga e navegação. Não somar suítes. Homologação manual integral C01–C15, tablet físico, limpeza do Lab e aceite de cliente não comprovados; não marcar como aprovados. Build anterior Vite 8.4.1 com aviso de bundle 751,93 kB, não bloqueante. Falhas antes/depois da inserção e recriação HTTP aprovadas em MongoDB isolado; não equivalem a failover físico do banco, desligamento do SO ou recuperação agendada em produção. Medição BSON: 1.951 bytes para dois itens reais; 5.648.617 bytes para 10.000 itens sintéticos (33,67% de 16 MiB), não é teste de carga. Preservar R38–R41 e evidências originais.
+
+**Fronteira funcional:** um expediente operacional por unidade, login individual, direitos 77/78/81 e veto efetivo, solicitação pela recepção, abertura por autorização explícita, data operacional permanece após meia-noite, sem valor inicial nem reforços/retiradas genéricos no MVP. Abertura persistida restaura somente ativos `next` bloqueados antes do instante de abertura, com revisão e marcador idempotente; não restaura manual, pending, inativos ou bloqueios no mesmo expediente. Duas gravações distintas, sem atomicidade entre Caixa e catálogo; recuperação por consulta, nunca repetir POST incerto. Não retroagir restauração a expedientes legados. Não usar versão antiga sobre eventos novos sem compatibilidade e estratégia aprovada. Venda, pagamentos, impressão comercial, encerramento/conferência e integração financeira ainda não disponíveis neste escopo. Sem nova autorização de produção.
+
+**Continuidade:** 33.5 candidata, aplicação, QA da versão e commit pendentes; 80% técnico (4/5), não percentual de prontidão comercial. Após fechamento, planejar 34 (PDV PC/tablet, Salão/Viagem/Delivery), 35 (carrinho, adicionais e cálculo no servidor), 36 (pedidos e numeração), 37 (pagamentos e alterações); revalidar disponibilidade e preservar snapshots por inclusão, conciliar restauração antes de venda/fechamento e resolver consistência da intenção de impressão antes de 36. Preservar 38–71, R29, pendências Equipe/28.2, histórico de preços, agendamentos e gestão coletiva adiados. Meta 04/01/2027, risco alto. R37 documental externo não recuperado; não substituir Fontes integrais mais novas por cópias antigas. Histórico abaixo preservado e superado apenas quanto ao estado corrente.
+
+---
+
 # Inventário de arquivos e responsabilidades
 
-**ERP Company · FoodManager | Versão documental 1.3.7 | 23/12/2026**
+**ERP Company · FoodManager | Versão documental 1.3.8 | 23/12/2026**
 
 **Estado histórico — R27:** Produtos, Acréscimos, Preços e Cardápio: 31.1–32.2 commitados; aceite funcional do Cardápio e atualização das Fontes R26 confirmados pelo responsável em 22/12/2026. QA local da base 0.19.1: 814/814 execuções aprovadas, com sobreposição; frontend 364, backend 336, MongoDB 26, QA rápido 76, fixtures Lab 6, MongoDB Produtos 3 e navegador integrado 3. Lint, build e Lab aprovados; aviso de bundle 750,94 kB não bloqueante. Não somar resultados de outras revisões. 32.3 autorizado: versão do produto 0.20.0 preparada nesta entrega candidata a QA. Frontend e backend devem ser aplicados juntos. A versão 0.19.1 continua sendo a última confirmada no Git até a aplicação, validação e novo commit. Base informada `a4708b67d2aa92ac66a59085a0a4edb72e546104`; reconstrução ZIP 6bba665 + R21 + 32.1 + 32.2, hashes dos manifestos conferidos e 321 caminhos coincidentes com a cópia de trabalho. Preflight obrigatório; não equivale a conferir HEAD integral do PC. Sem consulta remota, mudança de lógica, dependências, schema, migração ou implantação.
 
@@ -43,16 +56,16 @@ Lista completa dos caminhos existentes no ZIP do commit informado, incluindo doc
 |---|---|---|---|---|---|---|---|
 | `.gitignore` | Regras de exclusão do Git | — | — | — | — / — | — | Incluído nesta conferência |
 | `ARCHITECTURE.md` | Arquitetura técnica e integração futura | 1.0.1 | ERP Company (elaboração assistida; responsável pela aprovação: Cedeck Sylvain) | 2026-12-15 | 2026-12-15 / ERP Company (elaboração assistida) | Documentation; Development; Documentação do produto / Product documentation; Adaptable | Incluído nesta conferência |
-| `CHANGELOG.md` | Histórico de entregas e decisões | 1.0.6 | ERP Company (elaboração assistida; responsável pela aprovação: Cedeck Sylvain) | 2026-12-15 | 2026-12-23 / Matheus Rodrigues | Documentation; Development; Documentação do produto / Product documentation; Adaptable | Atualizado R40 |
+| `CHANGELOG.md` | Histórico de entregas e decisões | 1.0.7 | ERP Company (elaboração assistida; responsável pela aprovação: Cedeck Sylvain) | 2026-12-15 | 2026-12-23 / Matheus Rodrigues | Documentation; Development; Documentação do produto / Product documentation; Adaptable | Candidata R42 |
 | `CODING_STANDARDS.md` | Padrões de código e documentação | 1.0.1 | ERP Company (elaboração assistida; responsável pela aprovação: Cedeck Sylvain) | 2026-12-15 | 2026-12-22 / Matheus Rodrigues | Documentation; Development; Documentação do produto / Product documentation; Adaptable | Já localizado |
 | `CONTRIBUTING.md` | Manual de desenvolvimento e manutenção | 1.0.0 | ERP Company (elaboração assistida; responsável pela aprovação: Cedeck Sylvain) | 2026-12-15 | 2026-12-15 / ERP Company (elaboração assistida) | Documentation; Development; Documentação do produto / Product documentation; Adaptable | Incluído nesta conferência |
-| `FILE_REGISTRY.md` | Inventário de arquivos e responsabilidades | 1.3.7 | ERP Company (elaboração assistida; responsável pela aprovação: Cedeck Sylvain) | 2026-12-15 | 2026-12-23 / Matheus Rodrigues | Documentation; Development; Documentação do produto / Product documentation; Adaptable | Atualizado R40 |
+| `FILE_REGISTRY.md` | Inventário de arquivos e responsabilidades | 1.3.8 | ERP Company (elaboração assistida; responsável pela aprovação: Cedeck Sylvain) | 2026-12-15 | 2026-12-23 / Matheus Rodrigues | Documentation; Development; Documentação do produto / Product documentation; Adaptable | Candidata R42 |
 | `FoodManager.code-workspace` | Configuração de workspace | — | — | — | — / — | — | Incluído nesta conferência |
-| `README.md` | FoodManager — guia de entrada | 1.0.2 | ERP Company (elaboração assistida; responsável pela aprovação: Cedeck Sylvain) | 2026-12-15 | 2026-12-22 / Matheus Rodrigues | Documentation; Development; Documentação do produto / Product documentation; Adaptable | Incluído nesta conferência |
-| `ROADMAP.md` | Roadmap permanente — FoodManager | 1.0.6 | ERP Company (elaboração assistida; responsável pela aprovação: Cedeck Sylvain) | 2026-12-15 | 2026-12-23 / Matheus Rodrigues | Documentation; Development; Documentação do produto / Product documentation; Adaptable | Atualizado R40 |
+| `README.md` | FoodManager — guia de entrada | 1.0.3 | ERP Company (elaboração assistida; responsável pela aprovação: Cedeck Sylvain) | 2026-12-15 | 2026-12-23 / Matheus Rodrigues | Documentation; Development; Documentação do produto / Product documentation; Adaptable | Candidata R42 |
+| `ROADMAP.md` | Roadmap permanente — FoodManager | 1.0.7 | ERP Company (elaboração assistida; responsável pela aprovação: Cedeck Sylvain) | 2026-12-15 | 2026-12-23 / Matheus Rodrigues | Documentation; Development; Documentação do produto / Product documentation; Adaptable | Candidata R42 |
 | `backend/.env.example` | Modelo de ambiente | — | — | — | — / — | — | Já localizado |
 | `backend/.gitignore` | Regras de exclusão do Git | — | — | — | — / — | — | Já localizado |
-| `backend/README.md` | Backend local e teste de bancos isolados | 1.19.7 | ERP Company (elaboração assistida) | 2026-12-15 | 2026-12-23 / Matheus Rodrigues | Documentation; Development; MVP; Adaptable | Atualizado R40 |
+| `backend/README.md` | Backend local e teste de bancos isolados | 1.19.8 | ERP Company (elaboração assistida) | 2026-12-15 | 2026-12-23 / Matheus Rodrigues | Documentation; Development; MVP; Adaptable | Candidata R42 |
 | `backend/integration/accountCreation.test.js` | Criação de contas, primeiro acesso e limpeza isolada. | 0.19.0-rc.1 | Matheus Rodrigues | 2026-12-18 | 2026-12-21 / ERP Company (elaboração assistida) | Tests; Development; Test; Specific | Incluído nesta conferência |
 | `backend/integration/audit.test.js` | Testes de auditoria. | 0.8.0 | Matheus Rodrigues | 2026-12-17 | 2026-12-17 / Matheus Rodrigues | Test; Development; MVP; Specific | Incluído nesta conferência |
 | `backend/integration/auth.test.js` | Verificação multiempresa com MongoDB. | 0.8.0 | Matheus Rodrigues | 2026-12-16 | 2026-12-17 / Matheus Rodrigues | Test; Development; MVP; Adaptable | Incluído nesta conferência |
@@ -72,8 +85,8 @@ Lista completa dos caminhos existentes no ZIP do commit informado, incluindo doc
 | `backend/integration/settings.test.js` | Preferências do estabelecimento e consulta de CEP | 0.12.0 | Matheus Rodrigues | 2026-12-17 | 2026-12-17 / Matheus Rodrigues | Tests; Development; MVP; Specific | Incluído nesta conferência |
 | `backend/integration/technical.test.js` | Testes da identidade técnica. | 0.8.1 | Matheus Rodrigues | 2026-12-17 | 2026-12-17 / Matheus Rodrigues | Test; Development; MVP; Specific | Incluído nesta conferência |
 | `backend/integration/web27.test.js` | Integração do login web | 0.12.0 | Matheus Rodrigues | 2026-12-17 | 2026-12-17 / Matheus Rodrigues | Tests; Development; Test; Specific | Incluído nesta conferência |
-| `backend/package-lock.json` | Lockfile gerado pelo npm, não editar manualmente | 0.20.0 | — | — | 2026-12-22 / Matheus Rodrigues | — | Já localizado |
-| `backend/package.json` | Manifesto de dependências e scripts | 0.20.0 | — | — | 2026-12-23 / Matheus Rodrigues | — | Scripts atualizados R40 |
+| `backend/package-lock.json` | Lockfile gerado pelo npm, não editar manualmente | 0.21.0 | — | — | 2026-12-23 / Matheus Rodrigues | — | Candidata R42 |
+| `backend/package.json` | Manifesto de dependências e scripts | 0.21.0 | — | — | 2026-12-23 / Matheus Rodrigues | — | Candidata R42 |
 | `backend/src/app.js` | Compõe a aplicação Express sem abrir uma porta. | 0.12.1 | Matheus Rodrigues | 2026-12-15 | 2026-12-22 / Matheus Rodrigues | Application; Development; MVP; Specific | Já localizado |
 | `backend/src/auth/authorization.js` | Decisões por escopo. | 0.17.0 | Matheus Rodrigues | 2026-12-17 | 2026-12-23 / Matheus Rodrigues | Domain; Development; MVP; Specific | Já localizado |
 | `backend/src/auth/deviceRepository.js` | Registros de dispositivos por escopo. | 0.7.0 | Matheus Rodrigues | 2026-12-17 | 2026-12-17 / Matheus Rodrigues | Infrastructure; Development; MVP; Specific | Incluído nesta conferência |
@@ -221,11 +234,11 @@ Lista completa dos caminhos existentes no ZIP do commit informado, incluindo doc
 | `docs/validation/commit19-frontend-lint.txt` | Evidência histórica, preservar original | — | — | — | — / — | — | Incluído nesta conferência |
 | `docs/validation/commit19-frontend-tests.txt` | Evidência histórica, preservar original | — | — | — | — / — | — | Incluído nesta conferência |
 | `frontend/.gitignore` | Regras de exclusão do Git | — | — | — | 2026-12-23 / Matheus Rodrigues | — | Já localizado |
-| `frontend/README.md` | Interface local e testes integrados | 1.9.2 | ERP Company (elaboração assistida) | 2026-12-18 | 2026-12-22 / Matheus Rodrigues | Documentation; Development; MVP; Adaptable | Incluído nesta conferência |
+| `frontend/README.md` | Interface local e testes integrados | 1.9.3 | ERP Company (elaboração assistida) | 2026-12-18 | 2026-12-23 / Matheus Rodrigues | Documentation; Development; MVP; Adaptable | Candidata R42 |
 | `frontend/eslint.config.js` | Regras de análise estática. | 1.0.2 | Matheus Rodrigues | unknown / desconhecida | 2026-12-23 / Matheus Rodrigues | Infrastructure; Development; MVP; Adaptable | Já localizado |
 | `frontend/index.html` | Arquivo versionado; metadados não confirmados | — | — | — | — / — | — | Já localizado |
-| `frontend/package-lock.json` | Lockfile gerado pelo npm, não editar manualmente | 0.20.0 | — | — | 2026-12-22 / Matheus Rodrigues | — | Já localizado |
-| `frontend/package.json` | Manifesto de dependências e scripts | 0.20.0 | — | — | 2026-12-22 / Matheus Rodrigues | — | Já localizado |
+| `frontend/package-lock.json` | Lockfile gerado pelo npm, não editar manualmente | 0.21.0 | — | — | 2026-12-23 / Matheus Rodrigues | — | Candidata R42 |
+| `frontend/package.json` | Manifesto de dependências e scripts | 0.21.0 | — | — | 2026-12-23 / Matheus Rodrigues | — | Candidata R42 |
 | `frontend/public/foodmanager.svg` | Ativo visual versionado | — | — | — | — / — | — | Incluído nesta conferência |
 | `frontend/src/App.css` | Estilos da aplicação. | 1.2.2 | Matheus Rodrigues | unknown / desconhecida | 2026-12-21 / Matheus Rodrigues | UI; Development; MVP; Specific | Já localizado |
 | `frontend/src/App.jsx` | Layout principal e navegação. | 1.2.0 | Matheus Rodrigues | unknown / desconhecida | 2026-12-16 / Matheus Rodrigues | UI; Development; MVP; Specific | Já localizado |
@@ -1363,3 +1376,49 @@ Preservar as 53 pendências de identificação histórica R21 e os demais regist
 | `FILE_REGISTRY.md` | 1.3.6 | 1.3.7 |
 | `backend/integration/cashQaControls.js` | — | 0.1.0 |
 | `backend/package.json` | 0.20.0 | 0.20.0 |
+
+
+## R42 — Histórico excedente preservado
+
+### `CHANGELOG.md`
+
+```text
+@history 2026-12-15 | 1.0.0 | ERP Company | DOCS | Initial release / Primeira entrega documental
+```
+
+### `ROADMAP.md`
+
+```text
+@history 2026-12-15 | 1.0.0 | ERP Company | DOCS | Initial release / Primeira entrega documental
+```
+
+### `backend/README.md`
+
+```text
+@history 2026-12-21 | 1.19.0 | ERP Company | FEAT | Team and combined permissions / Equipe e permissões acumuladas
+```
+
+### `frontend/README.md`
+
+```text
+@history 2026-12-18 | 1.5.0 | ERP Company | DOCS | Job functions / Retirada da central de parâmetros
+```
+
+### `FILE_REGISTRY.md`
+
+```text
+@history 2026-12-22 | 1.3.1 | Matheus Rodrigues | DOCS | Release candidate and confirmed module acceptance / Candidata de versão e aceite confirmado do módulo
+```
+
+| Caminho | Versão anterior | Versão candidata |
+|---|---|---|
+| `CHANGELOG.md` | 1.0.6 | 1.0.7 |
+| `ROADMAP.md` | 1.0.6 | 1.0.7 |
+| `README.md` | 1.0.2 | 1.0.3 |
+| `backend/README.md` | 1.19.7 | 1.19.8 |
+| `frontend/README.md` | 1.9.2 | 1.9.3 |
+| `FILE_REGISTRY.md` | 1.3.7 | 1.3.8 |
+| `backend/package.json` | 0.20.0 | 0.21.0 |
+| `backend/package-lock.json` | 0.20.0 | 0.21.0 |
+| `frontend/package.json` | 0.20.0 | 0.21.0 |
+| `frontend/package-lock.json` | 0.20.0 | 0.21.0 |
