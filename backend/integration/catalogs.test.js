@@ -5,12 +5,13 @@
  * @description EN: Unit categories and job functions / PT: Categorias e funções por unidade
  * @author Matheus Rodrigues
  * @created 2026-12-17
- * @lastModified 2026-12-22
+ * @lastModified 2026-12-24
  * @modifiedBy Matheus Rodrigues
- * @version 0.18.0
+ * @version 0.18.1
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-24 | 0.18.1 | Matheus Rodrigues | TEST | Scoped catalog selectors and exact delegation assertions / Seletores de catálogo com escopo e verificação exata da delegação
  * @history 2026-12-22 | 0.18.0 | Matheus Rodrigues | TEST | Operational menu scenarios and fixtures / Cenários e exemplos do cardápio operacional
  * @history 2026-12-18 | 0.17.0 | Matheus Rodrigues | FEAT | Job permissions / Permissões por função
  * @history 2026-12-18 | 0.14.0 | Matheus Rodrigues | FEAT | Payment settings / Meios de pagamento e maquininhas
@@ -188,7 +189,15 @@ test('30.3.4 • conjuntos, revisão, acesso restrito, prévia e histórico',asy
   await enter(accounts[0]);
   const body=async()=>(await (await read()).json()).data;
   const options=(await body()).jobOptions;
-  assert.equal(options.choices.filter(c=>c.editable).length,9);
+  // EN: Check the approved explicit delegation set, not only the count.
+  // PT: Conferir o conjunto aprovado de delegação, não apenas a contagem.
+  const expectedEditable = [
+    'staff.create','order.dineIn','order.takeaway','order.delivery',
+    'cash.open','cash.request','cash.read','sales.total',
+    'menu.read','menu.availability.read','product.availability.disable','product.availability.enable',
+  ].sort();
+  assert.deepEqual(options.choices.map(c=>c.key).sort(),expectedEditable);
+  assert.deepEqual(options.choices.filter(c=>c.editable===true).map(c=>c.key).sort(),expectedEditable);
   const value={name:'A',sector:'Loja',color:'#112233',position:1,active:true,description:'',actions:['staff.create','order.dineIn']};
   const input={id:null,type:'job_function',revision:0,value};
   assert.equal((await post({...input,value:{...value,actions:['access.edit']}})).status,422);

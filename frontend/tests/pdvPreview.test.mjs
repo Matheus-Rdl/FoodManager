@@ -7,10 +7,11 @@
  * @created 2026-12-23
  * @lastModified 2026-12-24
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.2
+ * @version 0.1.3
  * @status Development
  * @scope Test
  * @erpCore Specific
+ * @history 2026-12-24 | 0.1.3 | Matheus Rodrigues | TEST | Checkout preview refinements and collapsible extras / Refinamentos do recebimento e acréscimos recolhíveis
  * @history 2026-12-24 | 0.1.2 | Matheus Rodrigues | TEST | PDV product card readability / Legibilidade dos cards do PDV
  * @history 2026-12-24 | 0.1.1 | Matheus Rodrigues | TEST | PDV attendance mode / Modo atendimento do PDV
  * @history 2026-12-23 | 0.1.0 | Matheus Rodrigues | TEST | PDV model scenarios / Cenários do modelo PDV
@@ -44,3 +45,10 @@ test('34.1 R46 • attendance mode stays local to the mounted QA preview and pre
 
 
 test('34.1 R47 • cards reserve price and status rows, clamp names only in cards and preserve full labels',()=>{const src=p=>readFileSync(new URL(p,import.meta.url),'utf8');const jsx=src('../src/features/pdv/PdvPreview.jsx'),css=src('../src/features/pdv/pdv.css');assert.match(jsx,/className="pdv-product-name" title=\{p.name\}/);assert.match(jsx,/aria-label=\{'Adicionar '\+p.name\}/);assert.match(jsx,/className="pdv-product-detail" title=/);assert.match(css,/\.pdv-products:not\(\.pdv-list\)\{grid-auto-rows:minmax\(124px,max-content\)\}/);assert.match(css,/\.pdv-products:not\(\.pdv-list\) \.pdv-product-name\{[^}]*-webkit-line-clamp:2/);assert.match(css,/\.pdv-products:not\(\.pdv-list\) \.pdv-product-price\{grid-row:4/);assert.match(css,/\.pdv-products:not\(\.pdv-list\) \.pdv-product-add \.pdv-error\{grid-row:5/);assert.match(css,/\.pdv-product-price\{white-space:nowrap/);assert.doesNotMatch(jsx,/<img\b/);})
+
+// EN: R60 UI contracts; authenticated browser coverage lives in pdvPreviewUi.test.js.
+// PT: Contratos de UI R60; cobertura de navegador autenticado em pdvPreviewUi.test.js.
+test('R60 • close control follows outer PDV container, not side cart width',()=>{const css=readFileSync(new URL('../src/features/pdv/pdv.css',import.meta.url),'utf8');assert.match(css,/container-name:pdv-layout/);assert.match(css,/@container pdv-layout \(max-width:800px\)\{\.pdv:not\(\.pdv-sheet-layer\) \.pdv-mobile-close\{display:flex\}/);assert.doesNotMatch(css,/\.pdv \.pdv-cart-trigger,\.pdv \.pdv-mobile-close\{display:flex\}/);assert.match(css,/\.pdv-sheet-layer \.pdv-mobile-close\{display:inline-flex\}/)})
+test('R60 • payment field displays current balance and validates explicit edits',()=>{const ui=readFileSync(new URL('../src/features/pdv/PdvPresentation.jsx',import.meta.url),'utf8');assert.match(ui,/\[amount,setAmount\]=useState\(null\)/);assert.match(ui,/amountText=amount\?\?\(remaining\/100\)\.toFixed\(2\)/);assert.match(ui,/value=amount===null\?remaining:parseCents\(amountText\)/);assert.match(ui,/value=\{amountText\}/);assert.match(ui,/setAmount\(null\);setTender\(''\);setChecked\(false\)/);assert.equal(parseCents(''),null);let s=confirmed();const o=s.orders[0];s=act(s,'pay',{id:o.id,method:'Dinheiro',amount:500,tendered:500});assert.equal(total(s.orders[0])-paid(s.orders[0]),900);s=act(s,'pay',{id:o.id,method:'Pix',amount:900,checked:true});assert.equal(total(s.orders[0])-paid(s.orders[0]),0)})
+test('R60 • extras disclosure retains state and hides options initially',()=>{const ui=readFileSync(new URL('../src/features/pdv/PdvPresentation.jsx',import.meta.url),'utf8');assert.match(ui,/<details className="pdv-extras"><summary>Acréscimos por unidade/);assert.match(ui,/Object.values\(extras\)\.reduce/);assert.match(ui,/product.category!=='Bebidas'/);assert.match(ui,/onSave\(\{qty,extras,removal,note\}\)/)})
+test('R60 • central empty state follows filtered visible orders',()=>{const ui=readFileSync(new URL('../src/features/pdv/PdvPreview.jsx',import.meta.url),'utf8');assert.match(ui,/filteredOrders=orders.filter\(o=>!centralFilter\|\|o.mode===centralFilter\)/);assert.match(ui,/filteredOrders.map/);assert.match(ui,/filteredOrders.length===0/);assert.match(ui,/Nenhum pedido encontrado para este filtro/);assert.match(ui,/Nenhum pedido confirmado/);const s=confirmed();assert.equal(visibleOrders(s).filter(o=>o.mode==='viagem').length,0);assert.equal(visibleOrders(s).length,1)})

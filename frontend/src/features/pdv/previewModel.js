@@ -5,12 +5,14 @@
  * @description EN: Isolated PDV state and fixtures / PT: Estado e exemplos isolados do PDV
  * @author Matheus Rodrigues
  * @created 2026-12-23
- * @lastModified 2026-12-23
+ * @lastModified 2026-12-24
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.0
+ * @version 0.1.2
  * @status Development
  * @scope Test
  * @erpCore Specific
+ * @history 2026-12-24 | 0.1.2 | Matheus Rodrigues | FEAT | Grouped tablet catalog and contextual filters / Catálogo agrupado e filtros contextuais do tablet
+ * @history 2026-12-24 | 0.1.1 | Matheus Rodrigues | TEST | Isolated tablet visual lab / Laboratório visual isolado do tablet
  * @history 2026-12-23 | 0.1.0 | Matheus Rodrigues | TEST | PDV preview state / Estado da prévia PDV
  */
 import {initialPreview as catalog} from '../products/previewModel.js'
@@ -25,7 +27,7 @@ export const methods=['Dinheiro','Pix','Crédito','Débito']
 export const rights=role=>({operate:Object.hasOwn(profiles,role)&&role!=='denied',delivery:['owner','manager','supervisor','reception'].includes(role),pay:['owner','manager','supervisor','reception'].includes(role),details:['owner','manager','supervisor','reception'].includes(role),configure:['owner','manager'].includes(role)})
 const permitted=(s,mode)=>rights(s.role).operate&&(mode!=='delivery'||rights(s.role).delivery)&&Object.hasOwn(modes,mode)
 const draft=(s,id)=>({id,mode:permitted(s,s.preferences[s.device])?s.preferences[s.device]:'salao',customer:{name:'',phone:'',address:'',number:'',district:'',complement:'',reference:''},note:'',lines:[]})
-export function initialState(){const c=catalog();c.extras[3].availability='manual';const s={...c,role:'owner',device:'computer',preferences:{computer:'salao',tablet:'delivery'},scenario:'open',active:1,nextDraft:2,nextLine:1,nextOrder:1,drafts:[],orders:[],notice:'',unknown:null};return {...s,drafts:[draft(s,1)]}}
+export function initialState(device='computer'){const c=catalog();c.extras[3].availability='manual';const s={...c,role:'owner',device:device==='tablet'?'tablet':'computer',preferences:{computer:'salao',tablet:'delivery'},scenario:'open',active:1,nextDraft:2,nextLine:1,nextOrder:1,drafts:[],orders:[],notice:'',unknown:null};return {...s,drafts:[draft(s,1)]}}
 export const current=s=>s.drafts.find(d=>d.id===s.active)
 export const available=p=>!!p?.active&&p.availability==='available'
 export const unit=line=>line.price+line.extras.reduce((sum,x)=>sum+x.price*x.qty,0)
@@ -37,6 +39,28 @@ export const badLine=(s,l)=>!available(s.products.find(p=>p.id===l.productId))||
 export const canConfirm=s=>{const d=current(s);return canOperate(s)&&!!d?.lines.length&&permitted(s,d.mode)&&!d.lines.some(l=>badLine(s,l))&&(d.mode!=='delivery'||['name','phone','address','number','district'].every(k=>d.customer[k].trim()))}
 export const visibleOrders=s=>rights(s.role).operate&&!['expired','offline'].includes(s.scenario)?s.orders.filter(o=>permitted(s,o.mode)):[]
 export function filterProducts(products,{query='',category='',detail='',sort='name'}={}){const q=normalized(query);return products.filter(p=>p.active&&(!category||p.category===category)&&(!detail||[p.filling,p.brand].includes(detail))&&(!q||normalized([p.name,codeLabel(p.code),p.category,p.filling,p.brand,p.flavor,p.volume].join(' ')).includes(q))).sort((a,b)=>sort==='code'?a.code-b.code:a.name.localeCompare(b.name,'pt-BR')||a.code-b.code)}
+// EN: Group filtered rows by registered category and primary filling/brand, without copying products or changing their codes.
+// PT: Agrupa resultados por categoria cadastrada e recheio principal/marca, sem duplicar produtos ou alterar códigos.
+export function groupProducts(rows, catalog=rows){
+  const categoryOf=p=>p.category||''
+  const detailOf=p=>p.category==='Bebidas'||p.brand?{kind:'brand',value:p.brand||''}:{kind:'filling',value:p.filling||''}
+  const detailKey=p=>{const {kind,value}=detailOf(p);return JSON.stringify([kind,value])}
+  const ranks=new Map()
+  for(const p of catalog){if(!p.active)continue;const key=JSON.stringify([categoryOf(p),detailKey(p)]);ranks.set(key,Math.min(ranks.get(key)??Infinity,p.code))}
+  const categories=new Map()
+  for(const p of rows){
+    if(!p.active)continue
+    const category=categoryOf(p),key=detailKey(p),{kind,value}=detailOf(p)
+    if(!categories.has(category))categories.set(category,{key:category,label:category||'Sem categoria',details:new Map()})
+    const group=categories.get(category)
+    if(!group.details.has(key))group.details.set(key,{key,label:value||(kind==='brand'?'Sem marca informada':'Sem recheio informado'),rows:[],rank:ranks.get(JSON.stringify([category,key]))??p.code})
+    group.details.get(key).rows.push(p)
+  }
+  const known=['Salgados','Doces','Bebidas']
+  const priority=key=>{const i=known.indexOf(key);return i===-1?known.length:i}
+  const byName=(a,b)=>a.name.localeCompare(b.name,'pt-BR')||a.code-b.code
+  return [...categories.values()].sort((a,b)=>priority(a.key)-priority(b.key)||a.label.localeCompare(b.label,'pt-BR')).map(g=>({key:g.key,label:g.label,details:[...g.details.values()].sort((a,b)=>a.rank-b.rank||a.label.localeCompare(b.label,'pt-BR')).map(({key,label,rows})=>({key,label,rows:rows.sort(byName)}))}))
+}
 export function parseCents(value){const v=String(value).trim();if(!/^\d{1,7}(?:[,.]\d{1,2})?$/.test(v))return null;const [a,b='']=v.replace(',','.').split('.');return Number(a)*100+Number(b.padEnd(2,'0'))}
 const validQty=n=>Number.isSafeInteger(n)&&n>0&&n<=999 // EN: QA bound only. PT: Limite apenas da demonstração.
 const text=v=>String(v??'').trim().slice(0,500)
@@ -48,7 +72,7 @@ function fresh(s){const d=draft(s,s.nextDraft);return {...s,active:d.id,nextDraf
 function snapshots(s,product,requested,old=[]){const result=[];for(const [id,qty] of Object.entries(requested??{})){if(qty===0)continue;if(!validQty(qty)||product.category==='Bebidas')return null;const e=s.extras.find(x=>x.id===id);let left=qty;for(const prev of old.filter(x=>x.id===id)){const keep=Math.min(left,prev.qty);if(keep>0)result.push({...prev,qty:keep});left-=keep}if(left){if(!available(e))return null;const same=result.find(x=>x.id===id&&x.price===e.priceCents);if(same)same.qty+=left;else result.push({id,name:e.name,price:e.priceCents,qty:left})}}return result}
 function insert(s,a,old){const d=current(s),p=s.products.find(x=>x.id===(old?.productId??a.productId));if(!p||!validQty(a.qty)||old&&a.qty>old.qty||!old&&!available(p))return message(s,'Produto ou quantidade indisponível.');const extras=snapshots(s,p,a.extras,old?.extras);if(!extras)return message(s,'Acréscimo indisponível ou inválido.');const line={id:s.nextLine,productId:p.id,name:p.name,price:old?.price??p.priceCents,qty:a.qty,extras,removal:text(a.removal),note:text(a.note)};let lines=d.lines;if(old)lines=lines.flatMap(l=>l.id!==old.id?[l]:l.qty>a.qty?[{...l,qty:l.qty-a.qty}]:[]);return {...withDraft(s,{...d,lines:merge(lines,line)}),nextLine:s.nextLine+1,notice:''}}
 export function transition(s,a){const d=current(s);switch(a.type){
-case 'reset':return initialState()
+case 'reset':return initialState(a.device)
 case 'notice':return message(s,text(a.notice))
 case 'scenario':{if(!Object.hasOwn(scenarios,a.value))return s;if(s.unknown&&a.value!=='expired')return s;const next={...s,scenario:a.value,notice:''};return a.value==='expired'?{...next,drafts:[],active:null,unknown:null}:next}
 case 'reauth':return s.scenario==='expired'?fresh({...s,scenario:'open'}):s
