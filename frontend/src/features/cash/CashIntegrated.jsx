@@ -5,12 +5,13 @@
  * @description EN: Persistent cash interface / PT: Interface persistente do Caixa
  * @author Matheus Rodrigues
  * @created 2026-12-23
- * @lastModified 2026-12-24
+ * @lastModified 2026-12-27
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.3
+ * @version 0.1.4
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-27 | 0.1.4 | Matheus Rodrigues | FEAT | Shared persistent PDV and Orders in QA / PDV e Pedidos persistentes em QA
  * @history 2026-12-24 | 0.1.3 | Matheus Rodrigues | FEAT | Integrate authorized cart / Integrar carrinho autorizado
  * @history 2026-12-24 | 0.1.2 | Matheus Rodrigues | FEAT | Integrated read-only PDV / PDV integrado somente leitura
  * @history 2026-12-23 | 0.1.1 | Matheus Rodrigues | FIX | Defer initial cash refresh and cancel on cleanup / Adiar consulta inicial e cancelar na desmontagem
@@ -19,6 +20,9 @@
 import {useContext,useEffect,useEffectEvent,useRef,useState} from 'react'
 import {FiMaximize,FiMinimize} from 'react-icons/fi'
 import PdvIntegrated from '../pdv/PdvIntegrated.jsx'
+import OrdersCenter from '../orders/OrdersCenter.jsx'
+import {useOrdersIntegration} from '../orders/useOrdersIntegration.js'
+import {isActive} from '../orders/ordersView.js'
 import {createPdvCatalogApi,catalogError,samePdvScope} from '../pdv/pdvCatalogApi.js'
 import {createAttendanceFullscreen} from '../pdv/attendanceFullscreen.js'
 import {DeviceAccess} from '../auth/services/session.js'
@@ -32,6 +36,7 @@ const label={closed:'Caixa fechado',open:'Caixa aberto',checking:'Em conferênci
 export default function CashIntegrated(){
   const {lock,api:sessionApi,scope,cart}=useContext(DeviceAccess)??{}
   const [snapshot,setSnapshot]=useState(null),[dialog,setDialog]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[checked,setChecked]=useState(false)
+  const [screen,setScreen]=useState('pdv')
   const [catalog,setCatalog]=useState(null),[menuError,setMenuError]=useState('')
   const [fullscreenState,setFullscreenState]=useState({active:false,pending:false,message:''}),[narrow,setNarrow]=useState(false)
   const fullscreen=useRef(null),pdvRoot=useRef(null)
@@ -95,13 +100,25 @@ export default function CashIntegrated(){
   const pdvLayout=integrated||attendance
   const accessDenied=error.startsWith('Acesso não autorizado')||menuError.startsWith('Catálogo não autorizado')
   useEffect(()=>{if(accessDenied)cart?.deny()},[accessDenied,cart])
+  // EN: Keep commercial builds unchanged; backend independently enforces synthetic scope.
+  // PT: Preservar builds comerciais; backend valida o escopo sintético de forma independente.
+  const ordersLab=import.meta.env.MODE==='qa-orders-integrated'&&scope?.company==='alpha'&&/^lab_[a-f0-9]{24}$/.test(scope?.unit??'')&&!!scope?.operator
+  const orderScope=ordersLab?JSON.stringify([scope.company,scope.unit,scope.operator]):''
+  const orderSync=useOrdersIntegration(!!(ordersLab&&integrated&&!accessDenied),orderScope,()=>lock?.(true))
+  const orderState=orderSync.state,orderRows=orderState.verified&&integrated&&!accessDenied?orderState.orders:[]
+  const showOrders=ordersLab&&screen==='orders'&&integrated&&!accessDenied
+  const orderReady=ordersLab&&integrated&&!accessDenied&&orderState.verified
+
   return <section ref={pdvRoot} className={pdvLayout?'fc pdv pdv-integrated '+(narrow?'pdv-tablet-ui':'pdv-desktop-ui')+(attendance?' pdv-attendance':''):'fc'} aria-label="Caixa — integrado">
-    <header className={pdvLayout?'pdv-header':'fc-sticky'}><div className={attendance?'pdv-attendance-context':undefined}>{!attendance&&<><p className="fc-eyebrow">VENDAS / PDV</p><h1>PDV</h1></>}{view&&<small>Unidade: {view.unit} · Operador: {view.operator} · {displayDate(view.serverDate)} {view.serverTime}</small>}{fullscreenState.message&&<small role="status" className="pdv-fullscreen-status">{fullscreenState.message}</small>}</div><div className="pdv-actions">{integrated&&<button disabled>Pedidos em andamento</button>}<CashIndicator label={view?label[view.status]:checked?(error.startsWith('Conexão interrompida')?'Sem conexão':'Não confirmado'):'Consultando Caixa'} detailAllowed={!!view?.detail} expanded={dialog?.action==='details'&&!!view?.detail} onClick={()=>setDialog({action:'details'})}/>{pdvLayout&&<button className="pdv-attendance-toggle" aria-pressed={attendance} disabled={fullscreenState.pending} onClick={()=>{void fullscreen.current?.toggle()}}>{attendance?<FiMinimize aria-hidden="true"/>:<FiMaximize aria-hidden="true"/>}{attendance?'Sair da tela cheia':'Tela cheia'}</button>}</div></header>
+    <header className={pdvLayout?'pdv-header':'fc-sticky'}><div className={attendance?'pdv-attendance-context':undefined}>{!attendance&&<><p className="fc-eyebrow">VENDAS / PDV</p><h1>PDV</h1></>}{view&&<small>Unidade: {view.unit} · Operador: {view.operator} · {displayDate(view.serverDate)} {view.serverTime}</small>}{fullscreenState.message&&<small role="status" className="pdv-fullscreen-status">{fullscreenState.message}</small>}</div><div className="pdv-actions">{integrated&&(ordersLab?<><button aria-pressed={!showOrders} onClick={()=>setScreen('pdv')}>PDV</button><button aria-pressed={!!showOrders} onClick={()=>setScreen('orders')}>Pedidos <strong>{orderState.verified?orderRows.filter(isActive).length:'—'}</strong></button></>:<button disabled>Pedidos em andamento</button>)}<CashIndicator label={view?label[view.status]:checked?(error.startsWith('Conexão interrompida')?'Sem conexão':'Não confirmado'):'Consultando Caixa'} detailAllowed={!!view?.detail} expanded={dialog?.action==='details'&&!!view?.detail} onClick={()=>setDialog({action:'details'})}/>{pdvLayout&&<button className="pdv-attendance-toggle" aria-pressed={attendance} disabled={fullscreenState.pending} onClick={()=>{void fullscreen.current?.toggle()}}>{attendance?<FiMinimize aria-hidden="true"/>:<FiMaximize aria-hidden="true"/>}{attendance?'Sair da tela cheia':'Tela cheia'}</button>}</div></header>
     {error&&<p role="alert" className="fc-notice">{error}</p>}
     {view?.previousPending&&<p role="status" className="fc-notice">Expediente anterior encerrado, aguardando aprovação.</p>}
     {!view?<section className="fc-card fc-closed"><h2>{checked?'Caixa indisponível':'Consultando Caixa…'}</h2><p>Vendas bloqueadas até confirmação do servidor.</p><button disabled={busy} onClick={()=>operate()}>Consultar novamente</button></section>:view.status==='closed'?<ClosedCash view={view} onOpen={()=>setDialog({action:'open',revision:view.revision})} onRequest={()=>setDialog({action:'request',revision:view.revision})}/>:<>
       {view.status==='checking'&&<p role="status" className="fc-notice">Caixa em conferência. Novas vendas bloqueadas.</p>}
-      {integrated?(cart?<PdvIntegrated controller={cart} cashOpen={integrated} accessDenied={accessDenied} onExpired={()=>lock?.(true)} catalog={catalog} error={menuError} busy={busy} narrow={narrow} onRefresh={()=>operate()}/>:<p role="alert">Carrinho indisponível.</p>):<section className="fc-card fc-closed"><h2>Atendimento bloqueado</h2><p>Aguarde a liberação do Caixa.</p><button disabled>Finalização bloqueada</button></section>}
+      {integrated?(<>{ordersLab&&<small role="status">QA integrado · unidade e dados fictícios · sem cobrança ou impressão real</small>}
+        <div className="orders-lab-pdv" hidden={!!showOrders}>{cart?<PdvIntegrated controller={cart} cashOpen={integrated} accessDenied={accessDenied} onExpired={()=>lock?.(true)} catalog={catalog} error={menuError} busy={busy} narrow={narrow} onRefresh={()=>operate()} ordersEnabled={ordersLab} ordersReady={orderReady} visible={!showOrders} onConfirmed={orderSync.confirmed}/>:<p role="alert">Carrinho indisponível.</p>}</div>
+        {ordersLab&&<>{orderState.error&&<p role="alert" className="pdv-warning">{orderState.error} <button disabled={orderState.busy} onClick={orderSync.refresh}>Consultar pedidos</button></p>}{showOrders&&!orderState.verified&&!orderState.error&&<p role="status">Consultando pedidos…</p>}<OrdersCenter persistent clockOffset={orderState.clockOffset} orders={orderRows} visible={!!showOrders} blocked={!orderReady||orderState.busy} onStage={orderSync.change} sound={orderSync.sound} onSound={orderSync.toggleSound}/></>}
+      </>):<section className="fc-card fc-closed"><h2>Atendimento bloqueado</h2><p>Aguarde a liberação do Caixa.</p><button disabled>Finalização bloqueada</button></section>}
     </>}
     {dialog?.action==='details'&&view?.detail&&<ShiftDetails integrated view={view} onClose={()=>setDialog(null)}/>}
     {dialog&&['open','request'].includes(dialog.action)&&view&&<CashDialog title={dialog.action==='open'?'Abrir Caixa':'Solicitar abertura do Caixa'} onClose={()=>{if(!busy)setDialog(null)}}><dl className="fc-data"><div><dt>Unidade</dt><dd>{view.unit}</dd></div><div><dt>Data e horário do servidor</dt><dd>{displayDate(view.serverDate)} · {view.serverTime}</dd></div><div><dt>Responsável</dt><dd>{view.operator}</dd></div></dl><p>{dialog.action==='open'?'O expediente será compartilhado entre os profissionais autorizados.':'A solicitação ficará disponível aos profissionais autorizados a abrir o Caixa.'}</p>{!canConfirm&&!busy&&<p role="alert">Situação alterada. Feche e consulte novamente.</p>}<div className="fc-dialog-actions"><button disabled={busy} onClick={()=>setDialog(null)}>Cancelar</button><button disabled={!canConfirm||busy} className="fc-primary" onClick={()=>operate(dialog.action,dialog.revision)}>{dialog.action==='open'?'Confirmar abertura':'Enviar solicitação'}</button></div></CashDialog>}

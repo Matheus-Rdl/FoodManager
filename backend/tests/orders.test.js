@@ -7,10 +7,11 @@
  * @created 2026-12-27
  * @lastModified 2026-12-27
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.0
+ * @version 0.1.1
  * @status Development
  * @scope Test
  * @erpCore Specific
+ * @history 2026-12-27 | 0.1.1 | Matheus Rodrigues | TEST | General note and compatible receipt / Observação geral e recibo compatível
  * @history 2026-12-27 | 0.1.0 | Matheus Rodrigues | TEST | Order safety and recovery / Segurança e recuperação de pedidos
  */
 import test from 'node:test';
@@ -73,3 +74,5 @@ test('36.2 • permissions, financial redaction, isolation and production gate',
 test('36.2 • role and job delegation use independent rights, no implicit grant',()=>{const account={actor:'a',company:'alpha',active:true,member:true,units:[unit],managedAccount:true,access:[{unit,roles:[],grants:['order.dineIn'],denials:[],custom:[]}]},resource={company:'alpha',unit};const allowed=k=>evaluate(account,'alpha',unit,k,resource);assert.equal(allowed('order.current'),'deny');account.access[0].grants.push('order.current','order.ready');assert.equal(allowed('order.current'),'allow');assert.equal(allowed('order.ready'),'allow');assert.equal(allowed('order.complete'),'deny');account.access[0].denials.push('order.ready');assert.equal(allowed('order.ready'),'deny');for(const k of ['order.current','order.financial','order.ready','order.complete'])assert.ok(jobOptions({manageJobs:true,allow:()=>true}).choices.some(x=>x.key===k));});
 test('36.2 • confirmation consumes only selected draft, rejects reused operation on another draft',async()=>{const f=fixture(),d=await f.draft();let w=(await f.pdv.command(d.verify,d.workspace.id,{operationId:uuid(),expectedRevision:d.workspace.revision,action:'createDraft',input:{mode:'takeaway'}})).workspace;const other=w.drafts[1].id;w=(await f.pdv.command(d.verify,w.id,{operationId:uuid(),expectedRevision:w.revision,action:'add',input:{draftId:other,productId:product,qty:1,extras:[],removal:'',note:''}})).workspace;const body={...d.body,expectedRevision:w.revision};await f.service.confirm(d.verify,body);w=await f.pdv.read(d.verify,w.id);assert.deepEqual(w.drafts.map(x=>x.id),[other]);await assert.rejects(f.service.confirm(d.verify,{...body,draftId:other,expectedRevision:w.revision}),status(409));assert.equal(f.db.rows.size,1);assert.equal((await f.pdv.read(d.verify,w.id)).drafts.length,1);});
 test('36.2 • bounded cursor paging returns 51 orders without overlap',async()=>{const f=fixture(),a=f.operator();for(let i=0;i<51;i++){const d=await f.draft();await f.service.confirm(d.verify,d.body);}const p=await f.service.list(a.verify,0),q=await f.service.list(a.verify,p.next);assert.equal(p.orders.length,50);assert.equal(p.next,50);assert.equal(q.orders.length,1);assert.equal(q.orders[0].number,51);assert.equal(q.next,null);});
+
+test('36.3 • general note survives persistence and idempotence, old payload remains accepted',async()=>{const f=fixture(),d=await f.draft(),note='Observação geral\nSegunda linha',body={...d.body,note};await assert.rejects(f.service.confirm(d.verify,{...body,note:'x'.repeat(501)}),status(422));const {order}=await f.service.confirm(d.verify,body);assert.equal(order.note,note);assert.equal([...f.db.rows.values()][0].note,note);assert.deepEqual(await f.service.confirm(d.verify,body),{order});await assert.rejects(f.service.confirm(d.verify,{...body,note:'alterada'}),status(409));f.restart();assert.equal((await f.service.receipt(d.verify,d.body.draftId)).note,note);const next=await f.draft();assert.equal((await f.service.confirm(next.verify,next.body)).order.note,'');assert.equal(typeof (await f.service.list(next.verify,0)).serverNow,'number');});

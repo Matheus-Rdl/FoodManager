@@ -5,12 +5,13 @@
  * @description EN: Integrated cart / PT: Carrinho integrado
  * @author Matheus Rodrigues
  * @created 2026-12-24
- * @lastModified 2026-12-24
+ * @lastModified 2026-12-27
  * @modifiedBy Matheus Rodrigues
- * @version 0.2.1
+ * @version 0.2.2
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-27 | 0.2.2 | Matheus Rodrigues | FEAT | Confirm persistent orders in QA / Confirmar pedidos persistentes em QA
  * @history 2026-12-24 | 0.2.1 | Matheus Rodrigues | STYLE | Stable pending feedback / Retorno de espera sem deslocamento
  * @history 2026-12-24 | 0.2.0 | Matheus Rodrigues | FEAT | Authoritative cart UI / Interface do carrinho autoritativo
  * @history 2026-12-24 | 0.1.0 | Matheus Rodrigues | FEAT | Read-only integrated PDV content / Conteúdo do PDV integrado somente leitura
@@ -25,23 +26,24 @@ import TabletSheet from './PdvSheet.jsx'
 import {IntegratedLines,IntegratedPersonalize} from './PdvCartPresentation.jsx'
 import {modeLabels,contactFields,units} from './cartController.js'
 
-export default function PdvIntegrated({catalog,error,busy,narrow,onRefresh,controller,cashOpen,accessDenied,onExpired}){
+export default function PdvIntegrated({catalog,error,busy,narrow,onRefresh,controller,cashOpen,accessDenied,onExpired,ordersEnabled=false,ordersReady=false,visible=true,onConfirmed}){
   const s=useSyncExternalStore(controller.subscribe,controller.getSnapshot,controller.getSnapshot)
   const [panel,setPanel]=useState(false),[expanded,setExpanded]=useState(false),[dialog,setDialog]=useState(null),[tab,setTab]=useState('items')
   const sheetClose=useRef(null),cartTrigger=useRef(null),wasSheet=useRef(false)
-  const sheetOpen=narrow&&panel&&cashOpen&&!accessDenied
+  const sheetOpen=visible&&narrow&&panel&&cashOpen&&!accessDenied
   const gate=cashOpen&&catalog&&!accessDenied?catalog.revision:null
   useEffect(()=>{if(accessDenied)controller.deny();else controller.setGate(gate)},[controller,gate,catalog,accessDenied])
   useEffect(()=>()=>controller.pause(),[controller])
   useEffect(()=>{if(s.notice==='Sessão encerrada. Entre novamente.')onExpired()},[s.notice,onExpired])
+  useEffect(()=>{if(s.confirmedOrder)onConfirmed?.(s.confirmedOrder)},[s.confirmedOrder,onConfirmed])
   useEffect(()=>{if(wasSheet.current&&!sheetOpen)cartTrigger.current?.focus();wasSheet.current=sheetOpen},[sheetOpen])
   const visibleWorkspace=s.visible?s.workspace:null
   const d=visibleWorkspace?.drafts.find(x=>x.id===s.active),data=s.contacts[d?.id]??{}
-  const blocked=gate===null||s.busy||busy||!s.verified||!!s.pending||s.lost||s.denied||s.workspace?.catalogRevision!==gate
-  const canStart=gate!==null&&!s.busy&&!busy&&!s.pending&&!s.lost&&!s.denied&&(!s.workspace||s.workspace.closed||!blocked)
+  const blocked=!visible||gate===null||s.busy||busy||!s.verified||!!s.pending||s.lost||s.denied||s.workspace?.catalogRevision!==gate
+  const canStart=visible&&gate!==null&&!s.busy&&!busy&&!s.pending&&!s.lost&&!s.denied&&(!s.workspace||s.workspace.closed||!blocked)
   const dirty=!!s.pending||!!s.workspace&&!s.workspace.closed
   const block=useBlocker(useCallback(({currentLocation,nextLocation})=>dirty&&currentLocation.pathname!==nextLocation.pathname,[dirty]))
-  useEffect(()=>{if(!dirty)return;const warn=e=>{e.preventDefault();e.returnValue=''};const exit=e=>{if(!window.confirm('Encerrar sessão e descartar os rascunhos?'))e.preventDefault()};window.addEventListener('beforeunload',warn);window.addEventListener('fm-pdv-exit',exit);return()=>{window.removeEventListener('beforeunload',warn);window.removeEventListener('fm-pdv-exit',exit)}},[dirty])
+  useEffect(()=>{if(!dirty)return;const warn=e=>{e.preventDefault();e.returnValue=''};const exit=e=>{if(s.pending?.kind==='confirm'||!window.confirm('Encerrar sessão e descartar os rascunhos?'))e.preventDefault()};window.addEventListener('beforeunload',warn);window.addEventListener('fm-pdv-exit',exit);return()=>{window.removeEventListener('beforeunload',warn);window.removeEventListener('fm-pdv-exit',exit)}},[dirty,s.pending?.kind])
   // EN: Keep the server workspace across resize and shell suspension; no draft recovered from browser storage.
   // PT: Manter workspace no redimensionamento e suspensão da tela; nenhum rascunho recuperado de armazenamento.
   const close=()=>{setPanel(false);setExpanded(false)}
@@ -60,7 +62,7 @@ export default function PdvIntegrated({catalog,error,busy,narrow,onRefresh,contr
   const needsAttention=!!s.notice||s.lost||!!s.pending&&!s.busy
   const waiting=(busy||s.busy)&&!needsAttention
   const progress=<span className="pdv-sync-indicator" data-waiting={waiting} aria-hidden="true">Sincronizando…</span>
-  const warning=needsAttention&&<div role="status" className="pdv-warning pdv-integrated-warning">{s.notice||'Aguardando confirmação do servidor.'} <button disabled={s.busy||gate===null} onClick={()=>void controller.refresh()}>Consultar situação</button>{s.lost&&<button onClick={()=>{if(window.confirm('Descartar a referência local? Rascunhos não confirmados podem permanecer no servidor até expirar.'))controller.abandon()}}>Descartar referência</button>}</div>
+  const warning=needsAttention&&<div role="status" className="pdv-warning pdv-integrated-warning">{s.notice||'Aguardando confirmação do servidor.'} <button disabled={s.busy||gate===null} onClick={async()=>{await controller.refresh({retryConfirmation:true});if(controller.getSnapshot().confirmedOrder)close()}}>Consultar situação</button>{s.lost&&s.pending?.kind!=='confirm'&&<button onClick={()=>{if(window.confirm('Descartar a referência local? Rascunhos não confirmados podem permanecer no servidor até expirar.'))controller.abandon()}}>Descartar referência</button>}</div>
 
   const cart=<section aria-label="Pedido atual" id="pdv-current-order" className={'pdv-card pdv-cart'+(sheetOpen?' pdv-cart-open':'')+(sheetOpen&&expanded?' pdv-cart-expanded':'')}>
     <div className="pdv-cart-head"><div className="pdv-split"><h2>Pedido atual</h2>{sheetOpen&&progress}{sheetOpen&&<div className="pdv-step"><button className="pdv-sheet-expand" aria-label={expanded?'Reduzir pedido':'Expandir pedido'} aria-pressed={expanded} onClick={()=>setExpanded(v=>!v)}>{expanded?<FiChevronDown/>:<FiChevronUp/>}</button><button ref={sheetClose} className="pdv-mobile-close" onClick={close}>Voltar aos produtos</button></div>}</div>
@@ -68,7 +70,7 @@ export default function PdvIntegrated({catalog,error,busy,narrow,onRefresh,contr
     {sheetOpen&&warning}
     </div>
     <div className="pdv-cart-scroll">{!d?<p>Selecione Novo pedido para começar um rascunho.</p>:<div className="pdv-order-sections pdv-order-single">{d.mode==='delivery'&&tab==='info'?<section className="pdv-order-fields pdv-delivery-info" aria-label="Informações do pedido"><h3>Cliente</h3>{field('name','Nome do cliente (obrigatório na confirmação)')}{field('phone','Telefone')}<h3>Entrega</h3><div className="pdv-delivery">{field('address','Endereço')}{field('number','Número')}{field('district','Bairro')}{field('complement','Complemento (opcional)')}{field('reference','Referência (opcional)')}<small>Taxa de entrega ainda não calculada.</small></div>{field('note','Observações do pedido',true)}</section>:<section className="pdv-order-items" aria-label="Itens do pedido">{d.mode!=='delivery'&&<div className="pdv-salao-fields">{field('name','Nome do cliente (opcional)')}<label className="pdv-check"><input type="checkbox" checked={d.mode==='takeaway'} disabled={blocked||!allowed.includes(d.mode==='takeaway'?'dineIn':'takeaway')} onChange={e=>changeMode(e.target.checked?'takeaway':'dineIn')}/> Para viagem</label></div>}<h3>Itens do pedido ({units(d)})</h3><IntegratedLines draft={d} blocked={blocked} act={act} onEdit={l=>setDialog({kind:'edit',id:l.id,draftId:d.id})}/>{d.mode!=='delivery'&&field('note','Observações do pedido',true)}</section>}</div>}</div>
-    <footer className="pdv-cart-foot">{d&&<div className="pdv-split"><small>{units(d)} unidades</small><div className="pdv-cart-foot-actions"><button disabled={blocked||!d.lines.length} onClick={()=>setDialog({kind:'clear',draftId:d.id})}>Limpar carrinho</button><button disabled={blocked} onClick={()=>setDialog({kind:'discard',draftId:d.id})}>Descartar</button></div></div>}<div className="pdv-total">{d?.mode==='delivery'?'Subtotal dos itens':'Total'} <strong>{d?money(d.itemsSubtotalCents):'—'}</strong></div>{d?.blocked&&<small className="pdv-error">Revise os itens indisponíveis.</small>}{d?.mode==='delivery'&&<small>Taxa de entrega pendente.</small>}<button disabled className="pdv-primary">Finalização bloqueada</button></footer>
+    <footer className="pdv-cart-foot">{d&&<div className="pdv-split"><small>{units(d)} unidades</small><div className="pdv-cart-foot-actions"><button disabled={blocked||!d.lines.length} onClick={()=>setDialog({kind:'clear',draftId:d.id})}>Limpar carrinho</button><button disabled={blocked} onClick={()=>setDialog({kind:'discard',draftId:d.id})}>Descartar</button></div></div>}<div className="pdv-total">{d?.mode==='delivery'?'Subtotal dos itens':'Total'} <strong>{d?money(d.itemsSubtotalCents):'—'}</strong></div>{d?.blocked&&<small className="pdv-error">Revise os itens indisponíveis.</small>}{d?.mode==='delivery'&&<small>Taxa de entrega pendente.</small>}{ordersEnabled?<><button disabled={blocked||!ordersReady||!d||!d.lines.length||d.blocked||d.mode==='delivery'} className="pdv-primary" onClick={async()=>{await controller.confirmDraft();if(controller.getSnapshot().confirmedOrder)close()}}>Confirmar pedido</button><small>QA persistente · pagamento e impressão indisponíveis.</small></>:<button disabled className="pdv-primary">Finalização bloqueada</button>}</footer>
   </section>
   if(!cashOpen&&!s.workspace&&!s.pending&&!s.notice)return null
   // EN: Do not render private draft data after a known access denial or while the shell is revalidating.
@@ -77,6 +79,7 @@ export default function PdvIntegrated({catalog,error,busy,narrow,onRefresh,contr
   return <>
     <div className="pdv-split pdv-integrated-notice"><small role="status"><span>{catalog?'Catálogo confirmado · carrinho em memória':error?'Catálogo indisponível':'Consultando catálogo…'}</span>{' '}{progress}</small><button disabled={busy} onClick={onRefresh}>Consultar catálogo</button></div>
     {!sheetOpen&&warning}
+    {ordersEnabled&&s.confirmedOrder&&<p role="status" className="pdv-notice">Pedido #{String(s.confirmedOrder.number).padStart(3,'0')} confirmado no servidor.</p>}
     <div className="pdv-draft-bar"><span className="pdv-draft-label">Rascunhos ({visibleWorkspace?.drafts.length??0})</span><nav className="pdv-tabs" aria-label="Rascunhos">{visibleWorkspace?.drafts.map((x,i)=><button key={x.id} aria-pressed={x.id===d?.id} onClick={()=>{controller.select(x.id);setTab('items');setDialog(null)}}><span className="pdv-draft-number">Rascunho {i+1} · {modeLabels[x.mode]}</span><span className="pdv-draft-count">{units(x)} un.</span></button>)}</nav><button className="pdv-new-draft" disabled={!canStart||(s.workspace?.drafts.length??0)>=10} onClick={()=>{setTab('items');void controller.newDraft()}}><FiPlus/> Novo pedido</button></div>
     <div className="pdv-columns">{catalog?catalogView:<section className="pdv-card pdv-integrated-empty" aria-label="Catálogo PDV"><h2>Produtos</h2><p role={error?'alert':'status'}>{error||'Aguardando confirmação do servidor.'}</p></section>}{sheetOpen?<TabletSheet onClose={close} closeRef={sheetClose}>{cart}</TabletSheet>:cart}</div>
     {narrow&&<div className="pdv-tablet-bottom" hidden={sheetOpen}><button ref={cartTrigger} hidden={sheetOpen} className="pdv-cart-trigger pdv-primary" aria-expanded={sheetOpen} aria-controls="pdv-current-order" onClick={()=>{setExpanded(false);setPanel(true)}}><FiShoppingCart/> {units(d)} unidades · {d?money(d.itemsSubtotalCents):'—'} · Ver carrinho</button>{catalogPastTop&&!sheetOpen&&topButton}</div>}

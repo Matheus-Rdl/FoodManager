@@ -7,18 +7,37 @@
 @created 2026-12-15
 @lastModified 2026-12-27
 @modifiedBy Matheus Rodrigues
-@version 1.0.35
+@version 1.0.36
 @status Development
 @scope Documentação do produto / Product documentation
 @erpCore Adaptable
+@history 2026-12-27 | 1.0.36 | Matheus Rodrigues | DOCS | Integrated orders candidate / Candidata integrada de Pedidos
 @history 2026-12-27 | 1.0.35 | Matheus Rodrigues | DOCS | Orders backend candidate / Candidata backend de Pedidos
 @history 2026-12-27 | 1.0.34 | Matheus Rodrigues | FIX | Orders filter UX / Usabilidade dos filtros de Pedidos
 @history 2026-12-27 | 1.0.33 | Matheus Rodrigues | FIX | Orders responsive fidelity / Fidelidade responsiva de Pedidos
 @history 2026-12-27 | 1.0.32 | Matheus Rodrigues | DOCS | Orders UI lab / Frontend de Pedidos no laboratório
 @history 2026-12-27 | 1.0.31 | Matheus Rodrigues | DOCS | Integrated cart QA R74 / QA integrado do carrinho R74
 @history 2026-12-24 | 1.0.30 | Matheus Rodrigues | DOCS | Stable cart feedback R73 / Retorno estável do carrinho R73
-@history 2026-12-24 | 1.0.29 | Matheus Rodrigues | DOCS | Integrated cart R72 / Carrinho integrado R72
 -->
+
+## 36.3 — Integração persistente PDV/Pedidos · entrega candidata
+
+**27/12/2026 · FoodManager 0.21.0.** Autorização de Matheus Rodrigues após aceite 36.2: testes locais 14/14 e HTTP/MongoDB 1/1, HEAD confirmado por relatório Git `9aef5ddf5d5927865bbf8284624eed52146c216c`, árvore limpa e referências remotas locais alinhadas (sem consulta remota). Base reconstruída de 382 caminhos, confrontada com inventário e payload anteriores; equivalência no Windows depende do preflight do aplicador. A interface aprovada 36.1 e seu CSS permanecem preservados; não há alteração de dependências ou versão do produto.
+
+**Candidata 36.3:** confirmação a partir de rascunho persistente temporário, preservação de outros rascunhos, observação geral opcional no pedido (contrato anterior aceito), valor autoritativo no servidor, consulta paginada completa e atualização por polling de 3 segundos enquanto navegador visível e conectado, sem consultas concorrentes, atualização imediata após confirmação/ação local. Conservar identidade da confirmação enquanto incerta; consultar recibo pelo UUID do rascunho, sem repetição automática de gravação. Ações operacionais por revisão e direitos recebidos da API; pagamento, edição de pedido confirmado, cancelamento, Delivery e impressão física bloqueados. Indicadores, relógio com referência do servidor, filtro, rolagem, layouts e preferência local de visualização/ordenação mantidos. Falhas e revogação não autorizam exibir dados não confirmados nem operar. WebSocket adiado; REST permanece autoridade.
+
+**QA isolado:** build específico `qa-orders-integrated`; backend limita a empresa/unidade sintética e banco de testes; duas sessões Playwright em contextos independentes (proprietário/recepção) compartilham os mesmos pedidos. Dados persistem durante a execução do laboratório, inclusive reinício HTTP na suíte; encerramento normal limpa somente os dados sintéticos desta execução. O laboratório estático anterior continua separado. Tablet físico depende de certificado TLS confiável com SAN do IP privado e chave correspondente, ambos fora do repositório. Ponte HTTPS opcional limitada a dois IPs privados da mesma sub-rede, rotas mínimas, autenticação e autorização de navegador; servidor original continua loopback. Não aceitar alertas de certificado, desabilitar firewall ou publicar portas na internet. Sem venda real ou autorização de produção.
+
+**Evidências de engenharia:** 50/50 testes direcionados (16 novos; 34 regressões) no Node 22.16.0 disponível nesta cópia, `npm run check` aprovado. Versão de execução suportada pelo projeto continua Node 24/26. Suíte React/Playwright/HTTP/MongoDB preparada, tentativa bloqueada por ausência de Playwright instalado; build React e integração de dois navegadores ainda pendentes no Windows. Validação tablet físico depende do TLS e aceite local; não afirmar homologação. Aplicação, commit e validação local pendentes.
+
+**Próximo:** aplicar 36.3, QA direcionado e teste de duas sessões; validar tablet físico após configurar TLS; commit específico da integração, consolidação das Fontes, depois etapa 37 mediante aprovação. Pendências prévias: barreira concorrente durável com fechamento futuro, pagamentos/estornos/cancelamentos, alterações após confirmação, impressão física, Delivery, histórico de expedientes anteriores e homologação/produção.
+
+
+Histórico anterior do cabeçalho preservado:
+
+```text
+@history 2026-12-24 | 1.0.29 | Matheus Rodrigues | DOCS | Integrated cart R72 / Carrinho integrado R72
+```
 
 ## 36.2 — Backend de Pedidos · entrega candidata
 

@@ -7,10 +7,11 @@
  * @created 2026-12-27
  * @lastModified 2026-12-27
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.0
+ * @version 0.1.1
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-27 | 0.1.1 | Matheus Rodrigues | FEAT | Server clock for order monitoring / Relógio do servidor para acompanhamento
  * @history 2026-12-27 | 0.1.0 | Matheus Rodrigues | FEAT | Order confirmation and operational transitions / Confirmação e transições operacionais
  */
 import {id,revision,assertMode} from '../pdv/model.js';
@@ -40,7 +41,7 @@ export function createOrderService({readCash,storeFor,pdv,now=Date.now}){
   async function receipt(verify,draftId){check(id(draftId));const {current,store}=await access(verify);const row=await store.get(draftId);return view(own(row,await current()),await current());}
   async function list(verify,after){check(revision(after));const {ctx,current,store}=await access(verify);check(ctx.allow('order.current'),403);const cash=await readCash(ctx);check(openCash(cash),409);
     const rows=await store.list(cash.shift.id,after,51),fresh=await current();check(fresh.allow('order.current'),403);check(sameCash(cash,await readCash(fresh)),409);await current();
-    const page=rows.slice(0,50);return {shift:cash.shift.id,date:cash.shift.date,orders:page.map(row=>view(row,fresh)),next:rows.length>50?page.at(-1).number:null};
+    const page=rows.slice(0,50);return {shift:cash.shift.id,date:cash.shift.date,serverNow:now(),orders:page.map(row=>view(row,fresh)),next:rows.length>50?page.at(-1).number:null};
   }
   async function detail(verify,orderId){
     check(id(orderId));const {ctx,current,store}=await access(verify);check(ctx.allow('order.current'),403);

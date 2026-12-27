@@ -7,17 +7,18 @@
  * @created 2026-12-27
  * @lastModified 2026-12-27
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.0
+ * @version 0.1.1
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-27 | 0.1.1 | Matheus Rodrigues | FEAT | Accept optional validated general note / Aceitar observação geral opcional validada
  * @history 2026-12-27 | 0.1.0 | Matheus Rodrigues | FEAT | Lab-only authenticated order API / API autenticada de Pedidos restrita ao laboratório
  */
 import {HttpProblem} from '../core/http/problem.js';
 import {validateBody,sendData} from '../core/http/contract.js';
 import {cashStore} from '../cash/repository.js';
 import {id,revision} from '../pdv/model.js';
-import {text} from './model.js';
+import {text,orderNote} from './model.js';
 import {orderStore} from './repository.js';
 import {createOrderService} from './service.js';
 export function mountOrders(app,{auth,connections,guard,handle,readToken,pdv}){
@@ -29,7 +30,9 @@ export function mountOrders(app,{auth,connections,guard,handle,readToken,pdv}){
     try{sendData(res,await fn(verify,req,res.locals.input),status);}
     catch(error){if(error instanceof HttpProblem&&error.status===403&&context)await context.trail.record('access.denied',{actor:context.actor,deviceId:context.deviceId});throw error;}
   });
-  app.post(root+'/confirm',guard,validateBody({workspaceId:id,draftId:id,expectedRevision:revision,operationId:id,customerName:text}),run((verify,req,input)=>service.confirm(verify,input),201));
+  const confirmationRules={workspaceId:id,draftId:id,expectedRevision:revision,operationId:id,customerName:text};
+  const confirmLegacy=validateBody(confirmationRules),confirmWithNote=validateBody({...confirmationRules,note:orderNote});
+  app.post(root+'/confirm',guard,(req,res,next)=>(req.body&&Object.hasOwn(req.body,'note')?confirmWithNote:confirmLegacy)(req,res,next),run((verify,req,input)=>service.confirm(verify,input),201));
   app.get(root+'/confirmation/:draftId',guard,run((verify,req)=>service.receipt(verify,req.params.draftId)));
   app.get(root+'/current/:after',guard,run((verify,req)=>{if(!/^(0|[1-9]\d{0,15})$/.test(req.params.after))throw new HttpProblem(422);return service.list(verify,Number(req.params.after));}));
   app.get(root+'/:orderId',guard,run((verify,req)=>service.detail(verify,req.params.orderId)));
