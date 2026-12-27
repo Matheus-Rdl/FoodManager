@@ -5,19 +5,19 @@
  * @description EN: Authenticated, isolated PDV preview / PT: Prévia autenticada e isolada do PDV
  * @author Matheus Rodrigues
  * @created 2026-12-23
- * @lastModified 2026-12-24
+ * @lastModified 2026-12-27
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.15
+ * @version 0.1.16
  * @status Development
  * @scope Test
  * @erpCore Specific
+ * @history 2026-12-27 | 0.1.16 | Matheus Rodrigues | FEAT | Shared QA order navigation / Navegação compartilhada de Pedidos no QA
  * @history 2026-12-24 | 0.1.15 | Matheus Rodrigues | REFAC | Share neutral catalog and sheet / Compartilhar catálogo e painel neutros
  * @history 2026-12-24 | 0.1.14 | Matheus Rodrigues | FEAT | Checkout preview refinements and collapsible extras / Refinamentos do recebimento e acréscimos recolhíveis
  * @history 2026-12-24 | 0.1.13 | Matheus Rodrigues | FEAT | Shared desktop catalog and compact side cart / Catálogo compartilhado e carrinho lateral compacto
  * @history 2026-12-24 | 0.1.12 | Matheus Rodrigues | FEAT | Native fullscreen with internal fallback / Tela cheia nativa com alternativa interna
  * @history 2026-12-24 | 0.1.11 | Matheus Rodrigues | FEAT | Stable contextual filter and split-screen alignment / Filtro contextual estável e alinhamento em tela dividida
  * @history 2026-12-24 | 0.1.10 | Matheus Rodrigues | FEAT | Compact responsive toolbar and interaction contrast / Barra compacta responsiva e contraste de interação
- * @history 2026-12-24 | 0.1.9 | Matheus Rodrigues | FEAT | Compact drafts, collapsible groups and tablet contrast / Rascunhos compactos, grupos recolhíveis e contraste do tablet
  */
 import {useCallback,useContext,useEffect,useReducer,useRef,useState} from 'react'
 import {useBlocker} from 'react-router-dom'
@@ -29,15 +29,24 @@ import {canConfirm,canOperate,count,current,initialState,modes,money,paid,profil
 import {usePdvCatalog} from './PdvCatalog.jsx'
 import TabletSheet from './PdvSheet.jsx'
 import {CartLines,Payment,Personalize} from './PdvPresentation.jsx'
+import OrdersCenter from '../orders/OrdersCenter.jsx'
+import OrdersQaEdit from '../orders/OrdersQaEdit.jsx'
+import {initialOrdersQa,ordersQaTransition,projectOrders} from '../orders/ordersQaModel.js'
+import {isActive} from '../orders/ordersView.js'
 import {createAttendanceFullscreen} from './attendanceFullscreen.js'
 import '../cash/cash.css'
 import './pdv.css'
 
 function formatToday(){return new Intl.DateTimeFormat('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric'}).format(new Date())}
-export function Simulation({operator,initialDevice='computer'}){
+export function Simulation({operator,initialDevice='computer',ordersLab=false}){
   const [attendance,setAttendance]=useState(false),[today,setToday]=useState(formatToday)
   useEffect(()=>{const timer=window.setInterval(()=>setToday(formatToday()),60000);return()=>window.clearInterval(timer)},[])
-  const [s,dispatch]=useReducer(transition,initialDevice,initialState)
+  const [s,dispatch]=useReducer(ordersLab?ordersQaTransition:transition,initialDevice,device=>ordersLab?initialOrdersQa(device,Date.now()):initialState(device))
+  const [screen,setScreen]=useState('pdv'),[editId,setEditId]=useState(null),[sound,setSound]=useState(false)
+  const audio=useRef(null)
+  useEffect(()=>()=>{const ctx=audio.current;audio.current=null;if(ctx)void ctx.close().catch(()=>{})},[])
+  const playNotice=()=>{const ctx=audio.current;if(!sound||!ctx||ctx.state!=='running')return;const oscillator=ctx.createOscillator(),gain=ctx.createGain();oscillator.frequency.value=660;gain.gain.value=.025;oscillator.connect(gain);gain.connect(ctx.destination);oscillator.start();oscillator.stop(ctx.currentTime+.12)}
+  const toggleSound=()=>{if(sound){setSound(false);return}try{const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)return;const ctx=audio.current??new Audio();audio.current=ctx;void ctx.resume().then(()=>setSound(ctx.state==='running')).catch(()=>setSound(false))}catch{setSound(false)}}
   const [panel,setPanel]=useState(false),[dialog,setDialog]=useState(null),[centralFilter,setCentralFilter]=useState('')
   const [fixture,setFixture]=useState('qa-product-1')
   const tabletUI=initialDevice==='tablet'
@@ -59,16 +68,19 @@ export function Simulation({operator,initialDevice='computer'}){
   useEffect(()=>{draftTabs.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView({block:'nearest',inline:'nearest'})},[s.active])
   useEffect(()=>{if(orderScroll.current)orderScroll.current.scrollTop=0},[orderTab,s.active,d?.mode,sheetOpen])
   const block=useBlocker(useCallback(({currentLocation,nextLocation})=>dirty&&currentLocation.pathname!==nextLocation.pathname,[dirty]))
-  const act=(type,fields={})=>{if(['new','select','mode','discard','confirm','reset','profile','device','reauth'].includes(type))setOrderTab('items');dispatch({type,...fields})}
+  const act=(type,fields={})=>{if(['new','select','mode','discard','confirm','reset','profile','device','reauth'].includes(type))setOrderTab('items');dispatch({type,...fields,...(ordersLab?{now:Date.now()}: {})})}
   useEffect(()=>{if(!dirty)return;const warn=e=>{e.preventDefault();e.returnValue=''};const exit=e=>{if(!window.confirm('Encerrar sessão e descartar os rascunhos fictícios?'))e.preventDefault()};window.addEventListener('beforeunload',warn);window.addEventListener('fm-pdv-qa-exit',exit);return()=>{window.removeEventListener('beforeunload',warn);window.removeEventListener('fm-pdv-qa-exit',exit)}},[dirty])
   useEffect(()=>{if(!s.notice)return;const timer=setTimeout(()=>dispatch({type:'notice',notice:''}),5500);return()=>clearTimeout(timer)},[s.notice])
   const {catalogView,catalogPastTop,topButton,resetCatalog}=usePdvCatalog({products:s.products,tabletUI,narrow,blocked,readOnly:false,resetKey:s.scenario+':'+s.role,onAdd:productId=>act('add',{productId}),onPersonalize:id=>setDialog({kind:'add',id})})
   const selectedLine=dialog?.kind==='edit'?d?.lines.find(l=>l.id===dialog.id):null
   const product=s.products.find(p=>p.id===(selectedLine?.productId??dialog?.id))
   const orders=visibleOrders(s),filteredOrders=orders.filter(o=>!centralFilter||o.mode===centralFilter)
+  const orderRows=ordersLab?projectOrders(s):[],editing=orderRows.find(o=>o.id===editId&&o.canEdit)
+  const centralAllowed=r.operate&&!['expired','offline'].includes(s.scenario)
+  const switchScreen=next=>{setDialog(null);setPanel(false);setEditId(null);setScreen(next)}
   const paymentOrder=dialog?.kind==='payment'?orders.find(o=>o.id===dialog.id):null
-  const changeScope=(type,fields)=>{if(dirty&&!window.confirm('Descartar os rascunhos desta sessão simulada?'))return;setDialog(null);setPanel(false);resetCatalog();act(type,fields)}
-  const confirm=receive=>{if(!canConfirm(s))return;const id=s.nextOrder;act('confirm');setPanel(false);if(receive&&r.pay&&s.scenario!=='uncertain'&&s.scenario!=='conflict')setDialog({kind:'payment',id})}
+  const changeScope=(type,fields)=>{if(dirty&&!window.confirm('Descartar os rascunhos desta sessão simulada?'))return;setDialog(null);setPanel(false);setEditId(null);setScreen('pdv');resetCatalog();act(type,fields)}
+  const confirm=receive=>{if(!canConfirm(s))return;const id=s.nextOrder;act('confirm');if(ordersLab&&s.scenario==='open')playNotice();setPanel(false);if(receive&&r.pay&&s.scenario!=='uncertain'&&s.scenario!=='conflict')setDialog({kind:'payment',id})}
   const indicator=['open','uncertain','paymentUnknown','conflict'].includes(s.scenario)?'Caixa aberto':s.scenario==='offline'?'Sem conexão':s.scenario==='checking'?'Em conferência':s.scenario==='requested'?'Abertura solicitada':s.scenario==='expired'?'Sessão expirada':'Caixa fechado'
   const nameField=d&&<label>Nome do cliente {d.mode==='delivery'?'(obrigatório)':'(opcional)'}<input disabled={blocked} value={d.customer.name} maxLength={120} onChange={e=>act('customer',{field:'name',value:e.target.value})}/></label>
   const noteField=d&&<label>Observações do pedido<textarea disabled={blocked} value={d.note} onChange={e=>act('note',{value:e.target.value})}/></label>
@@ -82,16 +94,20 @@ export function Simulation({operator,initialDevice='computer'}){
     </div><div ref={orderScroll} className="pdv-cart-scroll"><div className="pdv-order-sections pdv-order-single">{d.mode==='delivery'&&orderTab==='info'?tabletDeliveryInfo:<section className="pdv-order-items" aria-label="Itens do pedido">{d.mode!=='delivery'&&<div className="pdv-salao-fields">{nameField}{travelField}</div>}<h3>Itens do pedido ({count(d)})</h3><CartLines compact={sheetOpen||!tabletUI} draft={d} state={s} act={act} onEdit={id=>setDialog({kind:'edit',id})}/>{d.mode!=='delivery'&&noteField}</section>}</div></div><footer className="pdv-cart-foot"><div className="pdv-split"><small>{count(d)} unidades</small><div className="pdv-cart-foot-actions">{clearButton}{discardButton}</div></div><div className="pdv-total">{d.mode==='delivery'?'Subtotal dos itens':'Total'} <strong>{money(total(d))}</strong></div>{!blocked&&d.lines.length>0&&!canConfirm(s)&&<small className="pdv-error">Revise a disponibilidade e os dados obrigatórios.</small>}<div className="pdv-checkout-actions"><button disabled={!canConfirm(s)} onClick={()=>confirm(false)}>Confirmar pedido</button>{r.pay&&<button className="pdv-primary" disabled={!canConfirm(s)} onClick={()=>confirm(true)}>Confirmar e receber</button>}</div></footer></section>
   const cartButton=d&&<button hidden={sheetOpen} ref={cartTrigger} className="pdv-cart-trigger pdv-primary" aria-expanded={panel} aria-controls="pdv-current-order" onClick={panel?closeSheet:openSheet}><FiShoppingCart/> {count(d)} unidades · {money(total(d))} · {panel?'Recolher pedido':'Ver carrinho'}</button>
   return <section ref={pdvRoot} className={'pdv fc'+(attendance?' pdv-attendance':'')+(tabletUI?' pdv-tablet-ui':' pdv-desktop-ui')} aria-label="PDV — laboratório QA">
-    <header className="pdv-header">{attendance?<div className="pdv-attendance-context"><small>Hoje: {today} · Operador: {operator}</small><small>Simulação QA · {profiles[s.role]}</small>{fullscreenState.message&&<small role="status" className="pdv-fullscreen-status">{fullscreenState.message}</small>}</div>:<div><h1>PDV</h1><small>Unidade fictícia · Prévia QA</small></div>}<div className="pdv-actions"><button disabled={!r.operate||['expired','offline'].includes(s.scenario)} onClick={()=>setDialog({kind:'central'})}>Pedidos em andamento</button><CashIndicator label={indicator} detailAllowed={r.details&&s.scenario!=='expired'&&s.scenario!=='offline'} expanded={dialog?.kind==='cash'} onClick={()=>setDialog({kind:'cash'})}/><button className="pdv-attendance-toggle" aria-pressed={attendance} disabled={fullscreenState.pending} onClick={toggleAttendance}>{attendance?<FiMinimize aria-hidden="true"/>:<FiMaximize aria-hidden="true"/>}{attendance?'Sair da tela cheia':'Tela cheia'}</button></div></header>
+    <header className="pdv-header">{attendance?<div className="pdv-attendance-context"><small>Hoje: {today} · Operador: {operator}</small><small>Simulação QA · {profiles[s.role]}</small>{fullscreenState.message&&<small role="status" className="pdv-fullscreen-status">{fullscreenState.message}</small>}</div>:<div><h1>PDV</h1><small>Unidade fictícia · Prévia QA</small></div>}<div className="pdv-actions">{ordersLab?<><button aria-pressed={screen==='pdv'} onClick={()=>switchScreen('pdv')}>PDV</button><button aria-pressed={screen==='orders'} disabled={!centralAllowed} onClick={()=>switchScreen('orders')}>Pedidos <strong>{orderRows.filter(isActive).length}</strong></button></>:<button disabled={!r.operate||['expired','offline'].includes(s.scenario)} onClick={()=>setDialog({kind:'central'})}>Pedidos em andamento</button>}<CashIndicator label={indicator} detailAllowed={r.details&&s.scenario!=='expired'&&s.scenario!=='offline'} expanded={dialog?.kind==='cash'} onClick={()=>setDialog({kind:'cash'})}/><button className="pdv-attendance-toggle" aria-pressed={attendance} disabled={fullscreenState.pending} onClick={toggleAttendance}>{attendance?<FiMinimize aria-hidden="true"/>:<FiMaximize aria-hidden="true"/>}{attendance?'Sair da tela cheia':'Tela cheia'}</button></div></header>
     <details className="pdv-lab"><summary>Laboratório QA — controles de cenário (sem venda, cobrança ou impressão real)</summary><div className="pdv-controls"><label>Perfil simulado<select value={s.role} disabled={!!s.unknown||s.scenario==='expired'} onChange={e=>changeScope('profile',{role:e.target.value})}>{Object.entries(profiles).map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label><label>Dispositivo simulado<select value={s.device} disabled={!!s.unknown||s.scenario==='expired'} onChange={e=>changeScope('device',{device:e.target.value})}><option value="computer">Computador</option><option value="tablet">Tablet</option></select></label><label>Cenário<select value={s.scenario} disabled={!!s.unknown||s.scenario==='expired'} onChange={e=>{setDialog(null);act('scenario',{value:e.target.value})}}>{Object.entries(scenarios).map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label>{r.configure&&<label>Modalidade padrão do dispositivo<select value={s.preferences[s.device]} onChange={e=>act('preference',{device:s.device,mode:e.target.value})}><option value="salao">Salão</option><option value="delivery">Delivery</option></select></label>}<label>Item do cenário<select value={fixture} onChange={e=>setFixture(e.target.value)}>{[...s.products,...s.extras].filter(p=>p.active).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label><button onClick={()=>act('price',{id:fixture})}>Simular aumento de R$ 1</button><button onClick={()=>act('block',{id:fixture})}>Alternar disponibilidade</button><button onClick={()=>changeScope('reset',{device:initialDevice})}>Reiniciar prévia</button></div></details>
     {s.notice&&<p className="pdv-notice" role="status">{s.notice}</p>}
     {s.unknown&&<div className="pdv-warning" role="alert">Resultado de {s.unknown.kind} desconhecido. Não repita a operação. <button onClick={()=>act('recover')}>Consultar situação</button></div>}
+    <div className="orders-lab-pdv" hidden={ordersLab&&(screen==='orders'&&centralAllowed||!!editing)}>
     {s.scenario==='expired'?<div className="pdv-warning" role="alert">Sessão expirada no cenário; rascunhos descartados. <button onClick={()=>act('reauth')}>Simular nova autenticação</button></div>:!r.operate?<p role="alert">Perfil simulado sem direito de vendas.</p>:d&&<>
     {!s.unknown&&blocked&&<div className="pdv-warning" role="alert">{indicator}. Operações bloqueadas; rascunhos preservados. {s.scenario==='offline'&&<button onClick={()=>act('scenario',{value:'open'})}>Simular reconexão</button>}{s.scenario==='closed'&&['owner','manager','supervisor'].includes(s.role)&&<button onClick={()=>act('scenario',{value:'open'})}>Simular abertura</button>}{s.scenario==='closed'&&s.role==='reception'&&<button onClick={()=>act('scenario',{value:'requested'})}>Simular solicitação</button>}</div>}
     {draftBar}
     <div className="pdv-columns">{catalogView}
     {sheetOpen?<TabletSheet onClose={closeSheet} closeRef={sheetClose}>{cart}</TabletSheet>:cart}</div>{tabletUI&&narrow?<div className="pdv-tablet-bottom" hidden={sheetOpen}>{cartButton}{catalogPastTop&&!sheetOpen&&topButton}</div>:cartButton}
     </>}
+    </div>
+    {ordersLab&&centralAllowed&&<OrdersCenter orders={orderRows} visible={screen==='orders'} blocked={blocked||!r.details} onStage={(id,stage)=>act('qa-stage',{id,stage})} onEdit={id=>{setEditId(id);setScreen('pdv')}} onPay={id=>setDialog({kind:'payment',id})} onArrival={()=>{act('qa-arrival');playNotice()}} sound={sound} onSound={toggleSound}/>}
+    {ordersLab&&editing&&screen==='pdv'&&<OrdersQaEdit key={editing.id} order={editing} blocked={blocked} onCancel={()=>switchScreen('orders')} onSave={(quantities,reason)=>{if(s.scenario==='conflict'){act('notice',{notice:'Conflito simulado: alteração não registrada.'});return}if(window.confirm('Salvar a alteração fictícia no mesmo pedido?')){act('qa-edit',{id:editing.id,quantities,reason});switchScreen('orders')}}}/>}
     {product&&d&&!blocked&&['add','edit'].includes(dialog?.kind)&&<Personalize key={dialog.kind+dialog.id} state={s} product={product} line={selectedLine} onClose={()=>setDialog(null)} onSave={values=>{act(dialog.kind==='edit'?'edit':'add',{...values,id:selectedLine?.id,productId:product.id});setDialog(null)}}/>}
     {paymentOrder&&!s.unknown&&r.pay&&<Payment key={paymentOrder.id} state={s} order={paymentOrder} onClose={()=>setDialog(null)} onPay={fields=>{const done=fields.amount===total(paymentOrder)-paid(paymentOrder);act('pay',fields);if(s.scenario==='paymentUnknown'||done&&s.scenario!=='conflict')setDialog(null)}}/>}
     {dialog?.kind==='central'&&<CashDialog title="Pedidos em andamento" onClose={()=>setDialog(null)}><div className="pdv-tabs">{['',...Object.keys(modes)].map(m=><button key={m} aria-pressed={centralFilter===m} onClick={()=>setCentralFilter(m)}>{modes[m]??'Todos'}</button>)}</div>{filteredOrders.map(o=><article key={o.id} className="pdv-line"><strong>#{String(o.id).padStart(3,'0')} · {o.customer.name||'Sem identificação'}</strong><small>{modes[o.mode]} · {o.prep} · {paid(o)===total(o)?'Pago':paid(o)>0?'Parcialmente pago':'Pendente'}</small>{r.pay&&<strong>{money(total(o))} · restante {money(total(o)-paid(o))}</strong>}<div className="pdv-actions">{o.prep!=='Entregue'&&<button disabled={blocked} onClick={()=>act('prep',{id:o.id})}>{o.prep==='Em preparação'?'Marcar pronto':'Marcar entregue'}</button>}{r.pay&&paid(o)<total(o)&&<button disabled={blocked} onClick={()=>setDialog({kind:'payment',id:o.id})}>Receber</button>}</div></article>)}{filteredOrders.length===0&&<p role="status">{orders.length?'Nenhum pedido encontrado para este filtro.':'Nenhum pedido confirmado.'}</p>}</CashDialog>}
@@ -105,5 +121,5 @@ export default function PdvPreview(){
   const [access,setAccess]=useState(null)
   useEffect(()=>{let active=true;if(import.meta.env.MODE==='qa-pdv'&&window.location.hostname==='127.0.0.1'&&api)api.read().then(result=>{if(active)setAccess(isLabSession(result)?{operator:result.operator}:'denied')},()=>{if(active)setAccess('denied')});return()=>{active=false}},[api])
   if(import.meta.env.MODE!=='qa-pdv'||window.location.hostname!=='127.0.0.1'||!api||access==='denied')return <section role="alert">Prévia exclusiva do laboratório autenticado.</section>
-  return access&&access!=='denied'?<Simulation operator={access.operator}/>:<p role="status">Verificando ambiente de laboratório…</p>
+  return access&&access!=='denied'?<Simulation operator={access.operator} ordersLab={window.location.hash==='#pedidos'}/>:<p role="status">Verificando ambiente de laboratório…</p>
 }

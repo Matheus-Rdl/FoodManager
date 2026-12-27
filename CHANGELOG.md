@@ -7,18 +7,35 @@
 @created 2026-12-15
 @lastModified 2026-12-27
 @modifiedBy Matheus Rodrigues
-@version 1.0.31
+@version 1.0.34
 @status Development
 @scope Documentação do produto / Product documentation
 @erpCore Adaptable
+@history 2026-12-27 | 1.0.34 | Matheus Rodrigues | FIX | Orders filter UX / Usabilidade dos filtros de Pedidos
+@history 2026-12-27 | 1.0.33 | Matheus Rodrigues | FIX | Orders responsive fidelity / Fidelidade responsiva de Pedidos
+@history 2026-12-27 | 1.0.32 | Matheus Rodrigues | DOCS | Orders UI lab / Frontend de Pedidos no laboratório
 @history 2026-12-27 | 1.0.31 | Matheus Rodrigues | DOCS | Integrated cart QA R74 / QA integrado do carrinho R74
 @history 2026-12-24 | 1.0.30 | Matheus Rodrigues | DOCS | Stable cart feedback R73 / Retorno estável do carrinho R73
 @history 2026-12-24 | 1.0.29 | Matheus Rodrigues | DOCS | Integrated cart R72 / Carrinho integrado R72
 @history 2026-12-24 | 1.0.28 | Matheus Rodrigues | DOCS | HTTP QA stabilization R70 / Estabilização QA HTTP R70
-@history 2026-12-24 | 1.0.27 | Matheus Rodrigues | DOCS | Authoritative volatile cart R69 / Carrinho temporário autoritativo R69
-@history 2026-12-24 | 1.0.26 | Matheus Rodrigues | DOCS | Focused QA and integrated locator correction / QA direcionado e correção do seletor integrado
-@history 2026-12-24 | 1.0.25 | Matheus Rodrigues | DOCS | Read-only PDV integration and QA / Integração do PDV em leitura e QA
 -->
+
+## 36.1 — Central de Pedidos (frontend React em laboratório)
+
+**27/12/2026 · FoodManager 0.21.0 · candidata autorizada.** Base `fb75c84ea7e0f356ef7fdcb88c5c9b096d4ac73c`, 369 caminhos, árvore limpa e commit do carrinho confirmados pelo responsável. Prévia visual responsiva aprovada. Implementação de frontend isolada do fluxo comercial: componente React reutilizável, adaptador exclusivamente fictício, integração com o mesmo estado da prévia do PDV, navegação e tela cheia nativa compartilhadas. A rota comercial e os bloqueios da versão anterior permanecem inalterados. Sem novas dependências, API comercial, alterações no MongoDB, pagamento real, impressão ou produção. Não confundir este commit visual com a conclusão da etapa 36.
+
+Grade estável, Lista e Compacto, indicadores compactos, filtros combináveis e removíveis, pesquisa, ordenação, relógio, destaque de chegada, alerta sonoro opcional, detalhes sobrepostos, ações rápidas, histórico e retorno ao PDV. Em largura estreita, ocultar nomes de produtos na Lista e preservar informações no painel. A simulação de edição limita-se às quantidades de itens existentes em pedido não pago com justificativa; carrinho anterior preservado. Pagamento usa apenas o simulador existente. Preferências da central permanecem em memória da montagem; persistência individual, sincronização entre dispositivos, edição completa e validação comercial dependem de integração futura. Quadro Trello adiado. Nenhuma nova numeração de revisão intermediária.
+
+**QA de engenharia:** Node 22.16.0, 58/58 testes direcionados (7 novos, 51 regressões PDV/tablet), sintaxe JS e transpile JSX conferidos; sem dependências React/Vite/Playwright locais para build/lint e teste browser. Suite browser preparada, não executada aqui. Usar Node 24/26 e lockfiles existentes no Windows. Na pasta backend: `node --test ../frontend/tests/ordersQa.test.mjs` e `node --test integration/ordersUi.test.js` (build tablet temporário + browser; sem MongoDB). Laboratório autenticado existente `npm run lab:qa:pdv`, acrescentar `#pedidos` à URL `/vendas` e recarregar. Laboratório tablet: `npm run lab:qa:pdv:tablet -- --host IP_PC --tablet IP_TABLET`, acessar endereço impresso acrescido de `#pedidos`. Apenas rede privada autorizada, dados fictícios, sem compartilhamento de estado entre dispositivos. Fechar laboratório após uso; não desativar firewall nem expor serviço. Build/lint local e teste físico pendentes. Após aprovação local, commit `feat(pdv): adiciona central de pedidos no laboratorio visual`.
+
+**Complemento da mesma etapa 36.1 — fidelidade visual ao HTML aprovado (27/12/2026).** Build da primeira candidata no Windows aprovado (2.116 módulos, 6,05 s; aviso não impeditivo de tamanho de chunk). Laboratório do tablet acessado pelo responsável. A comparação física mostrou Cards e Compacto reduzidos a uma coluna e Lista empilhada, com densidade inferior à prévia aprovada. Causa encontrada: breakpoints de largura útil diferentes do HTML e hierarquia visual pouco distinta. Candidata corrigida: Cards e Compacto com duas colunas a partir de 470 px úteis, três no tablet horizontal quando há espaço, quatro/cinco em telas largas; Lista com duas áreas a partir de mais de 420 px, nomes dos produtos apenas acima de 900 px úteis. Cards mostram quantidade/total e detalhes por botão de reticências com nome acessível; Compacto esconde valores e nomes de cliente conforme HTML de referência; Lista mantém cliente informado e ações. Controles compactados, ações de toque preservadas, singular/plural corrigido. Os avisos e controles QA permanecem. Sem mudança em regras, PDV comercial, APIs, banco ou dependências. Nenhum commit novo confirmado.
+
+QA desta correção: 7/7 testes do modelo de pedidos e análise de sintaxe JSX/JS/CSS aprovados; Chromium com fixture HTML que reproduz a estrutura dos cards e usa os estilos reais da candidata, 21/21 combinações (7 larguras × 3 modos, 50 pedidos) sem compressão, com colunas esperadas, ocultação responsiva dos produtos e acesso ao último pedido. Esse teste isolado não é execução do componente React. A suíte `backend/integration/ordersUi.test.js` agora exige quantidade de colunas, distinção de altura e campos, e divisão da Lista nas larguras intermediárias; execução React/Playwright local e nova validação no tablet físico pendentes. Não fechar 36.1 até validar. Aplicador de correção aceita a árvore esperada após a primeira entrega, sem commit intermediário; backup fora do projeto, verifica HEAD, inventário e hashes e recusa outras alterações. Aplicação, teste local e commit permanecem sob controle do responsável.
+
+**Complemento da etapa 36.1 — indicadores e filtros (27/12/2026).** Responsável aprovou a aparência dos modos Cards e Compacto após teste físico; identificou etiqueta Indicador redundante e painel de opções parcialmente cortado. Preservar as grades, campos e ações dos três modos. Seleção do indicador permanece visível no botão superior; Ativos retorna ao total de ativos respeitando filtros manuais. Repetir indicador mantém seleção. Etiquetas e Limpar filtros exclusivos dos filtros adicionais (modalidade, situação, pagamento), sem limpar indicador ou pesquisa. Painel independente da barra, altura limitada e rolagem própria quando necessária; em janelas muito baixas fechar painel para navegar pelos resultados. Sem mudança comercial ou de dependências. QA: 7/7 testes do modelo e 7/7 larguras do painel em Chromium com fixture HTML representativa e CSS real; sintaxe conferida. Execução React completa, aplicação local e commit pendentes. Suíte de navegador ampliada para conferir ausência da etiqueta, combinação e limpeza seletiva, alcance da última opção.
+Próximo: 36.2 backend autoritativo de pedidos (numeração por data operacional, persistência, idempotência, permissões e intenção durável de impressão); 36.3 integração; 37 pagamentos. Versão 0.22.0 prevista, apresentação 04/01/2027, risco alto. Acompanhar pendências anteriores de homologação. Não há autorização de produção.
+
+
 
 ## Atualização R74 — Correção e validação local do carrinho (35.2)
 
