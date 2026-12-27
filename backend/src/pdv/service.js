@@ -5,12 +5,13 @@
  * @description EN: Scoped cart commands / PT: Comandos de carrinho por escopo
  * @author Matheus Rodrigues
  * @created 2026-12-24
- * @lastModified 2026-12-24
+ * @lastModified 2026-12-27
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.0
+ * @version 0.1.1
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-27 | 0.1.1 | Matheus Rodrigues | FEAT | Persist draft before consumption / Persistir rascunho antes de consumir
  * @history 2026-12-24 | 0.1.0 | Matheus Rodrigues | FEAT | Revalidate commands and receipts / Revalidar comandos e recibos
  */
 import {createHash,randomUUID} from 'node:crypto';
@@ -111,5 +112,27 @@ export function createPdvService({readCash,readMenu,store=createWorkspaceStore()
       return {receipt:{operationId:body.operationId,appliedRevision:r.revision},workspace:publish(r,confirmed)};
     });
   }
-  return {create,read,command,purgeSession:store.purgeSession};
+  // EN: Persist before consuming; uncertain writes leave the draft for recovery, not resubmission under a new identity.
+  // PT: Persistir antes de consumir; gravação incerta preserva rascunho para recuperação, não reenvio com nova identidade.
+  async function confirmDraft(verify,body,persist){
+    return within(verify,async(_ctx,key,current)=>{
+      const r=store.get(body.workspaceId,key),s=await snapshot(current);live(r,s);
+      assert(!r.closed&&r.revision===body.expectedRevision,409);
+      const draft=project(r,s.ctx,s.menu).drafts.find(d=>d.id===body.draftId);
+      assert(draft&&draft.lines.length&&!draft.blocked,409);
+      const raw=r.drafts.find(d=>d.id===body.draftId);
+      // EN: Retain original price lots, not client totals. PT: Preservar lotes originais de preço, não totais do cliente.
+      for(const line of draft.lines)line.lots=structuredClone(raw.lines.find(l=>l.id===line.id).lots);
+      const result=await persist(draft,s.cash,()=>confirm(s,current));
+      const latest=await current();r.drafts=r.drafts.filter(d=>d.id!==body.draftId);r.revision++;r.expiresAt=latest.expiresAt;store.save(r);
+      return result;
+    });
+  }
+  async function consumeConfirmed(verify,workspaceId,draftId){
+    return within(verify,async(_ctx,key,current)=>{
+      let r;try{r=store.get(workspaceId,key);}catch(e){if([403,409].includes(e.status))return;throw e;}
+      if(r.drafts.some(d=>d.id===draftId)){const c=await current();r.drafts=r.drafts.filter(d=>d.id!==draftId);r.revision++;r.expiresAt=c.expiresAt;store.save(r);}
+    });
+  }
+  return {create,read,command,confirmDraft,consumeConfirmed,purgeSession:store.purgeSession};
 }

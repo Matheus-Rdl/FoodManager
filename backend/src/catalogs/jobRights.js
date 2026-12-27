@@ -6,19 +6,19 @@
  * @description EN: Job permission sets / PT: Conjuntos de permissões por função
  * @author Matheus Rodrigues
  * @created 2026-12-18
- * @lastModified 2026-12-23
+ * @lastModified 2026-12-27
  * @modifiedBy Matheus Rodrigues
- * @version 0.21.0
+ * @version 0.21.1
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-27 | 0.21.1 | Matheus Rodrigues | FEAT | Explicit job order rights / Direitos de pedidos explícitos por função
  * @history 2026-12-23 | 0.21.0 | Matheus Rodrigues | FEAT | Cash rights in job configuration / Direitos de Caixa na configuração de funções
  * @history 2026-12-22 | 0.20.0 | Matheus Rodrigues | FEAT | Operational menu and availability / Cardápio operacional e disponibilidade
  * @history 2026-12-21 | 0.19.0-rc.1 | ERP Company | FEAT | Team and combined permissions / Equipe e permissões acumuladas
  * @history 2026-12-19 | 0.18.0-rc.2 | Matheus Rodrigues | FIX | Preserve preview compatibility / Preservar compatibilidade da simulação
  * @history 2026-12-18 | 0.18.0-rc.2 | Matheus Rodrigues | FEAT | Permission selection and validation / Seleção e validação de permissões
  * @history 2026-12-18 | 0.18.0-rc.1 | Matheus Rodrigues | FEAT | Account permission binding / Vinculação de permissões da conta
- * @history 2026-12-18 | 0.17.0 | Matheus Rodrigues | FEAT | Job permissions / Permissões por função
  */
 
 import { permission } from '../auth/permissions.js';
@@ -33,6 +33,10 @@ const definitions = [
   ['order.dineIn','Vendas / PDV','Criar pedido de salão','Vendas / PDV'],
   ['order.takeaway','Vendas / PDV','Criar pedido para viagem','Vendas / PDV'],
   ['order.delivery','Vendas / PDV','Criar pedido de delivery','Vendas / PDV'],
+  ['order.current','Vendas / PDV','Consultar pedidos em andamento','Pedidos'],
+  ['order.financial','Vendas / PDV','Consultar valores individuais do pedido',null],
+  ['order.ready','Vendas / PDV','Marcar pedido em preparo ou pronto',null],
+  ['order.complete','Vendas / PDV','Concluir atendimento presencial',null],
   ['cash.open','Caixa','Abrir Caixa',null],
   ['cash.request','Caixa','Solicitar abertura do Caixa',null],
   ['cash.read','Caixa','Consultar situação do Caixa',null],

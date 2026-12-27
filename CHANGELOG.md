@@ -7,18 +7,32 @@
 @created 2026-12-15
 @lastModified 2026-12-27
 @modifiedBy Matheus Rodrigues
-@version 1.0.34
+@version 1.0.35
 @status Development
 @scope Documentação do produto / Product documentation
 @erpCore Adaptable
+@history 2026-12-27 | 1.0.35 | Matheus Rodrigues | DOCS | Orders backend candidate / Candidata backend de Pedidos
 @history 2026-12-27 | 1.0.34 | Matheus Rodrigues | FIX | Orders filter UX / Usabilidade dos filtros de Pedidos
 @history 2026-12-27 | 1.0.33 | Matheus Rodrigues | FIX | Orders responsive fidelity / Fidelidade responsiva de Pedidos
 @history 2026-12-27 | 1.0.32 | Matheus Rodrigues | DOCS | Orders UI lab / Frontend de Pedidos no laboratório
 @history 2026-12-27 | 1.0.31 | Matheus Rodrigues | DOCS | Integrated cart QA R74 / QA integrado do carrinho R74
 @history 2026-12-24 | 1.0.30 | Matheus Rodrigues | DOCS | Stable cart feedback R73 / Retorno estável do carrinho R73
 @history 2026-12-24 | 1.0.29 | Matheus Rodrigues | DOCS | Integrated cart R72 / Carrinho integrado R72
-@history 2026-12-24 | 1.0.28 | Matheus Rodrigues | DOCS | HTTP QA stabilization R70 / Estabilização QA HTTP R70
 -->
+
+## 36.2 — Backend de Pedidos · entrega candidata
+
+**27/12/2026 · FoodManager 0.21.0.** Matheus Rodrigues autorizou a implementação da etapa 36.2 após o aceite visual e os testes finais da 36.1 (7/7 modelo, 1/1 React/Playwright, build temporário em 657 ms; zero falhas). O relatório Git confirma `8236dc4c03b28b2c6beef8658a3527a02beb74ae`, árvore limpa, referências locais main/origin/main/origin/HEAD alinhadas; não houve consulta remota. Base reconstruída de `fb75c84ea7e0f356ef7fdcb88c5c9b096d4ac73c` e os três pacotes 36.1, 376/376 caminhos confrontados com os hashes anteriores. Equivalência com os bytes locais depende do preflight. Nenhuma mudança no React aprovado, dependências, lockfiles ou versão do software. Novo backend restrito a unidade sintética `lab_...`, empresa de QA alpha e banco `foodmanager_test_alpha`; nunca habilitar venda comercial em 36.2. Os controles da interface continuam simulados até 36.3.
+
+**Implementação:** API autenticada e coleção `orders_v1`; pedido usa UUID permanente do rascunho e número diário por empresa/unidade/escopo de teste/data operacional do Caixa. Índices únicos de número e operação de confirmação; disputa de número resolvida por nova leitura após chave duplicada, sem contador separado e sem repetir gravação incerta. Confirmação reaproveita o workspace existente, valida revisão, disponibilidade, modo, permissões e Caixa aberto; preserva centavos, produtos, adicionais, observações e lotes de preço. Nenhum total vindo do cliente. Consome apenas o rascunho escolhido após confirmação durável. Repetir a mesma identidade e corpo recupera o registro; resposta incerta exige consulta pelo UUID e repetição da mesma operação, nunca nova venda para resolver a dúvida. Sem exclusão de pedidos confirmados. Tamanho de documento inicial limitado a 256 KiB em JSON; consulta paginada de 50 por número no expediente atual. Duas intenções duráveis independentes de impressão (cozinha/cliente) na mesma inserção, `pendingIntegration`, sem emissão física/fiscal, fila executora ou reimpressão. Auditoria existente stage/publish com fila recuperável e histórico de ator/dispositivo/instante/revisão. Transições `awaiting → preparing → ready → completed` (direto de awaiting a ready permitido), CAS por revisão e recibo persistido com histórico; atendimento concluído e não pago continua ativo; situação financeira independente, sem receber valores. Salão/Viagem permitidos em QA; Delivery bloqueado até taxa/endereço completos na etapa 43. Alterações de itens confirmados, cancelamento/estorno e pagamento pertencem à 37. Histórico de expedientes anteriores e reversão de status não liberados nesta candidata.
+
+**Permissões:** IDs 48, 72 e 73 da matriz; configurar por função, sem migração ou concessão automática a contas gerenciadas. `order.financial` é direito técnico separado para leitura de valores individuais do pedido, sem inventar ID da matriz ou conceder acesso aos totais do Caixa; proprietários/gestores/gerentes/recepção nos perfis de referência. Atendente sem esse direito vê dados operacionais e situação financeira, não preços individuais/total. Iniciar preparo usa a autorização de marcar pronto; concluir atendimento exige direito próprio e permissão da modalidade. Essas granularidades técnicas são candidatas à revisão na integração; não concedem recebimentos. Auth, empresa/unidade, sessão e dispositivo verificados no servidor. O Caixa atual não possui fechamento concorrente; revalidar seu estado/revisão e o cardápio imediatamente antes da gravação não equivale a transação entre coleções. Antes de 48–50 e de qualquer uso comercial, exigir barreira concorrente durável entre fechamento, confirmação e pagamento; preservar histórico, recuperação e autorização. Validação de preços segue snapshots do 35; sem alterar preço de pedido confirmado.
+
+**QA de engenharia em Node 22.16.0:** 14/14 novos testes com dublê de contrato Mongo (unicidade, CAS, resposta perdida, data/escopo, 51 pedidos, preservação de outros rascunhos, permissões, proteção financeira e intenções); 106/106 regressões direcionadas de Carrinho, Caixa, Autorizações, Catálogos, Auditoria e criação de contas, total 120/120. `npm run check` aprovado. Durante desenvolvimento corrigidos relógio incoerente do dublê e retorno de histórico da transição; bateria final sem falhas. Suíte HTTP/MongoDB nova escrita com dois dispositivos/sessões, reinício do HTTP, consulta de recibo, inspeção de pedidos/intenção/auditoria e limpeza exclusiva da unidade sintética. Tentativa de execução local bloqueada na carga por `ERR_MODULE_NOT_FOUND` do pacote `mongodb`; não há resultado de integração real. Build React não repetido (sem mudança frontend), lint de frontend não aplicável a esta entrega. Testar com Node 24/26 e MongoDB de QA no Windows antes de comitar: `npm run test:orders` e `npm run test:orders:mongodb` em backend. Sem homologação comercial. Aplicação, testes locais e commit pendentes.
+
+**Próximo:** após QA local e commit independente `feat(pedidos): implementa persistencia e controle operacional`, 36.3 para ligar a Central aprovada ao carrinho e à API, preservar rascunhos e preferências, recuperar confirmações incertas e testar comunicação real PC/tablet no mesmo servidor de testes (o laboratório visual atual usa memória independente e não comprova isso). A política HTTP atual é loopback/mesma origem; planejar acesso autenticado e delimitado do tablet sem relaxar proteção ou expor dados reais. Etapa 37 Pagamentos/correções; 0.22.0 após consolidação 36/37. Preservar roadmap 38–71, adiamentos e pendências anteriores. Apresentação 04/01/2027 permanece meta, risco alto, sem autorização de implantação. Consolidar Fontes do ChatGPT no fechamento da etapa 36.
+
+
 
 ## 36.1 — Central de Pedidos (frontend React em laboratório)
 

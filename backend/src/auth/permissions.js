@@ -6,19 +6,19 @@
  *              PT: Catálogo de permissões.
  * @author Matheus Rodrigues
  * @created 2026-12-17
- * @lastModified 2026-12-23
+ * @lastModified 2026-12-27
  * @modifiedBy Matheus Rodrigues
- * @version 0.23.0
+ * @version 0.23.1
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-27 | 0.23.1 | Matheus Rodrigues | FEAT | Independent operational order rights / Direitos operacionais independentes de pedidos
  * @history 2026-12-23 | 0.23.0 | Matheus Rodrigues | FEAT | Independent job rights 77 78 81 / Direitos independentes 77 78 81 por função
  * @history 2026-12-22 | 0.22.0 | Matheus Rodrigues | FEAT | Operational menu and availability / Cardápio operacional e disponibilidade
  * @history 2026-12-22 | 0.21.0 | Matheus Rodrigues | FEAT | Authorized atomic price changes / Alterações atômicas de preços autorizadas
  * @history 2026-12-22 | 0.20.1 | Matheus Rodrigues | DOCS | Header history reconciliation / Conciliação do histórico do cabeçalho
  * @history 2026-12-22 | 0.20.0 | Matheus Rodrigues | FEAT | Independent extra rights / Direitos independentes de acréscimos
  * @history 2026-12-21 | 0.19.1 | Matheus Rodrigues | FEAT | Product foundation / Fundação de produtos
- * @history 2026-12-18 | 0.16.0 | Matheus Rodrigues | FEAT | Team assignments / Vínculos e funções por unidade
  */
 
 // EN: Explicit defaults, no inheritance from another account. IDs refer to the product matrix.
@@ -52,7 +52,11 @@ const catalog = new Map([
   ['settings.limits', { id: 487, roles: management }],
   ['settings.alerts', { id: 488, roles: management }],
   ['settings.region', { roles: management }],
-  ['order.current', { id: 48, roles: counter }],
+  ['order.current', { id: 48, roles: counter, delegate: true, jobOnly: true }],
+  // EN: Individual order values are separate from aggregate cash rights. PT: Valores individuais do pedido não são totais do Caixa.
+  ['order.financial', { roles: reception, delegate: true, jobOnly: true }],
+  ['order.ready', { id: 72, roles: reception, delegate: true, jobOnly: true }],
+  ['order.complete', { id: 73, roles: reception, delegate: true, jobOnly: true }],
   ['product.create', { id: 127, roles: management }],
   // EN: Administrative reading is not the operational menu (152). PT: Leitura administrativa distinta do cardápio (152).
   ['product.read', { roles: management }],

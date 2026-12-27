@@ -1,0 +1,37 @@
+/* ERP COMPANY — FOODMANAGER
+ * @file src/orders/routes.js
+ * @module Orders
+ * @layer HTTP
+ * @description EN: Lab-only authenticated order API / PT: API autenticada de Pedidos restrita ao laboratório
+ * @author Matheus Rodrigues
+ * @created 2026-12-27
+ * @lastModified 2026-12-27
+ * @modifiedBy Matheus Rodrigues
+ * @version 0.1.0
+ * @status Development
+ * @scope MVP
+ * @erpCore Specific
+ * @history 2026-12-27 | 0.1.0 | Matheus Rodrigues | FEAT | Lab-only authenticated order API / API autenticada de Pedidos restrita ao laboratório
+ */
+import {HttpProblem} from '../core/http/problem.js';
+import {validateBody,sendData} from '../core/http/contract.js';
+import {cashStore} from '../cash/repository.js';
+import {id,revision} from '../pdv/model.js';
+import {text} from './model.js';
+import {orderStore} from './repository.js';
+import {createOrderService} from './service.js';
+export function mountOrders(app,{auth,connections,guard,handle,readToken,pdv}){
+  const service=createOrderService({pdv,readCash:ctx=>cashStore(connections,ctx).load(),storeFor:ctx=>orderStore(connections,ctx)});
+  const root='/api/v1/orders';
+  const run=(fn,status=200)=>handle(async(req,res)=>{
+    if(req.method==='GET'&&req.body!==undefined)throw new HttpProblem(400);
+    let context;const verify=async()=>{context=await auth.pdvContext(readToken(req,res),res.locals.device);return context;};
+    try{sendData(res,await fn(verify,req,res.locals.input),status);}
+    catch(error){if(error instanceof HttpProblem&&error.status===403&&context)await context.trail.record('access.denied',{actor:context.actor,deviceId:context.deviceId});throw error;}
+  });
+  app.post(root+'/confirm',guard,validateBody({workspaceId:id,draftId:id,expectedRevision:revision,operationId:id,customerName:text}),run((verify,req,input)=>service.confirm(verify,input),201));
+  app.get(root+'/confirmation/:draftId',guard,run((verify,req)=>service.receipt(verify,req.params.draftId)));
+  app.get(root+'/current/:after',guard,run((verify,req)=>{if(!/^(0|[1-9]\d{0,15})$/.test(req.params.after))throw new HttpProblem(422);return service.list(verify,Number(req.params.after));}));
+  app.get(root+'/:orderId',guard,run((verify,req)=>service.detail(verify,req.params.orderId)));
+  app.post(root+'/:orderId/commands',guard,validateBody({operationId:id,expectedRevision:revision,action:v=>['start','ready','complete'].includes(v)}),run((verify,req,input)=>service.command(verify,req.params.orderId,input)));
+}
