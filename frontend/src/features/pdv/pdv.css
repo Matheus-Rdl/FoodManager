@@ -7,17 +7,17 @@
  * @created 2026-12-23
  * @lastModified 2026-12-24
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.13
+ * @version 0.1.15
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-24 | 0.1.15 | Matheus Rodrigues | STYLE | Delayed layout-stable feedback / Retorno discreto e estável
+ * @history 2026-12-24 | 0.1.14 | Matheus Rodrigues | STYLE | Integrated cart layout / Layout do carrinho integrado
  * @history 2026-12-24 | 0.1.13 | Matheus Rodrigues | STYLE | Integrated read-only responsive layout / Layout responsivo integrado somente leitura
  * @history 2026-12-24 | 0.1.12 | Matheus Rodrigues | STYLE | Checkout preview refinements and collapsible extras / Refinamentos do recebimento e acréscimos recolhíveis
  * @history 2026-12-24 | 0.1.11 | Matheus Rodrigues | STYLE | Shared desktop catalog and compact side cart / Catálogo compartilhado e carrinho lateral compacto
  * @history 2026-12-24 | 0.1.10 | Matheus Rodrigues | STYLE | Stable contextual filter and split-screen alignment / Filtro contextual estável e alinhamento em tela dividida
  * @history 2026-12-24 | 0.1.9 | Matheus Rodrigues | STYLE | Compact responsive toolbar and interaction contrast / Barra compacta responsiva e contraste de interação
- * @history 2026-12-24 | 0.1.8 | Matheus Rodrigues | STYLE | Compact drafts, collapsible groups and tablet contrast / Rascunhos compactos, grupos recolhíveis e contraste do tablet
- * @history 2026-12-24 | 0.1.7 | Matheus Rodrigues | STYLE | Grouped tablet catalog and contextual filters / Catálogo agrupado e filtros contextuais do tablet
  */
 .fm-content:has(>.pdv){padding:12px 18px;overflow:hidden;display:flex;flex-direction:column}
 .pdv{container-type:inline-size;container-name:pdv-layout;display:flex;flex-direction:column;gap:9px;flex:1;min-height:0;min-width:0;overflow:hidden;color:#20332e;font-size:14px}
@@ -372,3 +372,17 @@
 .pdv-integrated .pdv-cart-trigger{flex-shrink:0;min-height:44px}
 .pdv-integrated .pdv-header small{overflow-wrap:anywhere}
 @container pdv-layout (max-width:800px){.pdv-integrated .pdv-cart-trigger:not([hidden]){display:flex}.pdv-integrated .pdv-header{flex-wrap:wrap}.pdv-integrated .pdv-header .pdv-actions{justify-content:flex-start}}
+
+/* EN: Integrated cart actions keep the same responsive sheet. PT: Ações integradas preservam o painel responsivo. */
+.pdv-integrated .pdv-warning{display:flex;align-items:center;gap:6px;flex-wrap:wrap;overflow-wrap:anywhere}
+.pdv-integrated .pdv-warning button{min-height:36px;max-width:100%}
+.pdv-integrated .pdv-cart-foot-actions,.pdv-sheet-layer .pdv-cart-foot-actions{flex-wrap:wrap}
+.pdv-integrated .pdv-cart-trigger{white-space:normal;overflow-wrap:anywhere}
+
+/* EN: Reserve the same footprint when idle and busy; no animation of layout or repeated confirmation banner.
+ * PT: Reservar o mesmo espaço em repouso e espera; sem animar layout ou repetir aviso de confirmação. */
+.pdv .pdv-sync-indicator{display:inline-block;visibility:hidden;white-space:nowrap;font-size:12px;font-weight:400;color:#49635d}
+.pdv .pdv-sync-indicator[data-waiting=true]{animation:pdv-sync-reveal 0s 600ms forwards}
+@keyframes pdv-sync-reveal{to{visibility:visible}}
+.pdv .pdv-integrated-warning{display:flex;align-items:center;gap:6px;flex-wrap:wrap;overflow-wrap:anywhere}
+.pdv .pdv-integrated-warning button{min-height:36px;max-width:100%}

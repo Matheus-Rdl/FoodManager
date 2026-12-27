@@ -54,7 +54,9 @@
     "test:pdv:cart": "node --test tests/pdvCart.test.js tests/authorization.test.js tests/cash.test.js tests/products.test.js",
     "test:pdv:cart:mongodb": "node --test integration/pdvCart.test.js",
     "test:pdv:cart:auth": "node --test --test-name-pattern=\"HTTP exige origem local|servidor sem contexto|sessões simultâneas|contexto de empresa e unidade|veto em sessão aberta|revogação durante resolução profissional\" tests/auth.test.js",
-    "test:pdv:cart:qa": "npm run test:pdv:cart && npm run test:pdv:cart:auth && npm run test:pdv:cart:mongodb"
+    "test:pdv:cart:qa": "npm run test:pdv:cart && npm run test:pdv:cart:auth && npm run test:pdv:cart:mongodb",
+    "test:pdv:cart:ui": "node --test ../frontend/tests/pdvCart.test.mjs ../frontend/tests/pdvIntegrated.test.mjs ../frontend/tests/cashIntegrated.test.mjs ../frontend/tests/pdvPreview.test.mjs ../frontend/tests/pdvTablet.test.mjs ../frontend/tests/access-rules.test.mjs ../frontend/tests/auth-api.test.mjs",
+    "test:pdv:cart:ui:qa": "npm run test:pdv:cart:ui && npm run --prefix ../frontend lint && npm run --prefix ../frontend build && node --test integration/pdvIntegratedUi.test.js && node --test --test-name-pattern=\"^33.4.*offline|^33.2.*managed\" integration/cashIntegratedUi.test.js"
   },
   "dependencies": {
     "express": "5.3.0",

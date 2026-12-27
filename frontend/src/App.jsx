@@ -8,10 +8,11 @@
  * @created unknown / desconhecida
  * @lastModified 2026-12-23
  * @modifiedBy Matheus Rodrigues
- * @version 1.2.1
+ * @version 1.2.2
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-24 | 1.2.2 | Matheus Rodrigues | FEAT | Confirm PDV draft discard on logout / Confirmar descarte de rascunhos na saída
  * @history 2026-12-23 | 1.2.1 | Matheus Rodrigues | TEST | Isolated PDV preview / Prévia isolada do PDV
  * @history 2026-12-17 | 1.2.0 | Matheus Rodrigues | FEAT | Scoped navigation / Rotas e menus por acesso
  * @history 2026-12-16 | unknown | Matheus Rodrigues | CHORE |
@@ -56,7 +57,7 @@ function App({ operator, onExit, checking, restricted }) {
       <div className="fm-workspace" inert={isMobileNavOpen}>
         <Header
           operator={operator}
-          onExit={pdvLab ? (...args) => { if (window.dispatchEvent(new Event('fm-pdv-qa-exit', { cancelable: true }))) return onExit(...args) } : onExit}
+          onExit={active === 'sales' ? (...args) => { if (window.dispatchEvent(new Event(pdvLab ? 'fm-pdv-qa-exit' : 'fm-pdv-exit', { cancelable: true }))) return onExit(...args) } : onExit}
           menuTriggerRef={menuTrigger}
           isMobileNavOpen={isMobileNavOpen}
           onOpenMobileNav={() => setIsMobileNavOpen(true)}

@@ -5,20 +5,98 @@
 @description EN: File registry and responsibility map / PT: Inventário de arquivos e responsabilidades
 @author ERP Company (elaboração assistida; responsável pela aprovação: Cedeck Sylvain)
 @created 2026-12-15
-@lastModified 2026-12-24
+@lastModified 2026-12-27
 @modifiedBy Matheus Rodrigues
-@version 1.3.29
+@version 1.3.32
 @status Development
 @scope Documentação do produto / Product documentation
 @erpCore Adaptable
+@history 2026-12-27 | 1.3.32 | Matheus Rodrigues | DOCS | Integrated cart QA R74 / QA integrado do carrinho R74
+@history 2026-12-24 | 1.3.31 | Matheus Rodrigues | DOCS | Stable cart feedback R73 / Retorno estável do carrinho R73
+@history 2026-12-24 | 1.3.30 | Matheus Rodrigues | DOCS | Integrated cart R72 / Carrinho integrado R72
 @history 2026-12-24 | 1.3.29 | Matheus Rodrigues | DOCS | HTTP QA stabilization R70 / Estabilização QA HTTP R70
 @history 2026-12-24 | 1.3.28 | Matheus Rodrigues | DOCS | Authoritative volatile cart R69 / Carrinho temporário autoritativo R69
 @history 2026-12-24 | 1.3.27 | Matheus Rodrigues | DOCS | Focused QA and integrated locator correction / QA direcionado e correção do seletor integrado
 @history 2026-12-24 | 1.3.26 | Matheus Rodrigues | DOCS | Read-only PDV integration and QA / Integração do PDV em leitura e QA
-@history 2026-12-24 | 1.3.25 | Matheus Rodrigues | DOCS | Stable accessible notes selectors and fullscreen completion / Seletores acessíveis de observações e conclusão da tela cheia
-@history 2026-12-24 | 1.3.24 | Matheus Rodrigues | DOCS | Scoped catalog selectors and exact delegation assertions / Seletores de catálogo com escopo e verificação exata da delegação
-@history 2026-12-24 | 1.3.23 | Matheus Rodrigues | DOCS | Checkout preview refinements and collapsible extras / Refinamentos do recebimento e acréscimos recolhíveis
 -->
+
+## Atualização R74 — Correção e validação local do carrinho (35.2)
+
+**27/12/2026 · 0.21.0.** R74 autorizada, aplicada no Windows e validada localmente. Este registro substitui apenas as pendências de aplicação e teste da R73/R74; os registros anteriores permanecem históricos. HEAD confirmado antes da aplicação: `6c2128e3e0964793bce433c8ae6bf7cc76ea97df` (35.1, motor de cálculos). Preflight R74 aprovado (HEAD, inventário de 365 caminhos, status, trechos e sintaxe). Correção exclusiva de `backend/integration/pdvIntegratedUi.test.js` (0.2.1 → 0.2.2): interceptação de uma chamada, aguardar a conclusão de fetch/fulfill antes de remover o handler, propagar erros e verificar uma interceptação. Preservadas as asserções de geometria, indicador, valores, rascunhos, recuperação, autorização e bloqueio comercial. A falha anterior `route.fulfill: Route is already handled!` não se reproduziu nesta execução; não inferir garantia contra toda condição de corrida. Nenhuma mudança funcional, dependência, schema ou versão global na R74.
+
+**QA local R74:** `npm run test:pdv:integrated:mongodb` no backend (inclui build frontend): Vite 8.4.1, 2.106 módulos, build aprovado em 7,30 s; 1/1 teste integrado aprovado (31.316,6242 ms; duração total Node 36.916,4088 ms), zero falhas, cancelamentos, skips ou todo. Bundle principal 765,90 kB (gzip 216,23 kB), aviso acima de 500 kB não impeditivo. Não somar ao QA R72 de 98/98 nem a outras revisões. Preservar avisos de hooks R72, falha anterior e logs originais. Nenhuma nova execução funcional nesta atualização documental.
+
+**Continuidade:** 35.1 commitada; 35.2 aplicada, aceite visual relatado e QA integrado aprovado. Atualização documental candidata, segundo commit e fechamento técnico ainda pendentes. Conferir 17 caminhos previstos (13 modificados, quatro novos), índice e diff antes do commit; não incluir aplicadores, ZIPs ou backups. Nenhuma confirmação de homologação integral D01–D12/B01–B13, tablet físico integrado, capacidade de memória/cluster, cliente ou produção. Preservar R37 documental e demais pendências. Próximo: finalizar commit da etapa 35, planejar/autorizar 36 — Pedidos (confirmação, persistência e número oficial); 37 — Pagamentos; release 0.22.0; etapas 38–71 mantidas. Meta 04/01/2027 com risco alto; não liberar venda, pagamento ou impressão por antecipação.
+
+---
+
+### Inventário vigente R74 — somente caminhos desta correção e atualização documental
+
+| Caminho | Anterior | Atual | Situação |
+|---|---|---|---|
+| `backend/integration/pdvIntegratedUi.test.js` | 0.2.1 | 0.2.2 | Modificado, aplicado e QA aprovado · Matheus Rodrigues |
+| `CHANGELOG.md` | 1.0.30 | 1.0.31 | Atualização documental candidata · Matheus Rodrigues |
+| `ROADMAP.md` | 1.0.30 | 1.0.31 | Atualização documental candidata · Matheus Rodrigues |
+| `FILE_REGISTRY.md` | 1.3.31 | 1.3.32 | Atualização documental candidata · Matheus Rodrigues |
+
+Hashes SHA-256 do teste informados pelo aplicador local: anterior `19325e458aecb2a30009c4fec3e2facace1636810c599a6a33ec9ccff6f3262d`; novo `5fa2c97d3ad69794e34964b2d6b1b5362d30d8ae449038535769f7c7f8eb5460`. Não são hashes de um objeto Git confirmado. Nenhum novo caminho nesta correção: 365 versionados e quatro novos já previstos na R72 (369 esperados após commit 2/2). `backend/README.md` permanece na versão registrada R73, 1.19.31; não fornecido para esta atualização, sem presumir revisão independente do seu conteúdo. Aplicador e ZIP externos ao repositório.
+
+---
+
+## Atualização R73 — Retorno visual estável do carrinho (35.2)
+
+**24/12/2026 · 0.21.0.** R72 aplicada e aprovada visualmente com ressalva de deslocamento durante confirmação. QA Windows R72: 95/95 direcionados, 1/1 PDV integrado, 2/2 Caixa/sessão, total 98/98 execuções; build aprovado, lint zero erros e dois avisos de dependências dos hooks `restore` e `lock` em AuthContext (pendentes de avaliação separada). Preservar log original. R73 expressamente autorizada para ajuste visual e QA direcionado.
+
+**Escopo:** comandos normais em trânsito não exibem faixa de confirmação. Indicador discreto após 600 ms, com espaço reservado no status do catálogo e cabeçalho do painel estreito. Sem animação de dimensões. Avisos reais, resultado incerto, consulta explícita e descarte permanecem acessíveis, inclusive no painel aberto. Não alterar controlador, API, autenticação, permissões, bloqueio de comandos, preços, dados, dependências ou backend funcional. Valores só mudam mediante resposta confirmada. A desabilitação transitória de controles permanece. Teste browser retém uma requisição real para conferir geometria, indicador e bloqueio; regressão de recuperação por GET preservada. Tablet físico e homologação complementar pendentes.
+
+**QA local direcionado:** após aplicar, na pasta backend: `npm run --prefix ../frontend lint`; `npm run --prefix ../frontend build`; `node --test integration/pdvIntegratedUi.test.js`. Usar laboratório fictício; para inspeção visual após build, `node integration/labQa.js --cash-integrated`. Não repetir motor/autenticação ou suítes não afetadas sem motivo. A candidata R73 e o QA local não equivalem a homologação comercial. Segundo commit da etapa 35 após aceite; última base Git confirmada `6c2128e3e0964793bce433c8ae6bf7cc76ea97df`. Etapa 36 depois; pagamentos 37. R37 e demais pendências preservadas.
+
+---
+
+### Inventário vigente R73 (somente caminhos alterados nesta revisão)
+
+| Caminho | Anterior | Atual | Situação |
+|---|---|---|---|
+| `frontend/src/features/pdv/PdvIntegrated.jsx` | 0.2.0 | 0.2.1 | Modificado · Matheus Rodrigues |
+| `frontend/src/features/pdv/pdv.css` | 0.1.14 | 0.1.15 | Modificado · Matheus Rodrigues |
+| `backend/integration/pdvIntegratedUi.test.js` | 0.2.0 | 0.2.1 | Modificado · Matheus Rodrigues |
+| `CHANGELOG.md` | 1.0.29 | 1.0.30 | Modificado · Matheus Rodrigues |
+| `ROADMAP.md` | 1.0.29 | 1.0.30 | Modificado · Matheus Rodrigues |
+| `FILE_REGISTRY.md` | 1.3.30 | 1.3.31 | Modificado · Matheus Rodrigues |
+| `backend/README.md` | 1.19.30 | 1.19.31 | Modificado · Matheus Rodrigues |
+
+## Atualização R72 — Carrinho integrado (candidata 35.2)
+
+**24/12/2026 · 0.21.0.** R69/R70 aplicadas e QA local 91/91, commit 1/2 `6c2128e3e0964793bce433c8ae6bf7cc76ea97df` confirmado; fechamento R71, correção exclusivamente EOF de FILE_REGISTRY, 365/365 hashes na candidata consolidada. Matheus autorizou avançar diretamente no carrinho e dispensou o verificador isolado repetitivo. Candidata R71 conferida integralmente; HEAD/árvore limpa, inventário e hashes locais continuam obrigatórios no próprio aplicador, antes de gravar, com backup. Não houve conferência local R72 ainda, nem acesso remoto.
+
+**Escopo R72:** controlador do carrinho temporário, transporte same-origin e validação da projeção recebida; comandos/recibos do servidor existente, sem enviar preço ou total, sem replay automático. Novo pedido explícito cria rascunho; inclusão, personalização parcial, acréscimos, ajuste de quantidade, remoção, limpeza, descarte, múltiplos rascunhos, modalidades autorizadas, contatos e observação geral na RAM da UI. Subtotal e snapshots devolvidos pelo servidor; taxa Delivery pendente. Catálogo, painel estreito, tela cheia e prévias QA preservados. AuthGate mantém apenas a memória temporária da mesma sessão durante suspensão; a tela de autenticação existente continua fechada quando offline, os dados não são exibidos novamente antes de GET autorizado do workspace. Logout/recusa/expiração/troca de escopo limpam ou bloqueiam a apresentação; recarga não recupera, referências abandonadas expiram no servidor. Limites e arquitetura R68/R71 preservados. Não alterar backend funcional, permissões, schema, dependências, lockfiles, versão global ou outros módulos. Confirmação, pedidos oficiais, pagamentos, impressão e produção seguem bloqueados.
+
+**QA de engenharia:** 81/81 execuções direcionadas disponíveis (10 novos contratos/controlador, 66 regressões PDV/Caixa/tablet, 5 regras de acesso), sintaxe JS/JSX conferida. A tentativa incluindo auth-api teve 81 aprovadas e uma falha de importação por ausência de React; lint e Vite indisponíveis, integração browser bloqueada por ausência de Playwright Node; Node 22.16.0 fora da faixa aprovada. Não equivale a QA completo. No Windows, laboratório sintético: `npm run test:pdv:cart:ui:qa` na pasta backend, um build e regressões direcionadas de autenticação/Caixa; não repetir 91/91 backend inalterado ou 893/893 anteriores indiscriminadamente. Depois do QA, laboratório visual `npm run lab:qa:cash:integrated` (comando existente, recompila por padrão) ou `node integration/labQa.js --cash-integrated` se build acabado de validar e sem alterações. Homologação manual/Tablet físico, D01–D12, B01–B13, memória/cluster, R37 e demais pendências preservadas. Commit 2/2 só após aprovação: `feat(pdv): integra carrinho e personalizacao ao atendimento`. Etapa 36 pedidos, 37 pagamentos, release 0.22.0, etapas 38–71. Prazo 04/01/2027 risco alto.
+
+
+### Inventário vigente da R72 (substitui apenas a situação dos caminhos abaixo)
+
+| Caminho | Versão anterior | Nova versão | Situação |
+|---|---|---|---|
+| `CHANGELOG.md` | 1.0.28 | 1.0.29 | Modificado · Matheus Rodrigues |
+| `FILE_REGISTRY.md` | 1.3.29 | 1.3.30 | Modificado · Matheus Rodrigues |
+| `ROADMAP.md` | 1.0.28 | 1.0.29 | Modificado · Matheus Rodrigues |
+| `backend/README.md` | 1.19.29 | 1.19.30 | Modificado · Matheus Rodrigues |
+| `backend/integration/pdvIntegratedUi.test.js` | 0.1.1 | 0.2.0 | Modificado · Matheus Rodrigues |
+| `backend/package.json` | 0.21.0 | 0.21.0 | Modificado · Matheus Rodrigues |
+| `frontend/src/App.jsx` | 1.2.1 | 1.2.2 | Modificado · Matheus Rodrigues |
+| `frontend/src/features/auth/context/AuthContext.jsx` | 1.3.2 | 1.3.3 | Modificado · Matheus Rodrigues |
+| `frontend/src/features/cash/CashIntegrated.jsx` | 0.1.2 | 0.1.3 | Modificado · Matheus Rodrigues |
+| `frontend/src/features/pdv/PdvCartPresentation.jsx` | — | 0.1.0 | Novo · Matheus Rodrigues |
+| `frontend/src/features/pdv/PdvCatalog.jsx` | 0.1.0 | 0.1.1 | Modificado · Matheus Rodrigues |
+| `frontend/src/features/pdv/PdvIntegrated.jsx` | 0.1.0 | 0.2.0 | Modificado · Matheus Rodrigues |
+| `frontend/src/features/pdv/cartApi.js` | — | 0.1.0 | Novo · Matheus Rodrigues |
+| `frontend/src/features/pdv/cartController.js` | — | 0.1.0 | Novo · Matheus Rodrigues |
+| `frontend/src/features/pdv/pdv.css` | 0.1.13 | 0.1.14 | Modificado · Matheus Rodrigues |
+| `frontend/tests/pdvCart.test.mjs` | — | 0.1.0 | Novo · Matheus Rodrigues |
+| `frontend/tests/pdvIntegrated.test.mjs` | 0.1.0 | 0.1.1 | Modificado · Matheus Rodrigues |
+
+---
 
 ## Atualização R70 — Estabilização do QA HTTP/MongoDB (35.1)
 
@@ -2419,4 +2497,94 @@ Preservar as 53 pendências de identificação histórica R21 e os demais regist
 
 ```text
 @history 2026-12-24 | 1.19.22 | Matheus Rodrigues | DOCS | Shared desktop catalog and compact side cart / Catálogo compartilhado e carrinho lateral compacto
+```
+
+## R72 — Histórico excedente preservado
+
+### `CHANGELOG.md`
+
+```text
+@history 2026-12-24 | 1.0.22 | Matheus Rodrigues | DOCS | Checkout preview refinements and collapsible extras / Refinamentos do recebimento e acréscimos recolhíveis
+```
+
+### `ROADMAP.md`
+
+```text
+@history 2026-12-24 | 1.0.22 | Matheus Rodrigues | DOCS | Checkout preview refinements and collapsible extras / Refinamentos do recebimento e acréscimos recolhíveis
+```
+
+### `FILE_REGISTRY.md`
+
+```text
+@history 2026-12-24 | 1.3.23 | Matheus Rodrigues | DOCS | Checkout preview refinements and collapsible extras / Refinamentos do recebimento e acréscimos recolhíveis
+```
+
+### `backend/README.md`
+
+```text
+@history 2026-12-24 | 1.19.23 | Matheus Rodrigues | DOCS | Checkout preview refinements and collapsible extras / Refinamentos do recebimento e acréscimos recolhíveis
+```
+
+### `frontend/src/features/auth/context/AuthContext.jsx`
+
+```text
+@history 2026-12-16 | 1.0.0 | Matheus Rodrigues | FEAT | Demo access / Acesso demonstrativo
+```
+
+### `frontend/src/features/pdv/pdv.css`
+
+```text
+@history 2026-12-24 | 0.1.7 | Matheus Rodrigues | STYLE | Grouped tablet catalog and contextual filters / Catálogo agrupado e filtros contextuais do tablet
+```
+
+## R73 — Histórico excedente preservado
+
+### `frontend/src/features/pdv/pdv.css`
+
+```text
+@history 2026-12-24 | 0.1.8 | Matheus Rodrigues | STYLE | Compact drafts, collapsible groups and tablet contrast / Rascunhos compactos, grupos recolhíveis e contraste do tablet
+```
+
+### `CHANGELOG.md`
+
+```text
+@history 2026-12-24 | 1.0.23 | Matheus Rodrigues | DOCS | Scoped catalog selectors and exact delegation assertions / Seletores de catálogo com escopo e verificação exata da delegação
+```
+
+### `ROADMAP.md`
+
+```text
+@history 2026-12-24 | 1.0.23 | Matheus Rodrigues | DOCS | Scoped catalog selectors and exact delegation assertions / Seletores de catálogo com escopo e verificação exata da delegação
+```
+
+### `FILE_REGISTRY.md`
+
+```text
+@history 2026-12-24 | 1.3.24 | Matheus Rodrigues | DOCS | Scoped catalog selectors and exact delegation assertions / Seletores de catálogo com escopo e verificação exata da delegação
+```
+
+### `backend/README.md`
+
+```text
+@history 2026-12-24 | 1.19.24 | Matheus Rodrigues | DOCS | Scoped catalog selectors and exact delegation assertions / Seletores de catálogo com escopo e verificação exata da delegação
+```
+
+## R74 — Histórico excedente preservado
+
+### `CHANGELOG.md`
+
+```text
+@history 2026-12-24 | 1.0.24 | Matheus Rodrigues | DOCS | Stable accessible notes selectors and fullscreen completion / Seletores acessíveis de observações e conclusão da tela cheia
+```
+
+### `ROADMAP.md`
+
+```text
+@history 2026-12-24 | 1.0.24 | Matheus Rodrigues | DOCS | Stable accessible notes selectors and fullscreen completion / Seletores acessíveis de observações e conclusão da tela cheia
+```
+
+### `FILE_REGISTRY.md`
+
+```text
+@history 2026-12-24 | 1.3.25 | Matheus Rodrigues | DOCS | Stable accessible notes selectors and fullscreen completion / Seletores acessíveis de observações e conclusão da tela cheia
 ```

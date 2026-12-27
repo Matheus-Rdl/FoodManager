@@ -7,10 +7,11 @@
  * @created 2026-12-24
  * @lastModified 2026-12-24
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.0
+ * @version 0.1.1
  * @status Development
  * @scope Test
  * @erpCore Specific
+ * @history 2026-12-24 | 0.1.1 | Matheus Rodrigues | TEST | Integrated cart boundary / Fronteira do carrinho integrado
  * @history 2026-12-24 | 0.1.0 | Matheus Rodrigues | TEST | Read-only integration and scope / Integração somente leitura e escopo
  */
 import test from 'node:test'
@@ -29,7 +30,7 @@ test('34.2 • explicit product kind and dynamic categories, accent search, code
 test('34.2 • API makes only authorized same-origin GET after open and never retries',async()=>{const calls=[],api=createPdvCatalogApi(async(...args)=>{calls.push(args);return ok(snapshot([]))});assert.deepEqual(Object.keys(api),['read']);for(const status of ['closed','checking',null])assert.equal(await api.read({status}),null);assert.equal(calls.length,0);assert.deepEqual(await api.read({status:'open'}),{revision:3,products:[],extras:[]});const [[path,o]]=calls;assert.equal(path,'/api/v1/products/menu');assert.equal(o.method,'GET');assert.equal(o.credentials,'same-origin');assert.equal(o.cache,'no-store');assert.equal(o.redirect,'error');assert.equal(o.body,undefined);for(const status of [401,403,503]){let count=0;await assert.rejects(createPdvCatalogApi(async()=>{count++;return {status}}).read({status:'open'}),{status});assert.equal(count,1)}})
 test('34.2 • cancelled reads cannot return a projection',async()=>{const abort=new AbortController();let calls=0;const api=createPdvCatalogApi(async()=>{calls++;abort.abort();return ok(snapshot([]))});await assert.rejects(api.read({status:'open'},abort.signal),{name:'AbortError'});await assert.rejects(api.read({status:'open'},abort.signal),{name:'AbortError'});assert.equal(calls,1)})
 test('34.2 • exact authenticated scope, including unit and company; denial distinct from expiry',()=>{const scope={company:'alpha',unit:'u',operator:'owner'};assert.ok(samePdvScope(scope,{...scope}));for(const key of Object.keys(scope))assert.equal(samePdvScope(scope,{...scope,[key]:'other'}),false);assert.equal(samePdvScope({},{}),false);assert.equal(samePdvScope(scope,null),false);assert.match(catalogError({status:403}),/não autorizado/);assert.match(catalogError({status:401}),/Sessão encerrada/)})
-test('34.2 • integrated graph does not import simulation or persist draft',()=>{const root='../src/features/';const read=p=>readFileSync(new URL(root+p,import.meta.url),'utf8');const ui=['pdv/PdvIntegrated.jsx','pdv/PdvCatalog.jsx','pdv/catalogModel.js','pdv/pdvCatalogApi.js','pdv/PdvSheet.jsx','cash/CashIntegrated.jsx'].map(read).join('\n');assert.doesNotMatch(ui,/from ['"][^'"]*(previewModel|PdvPreview|PdvPresentation)|localStorage|sessionStorage|indexedDB|window\.print/);assert.match(read('pdv/PdvIntegrated.jsx'),/readOnly:true/);assert.match(read('pdv/PdvIntegrated.jsx'),/<button disabled className="pdv-primary">Finalização bloqueada/);assert.match(read('cash/CashIntegrated.jsx'),/samePdvScope\(scope,session\)/);assert.match(read('cash/CashIntegrated.jsx'),/setCatalog\(null\)/)})
+test('34.2 • integrated graph does not import simulation or persist draft',()=>{const root='../src/features/';const read=p=>readFileSync(new URL(root+p,import.meta.url),'utf8');const ui=['pdv/PdvIntegrated.jsx','pdv/PdvCatalog.jsx','pdv/catalogModel.js','pdv/pdvCatalogApi.js','pdv/PdvSheet.jsx','pdv/PdvCartPresentation.jsx','pdv/cartApi.js','pdv/cartController.js','cash/CashIntegrated.jsx'].map(read).join('\n');assert.doesNotMatch(ui,/from ['"][^'"]*(previewModel|PdvPreview|PdvPresentation)|localStorage|sessionStorage|indexedDB|window\.print/);assert.match(read('pdv/PdvIntegrated.jsx'),/readOnly:false/);assert.match(read('pdv/PdvIntegrated.jsx'),/controller.command/);assert.match(read('pdv/PdvIntegrated.jsx'),/blocked:blocked\|\|!d/);assert.match(read('pdv/PdvIntegrated.jsx'),/<button disabled className="pdv-primary">Finalização bloqueada/);assert.match(read('cash/CashIntegrated.jsx'),/samePdvScope\(scope,session\)/);assert.match(read('cash/CashIntegrated.jsx'),/setCatalog\(null\)/)})
 
 // EN: Execute the actual controller function with test transports and observable state sinks.
 // PT: Executar a função real do controlador com transportes de teste e estados observáveis.

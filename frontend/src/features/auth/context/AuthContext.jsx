@@ -7,17 +7,17 @@
  * @created 2026-12-16
  * @lastModified 2026-12-24
  * @modifiedBy Matheus Rodrigues
- * @version 1.3.2
+ * @version 1.3.3
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-24 | 1.3.3 | Matheus Rodrigues | FEAT | Volatile PDV workspace lifecycle / Ciclo do workspace temporário do PDV
  * @history 2026-12-24 | 1.3.2 | Matheus Rodrigues | FEAT | Expose current authenticated scope / Expor escopo autenticado atual
  * @history 2026-12-21 | 1.3.1 | Matheus Rodrigues | FEAT | Product integration and scoped remount / Integração de produtos e remontagem por escopo
  * @history 2026-12-17 | 1.3.0 | Matheus Rodrigues | FEAT | Session and browser access / Sessão e acesso do navegador
  * @history 2026-12-17 | 1.2.0 | Matheus Rodrigues | FEAT | Scoped navigation / Rotas e menus por acesso
  * @history 2026-12-17 | 1.1.1 | Matheus Rodrigues | FIX | Login QA / Ajustes de acesso após QA
  * @history 2026-12-17 | 1.1.0 | Matheus Rodrigues | FEAT | Web login / Login web integrado
- * @history 2026-12-16 | 1.0.0 | Matheus Rodrigues | FEAT | Demo access / Acesso demonstrativo
  */
 
 import { lazy, Suspense, useEffect, useEffectEvent, useRef, useState } from 'react'
@@ -28,6 +28,7 @@ import FirstAccess from '../pages/FirstAccess.jsx'
 import { reconnectAction, restored } from '../services/accessRules.js'
 import { createAuthApi } from '../services/authApi.js'
 import { DeviceAccess, isActivity, warningDelay } from '../services/session.js'
+import { createCartController } from '../../pdv/cartController.js'
 import '../styles/auth.css'
 
 const App = lazy(() => import('../../../App.jsx'))
@@ -48,6 +49,7 @@ function hint(storage, key, value) {
 
 export default function AuthGate() {
   const [session, setSession] = useState({ loading: true })
+  const [cart] = useState(() => createCartController())
   const navigate = useNavigate()
   const { key } = useLocation()
   const activePage = useMatches().at(-1)?.handle?.active
@@ -66,9 +68,12 @@ export default function AuthGate() {
   }, [session.operator, session.company, session.unit, session.unavailable, session.loading])
 
   function accept(result) {
+    cart.reset()
+    cart.bind(result)
     activity.current = { last: -Infinity, busy: false }
     setWarning(false)
     if (hint('localStorage', pendingExit)) {
+      cart.reset()
       setSession({ retryExit: true })
       return
     }
@@ -78,6 +83,7 @@ export default function AuthGate() {
   }
 
   async function exit() {
+    cart.reset()
     const id = ++revision.current
     hint('localStorage', pendingExit, '1')
     hint('sessionStorage', firstKey, null)
@@ -95,6 +101,7 @@ export default function AuthGate() {
 
   async function restore() {
     if (hint('localStorage', pendingExit)) {
+      cart.reset()
       setSession({ retryExit: true })
       return
     }
@@ -102,11 +109,14 @@ export default function AuthGate() {
     const data = await api.read()
     if (id !== revision.current) return
     if (hint('localStorage', pendingExit)) {
+      cart.reset()
       setSession({ retryExit: true })
       return
     }
     const until = Number(hint('sessionStorage', firstKey))
     if (data.operator) hint('sessionStorage', firstKey, null)
+    if (data.operator) { cart.bind(data); if (!data.pages.includes('sales')) cart.reset() }
+    else if (data.denied) { cart.reset(); cart.bind(null) }
     setSession(restored(data, until, Date.now()))
   }
 
@@ -121,6 +131,7 @@ export default function AuthGate() {
 
   const offline = useEffectEvent(() => {
     if (!session.operator) return
+    cart.pause()
     revision.current++
     setSession({ unavailable: true })
   })
@@ -135,10 +146,12 @@ export default function AuthGate() {
     window.addEventListener('online', back)
     const sync = event => {
       if (event.key === pendingExit && event.newValue) {
+        cart.reset()
         revision.current++
         hint('sessionStorage', firstKey, null)
         setSession({ retryExit: true })
       } else if (event.key === pendingExit && !event.newValue) {
+        cart.reset()
         revision.current++
         setSession({ notice: 'Sessão encerrada em outra aba.' })
       }
@@ -153,9 +166,10 @@ export default function AuthGate() {
       window.removeEventListener('storage', sync)
       window.removeEventListener('pageshow', resume)
     }
-  }, [])
+  }, [cart])
 
   function lock(denied) {
+    if (denied) cart.reset(); else cart.pause()
     revision.current++
     setSession(denied ? { notice: 'Sessão encerrada. Entre novamente.' } : { unavailable: true })
   }
@@ -178,6 +192,7 @@ export default function AuthGate() {
       lock(true)
       return
     }
+    if (!data.pages.includes('sales')) cart.reset()
     // EN: Keep route checks independent. PT: Preservar a validação da rota atual.
     setSession(previous => previous.operator ? { ...previous, ...data, controls: data.controls,
       checked: data.pages.join() === previous.pages.join() ? previous.checked : null } : previous)
@@ -211,11 +226,13 @@ export default function AuthGate() {
       if (!active || id !== revision.current) return
       if (!data.operator) lock(data.denied)
       else if (data.operator !== session.operator || data.company !== session.company || data.unit !== session.unit) {
+        cart.reset()
         setSession({ loading: true })
         window.location.reload()
       } else if (session.checked !== key || !!session.restricted !== !!data.restricted ||
           data.pages.join() !== session.pages.join() || Math.abs(data.until - session.until) > 1000 ||
           JSON.stringify(data.controls) !== JSON.stringify(session.controls)) {
+        if (!data.pages.includes('sales')) cart.reset()
         setSession({ ...data, checked: key })
       }
     }
@@ -224,6 +241,7 @@ export default function AuthGate() {
       if (!active || id !== revision.current) return
       hint('sessionStorage', firstKey, null)
       active = false
+      cart.reset()
       revision.current++
       setSession({ notice: session.first ? 'Prazo encerrado. Solicite outra senha provisória.' : 'Sessão expirada.' })
     }, Math.max(0, session.until - Date.now()))
@@ -239,12 +257,12 @@ export default function AuthGate() {
       document.removeEventListener('visibilitychange', visible)
       window.removeEventListener('focus', check)
     }
-  }, [session, key, page])
+  }, [session, key, page, cart])
 
   if (session.operator) return (
     <Suspense fallback={<main>Carregando…</main>}>
       <PageAccess.Provider value={session.pages}>
-        <DeviceAccess.Provider value={{ api, controls: session.controls, lock, warning, scope: { company: session.company, unit: session.unit, operator: session.operator } }}>
+        <DeviceAccess.Provider value={{ api, controls: session.controls, lock, warning, cart, scope: { company: session.company, unit: session.unit, operator: session.operator } }}>
           {warning && <aside className="fm-warning" role="alert">Sua sessão vence em até 2 minutos. A atividade renova apenas o prazo de inatividade. Após 12 horas, entre novamente.</aside>}
           <App key={JSON.stringify([session.company, session.unit, session.operator])} operator={session.operator} onExit={exit}
             checking={session.checked !== key} restricted={session.restricted} />
