@@ -5,18 +5,20 @@
  * @description EN: Persistent order invariants / PT: Invariantes de pedidos persistentes
  * @author Matheus Rodrigues
  * @created 2026-12-27
- * @lastModified 2026-12-27
+ * @lastModified 2026-12-28
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.4
+ * @version 0.1.5
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-28 | 0.1.5 | Matheus Rodrigues | FEAT | Persistent print queue / Fila persistente de impressão
  * @history 2026-12-27 | 0.1.4 | Matheus Rodrigues | FIX | Expose authorized cancellation action / Expor ação de cancelamento autorizada
  * @history 2026-12-27 | 0.1.3 | Matheus Rodrigues | FEAT | Integrated payments / Pagamentos integrados
  * @history 2026-12-27 | 0.1.2 | Matheus Rodrigues | FEAT | Financial backend and targeted QA / Backend financeiro e QA direcionado
  * @history 2026-12-27 | 0.1.1 | Matheus Rodrigues | FEAT | Preserve general note with compatible confirmation hash / Preservar observação geral com hash compatível
  * @history 2026-12-27 | 0.1.0 | Matheus Rodrigues | FEAT | Persistent order invariants / Invariantes de pedidos persistentes
  */
+import {capturePrintEvent} from '../printing/queueModel.js';
 import {createHash} from 'node:crypto';
 import {HttpProblem} from '../core/http/problem.js';
 import {id,revision,exact,assertMode} from '../pdv/model.js';
@@ -43,7 +45,9 @@ export function makeOrder(ctx,cash,draft,body,at){
   const total=lines.reduce((sum,line)=>{check(Number.isSafeInteger(line.lineCents)&&line.lineCents>0,503);return sum+line.lineCents;},0);
   check(Number.isSafeInteger(total)&&total===draft.itemsSubtotalCents&&total>0,503);
   const row={...scope(ctx),_id:key(ctx,draft.id),id:draft.id,shift:cash.shift.id,date:cash.shift.date,createdAt:at,updatedAt:at,actor:ctx.actor,deviceId:ctx.deviceId,mode:draft.mode,customerName:body.customerName.trim(),note:body.note?.trim()??'',lines,totalCents:total,revision:0,state:'awaiting',payment:'unpaid',receivedCents:0,confirmation:{operationId:body.operationId,hash:confirmationHash(body)},history:[{action:'confirm',at,actor:ctx.actor,deviceId:ctx.deviceId,revision:0}],printIntent:[{id:draft.id+':kitchen:0',kind:'kitchen',state:'pendingIntegration'},{id:draft.id+':customer:0',kind:'customer',state:'pendingIntegration'}],receipts:[]};
-  check(Buffer.byteLength(JSON.stringify(row))<=256*1024,409);return row;
+  check(Buffer.byteLength(JSON.stringify(row))<=256*1024,409);
+  row.printOutbox=[capturePrintEvent(row,{event:'original',revision:0,at,actor:ctx.actor})];
+  check(Buffer.byteLength(JSON.stringify(row))<=4*1024*1024,409);return row;
 }
 export function nextState(row,action,ctx){
   check(enabled(ctx),403);check(ctx.allow('order.current'),403);assertMode(ctx,row.mode);

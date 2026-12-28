@@ -7,18 +7,57 @@
 @created 2026-12-15
 @lastModified 2026-12-28
 @modifiedBy Matheus Rodrigues
-@version 1.3.50
+@version 1.3.51
 @status Development
 @scope Documentação do produto / Product documentation
 @erpCore Adaptable
+@history 2026-12-28 | 1.3.51 | Matheus Rodrigues | FEAT | Persistent print queue / Fila persistente de impressão
 @history 2026-12-28 | 1.3.50 | Matheus Rodrigues | FIX | Enlarged modality headers / Cabeçalhos de modalidade ampliados
 @history 2026-12-28 | 1.3.49 | Matheus Rodrigues | FIX | Modality headers / Cabeçalhos de modalidade
 @history 2026-12-28 | 1.3.48 | Matheus Rodrigues | FIX | Full printable width / Largura imprimível completa
 @history 2026-12-28 | 1.3.47 | Matheus Rodrigues | FIX | Physical layout candidate / Candidata de ajuste físico
 @history 2026-12-28 | 1.3.46 | Matheus Rodrigues | FEAT | Isolated ESC/POS templates / Templates ESC/POS isolados
 @history 2026-12-27 | 1.3.45 | Matheus Rodrigues | FIX | Operational orders correction / Correção operacional de Pedidos
-@history 2026-12-27 | 1.3.44 | Matheus Rodrigues | FIX | Integrated QA correction / Correção do QA integrado
 -->
+
+### Inventário da candidata 39
+
+- `CHANGELOG.md` — modificado; versão 1.0.50
+- `FILE_REGISTRY.md` — modificado; versão 1.3.51
+- `ROADMAP.md` — modificado; versão 1.0.50
+- `backend/README.md` — modificado; versão 1.19.43
+- `backend/integration/lab27.js` — modificado; versão 0.19.8
+- `backend/integration/orders.test.js` — modificado; versão 0.1.4
+- `backend/package.json` — modificado; versão 0.21.0 (scripts, dependências preservadas)
+- `backend/src/orders/model.js` — modificado; versão 0.1.5
+- `backend/src/orders/repository.js` — modificado; versão 0.1.2
+- `backend/src/payments/model.js` — modificado; versão 0.1.3
+- `backend/src/printing/queueModel.js` — novo; versão 0.1.0
+- `backend/src/printing/queueRepository.js` — novo; versão 0.1.0
+- `backend/src/printing/queueService.js` — novo; versão 0.1.0
+- `backend/tests/orders.test.js` — modificado; versão 0.1.5
+- `backend/tests/printQueue.test.js` — novo; versão 0.1.0
+
+Históricos excedentes preservados integralmente:
+- `backend/integration/lab27.js`: * @history 2026-12-21 | 0.19.1 | Matheus Rodrigues | FEAT | Product foundation / Fundação de produtos
+- `CHANGELOG.md`: @history 2026-12-27 | 1.0.43 | Matheus Rodrigues | FIX | Integrated QA correction / Correção do QA integrado
+- `FILE_REGISTRY.md`: @history 2026-12-27 | 1.3.44 | Matheus Rodrigues | FIX | Integrated QA correction / Correção do QA integrado
+- `ROADMAP.md`: @history 2026-12-27 | 1.0.43 | Matheus Rodrigues | FIX | Integrated QA correction / Correção do QA integrado
+- `backend/README.md`: @history 2026-12-27 | 1.19.36 | Matheus Rodrigues | FIX | Integrated QA correction / Correção do QA integrado
+
+
+## 39 — Fila persistente de impressão (28/12/2026) — candidata
+
+Base autorizada: HEAD `c003eca424e9fe5823858abac3bc4f65de76531a` reportado limpo; 407 caminhos reconstruídos dos ZIPs Base_38 + Templates_ESCPOS + Cabecalhos_Ampliados e comparados byte a byte. Preflight obrigatório de Git e hashes no aplicador. Etapa 38 homologada (12/12 físico, 73/73 local) e commitada; renderer 0.1.4, fixtures e BIN inalterados. Versão de software 0.21.0, alvo 0.22.0 não lançado.
+
+Regra aprovada: pedido novo gera produção e cliente; alteração e cancelamento geram apenas produção; vias cliente desses eventos e reimpressão são manuais/autorizadas, implementação da ação futura na 42. Nenhuma tarefa histórica sem `printOutbox` novo é criada. `printIntent` legado permanece compatível e não indica envio. Nenhuma alteração de preço, caixa, permissão, certificado, frontend ou transporte.
+
+Persistência: `orders_v1.printOutbox` recebe snapshot do evento no mesmo insert/CAS do pedido. A confirmação mantém número atribuído na gravação; alterações guardam antes/depois, revisão e motivo. `print_jobs_v1` usa identidade composta por empresa/unidade/laboratório/pedido/evento/revisão/via e hash da carga; inserção idempotente, maioria e journal; remover intenção somente após todas as vias verificadas. `$push` de evento e `$pull` de conciliação independentes não ressuscitam intenção antiga. O evento integral fica no servidor; projeções da estação não revelam valores na produção nem código na via cliente. Quantidade de acréscimos no snapshot segue contrato do domínio (por unidade); adaptador/renderização de pedido real e configurações da empresa serão tratados na integração 41. Sem alteração dos templates.
+
+Estados internos: `pending`, `reserved`, `sending`, `accepted`, `failed`, `uncertain`, `cancelled`. Reserva atômica de 30s, token por tentativa; FIFO entre tarefas já materializadas e elegíveis, sem garantia de ordem física entre estações. Expiração de reserva antes de envio retorna a pendente (máximo 10 reservas, depois falha); expiração após início do envio fica incerta. Aceite de transporte não prova papel impresso. Cancelar apenas pendente, motivo obrigatório. Não repetir automaticamente falha/incerteza; não prometer exatamente uma vez física. Histórico por tarefa. Sem rota HTTP, sem estação/assinatura, sem impressão automática; serviço interno requer verificador explícito (não concede direitos), somente alpha/unidade `lab_...` e banco `foodmanager_test_alpha`. Conciliação e recuperação invocadas explicitamente pelo harness Node de QA; ligar worker/disparo e adaptador ao fluxo operacional na 41 após estação 40. Resolver autorização real, identidade e revogação na 40, falhas manuais e confirmação de saída na 42, ordem de eventos em transporte e equipamento na 41/66. Sem migração comercial ou alteração de dados reais. Limites de lote: 25 pedidos, até 25 eventos por pedido por chamada, recuperação 50 por estado; reexecutar conciliação em ciclo futuro. Falhas não removem intenção não conciliada.
+
+QA de engenharia Node 22.16.0: `npm run test:printing:queue` 88/88 (73 regressões + 15 novos), `npm run check` aprovado. Primeira falha no dublê de contrato ao passar `structuredClone` a map, corrigida; teste concorrente adicional corrigido para acionar hook de menu do serviço financeiro e reexecutado. `npm run test:printing:mongodb` preparado (dois cenários HTTP/Mongo reais ampliados), execução nesta réplica bloqueada por ERR_MODULE_NOT_FOUND mongodb; não confundir dublê com banco real. Windows deverá executar as três verificações; sem nova impressão física se o renderer permanecer inalterado. Candidata ainda não aplicada, homologada nem commitada. Node 22.16.0 usado na engenharia; manifests recomendam Node 24 ou 26. Sem novo release.
+
 
 ## 38 — Cabeçalhos ampliados e espaçamento (28/12/2026)
 

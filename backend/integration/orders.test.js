@@ -5,12 +5,13 @@
  * @description EN: Real HTTP and MongoDB orders integration / PT: Integração HTTP e MongoDB de pedidos
  * @author Matheus Rodrigues
  * @created 2026-12-27
- * @lastModified 2026-12-27
+ * @lastModified 2026-12-28
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.3
+ * @version 0.1.4
  * @status Development
  * @scope Test
  * @erpCore Specific
+ * @history 2026-12-28 | 0.1.4 | Matheus Rodrigues | FEAT | Persistent print queue / Fila persistente de impressão
  * @history 2026-12-27 | 0.1.3 | Matheus Rodrigues | FIX | Verify persisted financial inspection / Verificar inspeção financeira persistida
  * @history 2026-12-27 | 0.1.2 | Matheus Rodrigues | FEAT | Integrated financial regression / Regressão financeira integrada
  * @history 2026-12-27 | 0.1.1 | Matheus Rodrigues | FEAT | Financial backend and targeted QA / Backend financeiro e QA direcionado
@@ -95,6 +96,18 @@ test('36.2 • HTTP/MongoDB: scoped concurrent orders, durable receipt, state an
   await lab.cashQa.restartHttp();const receipt=await a(orders+'/confirmation/'+x.order.id);assert.equal(receipt.state,'completed');assert.equal(receipt.id,x.order.id);assert.equal(receipt.number,x.order.number);
   assert.equal((await a(orders+'/current/0')).orders.length,2);assert.equal((await post(a,orders+'/confirm',first,201)).order.id,x.order.id);
   await lab.cashQa.recoverAudit();const persisted=await lab.cashQa.inspectOrders();assert.equal(persisted.length,2);assert.ok(persisted.every(o=>o.printIntent.length===2&&o.printIntent.every(p=>p.state==='pendingIntegration')&&(o.auditPending??[]).length===0));assert.equal(persisted.find(o=>o.id===x.order.id).history.length,3);
+  // EN: Materialize durable snapshots after HTTP restart; independently reserve each copy. PT: Materializar snapshots após reinício HTTP; reservar cada via independentemente.
+  assert.ok(persisted.every(o=>o.printOutbox.length===1&&o.printOutbox[0].event==='original'));
+  const ps=lab.cashQa.printScope;let clock=Date.now();const q=lab.cashQa.printHarness(()=>clock);
+  await Promise.all([q.reconcile(ps,'qa-worker'),lab.cashQa.printHarness(()=>clock).reconcile(ps,'qa-worker')]);
+  assert.equal((await lab.cashQa.inspectPrintJobs()).length,4);
+  assert.ok((await lab.cashQa.inspectOrders()).every(o=>o.printOutbox.length===0));
+  const [j1,j2]=await Promise.all([q.reserve(ps,'qa-pc'),q.reserve(ps,'qa-tablet')]);assert.notEqual(j1.id,j2.id);
+  await q.start(ps,'qa-pc',j1.id,j1.token);await q.settle(ps,'qa-pc',j1.id,j1.token,'accepted');
+  await q.start(ps,'qa-tablet',j2.id,j2.token);clock+=30001;
+  await lab.cashQa.restartHttp();const q2=lab.cashQa.printHarness(()=>clock);await q2.recover(ps,'qa-worker');
+  assert.equal((await q2.inspect(ps,'qa-worker',j1.id)).state,'accepted');assert.equal((await q2.inspect(ps,'qa-worker',j2.id)).state,'uncertain');
+  assert.equal((await q2.reconcile(ps,'qa-worker')).jobs,0);
   await post(a,auth+'/devices/revoke',{id:pending.id,reason:'QA',confirm:true});await b(orders+'/current/0',{status:401});
   await a('/api/v1/pdv/payments',{status:404});await logout(a);await a(orders+'/current/0',{status:401});
 });
@@ -137,4 +150,9 @@ test('37.4 • HTTP/MongoDB: receipts, correction, concurrency, edit, cancellati
   const summary=await a('/api/v1/cash/receipts/current');assert.equal(summary.orders,1);assert.equal(summary.netCents,0);assert.equal(summary.refundPendingCents,0);assert.equal(summary.methods.find(m=>m.method==='pix').refundedCents,1000);
   await b('/api/v1/cash/receipts/current',{status:403});
   await lab.cashQa.recoverAudit();const persisted=await lab.cashQa.inspectOrders();assert.equal(persisted.length,1);assert.equal(persisted[0].revision,7);assert.equal(persisted[0].auditPending.length,0);assert.equal(persisted[0].printIntent.length,4);assert.equal(persisted[0].receivedCents,0);assert.deepEqual(persisted[0].ledger.map(e=>e.kind),['receive','correct','receive','refund','refund']);
+  assert.deepEqual(persisted[0].printOutbox.map(e=>e.event),['original','change','cancel']);
+  assert.equal(persisted[0].printOutbox[0].snapshot.totalCents,2800);assert.equal(persisted[0].printOutbox[1].snapshot.totalCents,4200);
+  const ps=lab.cashQa.printScope,q=lab.cashQa.printHarness(Date.now);await q.reconcile(ps,'qa-worker');
+  const jobs=await lab.cashQa.inspectPrintJobs();assert.equal(jobs.length,4);assert.deepEqual(jobs.map(j=>j.event+':'+j.via).sort(),['cancel:kitchen','change:kitchen','original:customer','original:kitchen']);
+  assert.equal((await lab.cashQa.inspectOrders())[0].printOutbox.length,0);
 });

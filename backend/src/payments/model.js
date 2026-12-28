@@ -5,16 +5,18 @@
  * @description EN: Append-only receipt ledger and financial invariants / PT: Histórico financeiro imutável e invariantes
  * @author Matheus Rodrigues
  * @created 2026-12-27
- * @lastModified 2026-12-27
+ * @lastModified 2026-12-28
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.2
+ * @version 0.1.3
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-28 | 0.1.3 | Matheus Rodrigues | FEAT | Persistent print queue / Fila persistente de impressão
  * @history 2026-12-27 | 0.1.2 | Matheus Rodrigues | FIX | Reuse same cancellation right / Reutilizar direito de cancelamento
  * @history 2026-12-27 | 0.1.1 | Matheus Rodrigues | FEAT | Integrated payments / Pagamentos integrados
  * @history 2026-12-27 | 0.1.0 | Matheus Rodrigues | FEAT | Financial ledger / Registro financeiro
  */
+import {capturePrintEvent} from '../printing/queueModel.js';
 import {check,orderNote,cancelRight} from '../orders/model.js';
 import {exact,id,revision,applyCommand,project,limits} from '../pdv/model.js';
 const methods=['cash','pix','credit','debit'];
@@ -111,6 +113,9 @@ export function transition(row,body,ctx,config,menu,at){
   const change={action:'finance.'+action,at,actor:ctx.actor,deviceId:ctx.deviceId,revision:row.revision+1,reason:input.reason?.trim()??null,before:{state:row.state,totalCents:before.totalCents,receivedCents:before.receivedCents,discountCents:before.discountCents},after:{state:next.state,totalCents:after.totalCents,receivedCents:after.receivedCents,discountCents:after.discountCents}};
   if(action==='edit'){change.before.lines=row.lines;change.before.note=row.note??'';change.after.lines=next.lines;change.after.note=next.note;}
   // EN: Persist a distinct future print intent; no physical printing here. PT: Intenção de alteração distinta, sem impressão física.
-  if(['edit','cancel'].includes(action))next.printIntent.push({id:row.id+':'+action+':'+change.revision,kind:action==='edit'?'alteration':'cancellation',state:'pendingIntegration'});
+  if(['edit','cancel'].includes(action)){
+    next.printIntent.push({id:row.id+':'+action+':'+change.revision,kind:action==='edit'?'alteration':'cancellation',state:'pendingIntegration'});
+    (next.printOutbox??=[]).push(capturePrintEvent(next,{event:action==='edit'?'change':'cancel',revision:change.revision,at,actor:ctx.actor,reason:change.reason,previous:row}));
+  }
   return {next,change,required};
 }
