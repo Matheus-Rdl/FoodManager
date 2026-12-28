@@ -2,19 +2,21 @@
  * @file src/printing/agentStatusServer.js
  * @module Printing
  * @layer Infrastructure
- * @description EN: Read-only loopback agent pairing / PT: Vínculo local de agente somente leitura
+ * @description EN: Local agent channel / PT: Canal local do agente
  * @author Matheus Rodrigues
  * @created 2026-12-28
  * @lastModified 2026-12-28
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.1
+ * @version 0.1.2
  * @status Development
- * @scope Synthetic loopback lab; no physical dispatch or remote access
+ * @scope Synthetic loopback; explicit physical laboratory only
  * @erpCore Adaptable
+ * @history 2026-12-28 | 0.1.2 | Matheus Rodrigues | FEAT | Authenticated physical mode / Modo físico autenticado
  * @history 2026-12-28 | 0.1.1 | Matheus Rodrigues | FEAT | Opt-in simulated dispatch / Despacho simulado explícito
  * @history 2026-12-28 | 0.1.0 | Matheus Rodrigues | FEAT | Read-only agent channel / Canal de agente somente leitura
  */
 import {createServer} from 'node:http';
+import {physicalMode,simulatedMode,physicalProof,validPhysicalKey} from './agentDispatch.js';
 import {createStationIdentity} from './stationService.js';
 const states=['pending','reserved','sending','accepted','failed','uncertain','cancelled'];
 const host='127.0.0.1';
@@ -27,12 +29,14 @@ async function body(req){
   const data=JSON.parse(Buffer.concat(parts).toString('utf8'));
   if(!data||typeof data!=='object'||Array.isArray(data))throw refusal();return data;
 }
-// EN: Separate opt-in loopback listener; never mount in the normal app. Simulated dispatch only by explicit factory.
-// PT: Listener loopback separado e explícito; nunca montar no app normal. Despacho simulado somente por fábrica explícita.
-export async function startAgentStatusServer({scope,inspect,now=Date.now,lifetime=15*60*1000,dispatchFactory}={}){
-  if(typeof inspect!=='function')throw refusal();
+// EN: Separate opt-in loopback listener; never mount in the normal app. Dispatch only by explicit factory.
+// PT: Listener loopback separado e explícito; nunca montar no app normal. Despacho somente por fábrica explícita.
+export async function startAgentStatusServer({scope,inspect,now=Date.now,lifetime=15*60*1000,dispatchFactory,physicalKey}={}){
+  const physical=physicalKey!==undefined;if(typeof inspect!=='function'||physical&&(!validPhysicalKey(physicalKey)||typeof dispatchFactory!=='function'))throw refusal();
   const identity=createStationIdentity({scope,now,lifetime});
   const expires=now()+lifetime;
+  const context={company:identity.scope.company,unit:identity.scope.unit,station:identity.station};
+  const sign=(kind,value)=>physical?{...value,proof:physicalProof(physicalKey,kind,context,value)}:value;
   if(dispatchFactory!==undefined&&typeof dispatchFactory!=='function')throw refusal();
   const dispatch=dispatchFactory?.({identity,now,expires});
   if(dispatchFactory&&(!dispatch||typeof dispatch.next!=='function'||typeof dispatch.settle!=='function'))throw refusal();
@@ -66,7 +70,7 @@ export async function startAgentStatusServer({scope,inspect,now=Date.now,lifetim
             if(Object.keys(data).length!==2||!validSecret(data.ticket)||!['accepted','uncertain'].includes(data.outcome))throw refusal();
             result=await dispatch.settle(token,data.ticket,data.outcome);
           }
-          if(closing)throw refusal();identity.authenticate(token);return reply(200,result);
+          if(closing)throw refusal();identity.authenticate(token);return reply(200,sign(req.url.endsWith('/next')?'next':'settle',result));
         }
         const rows=await inspect();
         if(closing)return reply(403,{error:'denied'});
@@ -74,7 +78,7 @@ export async function startAgentStatusServer({scope,inspect,now=Date.now,lifetim
         if(!Array.isArray(rows)||rows.length>1000)throw refusal();
         const counts=Object.fromEntries(states.map(s=>[s,0]));
         for(const row of rows){if(!states.includes(row?.state))throw refusal();counts[row.state]++;}
-        return reply(200,{mode:dispatch?'synthetic-dispatch-simulated':'synthetic-read-only',station:identity.station,company:identity.scope.company,unit:identity.scope.unit,counts,dispatchEnabled:!!dispatch});
+        return reply(200,sign('status',{mode:dispatch?(physical?physicalMode:simulatedMode):'synthetic-read-only',...context,counts,dispatchEnabled:!!dispatch}));
       }finally{active=false;done();}
     }catch{return reply(503,{error:'unavailable'});}
   });

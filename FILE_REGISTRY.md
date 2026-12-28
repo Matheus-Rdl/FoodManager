@@ -7,10 +7,11 @@
 @created 2026-12-15
 @lastModified 2026-12-28
 @modifiedBy Matheus Rodrigues
-@version 1.3.60
+@version 1.3.61
 @status Development
 @scope Documentação do produto / Product documentation
 @erpCore Adaptable
+@history 2026-12-28 | 1.3.61 | Matheus Rodrigues | FEAT | Controlled independent native proof / Prova nativa independente controlada
 @history 2026-12-28 | 1.3.60 | Matheus Rodrigues | FEAT | Simulated independent dispatch / Despacho independente simulado
 @history 2026-12-28 | 1.3.59 | Matheus Rodrigues | FEAT | Agent read-only foundation and history recovery / Base de leitura do agente e recuperação histórica
 @history 2026-12-28 | 1.3.58 | Matheus Rodrigues | FIX | Kitchen receipt typography / Tipografia da via de produção
@@ -19,6 +20,32 @@
 @history 2026-12-28 | 1.3.55 | Matheus Rodrigues | FEAT | Native transport candidate / Candidata transporte nativo
 @history 2026-12-28 | 1.3.54 | Matheus Rodrigues | FEAT | Dispatch-blocked reconciliation / Conciliação com envio bloqueado
 -->
+
+## 41.5.4 — Despacho físico independente controlado (28/12/2026)
+
+Base `476d957794a962ea30c9683cc1d8012ce03c1fe8`, main, 432 arquivos: réplica de engenharia reconstruída com o ZIP da base 41.5.3 e seu incremento, CRC e SHA-256 de ambos aprovados, 432/432 hashes brutos coincidentes com o manifesto consolidado. Não equivale à inspeção do objeto Git Windows; o aplicador verifica HEAD, índice, árvore limpa e hashes antes de gravar. A 41.5.3 foi aplicada, QA Windows 185/185 (6,2259148 s), sintaxe sem erro, duas vias simuladas aceitas, commit local confirmado, sem comprovação de push. Software 0.21.0; próxima 0.22.0 planejada. A 41.5.4 é candidata; não há aplicação, impressão física, commit, aceite do cliente ou implantação confirmados desta entrega.
+
+Modo padrão continua leitura e modo `--simulate-dispatch` preservado. Novo `--physical-dispatch` é exclusivo de terminal Windows interativo, loopback literal e unidade sintética alpha, com exatamente duas tarefas originais fictícias (produção/cliente) inseridas diretamente na fila. Não é teste de criação automática por pedido PDV. Servidor não chama spooler; agente independente sem acesso direto ao MongoDB. Vínculo temporário de uso único, sessão até 15 minutos. Chave HMAC-SHA256 aleatória de 32 bytes por sessão, distinta do código de vínculo e informada ao agente fora do HTTP em entrada oculta. Respostas de estado, preparação e liquidação autenticadas, vinculadas à unidade/estação e campos relevantes (modo, contagens, ID, via, ticket, validade, hash e bytes); comparação constante do MAC; chave não transmitida pela API nem registrada em arquivos. Validação de SHA-256, formato RAW, prazo, escopo e projeção durável preservada. Prova de modo físico exigida pelo cliente, nenhum fallback para simulação. Lista permitida de dois IDs sintéticos, ordem produção/cliente, evento original revisão 0, uma reserva/ticket por vez, limite de dois envios no agente e no adaptador delimitado; limite anterior de seis do laboratório integrado preservado. Tarefa fora da lista pode ficar reservada até expiração, sem liberar bytes; não repetir resultado incerto. Confirmação literal IMPRIMIR QA antes do envio e CONTINUAR QA após observar a primeira via e fila vazia. Duas tentativas máximas, não duas reimpressões. Spooler existente sem modificação: fila exata ELGIN i9 FULL 2(USB), porta USB001, local, não compartilhada, Normal, zero trabalhos antes de enviar; helper RAW fixo, trava local, sem shell, prazo e resposta limitados. ID de job nativo reportado no terminal, não persistido como comprovante físico. Accepted significa aceitação reportada pelo transporte, não papel impresso. Falha ou ambiguidade interrompe; não repetir nem reiniciar o laboratório para recuperar papel sem inspecionar a fila. Encerrar servidor com Ctrl+C, resumo MongoDB antes da limpeza sintética. Não compartilhar código, chave, prova ou outros segredos em logs enviados.
+
+Limites de segurança: HMAC protege o conteúdo no escopo de sessão e impede substituição por hash não autenticado; não protege contra processo local comprometido com acesso aos segredos ou execução arbitrária do helper; HTTP loopback não é TLS nem autenticação comercial de rede. Revogação impede novas liberações, não recolhe bytes já liberados e pode ocorrer durante a janela de envio. Antirreplay do protocolo testado, não garantia de papel exatamente uma vez ou deduplicação persistente do spooler após falha de processo. Não habilitar em produção ou rede. Segurança comercial, identidade persistente, TLS, instalação/UI, PDV ponta a ponta e recuperação manual ainda pendentes; não renumerar ou aprovar automaticamente 41.5.5–41.5.8. QZ não reativado. Nenhuma nova dependência, coleção, migração ou alteração financeira/front-end/template.
+
+QA engenharia Linux Node 22.16.0: 197/197, 12 novos + 185 regressões, zero falhas na execução final (4,37268929 s); `npm run check` código 0. Uma execução inicial de 196/197 identificou preparação de teste sem leitura de status antes de next; corrigido apenas o teste e repetida a suíte. HTTP loopback real, dublês de armazenamento e processo filho Windows, inclusive dois recibos nativos simulados, autenticação, alteração de bytes com hash recalculado, replay entre sessões, via/ID indevido, modo incorreto, indisponibilidade e perda de confirmação, limite de duas tentativas. Node abaixo da faixa declarada ^24/^26; MongoDB real, PowerShell/Windows e hardware não executados em engenharia. Não somar suítes repetidas. QA local dirigido: `npm run test:printing:agent` e `npm run check`. Depois, apenas uma prova física controlada com dois terminais, servidor `npm run lab:qa:printing:agent-server -- --physical-dispatch`, agente `npm run lab:qa:printing:agent-client -- <origem-local> --physical-dispatch`, chave e código em prompts separados, confirmação manual. Conferir impressora vazia antes do início; observar cada papel, corte, acentos, ausência de duplicidade e contagens finais (accepted=2, demais=0), IDs distintos, sem enviar valores secretos. Não repetir se houver falha/estado incerto. Etapas posteriores preservadas; nova prova física apenas por mudança relevante/gate de homologação, sem repetir automaticamente.
+
+Inventário incremental — 11 arquivos modificados, nenhum novo/excluído/renomeado.
+
+- `backend/src/printing/agentDispatch.js`
+- `backend/src/printing/agentStatusServer.js`
+- `backend/src/printing/agentStatusClient.js`
+- `backend/integration/agentStatusLab.js`
+- `backend/integration/agentStatusCli.js`
+- `backend/integration/nativePrintingLab.js`
+- `backend/tests/agentDispatch.test.js`
+- `CHANGELOG.md`
+- `FILE_REGISTRY.md`
+- `ROADMAP.md`
+- `backend/README.md`
+
+
 
 ## 41.5.3 — Despacho independente simulado (28/12/2026)
 
