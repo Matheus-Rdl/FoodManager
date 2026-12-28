@@ -7,18 +7,59 @@
 @created 2026-12-15
 @lastModified 2026-12-28
 @modifiedBy Matheus Rodrigues
-@version 1.3.58
+@version 1.3.59
 @status Development
 @scope Documentação do produto / Product documentation
 @erpCore Adaptable
+@history 2026-12-28 | 1.3.59 | Matheus Rodrigues | FEAT | Agent read-only foundation and history recovery / Base de leitura do agente e recuperação histórica
 @history 2026-12-28 | 1.3.58 | Matheus Rodrigues | FIX | Kitchen receipt typography / Tipografia da via de produção
 @history 2026-12-28 | 1.3.57 | Matheus Rodrigues | TEST | Controlled physical lab / Laboratório físico controlado
 @history 2026-12-28 | 1.3.56 | Matheus Rodrigues | FEAT | Integrated print simulation / Simulação de impressão integrada
 @history 2026-12-28 | 1.3.55 | Matheus Rodrigues | FEAT | Native transport candidate / Candidata transporte nativo
 @history 2026-12-28 | 1.3.54 | Matheus Rodrigues | FEAT | Dispatch-blocked reconciliation / Conciliação com envio bloqueado
 @history 2026-12-28 | 1.3.53 | Matheus Rodrigues | FIX | Protected lab PKI / PKI de laboratório protegida
-@history 2026-12-28 | 1.3.52 | Matheus Rodrigues | FEAT | Restricted QZ laboratory station / Estação QZ restrita de laboratório
 -->
+
+## 41.5.2 — Primeiro incremento do Print Agent: vínculo e leitura local (28/12/2026)
+
+HEAD informado pelo responsável: `236b9d41c12d7667fb00f3eb081b029321ee54f0`, main, árvore limpa, 425 caminhos previstos. Commit 41.4: 12 caminhos (2 novos), 232 inserções e 442 exclusões de linhas. QA local 158/158 (3,9187668 s), check aprovado, 12 variantes cliente idênticas. Aceite físico 5/5 por relato de Matheus; log final da sessão 0.1.5 registra 4 tentativas, 4 aceitas (original produção/cliente e duas alterações), não seis. Não contar log repetido, nem atribuir evento específico sem evidência. Complementar alteração de acréscimos e cancelamento com prova controlada na 41.5.5; tablet físico e segurança comercial pendentes. Incidente anterior de conexão USB preservado. Sem push ou produção confirmados.
+
+Decisão aprovada: alternativa B, Windows Spooler principal, QZ preservado inativo; HTML de referência aprovado, implementação funcional 41.5 autorizada. Preparação até 03/01/2027 e homologação demonstrativa na pastelaria fechada em 04/01/2027, sem garantia de prazo ou autorização de operação comercial. USB/Windows no escopo; Wi-Fi/Ethernet, impressão sem computador e agente compartilhado ERP Company ficam em evolução futura, sem presumir compatibilidade. A próxima etapa requer API sem credenciais MongoDB no cliente, vínculo/escopo, monitoramento real, pausa de manutenção, diagnóstico, UI, bandeja, instalação/inicialização, atualização e recuperação conforme prioridade. Não generalizar prematuramente.
+
+Este incremento cria apenas prova independente de vínculo e leitura. `agentStatusServer.js` cria listener HTTP exclusivamente 127.0.0.1, porta aleatória, opt-in sintético, sem montar na aplicação normal, sem CORS, valida Host/origem, limita requisições e cinco tentativas de ativação; reaproveita identidade aleatória única, expiração e revogação de 15 min, verifica autenticação antes e depois da inspeção. Resposta somente contagens de estados da unidade sintética (até 1000 tarefas; acima disso bloqueia), sem payload, chave, dados financeiros ou token de reserva. `agentStatusClient.js` usa HTTP direto no loopback literal, sem proxy/redirecionamento, limites de resposta e prazo; não importa driver MongoDB nem lê configuração do banco. `agentStatusLab.js` usa startLab(null) e banco de testes, sem build frontend ou impressão; código de vínculo efêmero apresentado no terminal local, não compartilhar. `agentStatusCli.js` lê código sem eco, consulta estado e executa somente probe do adaptador Windows desabilitado. O estado do probe é disponibilidade informada, não prova física ou diagnóstico detalhado. Encerrar servidor revoga a sessão e limpa somente a unidade sintética conforme harness existente. O cliente CLI ainda não é executável distribuível; não possui UI funcional, monitoramento contínuo, credencial persistente, TLS para rede, rota de despacho, instalador, bandeja ou inicialização automática. HTTP sem TLS é exclusivamente prova local e não autorizado em LAN/produção. Nenhum comando de impressão disponibilizado, nem fallback QZ, nem nova collection, índice, migração ou dependência. `foodmanager_test_alpha`, `print_jobs_v1` (leitura) e demais fixtures sintéticas existentes do harness. Não usar credenciais ou dados reais.
+
+QA de engenharia em Linux Node.js 22.16.0 (abaixo da faixa declarada ^24/^26): 170/170 (158 regressões + 12 novos testes HTTP reais loopback com fonte de dados simulada), `npm run check` aprovado. Não executado MongoDB real ou Windows neste ambiente; prova independente local pendente. Próximos passos: despacho autenticado por tarefa e lease com confirmação/incerteza sem reenvio, HTTPS confiável e vínculo seguro para rede, UI aprovada ligada aos estados reais, pausa e diagnóstico, instalação independente e QA; preservar etapa 42 para reimpressão/recuperação manual. Não habilitar impressão comercial.
+
+Correção documental: em 41.4 a rotina de limitação de @history removeu registros arquivados do corpo do FILE_REGISTRY.md (397 linhas históricas em relação à base 41.3); também removeu uma linha do histórico no corpo de cada um de CHANGELOG, ROADMAP e backend/README. Restaurado corpo integral da edição 41.3 e preservados os blocos 41.4; entradas deslocadas dos cabeçalhos recuperadas com caminho e texto a partir dos pacotes anteriores acessíveis. Limite sete somente no cabeçalho; histórico do corpo não deve ser truncado. Sem reescrita de Git ou alteração de código homologado anterior. Aplicador exige HEAD 236b9d4, árvore limpa, 425 hashes verificados, backup e reversão; pacote somente caminhos novos/alterados. Fontes edição 2026-12-28.3 manter até consolidação.
+
+### Inventário 41.5.2 — vínculo local
+
+- `backend/src/printing/agentStatusServer.js` — novo, 0.1.0.
+- `backend/src/printing/agentStatusClient.js` — novo, 0.1.0.
+- `backend/integration/agentStatusLab.js` — novo, 0.1.0.
+- `backend/integration/agentStatusCli.js` — novo, 0.1.0.
+- `backend/tests/agentStatus.test.js` — novo, 0.1.0.
+- `backend/package.json` — scripts de prova e QA, 0.21.0 preservada.
+- `CHANGELOG.md`, `ROADMAP.md`, `FILE_REGISTRY.md`, `backend/README.md` — revisões documentais e recuperação histórica.
+
+### Histórico recuperado — cabeçalhos de versões acessíveis
+
+- `CHANGELOG.md`: @history 2026-12-28 | 1.0.49 | Matheus Rodrigues | FIX | Enlarged modality headers / Cabeçalhos de modalidade ampliados
+- `CHANGELOG.md`: @history 2026-12-28 | 1.0.48 | Matheus Rodrigues | FIX | Modality headers / Cabeçalhos de modalidade
+- `CHANGELOG.md`: @history 2026-12-28 | 1.0.50 | Matheus Rodrigues | FEAT | Persistent print queue / Fila persistente de impressão
+- `CHANGELOG.md`: @history 2026-12-28 | 1.0.51 | Matheus Rodrigues | FEAT | Restricted QZ laboratory station / Estação QZ restrita de laboratório
+- `FILE_REGISTRY.md`: @history 2026-12-28 | 1.3.50 | Matheus Rodrigues | FIX | Enlarged modality headers / Cabeçalhos de modalidade ampliados
+- `FILE_REGISTRY.md`: @history 2026-12-28 | 1.3.49 | Matheus Rodrigues | FIX | Modality headers / Cabeçalhos de modalidade
+- `FILE_REGISTRY.md`: @history 2026-12-28 | 1.3.51 | Matheus Rodrigues | FEAT | Persistent print queue / Fila persistente de impressão
+- `FILE_REGISTRY.md`: @history 2026-12-28 | 1.3.52 | Matheus Rodrigues | FEAT | Restricted QZ laboratory station / Estação QZ restrita de laboratório
+- `ROADMAP.md`: @history 2026-12-28 | 1.0.49 | Matheus Rodrigues | FIX | Enlarged modality headers / Cabeçalhos de modalidade ampliados
+- `ROADMAP.md`: @history 2026-12-28 | 1.0.48 | Matheus Rodrigues | FIX | Modality headers / Cabeçalhos de modalidade
+- `ROADMAP.md`: @history 2026-12-28 | 1.0.50 | Matheus Rodrigues | FEAT | Persistent print queue / Fila persistente de impressão
+- `ROADMAP.md`: @history 2026-12-28 | 1.0.51 | Matheus Rodrigues | FEAT | Restricted QZ laboratory station / Estação QZ restrita de laboratório
+- `backend/README.md`: @history 2026-12-28 | 1.19.42 | Matheus Rodrigues | FIX | Enlarged modality headers / Cabeçalhos de modalidade ampliados
+- `backend/README.md`: @history 2026-12-28 | 1.19.41 | Matheus Rodrigues | FIX | Modality headers / Cabeçalhos de modalidade
+- `backend/README.md`: @history 2026-12-28 | 1.19.43 | Matheus Rodrigues | FEAT | Persistent print queue / Fila persistente de impressão
+- `backend/README.md`: @history 2026-12-28 | 1.19.44 | Matheus Rodrigues | FEAT | Restricted QZ laboratory station / Estação QZ restrita de laboratório
 
 ## 41.4 — Refinamento visual da produção (28/12/2026)
 
@@ -82,6 +123,10 @@ QA de engenharia Node 22.16.0 (versão disponível, abaixo da faixa declarada do
 - `backend/tests/windowsSpooler.test.js` — novo; versão 0.1.0
 
 Históricos excedentes preservados integralmente:
+- `CHANGELOG.md`: @history 2026-12-28 | 1.0.47 | Matheus Rodrigues | FIX | Full printable width / Largura imprimível completa
+- `FILE_REGISTRY.md`: @history 2026-12-28 | 1.3.48 | Matheus Rodrigues | FIX | Full printable width / Largura imprimível completa
+- `ROADMAP.md`: @history 2026-12-28 | 1.0.47 | Matheus Rodrigues | FIX | Full printable width / Largura imprimível completa
+- `backend/README.md`: @history 2026-12-28 | 1.19.40 | Matheus Rodrigues | FIX | Full printable width / Largura imprimível completa
 
 
 ## 41.1/41.2 — Transporte nativo Windows, candidata isolada (28/12/2026)
@@ -105,6 +150,10 @@ Nova candidata: `nativeDispatcher.js` 0.1.0, despacho de um trabalho por ciclo, 
 - `backend/tests/printQueue.test.js` — modificado; versão 0.1.1
 
 Históricos excedentes preservados integralmente:
+- `CHANGELOG.md`: @history 2026-12-28 | 1.0.46 | Matheus Rodrigues | FIX | Physical layout candidate / Candidata de ajuste físico
+- `FILE_REGISTRY.md`: @history 2026-12-28 | 1.3.47 | Matheus Rodrigues | FIX | Physical layout candidate / Candidata de ajuste físico
+- `ROADMAP.md`: @history 2026-12-28 | 1.0.46 | Matheus Rodrigues | FIX | Physical layout candidate / Candidata de ajuste físico
+- `backend/README.md`: @history 2026-12-28 | 1.19.39 | Matheus Rodrigues | FIX | Physical layout candidate / Candidata de ajuste físico
 
 
 ## 41.1/41.2 — Transporte local e preparação da conciliação automática (28/12/2026)
@@ -130,6 +179,10 @@ Banco `foodmanager_test_alpha`; collections existentes `orders_v1` (outbox e con
 - `backend/tests/printingStation.test.js` — modificado; versão 0.1.1
 
 Históricos excedentes preservados integralmente:
+- `CHANGELOG.md`: @history 2026-12-28 | 1.0.45 | Matheus Rodrigues | FEAT | Isolated ESC/POS templates / Templates ESC/POS isolados
+- `FILE_REGISTRY.md`: @history 2026-12-28 | 1.3.46 | Matheus Rodrigues | FEAT | Isolated ESC/POS templates / Templates ESC/POS isolados
+- `ROADMAP.md`: @history 2026-12-28 | 1.0.45 | Matheus Rodrigues | FEAT | Isolated ESC/POS templates / Templates ESC/POS isolados
+- `backend/README.md`: @history 2026-12-28 | 1.19.38 | Matheus Rodrigues | FEAT | Isolated ESC/POS templates / Templates ESC/POS isolados
 
 
 ## 40 — Correção de inicialização da estação QZ (28/12/2026) — candidata 0.1.1 do laboratório
@@ -154,6 +207,10 @@ QA engenharia: Node 22.16.0; 102/102 direcionados (97 anteriores + 5 novos: senh
 - `backend/tests/printingStation.test.js` — novo; versão 0.1.0
 
 Históricos excedentes preservados integralmente:
+- `CHANGELOG.md`: @history 2026-12-27 | 1.0.44 | Matheus Rodrigues | FIX | Operational orders correction / Correção operacional de Pedidos
+- `FILE_REGISTRY.md`: @history 2026-12-27 | 1.3.45 | Matheus Rodrigues | FIX | Operational orders correction / Correção operacional de Pedidos
+- `ROADMAP.md`: @history 2026-12-27 | 1.0.44 | Matheus Rodrigues | FIX | Operational orders correction / Correção operacional de Pedidos
+- `backend/README.md`: @history 2026-12-27 | 1.19.37 | Matheus Rodrigues | FIX | Operational orders correction / Correção operacional de Pedidos
 
 
 ## 40 — Estação e assinatura QZ (28/12/2026) — candidata de laboratório
@@ -186,6 +243,11 @@ QA de engenharia Node 22.16.0: 97/97 (9 novos + 88 regressões), npm run check a
 - `backend/tests/printQueue.test.js` — novo; versão 0.1.0
 
 Históricos excedentes preservados integralmente:
+- `backend/integration/lab27.js`: * @history 2026-12-21 | 0.19.1 | Matheus Rodrigues | FEAT | Product foundation / Fundação de produtos
+- `CHANGELOG.md`: @history 2026-12-27 | 1.0.43 | Matheus Rodrigues | FIX | Integrated QA correction / Correção do QA integrado
+- `FILE_REGISTRY.md`: @history 2026-12-27 | 1.3.44 | Matheus Rodrigues | FIX | Integrated QA correction / Correção do QA integrado
+- `ROADMAP.md`: @history 2026-12-27 | 1.0.43 | Matheus Rodrigues | FIX | Integrated QA correction / Correção do QA integrado
+- `backend/README.md`: @history 2026-12-27 | 1.19.36 | Matheus Rodrigues | FIX | Integrated QA correction / Correção do QA integrado
 
 
 ## 39 — Fila persistente de impressão (28/12/2026) — candidata
@@ -208,6 +270,22 @@ Evidência fotográfica da revisão 0.1.3: três vias de produção com modalida
 
 
 Históricos excedentes preservados integralmente (limite de sete no cabeçalho):
+- `FILE_REGISTRY.md`: @history 2026-12-27 | 1.3.43 | Matheus Rodrigues | FEAT | Persistent payments integration candidate / Candidata de integração financeira persistente
+- `FILE_REGISTRY.md`: @history 2026-12-27 | 1.3.42 | Matheus Rodrigues | FEAT | Financial backend candidate / Candidata backend financeiro
+- `FILE_REGISTRY.md`: @history 2026-12-27 | 1.3.41 | Matheus Rodrigues | FEAT | Unified QA, modality defaults and item customization / QA unificado, modalidades padrão e personalização
+- `FILE_REGISTRY.md`: @history 2026-12-27 | 1.3.40 | Matheus Rodrigues | FIX | Order status and editor visual fidelity / Fidelidade visual de situações e edição
+- `CHANGELOG.md`: @history 2026-12-27 | 1.0.42 | Matheus Rodrigues | FEAT | Persistent payments integration candidate / Candidata de integração financeira persistente
+- `CHANGELOG.md`: @history 2026-12-27 | 1.0.41 | Matheus Rodrigues | FEAT | Financial backend candidate / Candidata backend financeiro
+- `CHANGELOG.md`: @history 2026-12-27 | 1.0.40 | Matheus Rodrigues | FEAT | Unified QA, modality defaults and item customization / QA unificado, modalidades padrão e personalização
+- `CHANGELOG.md`: @history 2026-12-27 | 1.0.39 | Matheus Rodrigues | FIX | Order status and editor visual fidelity / Fidelidade visual de situações e edição
+- `ROADMAP.md`: @history 2026-12-27 | 1.0.42 | Matheus Rodrigues | FEAT | Persistent payments integration candidate / Candidata de integração financeira persistente
+- `ROADMAP.md`: @history 2026-12-27 | 1.0.41 | Matheus Rodrigues | FEAT | Financial backend candidate / Candidata backend financeiro
+- `ROADMAP.md`: @history 2026-12-27 | 1.0.40 | Matheus Rodrigues | FEAT | Unified QA, modality defaults and item customization / QA unificado, modalidades padrão e personalização
+- `ROADMAP.md`: @history 2026-12-27 | 1.0.39 | Matheus Rodrigues | FIX | Order status and editor visual fidelity / Fidelidade visual de situações e edição
+- `backend/README.md`: @history 2026-12-27 | 1.19.35 | Matheus Rodrigues | FEAT | Persistent payments integration candidate / Candidata de integração financeira persistente
+- `backend/README.md`: @history 2026-12-27 | 1.19.34 | Matheus Rodrigues | FEAT | Financial backend candidate / Candidata backend financeiro
+- `backend/README.md`: @history 2026-12-27 | 1.19.33 | Matheus Rodrigues | DOCS | Integrated orders candidate / Candidata integrada de Pedidos
+- `backend/README.md`: @history 2026-12-27 | 1.19.32 | Matheus Rodrigues | DOCS | Orders backend candidate / Candidata backend de Pedidos
 
 ## 38 — Cabeçalhos de modalidade e largura final (28/12/2026)
 
@@ -234,6 +312,10 @@ Inventário incremental: 403 → 407 arquivos. Quatro novos (0.1.0) e quatro Mar
 - `backend/tests/printing.test.js` — 0.1.0
 
 Históricos excedentes preservados:
+- `CHANGELOG.md`: @history 2026-12-27 | 1.0.38 | Matheus Rodrigues | FEAT | Edit confirmed orders within Orders / Editar pedidos confirmados na Central de Pedidos
+- `ROADMAP.md`: @history 2026-12-27 | 1.0.38 | Matheus Rodrigues | FEAT | Edit confirmed orders within Orders / Editar pedidos confirmados na Central de Pedidos
+- `backend/README.md`: @history 2026-12-24 | 1.19.31 | Matheus Rodrigues | DOCS | Stable cart feedback R73 / Retorno estável do carrinho R73
+- `FILE_REGISTRY.md`: @history 2026-12-27 | 1.3.39 | Matheus Rodrigues | FEAT | Edit confirmed orders within Orders / Editar pedidos confirmados na Central de Pedidos
 
 
 ## 37.5 — Correções operacionais após homologação (27/12/2026)
@@ -269,18 +351,24 @@ QA nesta candidata: 218/218 testes direcionados (dois novos de projeção/direit
 
 `frontend/src/features/orders/OrdersCenter.jsx`
 
+- * @history 2026-12-27 | 0.1.1 | Matheus Rodrigues | FIX | Distinct view hierarchy / Hierarquia distinta de visualizações
+- * @history 2026-12-27 | 0.1.0 | Matheus Rodrigues | INIT | Orders UI / Interface de Pedidos
 
 `CHANGELOG.md`
 
+- @history 2026-12-27 | 1.0.37 | Matheus Rodrigues | DOCS | Payments UI lab / Frontend de Pagamentos no laboratório
 
 `ROADMAP.md`
 
+- @history 2026-12-27 | 1.0.37 | Matheus Rodrigues | DOCS | Payments UI lab / Frontend de Pagamentos no laboratório
 
 `backend/README.md`
 
+- @history 2026-12-24 | 1.19.30 | Matheus Rodrigues | DOCS | Integrated cart R72 / Carrinho integrado R72
 
 `FILE_REGISTRY.md`
 
+- @history 2026-12-27 | 1.3.38 | Matheus Rodrigues | DOCS | Payments UI lab / Frontend de Pagamentos no laboratório
 
 ## 37.5 — Correção do QA integrado (27/12/2026)
 
@@ -305,18 +393,43 @@ Correção restrita ao QA: incluir ambos os campos na inspeção já limitada à
 
 `backend/integration/lab27.js`
 
+- @history 2026-12-21 | 0.19.0-rc.1 | ERP Company | FEAT | Team and combined permissions / Equipe e permissões acumuladas
 
 `CHANGELOG.md`
 
+- @history 2026-12-27 | 1.0.36 | Matheus Rodrigues | DOCS | Integrated orders candidate / Candidata integrada de Pedidos
+- @history 2026-12-27 | 1.0.35 | Matheus Rodrigues | DOCS | Orders backend candidate / Candidata backend de Pedidos
+- @history 2026-12-27 | 1.0.34 | Matheus Rodrigues | FIX | Orders filter UX / Usabilidade dos filtros de Pedidos
+- @history 2026-12-27 | 1.0.33 | Matheus Rodrigues | FIX | Orders responsive fidelity / Fidelidade responsiva de Pedidos
+- @history 2026-12-27 | 1.0.32 | Matheus Rodrigues | DOCS | Orders UI lab / Frontend de Pedidos no laboratório
+- @history 2026-12-27 | 1.0.31 | Matheus Rodrigues | DOCS | Integrated cart QA R74 / QA integrado do carrinho R74
+- @history 2026-12-24 | 1.0.30 | Matheus Rodrigues | DOCS | Stable cart feedback R73 / Retorno estável do carrinho R73
 
 `ROADMAP.md`
 
+- @history 2026-12-27 | 1.0.36 | Matheus Rodrigues | DOCS | Integrated orders candidate / Candidata integrada de Pedidos
+- @history 2026-12-27 | 1.0.35 | Matheus Rodrigues | DOCS | Orders backend candidate / Candidata backend de Pedidos
+- @history 2026-12-27 | 1.0.34 | Matheus Rodrigues | FIX | Orders filter UX / Usabilidade dos filtros de Pedidos
+- @history 2026-12-27 | 1.0.33 | Matheus Rodrigues | FIX | Orders responsive fidelity / Fidelidade responsiva de Pedidos
+- @history 2026-12-27 | 1.0.32 | Matheus Rodrigues | DOCS | Orders UI lab / Frontend de Pedidos no laboratório
+- @history 2026-12-27 | 1.0.31 | Matheus Rodrigues | DOCS | Integrated cart QA R74 / QA integrado do carrinho R74
+- @history 2026-12-24 | 1.0.30 | Matheus Rodrigues | DOCS | Stable cart feedback R73 / Retorno estável do carrinho R73
 
 `FILE_REGISTRY.md`
 
+- @history 2026-12-27 | 1.3.37 | Matheus Rodrigues | DOCS | Integrated orders candidate / Candidata integrada de Pedidos
+- @history 2026-12-27 | 1.3.36 | Matheus Rodrigues | DOCS | Orders backend candidate / Candidata backend de Pedidos
+- @history 2026-12-27 | 1.3.35 | Matheus Rodrigues | FIX | Orders filter UX / Usabilidade dos filtros de Pedidos
+- @history 2026-12-27 | 1.3.34 | Matheus Rodrigues | FIX | Orders responsive fidelity / Fidelidade responsiva de Pedidos
+- @history 2026-12-27 | 1.3.33 | Matheus Rodrigues | DOCS | Orders UI lab / Frontend de Pedidos no laboratório
+- @history 2026-12-27 | 1.3.32 | Matheus Rodrigues | DOCS | Integrated cart QA R74 / QA integrado do carrinho R74
+- @history 2026-12-24 | 1.3.31 | Matheus Rodrigues | DOCS | Stable cart feedback R73 / Retorno estável do carrinho R73
 
 `backend/README.md`
 
+- @history 2026-12-24 | 1.19.29 | Matheus Rodrigues | DOCS | HTTP QA stabilization R70 / Estabilização QA HTTP R70
+- @history 2026-12-24 | 1.19.28 | Matheus Rodrigues | DOCS | Authoritative volatile cart R69 / Carrinho temporário autoritativo R69
+- @history 2026-12-24 | 1.19.27 | Matheus Rodrigues | DOCS | Focused QA and integrated locator correction / QA direcionado e correção do seletor integrado
 
 ## 37.5 — Integração financeira persistente (candidata)
 
@@ -536,6 +649,7 @@ Sem exclusões, renomeações ou movimentações.
 Histórico anterior do cabeçalho preservado:
 
 ```text
+@history 2026-12-24 | 1.3.30 | Matheus Rodrigues | DOCS | Integrated cart R72 / Carrinho integrado R72
 ```
 
 ## 36.2 — Backend de Pedidos · entrega candidata
@@ -583,871 +697,1045 @@ JSON `backend/package.json` sem comentários por formato; scripts de QA e check,
 `backend/src/auth/permissions.js`
 
 ```text
+@history 2026-12-18 | 0.16.0 | Matheus Rodrigues | FEAT | Team assignments / Vínculos e funções por unidade
 ```
 
 `backend/src/catalogs/jobRights.js`
 
 ```text
+@history 2026-12-18 | 0.17.0 | Matheus Rodrigues | FEAT | Job permissions / Permissões por função
 ```
 
 `backend/src/core/audit/sanitizer.js`
 
 ```text
+@history 2026-12-21 | 0.19.1 | Matheus Rodrigues | FEAT | Product foundation / Fundação de produtos
 ```
 
 `backend/src/core/audit/repository.js`
 
 ```text
+@history 2026-12-17 | 0.8.0 | Matheus Rodrigues | FEAT | Persistent audit / Auditoria persistente
 ```
 
 `backend/integration/lab27.js`
 
 ```text
+@history 2026-12-19 | 0.18.0-rc.2 | Matheus Rodrigues | FIX | Effective job permissions / Permissões efetivas da função
 ```
 
 `CHANGELOG.md`
 
 ```text
+@history 2026-12-24 | 1.0.28 | Matheus Rodrigues | DOCS | HTTP QA stabilization R70 / Estabilização QA HTTP R70
 ```
 
 `ROADMAP.md`
 
 ```text
+@history 2026-12-24 | 1.0.28 | Matheus Rodrigues | DOCS | HTTP QA stabilization R70 / Estabilização QA HTTP R70
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 1.3.25 | Matheus Rodrigues | DOCS | Stable accessible notes selectors and fullscreen completion / Seletores acessíveis de observações e conclusão da tela cheia
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 1.0.24 | Matheus Rodrigues | DOCS | Stable accessible notes selectors and fullscreen completion / Seletores acessíveis de observações e conclusão da tela cheia
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 1.0.24 | Matheus Rodrigues | DOCS | Stable accessible notes selectors and fullscreen completion / Seletores acessíveis de observações e conclusão da tela cheia
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 1.19.24 | Matheus Rodrigues | DOCS | Scoped catalog selectors and exact delegation assertions / Seletores de catálogo com escopo e verificação exata da delegação
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 1.3.24 | Matheus Rodrigues | DOCS | Scoped catalog selectors and exact delegation assertions / Seletores de catálogo com escopo e verificação exata da delegação
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 1.0.23 | Matheus Rodrigues | DOCS | Scoped catalog selectors and exact delegation assertions / Seletores de catálogo com escopo e verificação exata da delegação
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 1.0.23 | Matheus Rodrigues | DOCS | Scoped catalog selectors and exact delegation assertions / Seletores de catálogo com escopo e verificação exata da delegação
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 0.1.8 | Matheus Rodrigues | STYLE | Compact drafts, collapsible groups and tablet contrast / Rascunhos compactos, grupos recolhíveis e contraste do tablet
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 0.1.7 | Matheus Rodrigues | STYLE | Grouped tablet catalog and contextual filters / Catálogo agrupado e filtros contextuais do tablet
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-16 | 1.0.0 | Matheus Rodrigues | FEAT | Demo access / Acesso demonstrativo
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 1.19.23 | Matheus Rodrigues | DOCS | Checkout preview refinements and collapsible extras / Refinamentos do recebimento e acréscimos recolhíveis
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 1.3.23 | Matheus Rodrigues | DOCS | Checkout preview refinements and collapsible extras / Refinamentos do recebimento e acréscimos recolhíveis
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 1.0.22 | Matheus Rodrigues | DOCS | Checkout preview refinements and collapsible extras / Refinamentos do recebimento e acréscimos recolhíveis
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 1.0.22 | Matheus Rodrigues | DOCS | Checkout preview refinements and collapsible extras / Refinamentos do recebimento e acréscimos recolhíveis
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 1.19.22 | Matheus Rodrigues | DOCS | Shared desktop catalog and compact side cart / Catálogo compartilhado e carrinho lateral compacto
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 1.3.22 | Matheus Rodrigues | DOCS | Shared desktop catalog and compact side cart / Catálogo compartilhado e carrinho lateral compacto
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 1.0.21 | Matheus Rodrigues | DOCS | Shared desktop catalog and compact side cart / Catálogo compartilhado e carrinho lateral compacto
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 1.0.21 | Matheus Rodrigues | DOCS | Shared desktop catalog and compact side cart / Catálogo compartilhado e carrinho lateral compacto
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 1.19.21 | Matheus Rodrigues | DOCS | Native fullscreen with internal fallback / Tela cheia nativa com alternativa interna
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 1.3.21 | Matheus Rodrigues | DOCS | Native fullscreen with internal fallback / Tela cheia nativa com alternativa interna
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 1.0.20 | Matheus Rodrigues | DOCS | Native fullscreen with internal fallback / Tela cheia nativa com alternativa interna
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 1.0.20 | Matheus Rodrigues | DOCS | Native fullscreen with internal fallback / Tela cheia nativa com alternativa interna
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 1.19.20 | Matheus Rodrigues | DOCS | Stable contextual filter and split-screen alignment / Filtro contextual estável e alinhamento em tela dividida
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 1.3.20 | Matheus Rodrigues | DOCS | Stable contextual filter and split-screen alignment / Filtro contextual estável e alinhamento em tela dividida
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 1.0.19 | Matheus Rodrigues | DOCS | Stable contextual filter and split-screen alignment / Filtro contextual estável e alinhamento em tela dividida
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 1.0.19 | Matheus Rodrigues | DOCS | Stable contextual filter and split-screen alignment / Filtro contextual estável e alinhamento em tela dividida
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 1.19.19 | Matheus Rodrigues | DOCS | Compact responsive toolbar and interaction contrast / Barra compacta responsiva e contraste de interação
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 1.3.19 | Matheus Rodrigues | DOCS | Compact responsive toolbar and interaction contrast / Barra compacta responsiva e contraste de interação
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 1.0.18 | Matheus Rodrigues | DOCS | Compact responsive toolbar and interaction contrast / Barra compacta responsiva e contraste de interação
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 1.0.18 | Matheus Rodrigues | DOCS | Compact responsive toolbar and interaction contrast / Barra compacta responsiva e contraste de interação
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 0.1.4 | Matheus Rodrigues | TEST | Tablet catalog scrolling and compact search / Rolagem do catálogo e pesquisa compacta
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 0.1.6 | Matheus Rodrigues | STYLE | Tablet catalog scrolling and compact search / Rolagem do catálogo e pesquisa compacta
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 0.1.8 | Matheus Rodrigues | FEAT | Grouped tablet catalog and contextual filters / Catálogo agrupado e filtros contextuais do tablet
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 0.1.4 | Matheus Rodrigues | TEST | Tablet catalog scrolling and compact search / Rolagem do catálogo e pesquisa compacta
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 1.19.18 | Matheus Rodrigues | DOCS | Compact drafts, collapsible groups and tablet contrast / Rascunhos compactos, grupos recolhíveis e contraste do tablet
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 1.3.18 | Matheus Rodrigues | DOCS | Compact drafts, collapsible groups and tablet contrast / Rascunhos compactos, grupos recolhíveis e contraste do tablet
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 1.0.17 | Matheus Rodrigues | DOCS | Compact drafts, collapsible groups and tablet contrast / Rascunhos compactos, grupos recolhíveis e contraste do tablet
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 1.0.17 | Matheus Rodrigues | DOCS | Compact drafts, collapsible groups and tablet contrast / Rascunhos compactos, grupos recolhíveis e contraste do tablet
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 0.1.3 | Matheus Rodrigues | TEST | Full viewport sheet and compact cart / Tela integral e carrinho compacto
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 1.19.17 | Matheus Rodrigues | DOCS | Grouped tablet catalog and contextual filters / Catálogo agrupado e filtros contextuais do tablet
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 1.3.17 | Matheus Rodrigues | DOCS | Grouped tablet catalog and contextual filters / Catálogo agrupado e filtros contextuais do tablet
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 1.0.16 | Matheus Rodrigues | DOCS | Grouped tablet catalog and contextual filters / Catálogo agrupado e filtros contextuais do tablet
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 1.0.16 | Matheus Rodrigues | DOCS | Grouped tablet catalog and contextual filters / Catálogo agrupado e filtros contextuais do tablet
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 0.1.5 | Matheus Rodrigues | STYLE | Full viewport sheet and compact cart / Tela integral e carrinho compacto
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 0.1.7 | Matheus Rodrigues | FIX | Tablet catalog scrolling and compact search / Rolagem do catálogo e pesquisa compacta
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 1.19.16 | Matheus Rodrigues | DOCS | Tablet catalog scrolling and compact search / Rolagem do catálogo e pesquisa compacta
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 1.3.16 | Matheus Rodrigues | DOCS | Tablet catalog scrolling and compact search / Rolagem do catálogo e pesquisa compacta
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 1.0.15 | Matheus Rodrigues | DOCS | Tablet catalog scrolling and compact search / Rolagem do catálogo e pesquisa compacta
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 1.0.15 | Matheus Rodrigues | DOCS | Tablet catalog scrolling and compact search / Rolagem do catálogo e pesquisa compacta
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 0.1.3 | Matheus Rodrigues | TEST | Full viewport sheet and compact cart / Tela integral e carrinho compacto
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 0.1.4 | Matheus Rodrigues | STYLE | Compact delivery tabs and tablet cards / Abas compactas do Delivery e cards do tablet
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 0.1.6 | Matheus Rodrigues | FIX | Full viewport sheet and compact cart / Tela integral e carrinho compacto
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 1.19.15 | Matheus Rodrigues | DOCS | Full viewport sheet and compact cart / Tela integral e carrinho compacto
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 1.3.15 | Matheus Rodrigues | DOCS | Full viewport sheet and compact cart / Tela integral e carrinho compacto
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 1.0.14 | Matheus Rodrigues | DOCS | Full viewport sheet and compact cart / Tela integral e carrinho compacto
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 1.0.14 | Matheus Rodrigues | DOCS | Full viewport sheet and compact cart / Tela integral e carrinho compacto
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 0.1.2 | Matheus Rodrigues | TEST | Compact delivery tabs and tablet cards / Abas compactas do Delivery e cards do tablet
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 0.1.2 | Matheus Rodrigues | TEST | Compact delivery tabs and tablet cards / Abas compactas do Delivery e cards do tablet
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 0.1.5 | Matheus Rodrigues | STYLE | Compact delivery tabs and tablet cards / Abas compactas do Delivery e cards do tablet
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 1.19.14 | Matheus Rodrigues | DOCS | Compact delivery tabs and tablet cards / Abas compactas do Delivery e cards do tablet
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 1.3.14 | Matheus Rodrigues | DOCS | Compact delivery tabs and tablet cards / Abas compactas do Delivery e cards do tablet
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 1.0.13 | Matheus Rodrigues | DOCS | Compact delivery tabs and tablet cards / Abas compactas do Delivery e cards do tablet
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 1.0.13 | Matheus Rodrigues | DOCS | Compact delivery tabs and tablet cards / Abas compactas do Delivery e cards do tablet
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 0.1.1 | Matheus Rodrigues | TEST | Tablet order sheet and touch controls / Tela sobreposta e controles por toque no tablet
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 0.1.1 | Matheus Rodrigues | TEST | Tablet order sheet and touch controls / Tela sobreposta e controles por toque no tablet
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 0.1.3 | Matheus Rodrigues | STYLE | Tablet order sheet and touch controls / Tela sobreposta e controles por toque no tablet
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 0.1.4 | Matheus Rodrigues | STYLE | Tablet order sheet and touch controls / Tela sobreposta e controles por toque no tablet
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 1.19.13 | Matheus Rodrigues | DOCS | Tablet order sheet and touch controls / Tela sobreposta e controles por toque no tablet
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 1.3.13 | Matheus Rodrigues | DOCS | Tablet order sheet and touch controls / Tela sobreposta e controles por toque no tablet
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 1.0.12 | Matheus Rodrigues | DOCS | Tablet order sheet and touch controls / Tela sobreposta e controles por toque no tablet
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 1.0.12 | Matheus Rodrigues | DOCS | Tablet order sheet and touch controls / Tela sobreposta e controles por toque no tablet
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 0.1.0 | Matheus Rodrigues | TEST | Standalone tablet browser QA / QA de navegador da prévia independente
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 0.1.0 | Matheus Rodrigues | TEST | Tablet preview defaults and isolation tests / Testes de padrões e isolamento da prévia tablet
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 0.1.2 | Matheus Rodrigues | STYLE | PDV product card readability / Legibilidade dos cards do PDV
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 0.1.3 | Matheus Rodrigues | TEST | Isolated tablet visual lab / Laboratório visual isolado do tablet
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 1.19.12 | Matheus Rodrigues | DOCS | Isolated tablet visual lab / Laboratório visual isolado do tablet
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 1.3.12 | Matheus Rodrigues | DOCS | Isolated tablet visual lab / Laboratório visual isolado do tablet
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 1.0.11 | Matheus Rodrigues | DOCS | Isolated tablet visual lab / Laboratório visual isolado do tablet
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 1.0.11 | Matheus Rodrigues | DOCS | Isolated tablet visual lab / Laboratório visual isolado do tablet
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 0.1.1 | Matheus Rodrigues | STYLE | PDV attendance mode / Modo atendimento do PDV
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 0.1.2 | Matheus Rodrigues | STYLE | PDV product card readability / Legibilidade dos cards do PDV
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 1.19.11 | Matheus Rodrigues | DOCS | PDV product card readability / Legibilidade dos cards do PDV
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 1.3.11 | Matheus Rodrigues | DOCS | PDV product card readability / Legibilidade dos cards do PDV
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 1.0.10 | Matheus Rodrigues | DOCS | PDV product card readability / Legibilidade dos cards do PDV
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 1.0.10 | Matheus Rodrigues | DOCS | PDV product card readability / Legibilidade dos cards do PDV
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-23 | 0.1.0 | Matheus Rodrigues | TEST | PDV visual layout / Layout visual do PDV
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 0.1.1 | Matheus Rodrigues | STYLE | PDV attendance mode / Modo atendimento do PDV
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 1.19.10 | Matheus Rodrigues | DOCS | PDV attendance mode / Modo atendimento do PDV
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 1.3.10 | Matheus Rodrigues | DOCS | PDV attendance mode / Modo atendimento do PDV
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 1.0.9 | Matheus Rodrigues | DOCS | PDV attendance mode / Modo atendimento do PDV
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 1.0.9 | Matheus Rodrigues | DOCS | PDV attendance mode / Modo atendimento do PDV
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-23 | 0.1.0 | Matheus Rodrigues | TEST | Interactive PDV preview / Prévia interativa do PDV
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-23 | 1.19.9 | Matheus Rodrigues | DOCS | Isolated PDV preview / Prévia isolada do PDV
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-23 | 1.3.9 | Matheus Rodrigues | DOCS | Isolated PDV preview / Prévia isolada do PDV
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-23 | 1.0.8 | Matheus Rodrigues | DOCS | Isolated PDV preview / Prévia isolada do PDV
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-23 | 1.0.8 | Matheus Rodrigues | DOCS | Isolated PDV preview / Prévia isolada do PDV
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-23 | 1.19.8 | Matheus Rodrigues | DOCS | Release 0.21.0 candidate and cash QA records / Candidata 0.21.0 e registros de QA do Caixa
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-23 | 1.3.8 | Matheus Rodrigues | DOCS | Release 0.21.0 candidate and cash QA records / Candidata 0.21.0 e registros de QA do Caixa
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-23 | 1.0.7 | Matheus Rodrigues | DOCS | Release 0.21.0 candidate and cash QA records / Candidata 0.21.0 e registros de QA do Caixa
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-23 | 1.0.7 | Matheus Rodrigues | DOCS | Release 0.21.0 candidate and cash QA records / Candidata 0.21.0 e registros de QA do Caixa
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-23 | 1.19.7 | Matheus Rodrigues | DOCS | Contingency test and acceptance instructions / Instruções de testes de contingência e aceite
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-23 | 1.3.7 | Matheus Rodrigues | DOCS | Cash QA inventory / Inventário de QA do Caixa
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-23 | 1.0.6 | Matheus Rodrigues | DOCS | Cash integrated QA candidate / Candidata de QA integrado do Caixa
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-23 | 1.0.6 | Matheus Rodrigues | DOCS | Cash integrated QA candidate / Candidata de QA integrado do Caixa
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-23 | 1.19.6 | Matheus Rodrigues | DOCS | Combined lab and recovery instructions / Instruções de laboratório conjunto e recuperação
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-23 | 1.3.6 | Matheus Rodrigues | DOCS | Cash and menu restoration inventory / Inventário de restauração Caixa e Cardápio
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-23 | 1.0.5 | Matheus Rodrigues | DOCS | Cash and menu integration candidate / Candidata de integração Caixa e Cardápio
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-23 | 1.0.5 | Matheus Rodrigues | DOCS | Cash and menu integration candidate / Candidata de integração Caixa e Cardápio
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-23 | 1.19.5 | Matheus Rodrigues | DOCS | Integrated cash QA commands / Comandos de QA integrado do Caixa
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-23 | 1.3.5 | Matheus Rodrigues | DOCS | Cash lint correction inventory / Inventário da correção de lint do Caixa
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-23 | 1.0.4 | Matheus Rodrigues | DOCS | Integrated cash candidate / Candidata de Caixa integrado
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-23 | 1.0.4 | Matheus Rodrigues | DOCS | Cash integration and job rights / Integração de Caixa e direitos por função
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-23 | 1.19.4 | Matheus Rodrigues | DOCS | Cash QA commands / Comandos de QA do Caixa
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-23 | 1.3.4 | Matheus Rodrigues | DOCS | Integrated cash inventory / Inventário de Caixa integrado
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-23 | 1.0.3 | Matheus Rodrigues | DOCS | Cash visual QA stage / Etapa de QA visual do Caixa
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-23 | 1.0.3 | Matheus Rodrigues | DOCS | Cash preview candidate / Candidata da prévia do Caixa
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-22 | 1.19.3 | Matheus Rodrigues | DOCS | Release candidate and confirmed module acceptance / Candidata de versão e aceite confirmado do módulo
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-23 | 1.3.3 | Matheus Rodrigues | DOCS | Cash test locator correction / Correção dos seletores do teste de Caixa
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-22 | 1.0.2 | Matheus Rodrigues | DOCS | Release candidate and confirmed module acceptance / Candidata de versão e aceite confirmado do módulo
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-22 | 1.0.2 | Matheus Rodrigues | DOCS | Release candidate and confirmed module acceptance / Candidata de versão e aceite confirmado do módulo
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-22 | 1.19.2 | Matheus Rodrigues | DOCS | Header history reconciliation / Conciliação do histórico do cabeçalho
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-23 | 1.3.2 | Matheus Rodrigues | DOCS | Cash preview inventory / Inventário da prévia do Caixa
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-15 | 1.0.1 | ERP Company | DOCS | Commit 19 status / Registro do Commit 19
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-15 | 1.0.1 | ERP Company | DOCS | Commit 19 status / Registro do Commit 19
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-22 | 1.3.1 | Matheus Rodrigues | DOCS | Release candidate and confirmed module acceptance / Candidata de versão e aceite confirmado do módulo
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-18 | 1.5.0 | ERP Company | DOCS | Job functions / Retirada da central de parâmetros
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-21 | 1.19.0 | ERP Company | FEAT | Team and combined permissions / Equipe e permissões acumuladas
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-15 | 1.0.0 | ERP Company | DOCS | Initial release / Primeira entrega documental
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-15 | 1.0.0 | ERP Company | DOCS | Initial release / Primeira entrega documental
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-22 | 1.3.0 | Matheus Rodrigues | DOCS | Menu delivery inventory and confirmed price commit / Inventário do cardápio e commit de preços confirmado
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-19 | 1.18.0 | ERP Company | DOCS | Sticky profile / Navegação fixa do perfil
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-22 | 1.2.0 | Matheus Rodrigues | DOCS | Price delivery inventory and confirmed R21 commit / Inventário da entrega de preços e commit R21 confirmado
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-19 | 1.17.0 | ERP Company | DOCS | Managed account consolidation / Consolidação de contas gerenciadas
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-22 | 1.1.1 | Matheus Rodrigues | DOCS | Current inventory and archived history / Inventário vigente e histórico arquivado
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-18 | 1.16.0 | ERP Company | DOCS | Job permissions / Permissões por função
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-22 | 1.1.0 | Matheus Rodrigues | DOCS | Extra integration file inventory / Inventário de arquivos da integração de acréscimos
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-18 | 1.15.0 | ERP Company | DOCS | Job functions / Retirada da central de parâmetros
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-21 | 1.0.5 | Matheus Rodrigues | FEAT | Product integration / Integração de produtos
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-15 | 1.0.1 | ERP Company | DOCS | Commit 19 status / Registro do Commit 19
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-15 | 1.0.0 | ERP Company | DOCS | Initial release / Primeira entrega documental
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-18 | 1.0.0 | ERP Company | DOCS | Replace generic template / Substituição do modelo do Vite pelo guia do FoodManager
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-18 | 1.1.0 | ERP Company | DOCS | People directory / Cadastro de pessoas, segurança e testes do 30.1
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-18 | 1.1.1 | ERP Company | DOCS | Shared release version / Versão comum dos pacotes no 30.1.1
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-18 | 1.2.0 | ERP Company | DOCS | Team assignments / Vínculos e funções por unidade
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-18 | 1.3.0 | ERP Company | DOCS | Parameter API / API de parâmetros
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-15 | 1.0.0 | ERP Company | DOCS | Initial release / Primeira entrega
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-16 | 1.1.0 | ERP Company | DOCS | MongoDB test foundation / Fundação de teste MongoDB
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-16 | 1.2.0 | ERP Company | DOCS | HTTP contracts / Contratos HTTP
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-16 | 1.3.0 | ERP Company | DOCS | Local sessions / Sessões locais
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-16 | 1.4.0 | ERP Company | DOCS | Password lifecycle / Ciclo de senhas
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-17 | 1.5.0 | ERP Company | DOCS | Permission decisions / Decisões de acesso
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-17 | 1.6.0 | ERP Company | DOCS | Browser access / Acesso por navegador
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-17 | 1.7.0 | ERP Company | DOCS | Persistent audit / Auditoria persistente
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-17 | 1.7.1 | ERP Company | DOCS | Internal MFA / MFA interno
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-17 | 1.7.2 | ERP Company | DOCS | Single-use grants / Autorizações de uso único
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-17 | 1.8.0 | ERP Company | DOCS | Local web login / Acesso web local
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-17 | 1.8.1 | ERP Company | DOCS | Login retest / Reteste de acesso
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-17 | 1.9.0 | ERP Company | DOCS | Scoped navigation / Navegação por acesso
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-18 | 1.10.0 | ERP Company | DOCS | Integrated guide through 29.2 / Guia integrado até o 29.2
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-18 | 1.11.0 | ERP Company | DOCS | People directory / Cadastro de pessoas, segurança e testes do 30.1
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-18 | 1.11.1 | ERP Company | DOCS | Shared release version / Versão comum dos pacotes no 30.1.1
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-18 | 1.12.0 | ERP Company | DOCS | Team assignments / Vínculos e funções por unidade
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-18 | 1.13.0 | ERP Company | DOCS | Parameter API / API de parâmetros
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-15 | 1.0.0 | ERP Company | DOCS | Initial release / Primeira entrega documental
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-15 | 1.0.1 | ERP Company | DOCS | Commit 19 status / Registro do Commit 19
 ```
 
 `FILE_REGISTRY.md`
 
 ```text
+@history 2026-12-24 | 1.3.29 | Matheus Rodrigues | DOCS | HTTP QA stabilization R70 / Estabilização QA HTTP R70
 ```
 
 `backend/README.md`
 
 ```text
+@history 2026-12-24 | 1.19.25 | Matheus Rodrigues | DOCS | Stable accessible notes selectors and fullscreen completion / Seletores acessíveis de observações e conclusão da tela cheia
 ```
 
 ## 36.1 — Central de Pedidos (frontend React em laboratório)
@@ -1485,6 +1773,10 @@ Próximo: 36.2 backend autoritativo de pedidos (numeração por data operacional
 | `FILE_REGISTRY.md` | 1.3.32 | 1.3.33 | Modificado · Matheus Rodrigues |
 
 Históricos retirados dos cabeçalhos por limite de sete, preservados integralmente:
+- `CHANGELOG.md`: `@history 2026-12-24 | 1.0.25 | Matheus Rodrigues | DOCS | Read-only PDV integration and QA / Integração do PDV em leitura e QA`
+- `ROADMAP.md`: `@history 2026-12-24 | 1.0.25 | Matheus Rodrigues | DOCS | Read-only PDV integration and QA / Integração do PDV em leitura e QA`
+- `FILE_REGISTRY.md`: `@history 2026-12-24 | 1.3.26 | Matheus Rodrigues | DOCS | Read-only PDV integration and QA / Integração do PDV em leitura e QA`
+- `frontend/src/features/pdv/PdvPreview.jsx`: `* @history 2026-12-24 | 0.1.9 | Matheus Rodrigues | FEAT | Compact drafts, collapsible groups and tablet contrast / Rascunhos compactos, grupos recolhíveis e contraste do tablet`
 
 
 ### Complemento da candidata 36.1 — fidelidade visual
@@ -1499,6 +1791,9 @@ Históricos retirados dos cabeçalhos por limite de sete, preservados integralme
 | `FILE_REGISTRY.md` | 1.3.33 | 1.3.34 | Modificado · Matheus Rodrigues |
 
 Históricos preservados dos cabeçalhos:
+- `CHANGELOG.md`: `@history 2026-12-24 | 1.0.26 | Matheus Rodrigues | DOCS | Focused QA and integrated locator correction / QA direcionado e correção do seletor integrado`
+- `ROADMAP.md`: `@history 2026-12-24 | 1.0.26 | Matheus Rodrigues | DOCS | Focused QA and integrated locator correction / QA direcionado e correção do seletor integrado`
+- `FILE_REGISTRY.md`: `@history 2026-12-24 | 1.3.27 | Matheus Rodrigues | DOCS | Focused QA and integrated locator correction / QA direcionado e correção do seletor integrado`
 
 
 ### Complemento da candidata 36.1 — indicadores e filtros
@@ -1513,6 +1808,9 @@ Históricos preservados dos cabeçalhos:
 | `FILE_REGISTRY.md` | 1.3.34 | 1.3.35 | Modificado · Matheus Rodrigues |
 
 Históricos preservados dos cabeçalhos:
+- `CHANGELOG.md`: `@history 2026-12-24 | 1.0.27 | Matheus Rodrigues | DOCS | Authoritative volatile cart R69 / Carrinho temporário autoritativo R69`
+- `ROADMAP.md`: `@history 2026-12-24 | 1.0.27 | Matheus Rodrigues | DOCS | Authoritative volatile cart R69 / Carrinho temporário autoritativo R69`
+- `FILE_REGISTRY.md`: `@history 2026-12-24 | 1.3.28 | Matheus Rodrigues | DOCS | Authoritative volatile cart R69 / Carrinho temporário autoritativo R69`
 
 
 ## Atualização R74 — Correção e validação local do carrinho (35.2)
@@ -2348,53 +2646,111 @@ A seguir, entradas exatas retiradas dos cabeçalhos atuais para cumprir o novo l
 #### `backend/integration/lab27.js`
 
 ```text
+ * @history 2026-12-18 | 0.14.0 | Matheus Rodrigues | FEAT | Payment settings / Meios de pagamento e maquininhas
+ * @history 2026-12-17 | 0.13.0 | Matheus Rodrigues | FEAT | Unit catalogs / Categorias e funções por unidade
+ * @history 2026-12-17 | 0.12.0 | Matheus Rodrigues | FEAT | Persistent settings / Configurações persistentes e CEP
+ * @history 2026-12-17 | 0.11.0 | Matheus Rodrigues | FEAT | Session and browser access / Sessão e acesso do navegador
+ * @history 2026-12-17 | 0.10.0 | Matheus Rodrigues | FEAT | Scoped navigation / Rotas e menus por acesso
+ * @history 2026-12-17 | 0.9.1 | Matheus Rodrigues | FIX | Login QA / Ajustes de acesso após QA
+ * @history 2026-12-17 | 0.9.0 | Matheus Rodrigues | FEAT | Web login / Login web integrado
 ```
 
 #### `backend/src/app.js`
 
 ```text
+ * @history 2026-12-16 | 0.2.0 | Matheus Rodrigues | FEAT | Readiness / Prontidão
+ * @history 2026-12-15 | 0.1.0 | Matheus Rodrigues | INIT |
  *          Initial backend foundation / Fundação inicial do backend
 ```
 
 #### `backend/src/auth/permissions.js`
 
 ```text
+ * @history 2026-12-17 | 0.12.0 | Matheus Rodrigues | FEAT | Persistent settings / Configurações persistentes e CEP
+ * @history 2026-12-17 | 0.10.0 | Matheus Rodrigues | FEAT | Scoped navigation / Rotas e menus por acesso
+ * @history 2026-12-17 | 0.8.0 | Matheus Rodrigues | FEAT | Persistent audit / Auditoria persistente
+ * @history 2026-12-17 | 0.7.0 | Matheus Rodrigues | FEAT | Device authorization / Autorização de dispositivos
+ * @history 2026-12-17 | 0.6.0 | Matheus Rodrigues | FEAT | Scoped authorization / Autorização por escopo
 ```
 
 #### `backend/src/auth/routes.js`
 
 ```text
+ * @history 2026-12-17 | 0.10.0 | Matheus Rodrigues | FEAT | Scoped navigation / Rotas e menus por acesso
+ * @history 2026-12-17 | 0.8.0 | Matheus Rodrigues | FEAT | Persistent audit / Auditoria persistente
+ * @history 2026-12-17 | 0.7.0 | Matheus Rodrigues | FEAT | Device authorization / Autorização de dispositivos
+ * @history 2026-12-16 | 0.5.0 | Matheus Rodrigues | FEAT | Password lifecycle / Ciclo de senhas
+ * @history 2026-12-16 | 0.4.0 | Matheus Rodrigues | FEAT | Local access and session middleware / Acesso local e middleware de sessão
 ```
 
 #### `backend/src/auth/service.js`
 
 ```text
+ * @history 2026-12-19 | 0.18.0-rc.2 | Matheus Rodrigues | FIX | Managed account lifecycle and target validation / Ciclo de vida das contas gerenciadas e validação do vínculo
+ * @history 2026-12-18 | 0.18.0-rc.2 | Matheus Rodrigues | FEAT | Managed account suspension and reactivation / Suspensão e reativação de contas gerenciadas
+ * @history 2026-12-18 | 0.18.0-rc.1 | Matheus Rodrigues | FEAT | Account creation / Criação de contas
+ * @history 2026-12-18 | 0.17.0 | Matheus Rodrigues | FEAT | Job permissions / Permissões por função
+ * @history 2026-12-18 | 0.16.0 | Matheus Rodrigues | FEAT | Team assignments / Vínculos e funções por unidade
+ * @history 2026-12-18 | 0.15.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
+ * @history 2026-12-17 | 0.12.0 | Matheus Rodrigues | FEAT | Persistent settings / Configurações persistentes e CEP
+ * @history 2026-12-17 | 0.11.0 | Matheus Rodrigues | FEAT | Session and browser access / Sessão e acesso do navegador
+ * @history 2026-12-17 | 0.10.0 | Matheus Rodrigues | FEAT | Scoped navigation / Rotas e menus por acesso
+ * @history 2026-12-17 | 0.8.2 | Matheus Rodrigues | FEAT | Single-use grants / Autorizações de uso único
+ * @history 2026-12-17 | 0.8.0 | Matheus Rodrigues | FEAT | Persistent audit / Auditoria persistente
+ * @history 2026-12-17 | 0.7.0 | Matheus Rodrigues | FEAT | Device authorization / Autorização de dispositivos
+ * @history 2026-12-17 | 0.6.0 | Matheus Rodrigues | FEAT | Scoped authorization / Autorização por escopo
+ * @history 2026-12-16 | 0.5.0 | Matheus Rodrigues | FEAT | Password lifecycle / Ciclo de senhas
+ * @history 2026-12-16 | 0.4.0 | Matheus Rodrigues | FEAT | Session lifecycle and sliding attempt window / Ciclo das sessões e janela móvel de tentativas
 ```
 
 #### `backend/src/catalogs/repository.js`
 
 ```text
+ * @history 2026-12-18 | 0.17.0-rc.3 | Matheus Rodrigues | REFACTOR | Retire parameter center / Retirar central e sugestão de perfil
+ * @history 2026-12-18 | 0.17.0-rc.1 | Matheus Rodrigues | FEAT | Parameter API / API de parâmetros por função
+ * @history 2026-12-18 | 0.16.0 | Matheus Rodrigues | FEAT | Team assignments / Vínculos e funções por unidade
+ * @history 2026-12-18 | 0.14.0 | Matheus Rodrigues | FEAT | Payment settings / Meios de pagamento e maquininhas
+ * @history 2026-12-17 | 0.13.0 | Matheus Rodrigues | FEAT | Unit catalogs / Categorias e funções por unidade
 ```
 
 #### `backend/src/core/audit/sanitizer.js`
 
 ```text
+ * @history 2026-12-18 | 0.16.0 | Matheus Rodrigues | FEAT | Team assignments / Vínculos e funções por unidade
+ * @history 2026-12-18 | 0.15.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
+ * @history 2026-12-17 | 0.13.0 | Matheus Rodrigues | FEAT | Unit catalogs / Categorias e funções por unidade
+ * @history 2026-12-17 | 0.12.0 | Matheus Rodrigues | FEAT | Persistent settings / Configurações persistentes e CEP
+ * @history 2026-12-17 | 0.10.0 | Matheus Rodrigues | FEAT | Scoped navigation / Rotas e menus por acesso
+ * @history 2026-12-17 | 0.8.2 | Matheus Rodrigues | FEAT | Single-use grants / Autorizações de uso único
+ * @history 2026-12-17 | 0.8.1 | Matheus Rodrigues | FEAT | Technical identity and MFA / Identidade técnica e MFA
+ * @history 2026-12-17 | 0.8.0 | Matheus Rodrigues | FEAT | Persistent audit / Auditoria persistente
 ```
 
 #### `backend/src/index.js`
 
 ```text
+ * @history 2026-12-16 | 0.4.0 | Matheus Rodrigues | FEAT | Bind server context / Vincular contexto do servidor
+ * @history 2026-12-16 | 0.2.0 | Matheus Rodrigues | FEAT | Database lifecycle / Ciclo do banco
+ * @history 2026-12-15 | 0.1.0 | Matheus Rodrigues | INIT |
  *          Initial backend foundation / Fundação inicial do backend
 ```
 
 #### `backend/src/people/repository.js`
 
 ```text
+ * @history 2026-12-18 | 0.18.0-rc.2 | Matheus Rodrigues | FEAT | Account management status / Situação e gerenciamento de contas
+ * @history 2026-12-18 | 0.18.0-rc.1 | Matheus Rodrigues | FEAT | Account linking / Vinculação de contas de acesso
+ * @history 2026-12-18 | 0.16.0 | Matheus Rodrigues | FEAT | Team assignments / Vínculos e funções por unidade
+ * @history 2026-12-18 | 0.15.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
 ```
 
 #### `backend/src/people/routes.js`
 
 ```text
+ * @history 2026-12-18 | 0.18.0-rc.2 | Matheus Rodrigues | FEAT | Account management routes / Rotas de gerenciamento de contas
+ * @history 2026-12-18 | 0.18.0-rc.1 | Matheus Rodrigues | FEAT | Account creation and linking / Criação e vinculação de contas
+ * @history 2026-12-18 | 0.16.0 | Matheus Rodrigues | FEAT | Team assignments / Vínculos e funções por unidade
+ * @history 2026-12-18 | 0.15.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
 ```
 
 #### `frontend/README.md`
@@ -2405,22 +2761,42 @@ A seguir, entradas exatas retiradas dos cabeçalhos atuais para cumprir o novo l
 #### `frontend/src/features/people/People.jsx`
 
 ```text
+ * @history 2026-12-19 | 1.3.1 | Matheus Rodrigues | FIX | Repeated tab navigation / Navegação repetida entre abas
+ * @history 2026-12-19 | 1.3.0 | Matheus Rodrigues | FIX | Account tab authorization and profile navigation / Autorização da aba de conta e navegação entre perfis
+ * @history 2026-12-18 | 1.2.0 | Matheus Rodrigues | FEAT | Account creation and linking / Criação e vinculação de contas
+ * @history 2026-12-18 | 1.1.0 | Matheus Rodrigues | FEAT | Team assignments / Vínculos e funções por unidade
+ * @history 2026-12-18 | 1.0.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
 ```
 
 #### `frontend/src/features/people/model.js`
 
 ```text
+ * @history 2026-12-18 | 1.2.0 | Matheus Rodrigues | FEAT | Account creation and linking / Criação e vinculação de contas
+ * @history 2026-12-18 | 1.1.0 | Matheus Rodrigues | FEAT | Team assignments / Vínculos e funções por unidade
+ * @history 2026-12-18 | 1.0.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
 ```
 
 #### `frontend/src/features/people/people.css`
 
 ```text
+ * @history 2026-12-19 | 1.4.0 | Matheus Rodrigues | FEAT | Sticky profile and access panel / Perfil fixo e painel de acesso
+ * @history 2026-12-19 | 1.3.0 | Matheus Rodrigues | FEAT | Account lifecycle styles and responsive actions / Estilos do ciclo de vida das contas e ações responsivas
+ * @history 2026-12-18 | 1.2.0 | Matheus Rodrigues | FEAT | Account creation and linking / Criação e vinculação de contas
+ * @history 2026-12-18 | 1.1.0 | Matheus Rodrigues | FEAT | Team assignments / Vínculos e funções por unidade
+ * @history 2026-12-18 | 1.0.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
 ```
 
 #### `frontend/src/routes/router.jsx`
 
 ```text
+ * @history 2026-12-17 | 1.5.0 | Matheus Rodrigues | FEAT | Unit catalogs / Categorias e funções por unidade
+ * @history 2026-12-17 | 1.4.0 | Matheus Rodrigues | FEAT | Persistent settings / Configurações persistentes e CEP
+ * @history 2026-12-17 | 1.3.0 | Matheus Rodrigues | FEAT | Settings demo / Demonstração de configurações
+ * @history 2026-12-17 | 1.2.0 | Matheus Rodrigues | FEAT | Scoped navigation / Rotas e menus por acesso
+ * @history 2026-12-17 | 1.1.0 | Matheus Rodrigues | FEAT | Web login / Login web integrado
+ * @history 2026-12-16 | unknown | Matheus Rodrigues | CHORE |
  *          Identify code owner / Identificar responsável pelo código
+ * @history 2026-12-16 | 1.0.0 | Matheus Rodrigues | FEAT | Demo access / Acesso demonstrativo
 ```
 
 ### Lacunas de metadados fora da correção de cabeçalhos
@@ -2697,17 +3073,27 @@ Entradas antigas deslocadas exclusivamente para cumprir o limite de cinco de `CO
 #### `backend/src/auth/authorization.js`
 
 ```text
+ * @history 2026-12-17 | 0.6.0 | Matheus Rodrigues | FEAT | Scoped authorization / Autorização por escopo
 ```
 
 #### `frontend/src/features/auth/context/AuthContext.jsx`
 
 ```text
+ * @history 2026-12-16 | 1.0.0 | Matheus Rodrigues | FEAT | Demo access / Acesso demonstrativo
 ```
 
 #### `frontend/src/routes/router.jsx`
 
 ```text
+ * @history 2026-12-18 | 1.6.0 | Matheus Rodrigues | FEAT | Payment settings / Meios de pagamento e maquininhas
+ * @history 2026-12-17 | 1.5.0 | Matheus Rodrigues | FEAT | Unit catalogs / Categorias e funções por unidade
+ * @history 2026-12-17 | 1.4.0 | Matheus Rodrigues | FEAT | Persistent settings / Configurações persistentes e CEP
+ * @history 2026-12-17 | 1.3.0 | Matheus Rodrigues | FEAT | Settings demo / Demonstração de configurações
+ * @history 2026-12-17 | 1.2.0 | Matheus Rodrigues | FEAT | Scoped navigation / Rotas e menus por acesso
+ * @history 2026-12-17 | 1.1.0 | Matheus Rodrigues | FEAT | Web login / Login web integrado
+ * @history 2026-12-16 | unknown | Matheus Rodrigues | CHORE |
  *          Identify code owner / Identificar responsável pelo código
+ * @history 2026-12-16 | 1.0.0 | Matheus Rodrigues | FEAT | Demo access / Acesso demonstrativo
 ```
 
 #### `FILE_REGISTRY.md`
@@ -2760,6 +3146,28 @@ Base f294562; versão do produto 0.19.1. Implementação em cópia para QA, não
 
 ### Históricos excedentes preservados integralmente / Archived header history
 
+- `backend/src/auth/permissions.js` — * @history 2026-12-17 | 0.13.0 | Matheus Rodrigues | FEAT | Unit catalogs / Categorias e funções por unidade
+- `backend/src/auth/permissions.js` — * @history 2026-12-17 | 0.12.0 | Matheus Rodrigues | FEAT | Persistent settings / Configurações persistentes e CEP
+- `backend/src/auth/permissions.js` — * @history 2026-12-17 | 0.10.0 | Matheus Rodrigues | FEAT | Scoped navigation / Rotas e menus por acesso
+- `backend/src/auth/permissions.js` — * @history 2026-12-17 | 0.8.0 | Matheus Rodrigues | FEAT | Persistent audit / Auditoria persistente
+- `backend/src/auth/permissions.js` — * @history 2026-12-17 | 0.7.0 | Matheus Rodrigues | FEAT | Device authorization / Autorização de dispositivos
+- `backend/src/auth/permissions.js` — * @history 2026-12-17 | 0.6.0 | Matheus Rodrigues | FEAT | Scoped authorization / Autorização por escopo
+- `backend/src/catalogs/repository.js` — * @history 2026-12-18 | 0.17.0 | Matheus Rodrigues | FEAT | Job permissions / Permissões por função
+- `backend/src/catalogs/repository.js` — * @history 2026-12-18 | 0.17.0-rc.3 | Matheus Rodrigues | REFACTOR | Retire parameter center / Retirar central e sugestão de perfil
+- `backend/src/catalogs/repository.js` — * @history 2026-12-18 | 0.17.0-rc.1 | Matheus Rodrigues | FEAT | Parameter API / API de parâmetros por função
+- `backend/src/catalogs/repository.js` — * @history 2026-12-18 | 0.16.0 | Matheus Rodrigues | FEAT | Team assignments / Vínculos e funções por unidade
+- `backend/src/catalogs/repository.js` — * @history 2026-12-18 | 0.14.0 | Matheus Rodrigues | FEAT | Payment settings / Meios de pagamento e maquininhas
+- `backend/src/catalogs/repository.js` — * @history 2026-12-17 | 0.13.0 | Matheus Rodrigues | FEAT | Unit catalogs / Categorias e funções por unidade
+- `backend/src/core/audit/sanitizer.js` — * @history 2026-12-18 | 0.18.0-rc.1 | Matheus Rodrigues | FEAT | Account creation audit / Auditoria da criação de contas
+- `backend/src/core/audit/sanitizer.js` — * @history 2026-12-18 | 0.16.0 | Matheus Rodrigues | FEAT | Team assignments / Vínculos e funções por unidade
+- `backend/src/core/audit/sanitizer.js` — * @history 2026-12-18 | 0.15.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
+- `backend/src/core/audit/sanitizer.js` — * @history 2026-12-17 | 0.13.0 | Matheus Rodrigues | FEAT | Unit catalogs / Categorias e funções por unidade
+- `backend/src/core/audit/sanitizer.js` — * @history 2026-12-17 | 0.12.0 | Matheus Rodrigues | FEAT | Persistent settings / Configurações persistentes e CEP
+- `backend/src/core/audit/sanitizer.js` — * @history 2026-12-17 | 0.10.0 | Matheus Rodrigues | FEAT | Scoped navigation / Rotas e menus por acesso
+- `backend/src/core/audit/sanitizer.js` — * @history 2026-12-17 | 0.8.2 | Matheus Rodrigues | FEAT | Single-use grants / Autorizações de uso único
+- `backend/src/core/audit/sanitizer.js` — * @history 2026-12-17 | 0.8.1 | Matheus Rodrigues | FEAT | Technical identity and MFA / Identidade técnica e MFA
+- `backend/src/core/audit/sanitizer.js` — * @history 2026-12-17 | 0.8.0 | Matheus Rodrigues | FEAT | Persistent audit / Auditoria persistente
+- `FILE_REGISTRY.md` — @history 2026-12-21 | 1.0.2 | Matheus Rodrigues | DOCS | Product preview / Prévia de produtos
 
 Os históricos anteriores do inventário permanecem intactos. Exceções de arquivos não alterados (R18) permanecem fora do escopo.
 
@@ -2788,6 +3196,10 @@ Versão 0.19.1 do produto preservada. 15 arquivos modificados, nenhum novo/exclu
 
 ### Históricos excedentes preservados — R22
 
+- `backend/src/auth/permissions.js` — * @history 2026-12-17 | 0.13.0 | Matheus Rodrigues | FEAT | Unit catalogs / Categorias e funções por unidade
+- `backend/src/catalogs/repository.js` — * @history 2026-12-18 | 0.17.0 | Matheus Rodrigues | FEAT | Job permissions / Permissões por função
+- `backend/src/core/audit/sanitizer.js` — * @history 2026-12-18 | 0.18.0-rc.1 | Matheus Rodrigues | FEAT | Account creation audit / Auditoria da criação de contas
+- `FILE_REGISTRY.md` — @history 2026-12-21 | 1.0.2 | Matheus Rodrigues | DOCS | Product preview / Prévia de produtos
 
 Conservar todos os históricos anteriores, 52 versões legadas desconhecidas e uma divergência sinalizada em R21. Não atribuir versões/commits sem evidência.
 
@@ -2826,6 +3238,11 @@ Plano R24 autorizado. Versão 0.19.1 preservada. 25 arquivos modificados, nenhum
 
 ### Históricos excedentes preservados — R25
 
+- `FILE_REGISTRY.md` — @history 2026-12-21 | 1.0.3 | Matheus Rodrigues | FIX | Floating product actions / Acoes flutuantes de produtos
+- `backend/src/auth/permissions.js` — * @history 2026-12-18 | 0.14.0 | Matheus Rodrigues | FEAT | Payment settings / Meios de pagamento e maquininhas
+- `backend/src/auth/service.js` — * @history 2026-12-19 | 0.18.0-rc.2 | Matheus Rodrigues | FIX | Effective job permissions / Permissões efetivas da função
+- `backend/src/catalogs/repository.js` — * @history 2026-12-19 | 0.18.0-rc.2 | ERP Company | FIX | Explicit laboratory scope / Escopo explícito do laboratório
+- `backend/src/core/audit/sanitizer.js` — * @history 2026-12-18 | 0.18.0-rc.2 | Matheus Rodrigues | FEAT | Account lifecycle audit / Auditoria do ciclo de vida das contas
 
 Conservar todos os históricos anteriores e pendências de versões legadas registradas em R21. Não atribuir datas, versões ou commits sem evidência.
 
@@ -2851,6 +3268,9 @@ Validação da candidata em Node 22.16.0/npm 10.9.2: `npm run test:products` 34/
 
 ### Históricos excedentes preservados — R27
 
+- `backend/README.md` — @history 2026-12-18 | 1.14.0 | ERP Company | DOCS | Parameter center / Central de parâmetros
+- `frontend/README.md` — @history 2026-12-18 | 1.4.0 | ERP Company | DOCS | Parameter center / Central de parâmetros
+- `FILE_REGISTRY.md` — @history 2026-12-21 | 1.0.4 | Matheus Rodrigues | FEAT | Product foundation / Fundação de produtos
 
 ### Metadados JSON — R27
 
@@ -2867,6 +3287,7 @@ Preservar as 53 pendências de identificação histórica R21 e os demais regist
 ### `frontend/src/routes/router.jsx`
 
 ```text
+ * @history 2026-12-18 | 1.6.0 | Matheus Rodrigues | FEAT | Payment settings / Meios de pagamento e maquininhas
 ```
 
 ### `FILE_REGISTRY.md`
@@ -2887,6 +3308,7 @@ Preservar as 53 pendências de identificação histórica R21 e os demais regist
 - `backend/integration/cashPreviewUi.test.js`: 0.1.0 → 0.1.1; dois seletores de combobox por nome acessível e unicidade explícita; demais asserções preservadas.
 - `FILE_REGISTRY.md`: 1.3.2 → 1.3.3; 327 caminhos preservados, nenhum novo/excluído nesta correção.
 - Histórico excedente preservado integralmente — `FILE_REGISTRY.md`:
+  - @history 2026-12-21 | 1.0.6 | Matheus Rodrigues | FIX | Integrated browser test locators / Seletores do teste integrado de navegador
 
 
 ## R35 — Histórico excedente preservado
@@ -2894,36 +3316,43 @@ Preservar as 53 pendências de identificação histórica R21 e os demais regist
 ### `backend/integration/lab27.js`
 
 ```text
+ * @history 2026-12-18 | 0.15.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
 ```
 
 ### `backend/src/auth/authorization.js`
 
 ```text
+ * @history 2026-12-17 | 0.6.0 | Matheus Rodrigues | FEAT | Scoped authorization / Autorização por escopo
 ```
 
 ### `backend/src/auth/permissions.js`
 
 ```text
+ * @history 2026-12-18 | 0.15.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
 ```
 
 ### `backend/src/auth/routes.js`
 
 ```text
+ * @history 2026-12-17 | 0.12.0 | Matheus Rodrigues | FEAT | Persistent settings / Configurações persistentes e CEP
 ```
 
 ### `backend/src/auth/service.js`
 
 ```text
+ * @history 2026-12-19 | 0.18.0-rc.2 | Matheus Rodrigues | FIX | Session revalidation / Revalidação das sessões
 ```
 
 ### `backend/src/core/audit/sanitizer.js`
 
 ```text
+ * @history 2026-12-21 | 0.19.0 | ERP Company | FEAT | Absence integration / Integração de ausências
 ```
 
 ### `frontend/src/routes/router.jsx`
 
 ```text
+ * @history 2026-12-18 | 1.7.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
 ```
 
 ### `FILE_REGISTRY.md`
@@ -2952,16 +3381,19 @@ Preservar as 53 pendências de identificação histórica R21 e os demais regist
 ### `backend/integration/labQa.js`
 
 ```text
+ * @history 2026-12-21 | 0.19.2 | Matheus Rodrigues | TEST | Product visual QA / QA visual de produtos
 ```
 
 ### `backend/src/catalogs/repository.js`
 
 ```text
+ * @history 2026-12-21 | 0.19.0 | ERP Company | FEAT | Absence integration / Integração de ausências
 ```
 
 ### `backend/src/core/audit/sanitizer.js`
 
 ```text
+ * @history 2026-12-21 | 0.19.1 | Matheus Rodrigues | FEAT | Individual history / Histórico individual
 ```
 
 ### `backend/README.md`
@@ -3002,6 +3434,7 @@ Preservar as 53 pendências de identificação histórica R21 e os demais regist
 ### `backend/integration/lab27.js`
 
 ```text
+ * @history 2026-12-18 | 0.16.0 | Matheus Rodrigues | FEAT | Team assignments / Vínculos e funções por unidade
 ```
 
 ### `backend/README.md`
@@ -3075,11 +3508,13 @@ Preservar as 53 pendências de identificação histórica R21 e os demais regist
 ### `frontend/src/routes/router.jsx`
 
 ```text
+ * @history 2026-12-18 | 1.8.0 | Matheus Rodrigues | FEAT | Parameter center / Central de parâmetros
 ```
 
 ### `backend/integration/labQa.js`
 
 ```text
+ * @history 2026-12-21 | 0.19.3 | Matheus Rodrigues | TEST | Integrated product lab / Laboratório integrado de produtos
 ```
 
 ### `CHANGELOG.md`
@@ -3649,16 +4084,19 @@ Preservar as 53 pendências de identificação histórica R21 e os demais regist
 ### `backend/src/auth/service.js`
 
 ```text
+ * @history 2026-12-19 | 0.18.0-rc.2 | ERP Company | FIX | Current rights and technical reset / Direitos atuais e redefinição técnica
 ```
 
 ### `backend/src/auth/routes.js`
 
 ```text
+ * @history 2026-12-17 | 0.13.0 | Matheus Rodrigues | FEAT | Unit catalogs / Categorias e funções por unidade
 ```
 
 ### `backend/integration/lab27.js`
 
 ```text
+ * @history 2026-12-18 | 0.18.0-rc.1 | Matheus Rodrigues | FIX | Managed account cleanup / Limpeza de contas gerenciadas
 ```
 
 ### `CHANGELOG.md`

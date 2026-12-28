@@ -1,0 +1,67 @@
+/* ERP COMPANY — FOODMANAGER
+ * @file src/printing/agentStatusServer.js
+ * @module Printing
+ * @layer Infrastructure
+ * @description EN: Read-only loopback agent pairing / PT: Vínculo local de agente somente leitura
+ * @author Matheus Rodrigues
+ * @created 2026-12-28
+ * @lastModified 2026-12-28
+ * @modifiedBy Matheus Rodrigues
+ * @version 0.1.0
+ * @status Development
+ * @scope Synthetic loopback lab; no dispatch, production or remote access
+ * @erpCore Adaptable
+ * @history 2026-12-28 | 0.1.0 | Matheus Rodrigues | FEAT | Read-only agent channel / Canal de agente somente leitura
+ */
+import {createServer} from 'node:http';
+import {createStationIdentity} from './stationService.js';
+const states=['pending','reserved','sending','accepted','failed','uncertain','cancelled'];
+const host='127.0.0.1';
+const refusal=()=>Error('Solicitação do agente recusada.');
+const validSecret=s=>typeof s==='string'&&/^[A-Za-z0-9_-]{32,64}$/.test(s);
+async function body(req){
+  if(req.headers['content-type']!=='application/json'||req.headers['transfer-encoding']||!/^\d{1,3}$/.test(req.headers['content-length']??'')||Number(req.headers['content-length'])>256)throw refusal();
+  let size=0;const parts=[];for await(const chunk of req){size+=chunk.length;if(size>256)throw refusal();parts.push(chunk);}
+  if(size!==Number(req.headers['content-length']))throw refusal();
+  const data=JSON.parse(Buffer.concat(parts).toString('utf8'));
+  if(!data||Object.keys(data).length!==1||!validSecret(data.code))throw refusal();return data.code;
+}
+// EN: Separate opt-in loopback listener; never mount in the normal app. No print command or payload.
+// PT: Listener loopback separado e explícito; nunca montar no app normal. Sem comando ou conteúdo de impressão.
+export async function startAgentStatusServer({scope,inspect,now=Date.now,lifetime=15*60*1000}={}){
+  if(typeof inspect!=='function')throw refusal();
+  const identity=createStationIdentity({scope,now,lifetime});
+  let closing=false,active=false,failedAttempts=0;
+  const server=createServer({maxHeaderSize:4096,requestTimeout:5000,headersTimeout:5000,keepAliveTimeout:1000},async(req,res)=>{
+    const reply=(status,data)=>{if(res.destroyed)return;const text=JSON.stringify(data);res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Connection':'close'});res.end(text);};
+    try{
+      if(closing||req.socket.remoteAddress!==host||req.headers.host!==`${host}:${server.address().port}`||req.headers.origin||req.headers['sec-fetch-site'])return reply(403,{error:'denied'});
+      if(active)return reply(409,{error:'busy'});
+      active=true;
+      try{
+        if(req.method==='POST'&&req.url==='/v1/activate'){
+          if(failedAttempts>=5)return reply(403,{error:'denied'});
+          try{const code=await body(req);if(closing)throw refusal();const token=identity.activate(code);return reply(200,{token});}catch{failedAttempts++;return reply(403,{error:'denied'});}
+        }
+        if(req.method!=='GET'||req.url!=='/v1/status')return reply(404,{error:'not_found'});
+        if(req.headers['transfer-encoding']||Number(req.headers['content-length']??0)!==0)return reply(403,{error:'denied'});
+        const token=/^Bearer ([A-Za-z0-9_-]{43})$/.exec(req.headers.authorization??'')?.[1];
+        if(!validSecret(token))return reply(403,{error:'denied'});
+        try{identity.authenticate(token);}catch{return reply(403,{error:'denied'});}
+        const rows=await inspect();
+        if(closing)return reply(403,{error:'denied'});
+        try{identity.authenticate(token);}catch{return reply(403,{error:'denied'});}
+        if(!Array.isArray(rows)||rows.length>1000)throw refusal();
+        const counts=Object.fromEntries(states.map(s=>[s,0]));
+        for(const row of rows){if(!states.includes(row?.state))throw refusal();counts[row.state]++;}
+        return reply(200,{mode:'synthetic-read-only',station:identity.station,company:identity.scope.company,unit:identity.scope.unit,counts,dispatchEnabled:false});
+      }finally{active=false;}
+    }catch{return reply(503,{error:'unavailable'});}
+  });
+  server.maxConnections=8;server.setTimeout(8000,s=>s.destroy());
+  await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,host,()=>{server.removeListener('error',reject);resolve();});});
+  const origin=`http://${host}:${server.address().port}`;
+  let closePromise;
+  function close(){if(closePromise)return closePromise;closing=true;identity.revoke();closePromise=new Promise(resolve=>{server.close(()=>resolve());server.closeAllConnections();});return closePromise;}
+  return Object.freeze({origin,get activation(){return identity.activation;},close});
+}

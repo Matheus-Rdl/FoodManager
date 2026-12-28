@@ -7,18 +7,40 @@
 @created 2026-12-15
 @lastModified 2026-12-28
 @modifiedBy Matheus Rodrigues
-@version 1.19.50
+@version 1.19.51
 @status Development
 @scope MVP
 @erpCore Adaptable
+@history 2026-12-28 | 1.19.51 | Matheus Rodrigues | FEAT | Agent read-only foundation and history recovery / Base de leitura do agente e recuperação histórica
 @history 2026-12-28 | 1.19.50 | Matheus Rodrigues | FIX | Kitchen receipt typography / Tipografia da via de produção
 @history 2026-12-28 | 1.19.49 | Matheus Rodrigues | TEST | Controlled physical lab / Laboratório físico controlado
 @history 2026-12-28 | 1.19.48 | Matheus Rodrigues | FEAT | Integrated print simulation / Simulação de impressão integrada
 @history 2026-12-28 | 1.19.47 | Matheus Rodrigues | FEAT | Native transport candidate / Candidata transporte nativo
 @history 2026-12-28 | 1.19.46 | Matheus Rodrigues | FEAT | Dispatch-blocked reconciliation / Conciliação com envio bloqueado
 @history 2026-12-28 | 1.19.45 | Matheus Rodrigues | FIX | Protected lab PKI / PKI de laboratório protegida
-@history 2026-12-28 | 1.19.44 | Matheus Rodrigues | FEAT | Restricted QZ laboratory station / Estação QZ restrita de laboratório
 -->
+
+## 41.5.2 — Primeiro incremento do Print Agent: vínculo e leitura local (28/12/2026)
+
+HEAD informado pelo responsável: `236b9d41c12d7667fb00f3eb081b029321ee54f0`, main, árvore limpa, 425 caminhos previstos. Commit 41.4: 12 caminhos (2 novos), 232 inserções e 442 exclusões de linhas. QA local 158/158 (3,9187668 s), check aprovado, 12 variantes cliente idênticas. Aceite físico 5/5 por relato de Matheus; log final da sessão 0.1.5 registra 4 tentativas, 4 aceitas (original produção/cliente e duas alterações), não seis. Não contar log repetido, nem atribuir evento específico sem evidência. Complementar alteração de acréscimos e cancelamento com prova controlada na 41.5.5; tablet físico e segurança comercial pendentes. Incidente anterior de conexão USB preservado. Sem push ou produção confirmados.
+
+Decisão aprovada: alternativa B, Windows Spooler principal, QZ preservado inativo; HTML de referência aprovado, implementação funcional 41.5 autorizada. Preparação até 03/01/2027 e homologação demonstrativa na pastelaria fechada em 04/01/2027, sem garantia de prazo ou autorização de operação comercial. USB/Windows no escopo; Wi-Fi/Ethernet, impressão sem computador e agente compartilhado ERP Company ficam em evolução futura, sem presumir compatibilidade. A próxima etapa requer API sem credenciais MongoDB no cliente, vínculo/escopo, monitoramento real, pausa de manutenção, diagnóstico, UI, bandeja, instalação/inicialização, atualização e recuperação conforme prioridade. Não generalizar prematuramente.
+
+Este incremento cria apenas prova independente de vínculo e leitura. `agentStatusServer.js` cria listener HTTP exclusivamente 127.0.0.1, porta aleatória, opt-in sintético, sem montar na aplicação normal, sem CORS, valida Host/origem, limita requisições e cinco tentativas de ativação; reaproveita identidade aleatória única, expiração e revogação de 15 min, verifica autenticação antes e depois da inspeção. Resposta somente contagens de estados da unidade sintética (até 1000 tarefas; acima disso bloqueia), sem payload, chave, dados financeiros ou token de reserva. `agentStatusClient.js` usa HTTP direto no loopback literal, sem proxy/redirecionamento, limites de resposta e prazo; não importa driver MongoDB nem lê configuração do banco. `agentStatusLab.js` usa startLab(null) e banco de testes, sem build frontend ou impressão; código de vínculo efêmero apresentado no terminal local, não compartilhar. `agentStatusCli.js` lê código sem eco, consulta estado e executa somente probe do adaptador Windows desabilitado. O estado do probe é disponibilidade informada, não prova física ou diagnóstico detalhado. Encerrar servidor revoga a sessão e limpa somente a unidade sintética conforme harness existente. O cliente CLI ainda não é executável distribuível; não possui UI funcional, monitoramento contínuo, credencial persistente, TLS para rede, rota de despacho, instalador, bandeja ou inicialização automática. HTTP sem TLS é exclusivamente prova local e não autorizado em LAN/produção. Nenhum comando de impressão disponibilizado, nem fallback QZ, nem nova collection, índice, migração ou dependência. `foodmanager_test_alpha`, `print_jobs_v1` (leitura) e demais fixtures sintéticas existentes do harness. Não usar credenciais ou dados reais.
+
+QA de engenharia em Linux Node.js 22.16.0 (abaixo da faixa declarada ^24/^26): 170/170 (158 regressões + 12 novos testes HTTP reais loopback com fonte de dados simulada), `npm run check` aprovado. Não executado MongoDB real ou Windows neste ambiente; prova independente local pendente. Próximos passos: despacho autenticado por tarefa e lease com confirmação/incerteza sem reenvio, HTTPS confiável e vínculo seguro para rede, UI aprovada ligada aos estados reais, pausa e diagnóstico, instalação independente e QA; preservar etapa 42 para reimpressão/recuperação manual. Não habilitar impressão comercial.
+
+Correção documental: em 41.4 a rotina de limitação de @history removeu registros arquivados do corpo do FILE_REGISTRY.md (397 linhas históricas em relação à base 41.3); também removeu uma linha do histórico no corpo de cada um de CHANGELOG, ROADMAP e backend/README. Restaurado corpo integral da edição 41.3 e preservados os blocos 41.4; entradas deslocadas dos cabeçalhos recuperadas com caminho e texto a partir dos pacotes anteriores acessíveis. Limite sete somente no cabeçalho; histórico do corpo não deve ser truncado. Sem reescrita de Git ou alteração de código homologado anterior. Aplicador exige HEAD 236b9d4, árvore limpa, 425 hashes verificados, backup e reversão; pacote somente caminhos novos/alterados. Fontes edição 2026-12-28.3 manter até consolidação.
+
+### Inventário 41.5.2 — vínculo local
+
+- `backend/src/printing/agentStatusServer.js` — novo, 0.1.0.
+- `backend/src/printing/agentStatusClient.js` — novo, 0.1.0.
+- `backend/integration/agentStatusLab.js` — novo, 0.1.0.
+- `backend/integration/agentStatusCli.js` — novo, 0.1.0.
+- `backend/tests/agentStatus.test.js` — novo, 0.1.0.
+- `backend/package.json` — scripts de prova e QA, 0.21.0 preservada.
+- `CHANGELOG.md`, `ROADMAP.md`, `FILE_REGISTRY.md`, `backend/README.md` — revisões documentais e recuperação histórica.
 
 ## 41.4 — Refinamento visual da produção (28/12/2026)
 
@@ -211,6 +233,7 @@ Os dois primeiros são testes direcionados; o segundo compila a interface QA tem
 Histórico anterior do cabeçalho preservado:
 
 ```text
+@history 2026-12-24 | 1.19.26 | Matheus Rodrigues | DOCS | Read-only PDV integration and QA / Integração do PDV em leitura e QA
 ```
 
 ## 36.2 — Backend de Pedidos · entrega candidata
