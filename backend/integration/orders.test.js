@@ -7,10 +7,11 @@
  * @created 2026-12-27
  * @lastModified 2026-12-28
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.5
+ * @version 0.1.6
  * @status Development
  * @scope Test
  * @erpCore Specific
+ * @history 2026-12-28 | 0.1.6 | Matheus Rodrigues | TEST | Dispatch simulation with real orders / Simulação de envio com pedidos reais de teste
  * @history 2026-12-28 | 0.1.5 | Matheus Rodrigues | TEST | Serial reconciliation / Conciliação serial
  * @history 2026-12-28 | 0.1.4 | Matheus Rodrigues | FEAT | Persistent print queue / Fila persistente de impressão
  * @history 2026-12-27 | 0.1.3 | Matheus Rodrigues | FIX | Verify persisted financial inspection / Verificar inspeção financeira persistida
@@ -24,6 +25,8 @@ import {randomUUID} from 'node:crypto';
 import {request as httpRequest} from 'node:http';
 import {startLab} from './lab27.js';
 import {createQueueProcessor} from '../src/printing/queueProcessor.js';
+import {createIntegratedPrintWorker} from '../src/printing/integratedWorker.js';
+import {renderQueueEvent} from '../src/printing/queueReceipt.js';
 const auth='/api/v1/auth',pdv='/api/v1/pdv/workspaces',products='/api/v1/products',menuPath=products+'/menu';
 // EN: A fresh socket per request avoids stale pooled connections after lab restart.
 // PT: Uma conexão por requisição evita reutilizar sockets após reinício do laboratório.
@@ -157,7 +160,12 @@ test('37.4 • HTTP/MongoDB: receipts, correction, concurrency, edit, cancellati
   await lab.cashQa.recoverAudit();const persisted=await lab.cashQa.inspectOrders();assert.equal(persisted.length,1);assert.equal(persisted[0].revision,7);assert.equal(persisted[0].auditPending.length,0);assert.equal(persisted[0].printIntent.length,4);assert.equal(persisted[0].receivedCents,0);assert.deepEqual(persisted[0].ledger.map(e=>e.kind),['receive','correct','receive','refund','refund']);
   assert.deepEqual(persisted[0].printOutbox.map(e=>e.event),['original','change','cancel']);
   assert.equal(persisted[0].printOutbox[0].snapshot.totalCents,2800);assert.equal(persisted[0].printOutbox[1].snapshot.totalCents,4200);
-  const ps=lab.cashQa.printScope,q=lab.cashQa.printHarness(Date.now);const queueProcessor=createQueueProcessor({scope:ps,worker:'qa-worker',queue:q});t.after(()=>queueProcessor.stop());assert.deepEqual(await queueProcessor.cycle(),{recovered:0,events:3,jobs:4,dispatch:'blocked'});
-  const jobs=await lab.cashQa.inspectPrintJobs();assert.equal(jobs.length,4);assert.deepEqual(jobs.map(j=>j.event+':'+j.via).sort(),['cancel:kitchen','change:kitchen','original:customer','original:kitchen']);
+  const ps=lab.cashQa.printScope,q=lab.cashQa.printHarness(Date.now),sent=[];
+  const integrated=createIntegratedPrintWorker({scope:ps,worker:'qa-worker',station:'qa-pc',queue:q,store:lab.cashQa.printStore(),authorize:lab.cashQa.printAuthorize,render:j=>renderQueueEvent(j,{businessName:'QA FICTÍCIO',displayDate:'28/12/2026'}),transport:{probe:async()=>true,send:async({id,bytes})=>{assert.ok(Buffer.isBuffer(bytes));sent.push(id);return {state:'accepted',jobId:sent.length};}}});t.after(()=>integrated.stop());
+  const initial=await integrated.cycle();assert.deepEqual(initial.reconciled,{recovered:0,events:3,jobs:4,dispatch:'blocked'});assert.equal(initial.dispatch.state,'accepted');
+  for(let i=0;i<3;i++)assert.equal((await integrated.cycle()).dispatch.state,'accepted');
+  assert.equal((await integrated.cycle()).dispatch.state,'idle');assert.equal(sent.length,4);assert.equal(new Set(sent).size,4);
+  const jobs=await lab.cashQa.inspectPrintJobs();assert.equal(jobs.length,4);assert.deepEqual(jobs.map(j=>j.event+':'+j.via).sort(),['cancel:kitchen','change:kitchen','original:customer','original:kitchen']);assert.ok(jobs.every(j=>j.state==='accepted'));
+  const byId=new Map(jobs.map(j=>[j._id,j.event+':'+j.via]));assert.deepEqual(sent.map(id=>byId.get(id)),['original:kitchen','original:customer','change:kitchen','cancel:kitchen']);
   assert.equal((await lab.cashQa.inspectOrders())[0].printOutbox.length,0);
 });

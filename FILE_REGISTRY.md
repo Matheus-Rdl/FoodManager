@@ -7,18 +7,41 @@
 @created 2026-12-15
 @lastModified 2026-12-28
 @modifiedBy Matheus Rodrigues
-@version 1.3.55
+@version 1.3.56
 @status Development
 @scope Documentação do produto / Product documentation
 @erpCore Adaptable
+@history 2026-12-28 | 1.3.56 | Matheus Rodrigues | FEAT | Integrated print simulation / Simulação de impressão integrada
 @history 2026-12-28 | 1.3.55 | Matheus Rodrigues | FEAT | Native transport candidate / Candidata transporte nativo
 @history 2026-12-28 | 1.3.54 | Matheus Rodrigues | FEAT | Dispatch-blocked reconciliation / Conciliação com envio bloqueado
 @history 2026-12-28 | 1.3.53 | Matheus Rodrigues | FIX | Protected lab PKI / PKI de laboratório protegida
 @history 2026-12-28 | 1.3.52 | Matheus Rodrigues | FEAT | Restricted QZ laboratory station / Estação QZ restrita de laboratório
 @history 2026-12-28 | 1.3.51 | Matheus Rodrigues | FEAT | Persistent print queue / Fila persistente de impressão
 @history 2026-12-28 | 1.3.50 | Matheus Rodrigues | FIX | Enlarged modality headers / Cabeçalhos de modalidade ampliados
-@history 2026-12-28 | 1.3.49 | Matheus Rodrigues | FIX | Modality headers / Cabeçalhos de modalidade
 -->
+
+## 41.3 — Integração PDV com transporte simulado (28/12/2026)
+
+Base informada `aeca79218067ecf3c804148c5541969df0457f82` (main, status vazio, 422 arquivos reconstruídos e verificados). QA Windows da etapa 41.2: 126/126 em 3,1519633 s, sintaxe aprovada, `FM41_READY` (probe, sem envio); commit 11 arquivos, 324 inserções e 11 exclusões de linhas. Sem push comprovado. FoodManager 0.21.0, 0.22.0 planejada. Decisão B preservada, QZ alternativo inativo.
+
+`integratedWorker.js` 0.1.0 combina conciliação e despacho serial por ciclo, escopo sintético, sem transporte padrão; parada impede novas fases e aguarda ciclo em andamento no laboratório, falha/incerteza encerra instância. `queueReceipt.js` 0.1.1 projeta original (duas vias) e alteração/cancelamento (somente produção) a partir de snapshots duráveis. Delta operacional por variante, sem usar preços nem IDs de lotes; personalização alterada retira variante anterior e adiciona nova; observação geral é ajuste explícito. Edição sem delta operacional gera aviso sem produzir novamente. Alterações acima de 100 instruções ou 500 caracteres por descrição, caracteres incompatíveis e dados inválidos são recusados, sem truncamento silencioso; revisão manual posterior. `nativeDispatcher.js` 0.1.1 também compara a projeção exata com a tarefa persistida. Sem mudança no renderizador, contratos de pedidos/pagamentos ou driver. Delivery, reimpressão e vias manuais seguem adiados. Aceitação simulada não comprova papel.
+
+Lab `npm run lab:qa:printing:simulated` é opt-in exclusivo, unidade sintética nova, sem spooler nem QZ. Não inicia automaticamente no app normal. `lab27.js` disponibiliza harness Node interno, revoga ao fechar e preserva limpeza limitada à unidade sintética. `orders.test.js` integra HTTP/MongoDB com as quatro vias simuladas, verifica ordem, ausência de duplicidade e preservação financeira. `ordersIntegratedLab.js` inicia o worker após preparar UI e encerra antes de limpar dados; tablet simulado por padrão, HTTPS físico pelos parâmetros já aprovados. Sem dados comerciais, novas collections, índices, dependências ou migrações. Banco `foodmanager_test_alpha`, `orders_v1` e `print_jobs_v1`. Prova física controlada 41.4, recuperação operacional 42 e identificação de spooler durável pendentes. Antecipação 41.5 (Print Agent independente para homologação presencial 04/01/2027) aprovada; instalador, vínculo seguro e inicialização não implementados. Nenhuma garantia de prazo ou produção. Fontes 2026-12-28.3 manter até consolidação.
+
+QA de engenharia Node 22.16.0 (versão disponível, abaixo da faixa declarada do projeto): 135/135 direcionados, 9 novos + 126 regressões; transporte simulado. Sintaxe aprovada. HTTP/MongoDB real pendente de execução local por dependência `mongodb` ausente na engenharia. Aplicação/commit da 41.3 pendentes. Não ativar transporte real antes da prova controlada.
+
+
+### Inventário da integração 41.3
+
+- `backend/src/printing/integratedWorker.js` — novo, 0.1.0.
+- `backend/src/printing/queueReceipt.js` — 0.1.1.
+- `backend/src/printing/nativeDispatcher.js` — 0.1.1.
+- `backend/integration/lab27.js` — 0.19.9.
+- `backend/integration/orders.test.js` — 0.1.6.
+- `backend/integration/ordersIntegratedLab.js` — 0.1.3.
+- `backend/tests/printQueue.test.js` — 0.1.3.
+- `backend/package.json` — scripts, versão 0.21.0 preservada.
+- `CHANGELOG.md`, `ROADMAP.md`, `FILE_REGISTRY.md`, `backend/README.md` — revisões documentais.
 
 ### Inventário do transporte nativo 41.2
 

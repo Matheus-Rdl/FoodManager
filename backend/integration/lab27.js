@@ -7,17 +7,17 @@
  * @created 2026-12-17
  * @lastModified 2026-12-28
  * @modifiedBy Matheus Rodrigues
- * @version 0.19.8
+ * @version 0.19.9
  * @status Development
  * @scope Test
  * @erpCore Specific
+ * @history 2026-12-28 | 0.19.9 | Matheus Rodrigues | TEST | Scoped printing harness / Controle de impressão delimitado
  * @history 2026-12-28 | 0.19.8 | Matheus Rodrigues | FEAT | Persistent print queue / Fila persistente de impressão
  * @history 2026-12-27 | 0.19.7 | Matheus Rodrigues | FIX | Scoped financial inspection / Inspeção financeira delimitada
  * @history 2026-12-27 | 0.19.6 | Matheus Rodrigues | FEAT | Clean synthetic orders only / Limpar somente pedidos sintéticos
  * @history 2026-12-24 | 0.19.5 | Matheus Rodrigues | TEST | HTTP-only lab without frontend build / Laboratório somente HTTP sem build do frontend
  * @history 2026-12-23 | 0.19.4 | Matheus Rodrigues | TEST | Opt-in isolated cash QA controls and HTTP recreation / Controles opcionais isolados de QA Caixa e recriação HTTP
  * @history 2026-12-23 | 0.19.3 | Matheus Rodrigues | TEST | Scoped cleanup of synthetic cash data / Limpeza delimitada do Caixa sintético
- * @history 2026-12-22 | 0.19.2 | Matheus Rodrigues | DOCS | Header history reconciliation / Conciliação do histórico do cabeçalho
  */
 
 import { randomBytes, randomUUID, createHash } from 'node:crypto';
@@ -42,7 +42,7 @@ import {printQueueStore} from '../src/printing/queueRepository.js';
 import { createCashQaControls } from './cashQaControls.js';
 
 // EN: Test-only fixture, no public provisioning route. PT: Dados isolados, sem rota pública de provisionamento.
-export async function startLab(webRoot = fileURLToPath(new URL('../../frontend/dist/', import.meta.url)), {cashQa=false} = {}) {
+export async function startLab(webRoot = fileURLToPath(new URL('../../frontend/dist/', import.meta.url)), {cashQa=false,printingQa=false} = {}) {
   // EN: Explicit null enables HTTP-only tests without a UI build. PT: null explícito permite testes HTTP sem build da UI.
   if (webRoot !== null) await access(join(webRoot, 'index.html'));
   loadEnvironment();
@@ -52,8 +52,9 @@ export async function startLab(webRoot = fileURLToPath(new URL('../../frontend/d
   const company = 'alpha', unit = 'lab_' + randomBytes(12).toString('hex');
   const scope = { company, unit };
   const accounts = [];
-  let db, server;
+  let db, server, closing=false;
   async function close() {
+    closing=true;
     if (server?.listening) await new Promise(resolve => server.close(resolve));
     try {
       if (db) {
@@ -128,9 +129,12 @@ export async function startLab(webRoot = fileURLToPath(new URL('../../frontend/d
     // EN: Node-only synthetic queue harness; never mounted as an HTTP endpoint.
     // PT: Controle sintético exclusivo de Node; nunca montado como rota HTTP.
     const printScope={...scope,labUnit:unit};
-    const printHarness=clock=>createPrintQueue({storeFor:c=>printQueueStore(connections,c),now:clock,authorize:async(c,_action,station)=>c.company===company&&c.unit===unit&&c.labUnit===unit&&['qa-worker','qa-pc','qa-tablet'].includes(station)});
+    const printAuthorize=async(c,action,station)=>!closing&&c.company===company&&c.unit===unit&&c.labUnit===unit&&['qa-worker','qa-pc','qa-tablet'].includes(station)&&['recover','reconcile','reserve','start','settle','inspect','cancelPending'].includes(action);
+    const printHarness=clock=>createPrintQueue({storeFor:c=>printQueueStore(connections,c),now:clock,authorize:printAuthorize});
+    const printing={printHarness,printScope,printAuthorize,printStore:()=>printQueueStore(connections,printScope),inspectPrintJobs:()=>db.collection('print_jobs_v1').find(printScope,{projection:{_id:1,event:1,via:1,state:1,eventRevision:1}}).toArray()};
     return { origin: 'http://127.0.0.1:' + port, accounts, code, close,
-      ...(qa?{cashQa:{setFault:qa.setFault,hits:qa.hits,sample:qa.sample,inspect:qa.inspect,inspectAudit:qa.inspectAudit,recoverAudit:()=>currentTrail.recover(),restartHttp,printHarness,printScope,inspectPrintJobs:()=>db.collection('print_jobs_v1').find(printScope,{projection:{_id:1,event:1,via:1,state:1,eventRevision:1}}).toArray(),inspectOrders:()=>db.collection('orders_v1').find({...scope,labUnit:unit},{projection:{_id:0,id:1,number:1,state:1,payment:1,receivedCents:1,ledger:1,revision:1,printIntent:1,printOutbox:1,history:1,auditPending:1}}).sort({number:1}).toArray()}}:{}) };
+      ...(printingQa===true?{printing}:{}),
+      ...(qa?{cashQa:{setFault:qa.setFault,hits:qa.hits,sample:qa.sample,inspect:qa.inspect,inspectAudit:qa.inspectAudit,recoverAudit:()=>currentTrail.recover(),restartHttp,...printing,inspectOrders:()=>db.collection('orders_v1').find({...scope,labUnit:unit},{projection:{_id:0,id:1,number:1,state:1,payment:1,receivedCents:1,ledger:1,revision:1,printIntent:1,printOutbox:1,history:1,auditPending:1}}).sort({number:1}).toArray()}}:{}) };
   } catch (error) {
     await close();
     throw error;

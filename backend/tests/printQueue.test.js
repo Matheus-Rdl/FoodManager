@@ -7,10 +7,11 @@
  * @created 2026-12-28
  * @lastModified 2026-12-28
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.2
+ * @version 0.1.3
  * @status Development
  * @scope Test — in-memory Mongo contract double
  * @erpCore Adaptable
+ * @history 2026-12-28 | 0.1.3 | Matheus Rodrigues | TEST | Integrated event projections / Projeções integradas de eventos
  * @history 2026-12-28 | 0.1.2 | Matheus Rodrigues | TEST | Native dispatch / Despacho nativo
  * @history 2026-12-28 | 0.1.1 | Matheus Rodrigues | TEST | Serial reconciliation gate / Conciliação serial bloqueada
  * @history 2026-12-28 | 0.1.0 | Matheus Rodrigues | TEST | Queue and failure scenarios / Cenários de fila e falha
@@ -22,9 +23,10 @@ import {capturePrintEvent,makePrintJobs} from '../src/printing/queueModel.js';
 import {printQueueStore,queueCollection} from '../src/printing/queueRepository.js';
 import {createPrintQueue} from '../src/printing/queueService.js';
 import {createNativeDispatcher} from '../src/printing/nativeDispatcher.js';
-import {renderQueueOriginal} from '../src/printing/queueReceipt.js';
+import {renderQueueOriginal,renderQueueEvent,projectQueueChanges} from '../src/printing/queueReceipt.js';
 import {renderReceipt} from '../src/printing/escpos.js';
 import {createQueueProcessor} from '../src/printing/queueProcessor.js';
+import {createIntegratedPrintWorker} from '../src/printing/integratedWorker.js';
 const clone=v=>structuredClone(v),status=n=>({status:n});
 const scope={company:'alpha',unit:'lab_'+'a'.repeat(24),labUnit:'lab_'+'a'.repeat(24)};
 const other={company:'alpha',unit:'lab_'+'b'.repeat(24),labUnit:'lab_'+'b'.repeat(24)};
@@ -109,3 +111,17 @@ test('41 native • invalid render is blocked and does not replay',async()=>{con
 test('41 native • non-laboratory scope denied',()=>{assert.throws(()=>createNativeDispatcher({scope:{company:'alpha',unit:'real',labUnit:'real'}}));});
 
 test('41 native • receipt projection multiplies per-unit extras without mutating snapshot',async()=>{const {q}=await ready();const r=await q.reserve(scope,'pc');await q.start(scope,'pc',r.id,r.token);const c=await q.reserve(scope,'pc');const job=await q.start(scope,'pc',c.id,c.token),before=structuredClone(job);assert.equal(job.payload.snapshot.lines[0].extras[0].qty,1);const actual=renderQueueOriginal(job,{businessName:'QA ficticio',displayDate:'28/12/2026'});const expected=structuredClone(job.payload.snapshot);expected.lines[0].extras[0].qty=2;assert.deepEqual(actual,renderReceipt({...expected,businessName:'QA ficticio',number:1,displayDate:'28/12/2026'},{via:'customer'}));assert.deepEqual(job,before);assert.throws(()=>renderQueueOriginal({...job,event:'change'},{businessName:'QA ficticio',displayDate:'28/12/2026'}));});
+
+// EN: All accepted receipts below are simulated, no printer handle. PT: Aceites simulados, sem handle de impressora.
+const printOptions={businessName:'QA FICTÍCIO',displayDate:'28/12/2026'};
+function addEvents(f,r){const before=clone(r);r.lines[0].qty=3;r.totalCents=3600;r.note='Sem gelo';r.printOutbox.push(capturePrintEvent(r,{event:'change',revision:1,at:1100,actor:'qa',reason:'Edição QA',previous:before}));r.printOutbox.push(capturePrintEvent(r,{event:'cancel',revision:2,at:1200,actor:'qa',reason:'Cancelamento QA',previous:r}));}
+function integratedFixture(send=async()=>({state:'accepted',jobId:1}),probe=async()=>true){const f=fixture(),r=f.add(),calls=[];addEvents(f,r);const worker=createIntegratedPrintWorker({scope,worker:'worker',station:'pc',queue:f.make(),store:{get:async id=>clone(f.docs[queueCollection].get(id))},authorize:async()=>true,render:j=>renderQueueEvent(j,printOptions),transport:{probe,send:async x=>{calls.push(x);return send(x);}},now:()=>1000,intervalMs:250});return {f,r,worker,calls};}
+test('41.3 • delta only adds increased quantity, order note is separate, original remains intact',()=>{const f=fixture(),r=f.add();addEvents(f,r);const p=r.printOutbox[1],before=clone(p);const c=projectQueueChanges(p.before,p.snapshot);assert.deepEqual(c,[{action:'add',qty:1,name:'Pastel',note:'Código: 12 / + Queijo (1 por unidade)'},{action:'adjust',qty:1,name:'OBSERVAÇÃO DO PEDIDO',note:'Sem gelo'}]);assert.deepEqual(p,before);});
+test('41.3 • changed personalization removes old and adds new variant; lot-only change is not production',()=>{const r=order(),before=r.printOutbox[0].snapshot,after=clone(before);after.lines[0].extras[0].qty=2;const changes=projectQueueChanges(before,after);assert.equal(changes.length,2);assert.equal(changes[0].action,'remove');assert.equal(changes[1].action,'add');assert.match(changes[1].note,/2 por unidade/);const financial=clone(before);financial.lines[0].baseCents+=100;financial.lines[0].id='new';assert.equal(projectQueueChanges(before,financial)[0].name,'PEDIDO');});
+test('41.3 • split equivalent variant is grouped and order-note removal is explicit',()=>{const before=order().printOutbox[0].snapshot,after=clone(before);before.note='Sem gelo';after.note='';after.lines[0].qty=1;after.lines.push({...clone(after.lines[0]),id:'another'});assert.deepEqual(projectQueueChanges(before,after),[{action:'adjust',qty:1,name:'OBSERVAÇÃO DO PEDIDO',note:'Remover observação anterior'}]);});
+test('41.3 • change and cancel only render kitchen and never full items',async()=>{const f=fixture(),r=f.add();addEvents(f,r);const q=f.make();await q.reconcile(scope,'worker');for(let i=0;i<2;i++){const x=await q.reserve(scope,'pc');await q.start(scope,'pc',x.id,x.token);await q.settle(scope,'pc',x.id,x.token,'accepted');}const c=await q.reserve(scope,'pc'),j=await q.start(scope,'pc',c.id,c.token);const p=j.payload;assert.deepEqual(renderQueueEvent(j,printOptions),renderReceipt({...p.snapshot,lines:[],...printOptions,number:p.number},{via:'kitchen',event:'change',reason:p.reason,changes:projectQueueChanges(p.before,p.snapshot)}));assert.throws(()=>renderQueueEvent({...j,via:'customer'},printOptions));await q.settle(scope,'pc',c.id,c.token,'accepted');const z=await q.reserve(scope,'pc'),k=await q.start(scope,'pc',z.id,z.token);assert.deepEqual(renderQueueEvent(k,printOptions),renderReceipt({...k.payload.snapshot,lines:[],...printOptions,number:k.payload.number},{via:'kitchen',event:'cancel',reason:k.payload.reason,changes:[]}));});
+test('41.3 • integrated reconciliation and dispatch of four distinct vias, no repeat',async()=>{const {f,worker,calls}=integratedFixture();const a=worker.cycle(),b=worker.cycle();assert.equal(a,b);assert.equal((await a).reconciled.jobs,4);for(let i=0;i<3;i++)assert.equal((await worker.cycle()).dispatch.state,'accepted');assert.equal((await worker.cycle()).dispatch.state,'idle');assert.equal(calls.length,4);const rows=f.docs[queueCollection];assert.deepEqual(calls.map(c=>{const j=rows.get(c.id);return j.event+':'+j.via;}),['original:kitchen','original:customer','change:kitchen','cancel:kitchen']);assert.ok([...rows.values()].every(j=>j.state==='accepted'));worker.stop();await assert.rejects(worker.cycle());});
+test('41.3 • unavailable transport leaves every job pending; later cycle can accept',async()=>{let available=false;const {f,worker,calls}=integratedFixture(undefined,async()=>available);assert.equal((await worker.cycle()).dispatch.state,'unavailable');assert.ok([...f.docs[queueCollection].values()].every(j=>j.state==='pending'));available=true;assert.equal((await worker.cycle()).dispatch.state,'accepted');assert.equal(calls.length,1);worker.stop();});
+test('41.3 • uncertain transmission halts worker, remaining copies not sent',async()=>{const {f,worker,calls}=integratedFixture(async()=>{throw Error('lost');});assert.equal((await worker.cycle()).dispatch.state,'uncertain');assert.ok(worker.stopped);await assert.rejects(worker.cycle());assert.equal(calls.length,1);assert.equal([...f.docs[queueCollection].values()].filter(j=>j.state==='pending').length,3);});
+test('41.3 • continuous cycle stops from callback without another transmission',async()=>{const {worker,calls}=integratedFixture();await worker.run({onCycle:()=>worker.stop()});assert.equal(calls.length,1);assert.ok(worker.stopped);});
+test('41.3 • valid durable hash but divergent projected job cannot send',async()=>{const {f,d,calls}=await nativeFixture({storeOverride:async id=>{const row=clone(f.docs[queueCollection].get(id));row.payload.snapshot.note='Alterado';const {queueHash}=await import('../src/printing/queueModel.js');row.hash=queueHash(row.payload);return row;}});assert.equal((await d.cycle()).state,'uncertain');assert.equal(calls.length,0);});

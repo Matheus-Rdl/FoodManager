@@ -7,13 +7,14 @@
  * @created 2026-12-28
  * @lastModified 2026-12-28
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.0
+ * @version 0.1.1
  * @status Development
  * @scope Synthetic laboratory only; not wired to app
  * @erpCore Adaptable
+ * @history 2026-12-28 | 0.1.1 | Matheus Rodrigues | FIX | Verify exact durable projection / Verifica projeção durável exata
  * @history 2026-12-28 | 0.1.0 | Matheus Rodrigues | FEAT | Native dispatch contract / Contrato de despacho nativo
  */
-import {queueEnabled,queueScope,queueHash} from './queueModel.js';
+import {queueEnabled,queueScope,queueHash,stationJob} from './queueModel.js';
 const fail=()=>{throw Error('Despacho nativo recusado ou incerto.');};
 // EN: No public endpoint or default grant. One in-flight call; uncertain outcomes stop this instance.
 // PT: Sem endpoint público ou concessão padrão. Uma chamada em voo; resultado incerto encerra a instância.
@@ -43,7 +44,7 @@ export function createNativeDispatcher({scope,station,queue,store,authorize,rend
         if(!Buffer.isBuffer(bytes)||bytes.length<5||bytes.length>256*1024||bytes[0]!==27||bytes[1]!==64||!bytes.subarray(-3).equals(Buffer.from([29,86,1])))fail();
         const row=await store.get(job.id);await guard('start');
         if(job.id!==reserved.id||job.token!==reserved.token||!row||row.state!=='sending'||row.station!==station||row.token!==job.token||row.leaseUntil!==job.leaseUntil||
-          row.company!==ctx.company||row.unit!==ctx.unit||row.labUnit!==ctx.labUnit||row.hash!==queueHash(row.payload)||!Number.isSafeInteger(job.leaseUntil)||job.leaseUntil-now()<15000)fail();
+          row.company!==ctx.company||row.unit!==ctx.unit||row.labUnit!==ctx.labUnit||row.hash!==queueHash(row.payload)||JSON.stringify(stationJob(row))!==JSON.stringify(job)||!Number.isSafeInteger(job.leaseUntil)||job.leaseUntil-now()<15000)fail();
         const result=await transport.send({id:job.id,bytes,deadline:Math.min(job.leaseUntil-3000,now()+12000)});
         if(result?.state!=='accepted'||!Number.isSafeInteger(result.jobId)||result.jobId<1||result.jobId>0xffffffff)fail();
         transportId=result.jobId;outcome='accepted';

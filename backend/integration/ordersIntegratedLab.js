@@ -7,10 +7,11 @@
  * @created 2026-12-27
  * @lastModified 2026-12-27
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.2
+ * @version 0.1.3
  * @status Development
  * @scope Test
  * @erpCore Specific
+ * @history 2026-12-28 | 0.1.3 | Matheus Rodrigues | TEST | Explicit simulated print worker / Worker de impressão simulado explícito
  * @history 2026-12-27 | 0.1.2 | Matheus Rodrigues | FIX | Scoped navigation and safe startup diagnostics / Navegação delimitada e diagnóstico seguro de inicialização
  * @history 2026-12-27 | 0.1.1 | Matheus Rodrigues | FEAT | Integrated payments / Pagamentos integrados
  * @history 2026-12-27 | 0.1.0 | Matheus Rodrigues | TEST | Shared order lab / Laboratório compartilhado de pedidos
@@ -24,6 +25,8 @@ import {startLab} from './lab27.js';
 import {createLabApi,loginLabOwner} from './qaLabFixtures.js';
 import {seedQaProducts,seedQaExtras,seedQaMenu} from './qaProductFixtures.js';
 import {parseOrdersGatewayOptions,readGatewayTls,createOrdersGateway} from './ordersGateway.js';
+import {createIntegratedPrintWorker} from '../src/printing/integratedWorker.js';
+import {renderQueueEvent} from '../src/printing/queueReceipt.js';
 export async function buildOrdersLab(){
   const root=await mkdtemp(join(tmpdir(),'foodmanager-orders-integrated-'));
   try{const frontend=fileURLToPath(new URL('../../frontend/',import.meta.url));await new Promise((resolve,reject)=>{const child=spawn(process.execPath,[join(frontend,'node_modules','vite','bin','vite.js'),'build','--mode','qa-orders-integrated','--outDir',root],{cwd:frontend,stdio:'inherit',windowsHide:true});child.once('error',reject);child.once('close',code=>code===0?resolve():reject(Error('Build QA de Pedidos não concluído.')))});return root;}
@@ -39,12 +42,13 @@ export async function authorizeSecondBrowser(a,b,owner,operator){
 }
 async function main(){
   if(!process.stdout.isTTY)throw Error('Terminal interativo obrigatório.');
-  const options=parseOrdersGatewayOptions(process.argv.slice(2)),tls=options?await readGatewayTls(options):null;
-  let root,lab,browser,gateway,phase='Verificar Playwright',stopped=false,finish;
+  const args=process.argv.slice(2),simulate=args[0]==='--printing-simulated';
+  const options=parseOrdersGatewayOptions(simulate?args.slice(1):args),tls=options?await readGatewayTls(options):null;
+  let root,lab,browser,gateway,printWorker,printRun,phase='Verificar Playwright',stopped=false,finish;
   const wait=new Promise(resolve=>{finish=resolve}),stop=()=>{stopped=true;finish()};process.once('SIGINT',stop);process.once('SIGTERM',stop);
   try{
     const {chromium}=await import('playwright');phase='Compilar QA de Pedidos';root=await buildOrdersLab();if(stopped)return;
-    phase='Iniciar MongoDB sintético e servidor local';lab=await startLab(root);if(stopped)return;
+    phase='Iniciar MongoDB sintético e servidor local';lab=await startLab(root,{printingQa:simulate});if(stopped)return;
     phase='Abrir Chromium com interface';browser=await chromium.launch({headless:false});browser.once('disconnected',stop);
     phase='Preparar contexto do computador';
     const pc=await browser.newContext({viewport:{width:1366,height:768}}),a=createLabApi(pc.request,lab.origin),owner=lab.accounts[0],operator=lab.accounts[8];
@@ -66,6 +70,12 @@ async function main(){
       phase='Carregar Central de Pedidos no tablet';const second=await tablet.newPage();await second.goto(lab.origin+'/vendas');await nav(second).click({timeout:30000});await second.getByRole('region',{name:'Central de Pedidos'}).waitFor({timeout:30000});
       console.log('Duas janelas independentes autenticadas: PC (proprietário QA) e tablet simulado (recepção QA).');
     }
+    if(simulate){
+      const harness=lab.printing;let sequence=0;const timestamp=new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',dateStyle:'short',timeStyle:'short'});
+      printWorker=createIntegratedPrintWorker({scope:harness.printScope,worker:'qa-worker',station:'qa-pc',queue:harness.printHarness(Date.now),store:harness.printStore(),authorize:harness.printAuthorize,render:j=>renderQueueEvent(j,{businessName:'QA FICTÍCIO',displayDate:timestamp.format(j.payload.at)}),transport:{probe:async()=>true,send:async()=>({state:'accepted',jobId:++sequence})}});
+      printRun=printWorker.run({onCycle:({dispatch})=>{if(dispatch.state==='accepted')console.log('QA41 SIMULADO: '+dispatch.via+' aceita; sem papel.');else if(dispatch.state==='uncertain'){console.error('QA41 SIMULADO: resultado incerto; worker encerrado.');process.exitCode=1;stop();}}}).catch(()=>{console.error('QA41 SIMULADO: worker interrompido, sem reenvio.');process.exitCode=1;stop();});
+      console.log('QA41 SIMULADO: print_jobs_v1 registra aceitação SIMULADA; nenhum acesso ao spooler.');
+    }
     console.log('QA integrado: pedidos persistidos na mesma unidade sintética. Pagamentos persistentes fictícios; impressão física, Delivery e produção bloqueados.');
     console.log('Compass: foodmanager_test_alpha / orders_v1');
     console.log('Filter: '+JSON.stringify({company:scope.company,unit:scope.unit,labUnit:scope.unit}));
@@ -75,6 +85,6 @@ async function main(){
     console.error('Falha no laboratório: '+phase+' ('+category+').');
     if(phase==='Abrir Chromium com interface')console.error('Confira se o Chromium com interface do Playwright está instalado neste Windows.');
     process.exitCode=1;}}
-  finally{process.removeListener('SIGINT',stop);process.removeListener('SIGTERM',stop);if(gateway){gateway.close();gateway.closeAllConnections();}try{await browser?.close()}finally{try{await lab?.close()}finally{if(root)await rm(root,{recursive:true,force:true})}}}
+  finally{printWorker?.stop();await printRun;process.removeListener('SIGINT',stop);process.removeListener('SIGTERM',stop);if(gateway){gateway.close();gateway.closeAllConnections();}try{await browser?.close()}finally{try{await lab?.close()}finally{if(root)await rm(root,{recursive:true,force:true})}}}
 }
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url)try{await main()}catch(e){console.error('Não foi possível iniciar o QA integrado. Confira parâmetros, certificado confiável e ambiente de teste.');process.exitCode=1}
