@@ -7,18 +7,38 @@
 @created 2026-12-15
 @lastModified 2026-12-28
 @modifiedBy Matheus Rodrigues
-@version 1.0.50
+@version 1.0.52
 @status Development
 @scope Documentação do produto / Product documentation
 @erpCore Adaptable
+@history 2026-12-28 | 1.0.52 | Matheus Rodrigues | FIX | Protected lab PKI / PKI de laboratório protegida
+@history 2026-12-28 | 1.0.51 | Matheus Rodrigues | FEAT | Restricted QZ laboratory station / Estação QZ restrita de laboratório
 @history 2026-12-28 | 1.0.50 | Matheus Rodrigues | FEAT | Persistent print queue / Fila persistente de impressão
 @history 2026-12-28 | 1.0.49 | Matheus Rodrigues | FIX | Enlarged modality headers / Cabeçalhos de modalidade ampliados
 @history 2026-12-28 | 1.0.48 | Matheus Rodrigues | FIX | Modality headers / Cabeçalhos de modalidade
 @history 2026-12-28 | 1.0.47 | Matheus Rodrigues | FIX | Full printable width / Largura imprimível completa
 @history 2026-12-28 | 1.0.46 | Matheus Rodrigues | FIX | Physical layout candidate / Candidata de ajuste físico
-@history 2026-12-28 | 1.0.45 | Matheus Rodrigues | FEAT | Isolated ESC/POS templates / Templates ESC/POS isolados
-@history 2026-12-27 | 1.0.44 | Matheus Rodrigues | FIX | Operational orders correction / Correção operacional de Pedidos
 -->
+
+## 40 — Correção de inicialização da estação QZ (28/12/2026) — candidata 0.1.1 do laboratório
+
+Base: HEAD local `a485099054a49bb7f0dcf2efac44c3ed6452ab35`, etapa 40 inicial aplicada sem commit (9 caminhos), 415 caminhos conferidos com manifesto/payload 40. QA Windows anterior: 97/97 direcionados e 1/1 MongoDB sintético, sintaxe sem erro apresentado. Inicialização bloqueada com mensagem genérica; operador confirmou chave privada criptografada, que o laboratório 0.1.0 tentava carregar sem senha. Não afirmar que não existem outros bloqueios. Mantidos certificados, chave protegida, assinatura restrita, fila, templates e política de confiança.
+
+`integration/printingStationPki.js`: lê apenas a PKI de laboratório indicada (folha, CA local `root-ca.crt` e chave). Verifica CA, assinatura da raiz, vínculo/assinatura da folha e datas; `certificateSigner` mantém RSA >=2048 e correspondência chave/folha. A verificação da CA local não comprova confiança no QZ/Windows. Solicita senha somente para PEM criptografado em terminal interativo, sem eco, histórico, argumento, variável de ambiente ou arquivo; permite cancelamento, entrada vazia recusada, prazo de 120 s. Limpa buffers de chave e senha em finally, sem prometer eliminação integral de cópias internas da memória gerenciada. Chave criptografada não é regravada nem exportada. Erros indicam fase (arquivos, cadeia, chave, biblioteca, registro/conexão MongoDB, fila sintética, HTTP local), sem mensagens brutas ou segredos. Nenhuma mudança de confiança, biblioteca QZ, arquivo de certificado, banco de produção, transporte, serviço de assinatura ou templates.
+
+QA engenharia: Node 22.16.0; 102/102 direcionados (97 anteriores + 5 novos: senha correta e incorreta, limpeza de buffers, cancelamento, caminho não criptografado, entrada oculta e sessão não interativa), npm run check aprovado. Prova adicional com CA e folha temporárias geradas por OpenSSL fora do pacote: carga real de PKI criptografada, assinatura verificada, senha incorreta, validade e CA incompatível recusadas. Não houve teste em console Windows/QZ real desta revisão; não repetir integração MongoDB anterior de 1/1 apenas por mudança de carregamento/diagnóstico, preservado código de fila/identidade e teste real. Não somar testes repetidos. Aplique a correção sobre a candidata 40 já aplicada; preflight aceita apenas os 9 caminhos pendentes esperados, HEAD anterior, hashes e índice sem staged; backup dos arquivos substituídos e rollback. Depois `npm run test:printing:station`, `npm run check` e `npm run lab:qa:printing:station -- "<pasta PKI teste>" "<qz-tray.js local>"` em terminal interativo. Não enviar senha, chave, código de ativação ou token. Não reenviar se resultado incerto. Prova física, replay no transporte, gestão persistente de estações e commit continuam pendentes. FoodManager 0.21.0, 0.22.0 planejada.
+
+
+## 40 — Estação e assinatura QZ (28/12/2026) — candidata de laboratório
+
+Base: HEAD local reportado `a485099054a49bb7f0dcf2efac44c3ed6452ab35`, 411 caminhos conferidos com manifesto e payload 39. Etapas 38–39 encerradas, versão 0.21.0, 0.22.0 planejada. Templates, fila e pedidos/pagamentos não alterados. Nenhuma nova dependência, permissão comercial, coleção, migração, alteração de produção ou acesso remoto.
+
+`stationService.js`: identidade técnica de laboratório de sessão única, ativação aleatória de uso único, segredo de sessão em memória, expiração máxima 15 min, revogação, escopo sintético e ações explícitas; não concede direitos de operador. Serviço só autoriza uma tarefa reservada e iniciada por sessão; consulta estado e token da reserva no banco antes de emitir assinatura; valida JSON exato de `print` gerado no servidor, timestamp ±5 s, validade do ticket até 20 s e lease, destino exclusivo `ELGIN i9 FULL 2(USB)`, uma cópia, RAW/base64 dos bytes renderizados, sem assinatura de conteúdo arbitrário, consulta de impressora, arquivo, rede, configuração ou outros comandos. SHA-256 da mensagem JSON seguido de RSA-SHA512, validação de chave RSA >=2048, correspondência e validade do certificado X509. Chave privada somente no Node, fora do repositório e do navegador. Confiança/ cadeia na estação QZ ainda a verificar fisicamente; não alterar política de confiança global nem contornar TLS. Controle impede nova emissão da assinatura pela API; não promete impedir replay de assinatura já capturada no transporte QZ, que depende da janela e comportamento QZ e segurança da estação. A gestão persistente de credenciais/estações e certificados e prova de replay no transporte são pendências 40/63/65, antes de produção. Aceito é relato do transporte, não papel observado. Sem reenvio automático; falha após início deve ser incerta, sem repetição; recuperação após reinício pela fila existente, sem worker neste laboratório.
+
+`integration/printingStationLab.js` inicia HTTP somente loopback, porta dinâmica, valida Host/Origin, CSP, limites de corpo e token, WSS QZ local 8181, biblioteca instalada indicada pelo operador; QZ 2.2+ sujeito à compatibilidade. Interface restrita com ativação e botão único, sem envio na inicialização. Gera somente uma tarefa fictícia de produção diretamente na fila em unidade aleatória alpha/lab, sem criar pedido comercial; renderer 0.1.4. Registro sintético retido para inspeção (sem exclusão automática); encerrar revoga sessão. Adaptador QZ usa hook documentado de hashing para reconstruir a mensagem exata e callback de assinatura padrão SHA512; configuração fixa fornece getPrinter/getOptions para evitar defaults variáveis. Compatibilidade com QZ real e validação física ainda pendentes; se aviso de certificado/erro, parar, não liberar exceção nem repetir tarefa. Não reutilizar PKI de produção. Nenhuma mudança nas etapas 38–39 ou integração automática (41). Estação de produção persistente, autorização efetiva no app, fila automática, configuração empresarial, e recuperação manual (42) permanecem gates futuros; não declarar etapa 40 concluída apenas com esta candidata.
+
+QA de engenharia Node 22.16.0: 97/97 (9 novos + 88 regressões), npm run check aprovado; certificado temporário gerado fora do pacote, validação criptográfica, chave incompatível, expiração e início de validade conferidos. `npm run test:printing:station:mongodb` preparado, bloqueado aqui por ERR_MODULE_NOT_FOUND mongodb; executar Windows. Prova física não realizada. Scripts `npm run test:printing:station`, `npm run test:printing:station:mongodb`, `npm run check`; laboratório `npm run lab:qa:printing:station -- "<pasta PKI teste>" "<qz-tray.js local>"` somente após autorização de execução e conferência dos caminhos. Não enviar chave, código ou token no chat. Nenhum release, aplicação local, commit ou homologação desta candidata confirmado.
+
 
 ## 39 — Fila persistente de impressão (28/12/2026) — candidata
 
