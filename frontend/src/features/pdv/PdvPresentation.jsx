@@ -7,10 +7,11 @@
  * @created 2026-12-23
  * @lastModified 2026-12-24
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.2
+ * @version 0.1.3
  * @status Development
  * @scope Test
  * @erpCore Specific
+ * @history 2026-12-27 | 0.1.3 | Matheus Rodrigues | FEAT | Unified QA and order editing / QA unificado e edição de pedidos
  * @history 2026-12-24 | 0.1.2 | Matheus Rodrigues | FEAT | Checkout preview refinements and collapsible extras / Refinamentos do recebimento e acréscimos recolhíveis
  * @history 2026-12-24 | 0.1.1 | Matheus Rodrigues | FIX | Full viewport sheet and compact cart / Tela integral e carrinho compacto
  * @history 2026-12-23 | 0.1.0 | Matheus Rodrigues | TEST | Preview dialogs / Diálogos da prévia
@@ -20,22 +21,22 @@ import {CashDialog} from '../cash/CashPresentation.jsx'
 import {available,canOperate,methods,money,paid,parseCents,rights,total,unit} from './previewModel.js'
 
 // EN: Keep original snapshots visible during editing. PT: Mostrar snapshots originais durante edição.
-export function Personalize({state,product,line,onSave,onClose}){
+export function Personalize({state,product,line,onSave,onClose,fixedQuantity=false,blocked=false}){
   const [qty,setQty]=useState(line?line.qty:1)
   const [extras,setExtras]=useState(()=>{const result={};for(const e of line?.extras??[])result[e.id]=(result[e.id]??0)+e.qty;return result})
   const [removal,setRemoval]=useState(line?.removal??'')
   const [note,setNote]=useState(line?.note??'')
   const base=line?.price??product.priceCents
   const extraTotal=state.extras.reduce((sum,e)=>{let left=extras[e.id]??0;let value=0;for(const prev of line?.extras.filter(x=>x.id===e.id)??[]){const keep=Math.min(left,prev.qty);value+=keep*prev.price;left-=keep}return sum+value+left*e.priceCents},0)
-  const valid=canOperate(state)&&Number.isInteger(qty)&&qty>0&&qty<=(line?.qty??999)&&Object.entries(extras).every(([id,q])=>{const old=(line?.extras??[]).filter(e=>e.id===id).reduce((a,e)=>a+e.qty,0);return q<=old||available(state.extras.find(e=>e.id===id))})&&(line||available(product))
+  const valid=!blocked&&canOperate(state)&&Number.isInteger(qty)&&qty>0&&qty<=(line?.qty??999)&&Object.entries(extras).every(([id,q])=>{const old=(line?.extras??[]).filter(e=>e.id===id).reduce((a,e)=>a+e.qty,0);return q<=old||available(state.extras.find(e=>e.id===id))})&&(line||available(product))
   return <CashDialog title={line?'Editar item':'Personalizar produto'} onClose={onClose}>
     <div className="pdv-split"><strong>{product.name}</strong><strong>{money(base)}</strong></div>
     {product.category!=='Bebidas'&&<details className="pdv-extras"><summary>Acréscimos por unidade <small>(Selecionados: {Object.values(extras).reduce((sum,q)=>sum+q,0)})</small></summary><div className="pdv-extras-list">{state.extras.filter(e=>e.active||(extras[e.id]??0)>0).map(e=><div key={e.id} className="pdv-split"><span>{e.name}<small>{available(e)?` + ${money(e.priceCents)}`:' · Indisponível'}</small></span><div className="pdv-step"><button type="button" aria-label={'Reduzir '+e.name} disabled={!(extras[e.id]>0)} onClick={()=>setExtras({...extras,[e.id]:(extras[e.id]??0)-1})}>−</button><span>{extras[e.id]??0}</span><button type="button" aria-label={'Aumentar '+e.name} disabled={!available(e)||(extras[e.id]??0)>=999} onClick={()=>setExtras({...extras,[e.id]:(extras[e.id]??0)+1})}>+</button></div></div>)}</div></details>}
     <label>Retirar ingredientes<input value={removal} maxLength={500} onChange={e=>setRemoval(e.target.value)} placeholder="Ex.: sem cebola"/></label><small>Sem redução de preço.</small>
     <label>Observações<textarea value={note} maxLength={500} onChange={e=>setNote(e.target.value)}/></label>
-    <label>{line?'Unidades a personalizar':'Quantidade'}<input type="number" min="1" max={line?.qty??999} step="1" value={qty} onChange={e=>setQty(Number(e.target.value))}/></label>
+    {fixedQuantity?<p>Personalização de todas as {qty} unidade(s) deste item.</p>:<label>{line?'Unidades a personalizar':'Quantidade'}<input type="number" min="1" max={line?.qty??999} step="1" value={qty} onChange={e=>setQty(Number(e.target.value))}/></label>}
     <div className="pdv-split"><strong>Subtotal estimado</strong><strong>{money((base+extraTotal)*qty)}</strong></div>
-    <div className="pdv-actions"><button onClick={onClose}>Cancelar</button><button className="pdv-primary" disabled={!valid} onClick={()=>onSave({qty,extras,removal,note})}>{line?'Salvar personalização':'Adicionar ao pedido'}</button></div>
+    <div className="pdv-actions"><button type="button" onClick={onClose}>Cancelar</button><button type="button" className="pdv-primary" disabled={!valid} onClick={()=>onSave({qty,extras,removal,note})}>{line?'Salvar personalização':'Adicionar ao pedido'}</button></div>
   </CashDialog>
 }
 export function Payment({state,order,onPay,onClose}){

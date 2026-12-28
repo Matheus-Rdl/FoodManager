@@ -7,10 +7,11 @@
  * @created 2026-12-27
  * @lastModified 2026-12-27
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.2
+ * @version 0.1.3
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-27 | 0.1.3 | Matheus Rodrigues | FIX | Independent status colors / Cores independentes das situações
  * @history 2026-12-27 | 0.1.2 | Matheus Rodrigues | FIX | Stable filter panel / Painel de filtros estável
  * @history 2026-12-27 | 0.1.1 | Matheus Rodrigues | FIX | Match approved responsive HTML / Fidelidade ao HTML responsivo aprovado
  * @history 2026-12-27 | 0.1.0 | Matheus Rodrigues | INIT | Orders UI / Interface de Pedidos
@@ -110,3 +111,21 @@
 @container orders-center (max-width:469px){.fm-orders-filter-panel{grid-template-columns:minmax(0,1fr)}}
 /* EN/PT: Ensure options and results retain a scrollable region on short screens. / Preservar área rolável de opções e resultados em telas baixas. */
 @media(max-height:480px){.fm-orders-controls{max-height:50%;overflow:auto}.fm-orders-filter-panel{max-height:35%}}
+
+/* EN: Operational and payment states are independent. PT: Situações operacional e financeira independentes. */
+.fm-order-status-row{display:flex;flex-wrap:wrap;align-items:center;gap:7px;padding-bottom:10px;border-bottom:1px solid #d9e5e1}
+.fm-order-stage{display:inline-flex;align-items:center;min-height:34px;padding:6px 9px;border-radius:5px;font-size:12px;font-weight:600;background:#fff0d8;color:#713b00;border:1px solid #d3a65f}
+.fm-order-stage[data-tone=preparing]{background:#e1edff;color:#173e70;border-color:#9eb9de}
+.fm-order-stage[data-tone=ready]{background:#dbf3e4;color:#155b37;border-color:#8ab59a}
+.fm-order-stage[data-tone=done],.fm-order-stage[data-tone=cancelled]{background:#e8eeeb;color:#344a40;border-color:#a3b8ac}
+/* More specific than the PDV generic button, without changing card density. */
+.pdv .fm-order-pay.paid,.fm-orders-detail .fm-order-pay.paid,.fm-order-pay.paid{background:#e0f3e6;color:#155b37;border-color:#8ab59a}
+.pdv .fm-order-pay.pending,.fm-orders-detail .fm-order-pay.pending,.fm-order-pay.pending{background:#fff1ee;color:#8c342a;border-color:#bf8b80}
+.pdv .fm-order-pay.partial,.fm-orders-detail .fm-order-pay.partial,.fm-order-pay.partial{background:#fff4ce;color:#854d0e;border-color:#d3a65f}
+.pdv .fm-order-pay.refund,.fm-orders-detail .fm-order-pay.refund,.fm-order-pay.refund{background:#fee2e2;color:#991b1b;border-color:#d49393}
+.pdv .fm-order-pay.fm-pay-link:hover:not(:disabled),.fm-orders-detail .fm-order-pay.fm-pay-link:hover:not(:disabled){text-decoration:underline;filter:brightness(.97)}
+.fm-orders-detail .fm-order-pay{min-height:34px;padding:6px 9px;font-size:12px;width:auto;max-width:100%}
+.fm-orders-detail button.fm-pay-link::after{content:'↗';font-size:11px}
+.fm-order-detail-item,.fm-order-detail-total{display:flex;justify-content:space-between;align-items:baseline;gap:10px;min-width:0}
+.fm-order-detail-item>strong{overflow-wrap:anywhere}.fm-order-detail-item>span,.fm-order-detail-total>strong:last-child{white-space:nowrap;color:#013e34}
+.fm-order-detail-total{padding:8px 0;font-size:16px}

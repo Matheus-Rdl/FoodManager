@@ -7,10 +7,11 @@
  * @created 2026-12-23
  * @lastModified 2026-12-24
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.3
+ * @version 0.1.4
  * @status Development
  * @scope Test
  * @erpCore Specific
+ * @history 2026-12-27 | 0.1.4 | Matheus Rodrigues | FEAT | Unified QA and order editing / QA unificado e edição de pedidos
  * @history 2026-12-24 | 0.1.3 | Matheus Rodrigues | REFAC | Reuse neutral catalog grouping / Reusar agrupamento neutro de catálogo
  * @history 2026-12-24 | 0.1.2 | Matheus Rodrigues | FEAT | Grouped tablet catalog and contextual filters / Catálogo agrupado e filtros contextuais do tablet
  * @history 2026-12-24 | 0.1.1 | Matheus Rodrigues | TEST | Isolated tablet visual lab / Laboratório visual isolado do tablet
@@ -47,7 +48,7 @@ function merge(lines,line){const found=lines.find(l=>key(l)===key(line));return 
 const withDraft=(s,d)=>({...s,drafts:s.drafts.map(x=>x.id===d.id?d:x)})
 const message=(s,notice)=>({...s,notice})
 function fresh(s){const d=draft(s,s.nextDraft);return {...s,active:d.id,nextDraft:d.id+1,drafts:[...s.drafts,d]}}
-function snapshots(s,product,requested,old=[]){const result=[];for(const [id,qty] of Object.entries(requested??{})){if(qty===0)continue;if(!validQty(qty)||product.category==='Bebidas')return null;const e=s.extras.find(x=>x.id===id);let left=qty;for(const prev of old.filter(x=>x.id===id)){const keep=Math.min(left,prev.qty);if(keep>0)result.push({...prev,qty:keep});left-=keep}if(left){if(!available(e))return null;const same=result.find(x=>x.id===id&&x.price===e.priceCents);if(same)same.qty+=left;else result.push({id,name:e.name,price:e.priceCents,qty:left})}}return result}
+export function snapshots(s,product,requested,old=[]){const result=[];for(const [id,qty] of Object.entries(requested??{})){if(qty===0)continue;if(!validQty(qty)||product.category==='Bebidas')return null;const e=s.extras.find(x=>x.id===id);let left=qty;for(const prev of old.filter(x=>x.id===id)){const keep=Math.min(left,prev.qty);if(keep>0)result.push({...prev,qty:keep});left-=keep}if(left){if(!available(e))return null;const same=result.find(x=>x.id===id&&x.price===e.priceCents);if(same)same.qty+=left;else result.push({id,name:e.name,price:e.priceCents,qty:left})}}return result}
 function insert(s,a,old){const d=current(s),p=s.products.find(x=>x.id===(old?.productId??a.productId));if(!p||!validQty(a.qty)||old&&a.qty>old.qty||!old&&!available(p))return message(s,'Produto ou quantidade indisponível.');const extras=snapshots(s,p,a.extras,old?.extras);if(!extras)return message(s,'Acréscimo indisponível ou inválido.');const line={id:s.nextLine,productId:p.id,name:p.name,price:old?.price??p.priceCents,qty:a.qty,extras,removal:text(a.removal),note:text(a.note)};let lines=d.lines;if(old)lines=lines.flatMap(l=>l.id!==old.id?[l]:l.qty>a.qty?[{...l,qty:l.qty-a.qty}]:[]);return {...withDraft(s,{...d,lines:merge(lines,line)}),nextLine:s.nextLine+1,notice:''}}
 export function transition(s,a){const d=current(s);switch(a.type){
 case 'reset':return initialState(a.device)

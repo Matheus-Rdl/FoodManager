@@ -7,10 +7,14 @@
 @created 2026-12-15
 @lastModified 2026-12-27
 @modifiedBy Matheus Rodrigues
-@version 1.3.37
+@version 1.3.41
 @status Development
 @scope Documentação do produto / Product documentation
 @erpCore Adaptable
+@history 2026-12-27 | 1.3.41 | Matheus Rodrigues | FEAT | Unified QA, modality defaults and item customization / QA unificado, modalidades padrão e personalização
+@history 2026-12-27 | 1.3.40 | Matheus Rodrigues | FIX | Order status and editor visual fidelity / Fidelidade visual de situações e edição
+@history 2026-12-27 | 1.3.39 | Matheus Rodrigues | FEAT | Edit confirmed orders within Orders / Editar pedidos confirmados na Central de Pedidos
+@history 2026-12-27 | 1.3.38 | Matheus Rodrigues | DOCS | Payments UI lab / Frontend de Pagamentos no laboratório
 @history 2026-12-27 | 1.3.37 | Matheus Rodrigues | DOCS | Integrated orders candidate / Candidata integrada de Pedidos
 @history 2026-12-27 | 1.3.36 | Matheus Rodrigues | DOCS | Orders backend candidate / Candidata backend de Pedidos
 @history 2026-12-27 | 1.3.35 | Matheus Rodrigues | FIX | Orders filter UX / Usabilidade dos filtros de Pedidos
@@ -19,6 +23,104 @@
 @history 2026-12-27 | 1.3.32 | Matheus Rodrigues | DOCS | Integrated cart QA R74 / QA integrado do carrinho R74
 @history 2026-12-24 | 1.3.31 | Matheus Rodrigues | DOCS | Stable cart feedback R73 / Retorno estável do carrinho R73
 -->
+
+## 37.3 — Consolidação do laboratório visual e edição de itens
+
+**27/12/2026 · FoodManager 0.21.0.** Matheus Rodrigues aprovou preferências iniciais por dispositivo e a edição completa dentro de Pedidos. O laboratório visual abre o PDV diretamente, com Central de Pedidos e Pagamentos disponíveis, sem fragmento obrigatório na URL. Os cenários legados são reservados às regressões automatizadas; o laboratório persistente 36.3 não é modificado. Computador: Salão e Viagem selecionados; tablet: Delivery. Seleção múltipla reversível, contadores e avisos simulados conforme seleção, restauração do padrão do perfil e preservação ao redimensionar. Preferência de visualização, não permissão; o cadastro administrativo definitivo de dispositivos foi adiado. No laboratório, o perfil é explícito na entrada do PC/tablet e no controle simulado, sem inferência por largura/IP.
+
+Editor mantém duas colunas quando há espaço, cabeçalho e ações fixos, conteúdo central rolável. Reutiliza a personalização do PDV para alterar acréscimos, retiradas e observações de itens existentes e novos; nesta candidata personaliza todas as unidades da linha (divisão de uma linha existente em subgrupos fica pendente). Quantidade, snapshots, recebimentos e rascunhos protegidos; alterações locais exigem motivo e não executam cobrança, impressão ou devolução real. Backend financeiro e integração permanecem pendentes.
+
+**Evidências:** 110 testes de modelo/regressão aprovados; sintaxe JSX e JS dos arquivos técnicos conferida; Chromium com HTML representativo e CSS real em oito resoluções, sem overflow horizontal nos cenários, 20 combinações de cores. Suíte React/Playwright não iniciou por dependência ausente; build, aceite no Windows e tablet, commit e integração pendentes. Preservar pendências de QA da etapa 36.3.
+
+| Caminho | Alteração |
+|---|---|
+| `backend/integration/ordersUi.test.js` | QA unificado / filtros / edição ou teste |
+| `backend/integration/paymentsUi.test.js` | QA unificado / filtros / edição ou teste |
+| `backend/integration/pdvPreviewUi.test.js` | QA unificado / filtros / edição ou teste |
+| `backend/integration/pdvTabletUi.test.js` | QA unificado / filtros / edição ou teste |
+| `frontend/src/features/orders/OrdersCenter.jsx` | QA unificado / filtros / edição ou teste |
+| `frontend/src/features/orders/OrdersQaEdit.jsx` | QA unificado / filtros / edição ou teste |
+| `frontend/src/features/orders/ordersQaModel.js` | QA unificado / filtros / edição ou teste |
+| `frontend/src/features/orders/ordersView.js` | QA unificado / filtros / edição ou teste |
+| `frontend/src/features/payments/paymentsQa.css` | QA unificado / filtros / edição ou teste |
+| `frontend/src/features/payments/paymentsQaModel.js` | QA unificado / filtros / edição ou teste |
+| `frontend/src/features/pdv/PdvPresentation.jsx` | QA unificado / filtros / edição ou teste |
+| `frontend/src/features/pdv/PdvPreview.jsx` | QA unificado / filtros / edição ou teste |
+| `frontend/src/features/pdv/previewModel.js` | QA unificado / filtros / edição ou teste |
+| `frontend/src/pdvTablet.jsx` | QA unificado / filtros / edição ou teste |
+| `frontend/tests/paymentsQa.test.mjs` | QA unificado / filtros / edição ou teste |
+
+
+
+## 37.3 — Ajuste visual de situações e editor de pedidos
+
+**27/12/2026 · FoodManager 0.21.0.** Autorização de Matheus Rodrigues para alinhar os detalhes de Pedidos e o editor à prévia aprovada. Candidata incremental sobre os 395 caminhos da 37.3 com edição já aplicada e ainda sem commit, HEAD `58ce538b8777e51cf4d8b7fbe045c4c631d410d5`. Não altera modelo, API, permissões, valores, persistência nem grade, filtros ou regras de atendimento. Nos detalhes, situação operacional com texto e cor próprios, independente do pagamento; pagamento parcial em âmbar e devolução pendente em vermelho, inclusive com estilos gerais de botão. No editor financeiro do laboratório `#pagamentos`, cabeçalho contextual, itens e resumo em duas colunas quando há espaço (acima de 720 px), uma coluna em largura menor, controles de quantidade/remover e rodapé, saldo e justificativa destacados. A simulação continua sem movimentação financeira; edição de pedidos persistentes segue bloqueada até a integração. Personalização de novos itens e demais pendências anteriores permanecem abertas.
+
+**Evidências da candidata:** 103/103 testes de modelo/regressão direcionados (Pagamentos, Pedidos, integração de Pedidos, PDV, carrinho e tablet); análise sintática de dois JSX e do teste de navegador; Chromium com estrutura HTML representativa e CSS real da candidata: 20 combinações de cores independentes e 8 resoluções de editor, sem transbordamento horizontal nos cenários. Teste React/Playwright não iniciou por dependência ausente. Build React, aceite no Windows e tablet e commit pendentes. A suíte de Pagamentos passa a verificar cores computadas e colunas do modal. Aplicação com preflight e backup; preservar evidências locais e pendências da etapa 36.3.
+
+| Caminho | Versão | Alteração |
+|---|---|---|
+| `frontend/src/features/orders/OrdersCenter.jsx` | 0.1.6 | Situações independentes e detalhes |
+| `frontend/src/features/orders/orders.css` | 0.1.3 | Cores dos indicadores |
+| `frontend/src/features/orders/OrdersQaEdit.jsx` | 0.1.3 | Hierarquia do editor |
+| `frontend/src/features/payments/paymentsQa.css` | 0.1.2 | Modal responsivo |
+| `backend/integration/paymentsUi.test.js` | 0.1.2 | Verificação de cores e colunas |
+
+
+
+## 37.3 — Complemento visual: edição de pedidos na Central de Pedidos
+
+**27/12/2026 · FoodManager 0.21.0.** Matheus Rodrigues aprovou a substituição do fluxo de edição de pedido confirmado que navegava ao PDV pela janela própria dentro de Pedidos, conforme prévia `FoodManager_37_Pedidos_Previa_Edicao.html`. O PDV permanece responsável pelos rascunhos. A candidata parte dos 395 caminhos da etapa 37.3 aplicada e ainda sem commit (HEAD `58ce538b8777e51cf4d8b7fbe045c4c631d410d5`); preflight exige exclusivamente as alterações anteriores esperadas, verificando os hashes e backup. Sem acesso remoto.
+
+No laboratório `#pagamentos`, a janela permite alterar quantidades, remover linhas, pesquisar e acrescentar produtos simples disponíveis, editar observação geral e justificar. Preserva identificador, numeração, situação, instante de confirmação, preços históricos e personalizações existentes, pagamentos, rascunhos, filtros e visualização. Recalcula subtotal, desconto existente, total, saldo a receber ou devolução pendente; não executa recebimento, devolução ou impressão. Alteração vazia, item indisponível (nova inclusão ou aumento), desconto incompatível, motivo ausente e operações não autorizadas são bloqueados. Preço não é editável; novos itens usam catálogo atual. Auditoria em memória inclui linhas e observação antes/depois. O modo antigo `#pedidos` também edita sem navegar ao PDV, mantendo seu escopo de quantidade. Personalização de novos itens (acréscimos/retiradas/observações individuais) continua pendente; as existentes são preservadas. Nenhuma API comercial ou persistência foi alterada; permissões e concorrência reais serão implementadas na etapa 37.4/37.5.
+
+**Evidências:** 94/94 testes de modelo e regressão (15 do modelo de pagamentos, incluindo 3 novos; 79 demais); análise sintática dos quatro JSX modificados e dos testes JS. Teste Playwright iniciado, bloqueado por dependência ausente nesta cópia; QA de navegador, build React, aceite local e commit pendentes. Testes direcionados de navegador de Pagamentos e Pedidos incluem edição sem sair da central e regressões de layout. Persistem pendências 36.3 (evidências de QA automatizado e tablet integrado), limite de desconto do gerente e demais restrições registradas. A aprovação do HTML não substitui aceite React. Próximo: aplicar, conferir a edição no computador/tablet, executar QA e commit único do frontend 37.3.
+
+| Caminho | Versão | Alteração |
+|---|---|---|
+| `frontend/src/features/orders/OrdersQaEdit.jsx` | 0.1.2 | Editor em diálogo próprio |
+| `frontend/src/features/orders/OrdersCenter.jsx` | 0.1.5 | Navegação local de edição |
+| `frontend/src/features/pdv/PdvPreview.jsx` | 0.1.18 | Mantém Central ativa |
+| `frontend/src/features/payments/paymentsQaModel.js` | 0.1.1 | Resolução de itens e auditoria |
+| `frontend/src/features/payments/PaymentsQaPanel.jsx` | 0.1.1 | Histórico detalhado |
+| `frontend/src/features/payments/paymentsQa.css` | 0.1.1 | Layout responsivo da edição |
+| `frontend/tests/paymentsQa.test.mjs` | 0.1.1 | Três novos cenários |
+| `backend/integration/ordersUi.test.js` | 0.1.3 | Regressão da navegação |
+| `backend/integration/paymentsUi.test.js` | 0.1.1 | Edição e responsividade |
+
+
+
+## 37.3 — Pagamentos · frontend em laboratório (entrega candidata)
+
+**27/12/2026 · FoodManager 0.21.0.** Autorização explícita de Matheus Rodrigues após aprovação das duas rodadas funcionais (16/16) e prévia HTML completa. HEAD local informado `58ce538b8777e51cf4d8b7fbe045c4c631d410d5`, árvore limpa; 36.3 commitado e laboratório integrado aceito pelo usuário; resultados finais das suítes 36.3 e tablet integrado HTTPS ainda não recebidos. Reconstrução dos 390 caminhos conferida com os hashes das entregas anteriores; aplicação local depende do preflight. Sem consulta remota.
+
+**Decisões aprovadas 37.1:** (01) Confirmar pedido / Confirmar e receber; (02) pagamento antes ou depois do preparo; (03) receber pelo indicador; (04) painel compartilhado; (05) integral, parcial e misto; (06) cálculo simples de troco presencial, substituindo o adiamento de FM-04.05 somente quanto ao troco; divisão entre pessoas continua adiada; (07) conferência manual Pix; (08) identificação da maquininha. (09) edição auditada de pedidos confirmados; (10) diferenças depois do pagamento; (11) cancelamento por situação e perfil com motivo; (12) correção de classificação distinta de devolução efetiva; (13) descontos e cortesias autorizados, sem sobrescrita arbitrária de preço; (14) direitos financeiros por função; (15) Caixa e Financeiro sem duplicidade; (16) concorrência, idempotência e recuperação de falhas. Em 27/12, Matheus aprovou também a inclusão da recepção na ação 54 da Matriz: caixa aberto, motivo e histórico, sem alterar valor ou duplicar recebimento. Estorno/devolução continuam restritos a proprietário e gestor. Após aprovação do caixa, correção permanece restrita a proprietário/gestor. Fiado permanece bloqueado.
+
+**Escopo entregue nesta candidata:** modo explícito `#pagamentos` no laboratório PDV autenticado e no laboratório estático tablet; mesmo carrinho e central, painel de recebimento, correção, desconto/cortesia, cancelamento e devolução simulados. Saldos em centavos, vínculos e auditoria em memória, permissões do cenário, motivos e conferências. Pagamento antecipado e posterior, cartão/terminal fictício, cálculo de troco e pagamento misto por registros sucessivos. A edição no QA altera quantidades dos itens existentes, não implementa catálogo completo de alterações. A operação financeira é isolada; a integração persistente 36.3, API, MongoDB, Caixa comercial e suas permissões não são modificados. Não utilizar dados reais. Os controles em memória não constituem autorização de servidor, nem persistência, segurança financeira real ou teste de concorrência real. A restauração de operações incertas é trabalho da integração financeira; o novo QA bloqueia mutações financeiras em cenários incertos/conflitantes. Sem execução de impressão, débito, transferência ou estorno real.
+
+**Restrições provisórias:** gerente sem desconto até teto definido; correção de recebimento com devolução vinculada bloqueada; devolução em recebimento original e saldo devedor correspondente; Delivery apenas exemplo visual sem integração de taxa. A distinção entre autorização de cartão e liquidação permanece para a integração financeira. Preservar as pendências de fechamento concorrente, impressão e homologação.
+
+**Evidências:** Node 22.16.0, 81/81 testes de modelo e regressões (12 novos, 69 anteriores); análise sintática dos cinco JSX pelo parser TypeScript e do teste JS. A suíte Playwright de recebimento e responsividade não iniciou nesta cópia (dependência Playwright ausente). Build React e QA de navegador no Windows, aceite da versão React no computador/tablet, aplicação e commit pendentes. Versão do produto permanece 0.21.0; 0.22.0 prevista após integração e validação. Próximo: validar frontend 37.3, commit exclusivo, planejar/autorizar backend 37.4, integrar 37.5 e consolidar as Fontes do projeto preservando histórico e evidências.
+
+### Arquivos incrementais
+
+| Caminho | Responsabilidade | Estado |
+|---|---|---|
+| `frontend/src/features/payments/paymentsQaModel.js` | Redutor financeiro fictício | Novo |
+| `frontend/src/features/payments/PaymentsQaPanel.jsx` | Painel de recebimento e exceções | Novo |
+| `frontend/src/features/payments/paymentsQa.css` | Estilos exclusivos | Novo |
+| `frontend/src/features/pdv/PdvPreview.jsx` | Entrada QA e integração visual | Modificado |
+| `frontend/src/pdvTablet.jsx` | Entrada estática QA | Modificado |
+| `frontend/src/features/orders/OrdersCenter.jsx` | Indicador e ações condicionais | Modificado |
+| `frontend/src/features/orders/OrdersQaEdit.jsx` | Edição e validação visual | Modificado |
+| `frontend/src/features/orders/ordersView.js` | Indicador distingue devolução pendente | Modificado |
+| `frontend/tests/paymentsQa.test.mjs` | Testes do modelo | Novo |
+| `backend/integration/paymentsUi.test.js` | Teste React via Playwright | Novo |
+| `CHANGELOG.md` | Histórico | Modificado |
+| `ROADMAP.md` | Planejamento | Modificado |
+| `FILE_REGISTRY.md` | Registro de arquivos | Modificado |
+
+
 
 ## 36.3 — Integração persistente PDV/Pedidos · entrega candidata
 

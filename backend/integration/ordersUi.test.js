@@ -7,10 +7,11 @@
  * @created 2026-12-27
  * @lastModified 2026-12-27
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.2
+ * @version 0.1.4
  * @status Development
  * @scope Test
  * @erpCore Specific
+ * @history 2026-12-27 | 0.1.4 | Matheus Rodrigues | FEAT | Unified QA and order editing / QA unificado e edição de pedidos
  * @history 2026-12-27 | 0.1.2 | Matheus Rodrigues | TEST | Metric and filter panel regression / Regressão dos indicadores e filtros
  * @history 2026-12-27 | 0.1.1 | Matheus Rodrigues | TEST | Verify columns and distinct views / Conferir colunas e modos distintos
  * @history 2026-12-27 | 0.1.0 | Matheus Rodrigues | TEST | Responsive Orders QA / QA responsivo de Pedidos
@@ -31,7 +32,7 @@ test('36.1 React Orders: navigation, filters, edit, responsive layout and 50 ord
  server=createTabletServer({host:'127.0.0.1',tablet:'127.0.0.2',port:0},await loadAssets(root));await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve)})
  const url=`http://127.0.0.1:${server.address().port}/`;browser=await chromium.launch();const page=await browser.newPage({viewport:{width:1366,height:768}}),errors=[],requests=[]
  page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(!r.url().startsWith(url)||r.url().includes('/api/'))requests.push(r.url())})
- await page.addInitScript(()=>Object.defineProperty(document,'fullscreenEnabled',{configurable:true,value:false}));await page.goto(url+'#pedidos')
+ await page.addInitScript(()=>Object.defineProperty(document,'fullscreenEnabled',{configurable:true,value:false}));await page.goto(url+'#qa-legacy-orders')
  const pdv=page.getByRole('region',{name:'PDV — laboratório QA'}),center=page.getByRole('region',{name:'Central de Pedidos'});await pdv.getByRole('button',{name:'Tela cheia',exact:true}).click();await pdv.getByRole('button',{name:'Pedidos 6',exact:true}).click();await center.waitFor();assert.ok(await pdv.getByRole('button',{name:'Sair da tela cheia'}).isVisible())
  const results=center.locator('.fm-orders-results'),cards=results.locator('.fm-order');assert.equal(await cards.count(),6)
  // Indicators are their own navigation: no redundant chips or clear button.
@@ -44,7 +45,7 @@ test('36.1 React Orders: navigation, filters, edit, responsive layout and 50 ord
   const last=panel.getByRole('button',{name:'Pendente',exact:true});await last.scrollIntoViewIfNeeded();await last.click();assert.equal(await last.getAttribute('aria-pressed'),'true');await panel.getByRole('button',{name:'Pago',exact:true}).click();assert.equal(await cards.count(),1)
  }
  await page.setViewportSize({width:1366,height:768});await center.getByRole('button',{name:'Limpar filtros',exact:true}).click();assert.equal(await cards.count(),3);assert.equal(await center.locator('.fm-orders-chips').count(),0);assert.equal(await center.getByRole('button',{name:/Fila e preparo/}).getAttribute('aria-pressed'),'true');await center.getByRole('button',{name:/Ativos/}).click();assert.equal(await cards.count(),6);await center.getByRole('button',{name:'Fechar filtros',exact:true}).click()
- await center.getByRole('button',{name:'Detalhes do pedido #042'}).click();await page.getByRole('button',{name:'Editar no PDV'}).click();const edit=pdv.getByRole('region',{name:'Editando #042'});await edit.waitFor();await edit.getByRole('spinbutton').fill('2');await edit.getByLabel('Justificativa').fill('QA');page.once('dialog',d=>void d.accept());await edit.getByRole('button',{name:'Salvar alteração fictícia'}).click();await center.waitFor();await center.getByRole('button',{name:'Detalhes do pedido #042'}).click();assert.match(await page.getByRole('dialog',{name:'Pedido #042'}).innerText(),/2 ×/);await page.getByRole('button',{name:'Fechar detalhes'}).click()
+ await center.getByRole('button',{name:'Detalhes do pedido #042'}).click();await page.getByRole('button',{name:'Editar pedido'}).click();const edit=pdv.getByRole('region',{name:'Editando #042'});await edit.waitFor();assert.ok(await center.isVisible());await edit.getByRole('spinbutton').fill('2');await edit.getByLabel('Justificativa').fill('QA');page.once('dialog',d=>void d.accept());await edit.getByRole('button',{name:'Salvar alteração fictícia'}).click();await center.waitFor();assert.match(await page.getByRole('dialog',{name:'Pedido #042'}).innerText(),/2 ×/);await page.getByRole('button',{name:'Fechar detalhes'}).click()
  for(let i=0;i<44;i++)await center.getByRole('button',{name:'+ Simular chegada'}).click();assert.equal(await cards.count(),50)
  for(const [width,height] of [[1920,1080],[1366,768],[1024,768],[800,1280],[600,900],[520,820],[390,844]]){
   await page.setViewportSize({width,height});let cardsHeight,compactHeight

@@ -7,10 +7,11 @@
  * @created 2026-12-23
  * @lastModified 2026-12-24
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.6
+ * @version 0.1.7
  * @status Development
  * @scope Test
  * @erpCore Specific
+ * @history 2026-12-27 | 0.1.7 | Matheus Rodrigues | FEAT | Unified QA and order editing / QA unificado e edição de pedidos
  * @history 2026-12-24 | 0.1.6 | Matheus Rodrigues | TEST | Stable accessible notes selectors and fullscreen completion / Seletores acessíveis de observações e conclusão da tela cheia
  * @history 2026-12-24 | 0.1.5 | Matheus Rodrigues | TEST | Scoped catalog selectors and exact delegation assertions / Seletores de catálogo com escopo e verificação exata da delegação
  * @history 2026-12-24 | 0.1.4 | Matheus Rodrigues | TEST | Checkout preview refinements and collapsible extras / Refinamentos do recebimento e acréscimos recolhíveis
@@ -35,7 +36,7 @@ test('34.1 • authenticated browser, synthetic cart, payment, scenarios and vie
   const lab=await startLab(qaRoot);let browser;t.after(async()=>{try{await browser?.close();}finally{await lab.close();}});
   browser=await chromium.launch();const context=await browser.newContext({viewport:{width:1366,height:768}});const api=createLabApi(context.request,lab.origin),owner=lab.accounts[0],scope=await loginLabOwner(api,owner,lab.code);await seedQaTeam(api,owner,scope);
   const page=await context.newPage(),errors=[],commercial=[];page.on('pageerror',e=>errors.push(e.name));page.on('request',r=>{if(/\/api\/v1\/(cash|orders|products|payments)/.test(r.url()))commercial.push(r.method());});
-  await page.goto(lab.origin+'/vendas');const root=page.getByRole('region',{name:'PDV — laboratório QA'});await root.waitFor();const button=name=>root.getByRole('button',{name,exact:true});const categoryButton=name=>root.getByLabel('Categorias',{exact:true}).getByRole('button',{name,exact:true});const cart=root.getByRole('region',{name:'Pedido atual'});const dialog=root.getByRole('dialog');
+  await page.goto(lab.origin+'/vendas#qa-legacy-pdv');const root=page.getByRole('region',{name:'PDV — laboratório QA'});await root.waitFor();const button=name=>root.getByRole('button',{name,exact:true});const categoryButton=name=>root.getByLabel('Categorias',{exact:true}).getByRole('button',{name,exact:true});const cart=root.getByRole('region',{name:'Pedido atual'});const dialog=root.getByRole('dialog');
   assert.equal(await button('Voltar aos produtos').isVisible(),false);
   await button('Pedidos em andamento').click();assert.match(await dialog.innerText(),/Nenhum pedido confirmado/);await page.keyboard.press('Escape');
   await page.keyboard.press('F2');assert.ok(await root.getByRole('textbox',{name:'Pesquisar produto ou código'}).evaluate(e=>e===document.activeElement));

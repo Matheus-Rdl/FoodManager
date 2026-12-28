@@ -7,10 +7,11 @@
  * @created 2026-12-27
  * @lastModified 2026-12-27
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.0
+ * @version 0.1.1
  * @status Development
  * @scope Test
  * @erpCore Specific
+ * @history 2026-12-27 | 0.1.1 | Matheus Rodrigues | FEAT | Unified QA and order editing / QA unificado e edição de pedidos
  * @history 2026-12-27 | 0.1.0 | Matheus Rodrigues | INIT | Orders UI / Interface de Pedidos
  */
 import {initialState,transition,visibleOrders,total,paid,unit,rights,canOperate} from '../pdv/previewModel.js'
@@ -34,7 +35,8 @@ export function ordersQaTransition(s,a){
   if(a.type==='reset')return initialOrdersQa(a.device,a.now)
   if(a.type==='qa-arrival'){
     if(!canOperate(s)||s.scenario!=='open'||s.orders.length>=500)return s
-    const o=fixture(s,s.nextOrder,a.now,'Aguardando preparo')
+    const mode=['salao','viagem','delivery'].includes(a.mode)?a.mode:'viagem';if(mode==='delivery'&&!rights(s.role).delivery)return s
+    const o=fixture(s,s.nextOrder,a.now,'Aguardando preparo',mode)
     return {...s,nextOrder:s.nextOrder+1,orders:[...s.orders,{...o,freshAt:a.now}]}
   }
   if(a.type==='qa-stage'||a.type==='qa-edit'){
