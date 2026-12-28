@@ -7,10 +7,11 @@
  * @created 2026-12-28
  * @lastModified 2026-12-28
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.1
+ * @version 0.1.2
  * @status Development
  * @scope Synthetic tests; no hardware or MongoDB
  * @erpCore Adaptable
+ * @history 2026-12-28 | 0.1.2 | Matheus Rodrigues | TEST | Continuous simulation / Simulação contínua
  * @history 2026-12-28 | 0.1.1 | Matheus Rodrigues | TEST | Physical mode gates / Bloqueios do modo físico
  * @history 2026-12-28 | 0.1.0 | Matheus Rodrigues | TEST | Dispatch and ambiguity / Despacho e incerteza
  */
@@ -18,8 +19,9 @@ import test from 'node:test';import assert from 'node:assert/strict';
 import {randomUUID,randomBytes,createHash} from 'node:crypto';
 import {startAgentStatusServer} from '../src/printing/agentStatusServer.js';
 import {createAgentStatusClient} from '../src/printing/agentStatusClient.js';
-import {createAgentDispatch,createAgentDispatchController,physicalProof,verifyPhysicalProof,physicalMode} from '../src/printing/agentDispatch.js';
+import {createAgentDispatch,createAgentDispatchController,physicalProof,verifyPhysicalProof,physicalMode,integratedMode} from '../src/printing/agentDispatch.js';
 import {createWindowsSpooler} from '../src/printing/windowsSpooler.js';
+import {startIntegratedAgentLab} from '../integration/agentIntegratedLab.js';
 import {boundedPhysicalTransport,physicalConfirmation} from '../integration/nativePrintingLab.js';
 import {EventEmitter} from 'node:events';
 import {PassThrough} from 'node:stream';
@@ -36,7 +38,7 @@ function fixture(){
   const factory=({identity,expires,physicalJobs})=>createAgentDispatchController({identity,expires,now,store,queue:createPrintQueue({storeFor:()=>store,now,authorize:async(...args)=>!revoked&&await identity.authorize(...args)}),render:j=>renderQueueEvent(j,{businessName:'QA FICTÍCIO',displayDate:'28/12/2026 18:00'}),reconcile:async()=>{},physicalJobs});
   const transport={probe:async()=>true,send:async()=>({state:'accepted',jobId:++sends})};
   const recover=()=>createPrintQueue({storeFor:()=>store,now,authorize:async()=>true}).recover(scope,'qa-worker');
-  return {rows,now,factory,transport,recover,get sends(){return sends;},advance:n=>{clock+=n;},revoke:()=>{revoked=true;},loseSettlement:()=>{failSettlement=true;}};
+  return {rows,store,now,factory,transport,recover,get sends(){return sends;},advance:n=>{clock+=n;},revoke:()=>{revoked=true;},loseSettlement:()=>{failSettlement=true;}};
 }
 async function boot(t,f,opts={}){const api=await startAgentStatusServer({scope,now:f.now,inspect:async()=>f.rows,dispatchFactory:f.factory,...opts});t.after(()=>api.close());const client=createAgentStatusClient(api.origin);await client.activate(api.activation);await client.status();return {api,client,agent:createAgentDispatch({client,transport:f.transport,now:f.now})};}
 const states=f=>f.rows.map(r=>r.state);
@@ -110,4 +112,64 @@ test('41.5.4 • tampered settlement stops without second send after first accep
 });
 test('41.5.4 • physical wrapper requires explicit confirmation and refuses third attempt',async()=>{
   let sends=0;const native={probe:async()=>true,send:async()=>({state:'accepted',jobId:++sends})};assert.throws(()=>boundedPhysicalTransport(native,{platform:'win32',budget:2}));assert.throws(()=>boundedPhysicalTransport(native,{platform:'linux',confirmation:physicalConfirmation,budget:2}));assert.throws(()=>boundedPhysicalTransport(native,{platform:'win32',confirmation:physicalConfirmation,budget:7}));const t=boundedPhysicalTransport(native,{platform:'win32',confirmation:physicalConfirmation,budget:2});await t.send({id:'a'});await t.send({id:'b'});assert.equal(await t.probe(),false);await assert.rejects(t.send({id:'c'}));assert.equal(sends,2);
+});
+
+async function integratedBoot(t,f){
+  const api=await startAgentStatusServer({scope,now:f.now,inspect:async()=>f.rows,dispatchFactory:f.factory,integrated:true});t.after(()=>api.close());
+  const client=createAgentStatusClient(api.origin,{allowIntegrated:true});await client.activate(api.activation);
+  return {api,client,agent:createAgentDispatch({client,transport:f.transport,now:f.now,integrated:true})};
+}
+test('41.5.5 • idle polling remains live and consumes later jobs serially',async t=>{
+  const f=fixture(),jobs=f.rows.splice(0),{agent}=await integratedBoot(t,f),seen=[];
+  await agent.run({intervalMs:250,onCycle:r=>{seen.push(r.state);if(seen.length===1)f.rows.push(...jobs);if(seen.length===4)agent.stop();}});
+  assert.deepEqual(seen,['idle','accepted','accepted','idle']);assert.equal(f.sends,2);assert.ok(agent.stopped);
+});
+test('41.5.5 • probe unavailable then recovery does not consume early',async t=>{
+  const f=fixture(),{client}=await integratedBoot(t,f);let ready=false;const agent=createAgentDispatch({client,now:f.now,integrated:true,transport:{...f.transport,probe:async()=>ready}});
+  const seen=[];await agent.run({intervalMs:250,onCycle:r=>{seen.push(r.state);if(!ready){assert.deepEqual(states(f),['pending','pending']);ready=true;}if(seen.length===3)agent.stop();}});
+  assert.deepEqual(seen,['unavailable','accepted','accepted']);assert.equal(f.sends,2);
+});
+test('41.5.5 • stop wakes idle wait, concurrent cycle/run denied',async t=>{
+  const f=fixture();f.rows.splice(0);const {agent}=await integratedBoot(t,f);let entered;const ready=new Promise(r=>{entered=r;});
+  const task=agent.run({intervalMs:60000,onCycle:()=>entered()});await ready;
+  assert.throws(()=>agent.cycle());await assert.rejects(agent.run());agent.stop();await task;assert.equal(f.sends,0);
+});
+test('41.5.5 • integrated mode is explicit; physical or ordinary agent cannot consume',async t=>{
+  const f=fixture(),{api,client}=await integratedBoot(t,f);assert.equal((await client.status()).mode,integratedMode);
+  const ordinary=createAgentDispatch({client,transport:f.transport,now:f.now});await assert.rejects(ordinary.cycle());
+  assert.throws(()=>createAgentDispatch({client,transport:f.transport,integrated:true,physicalKey:randomBytes(32).toString('base64url')}));
+  await assert.rejects(startAgentStatusServer({scope,inspect:async()=>[],integrated:true,physicalKey:randomBytes(32).toString('base64url'),dispatchFactory:f.factory}));
+  assert.deepEqual(states(f),['pending','pending']);assert.equal(f.sends,0);void api;
+});
+test('41.5.5 • uncertain result blocks subsequent integrated session and run',async t=>{
+  const f=fixture(),{client}=await integratedBoot(t,f);const agent=createAgentDispatch({client,now:f.now,integrated:true,transport:{...f.transport,send:async()=>{throw Error('unknown');}}});
+  let count=0;await agent.run({intervalMs:250,onCycle:r=>{assert.equal(r.state,'uncertain');count++;}});assert.equal(count,1);assert.deepEqual(states(f),['uncertain','pending']);
+  const b=await integratedBoot(t,f);await assert.rejects(b.agent.run({intervalMs:250}));assert.equal(f.sends,0);
+});
+test('41.5.5 • explicit new session after channel close cannot replay accepted job',async t=>{
+  const f=fixture(),a=await integratedBoot(t,f);assert.equal((await a.agent.cycle()).via,'kitchen');await a.api.close();await assert.rejects(a.agent.cycle());
+  const b=await integratedBoot(t,f);assert.equal((await b.agent.cycle()).via,'customer');assert.equal((await b.agent.cycle()).state,'idle');assert.equal(f.sends,2);
+});
+test('41.5.5 • lab reconciliation survives disconnected agent; rotation revokes old session',async()=>{
+  const f=fixture(),jobs=f.rows.splice(0);let reconciliations=0;
+  const h={printScope:scope,printHarness:()=>({recover:async()=>0,reconcile:async()=>{reconciliations++;if(reconciliations===2)f.rows.push(...jobs);return {events:0,jobs:0};}}),printStore:()=>f.store,agentQueue:identity=>createPrintQueue({storeFor:()=>f.store,authorize:(...a)=>identity.authorize(...a)}),inspectPrintJobs:async()=>f.rows};
+  const lab=await startIntegratedAgentLab(h,{intervalMs:250});
+  try{
+    const first=createAgentStatusClient(lab.connection.origin,{allowIntegrated:true});await first.activate(lab.connection.activation);
+    const until=Date.now()+3000;while(f.rows.length===0&&Date.now()<until)await new Promise(r=>setTimeout(r,50));
+    assert.equal((await first.status()).counts.pending,2);
+    const a=createAgentDispatch({client:first,transport:f.transport,integrated:true});assert.equal((await a.cycle()).via,'kitchen');
+    const next=await lab.rotate();await assert.rejects(first.status());const second=createAgentStatusClient(next.origin,{allowIntegrated:true});await second.activate(next.activation);
+    const b=createAgentDispatch({client:second,transport:f.transport,integrated:true});assert.equal((await b.cycle()).via,'customer');assert.equal((await b.cycle()).state,'idle');assert.equal(f.sends,2);
+    assert.deepEqual(await lab.summary(),{'original:kitchen:accepted':1,'original:customer:accepted':1});
+    await lab.close();await assert.rejects(second.status());
+  }finally{await lab.close();}
+});
+test('41.5.5 • rotated lab cannot dispatch while a previous lease is unresolved',async()=>{
+  const f=fixture();const h={printScope:scope,printHarness:()=>({recover:async()=>0,reconcile:async()=>({events:0,jobs:0})}),printStore:()=>f.store,agentQueue:identity=>createPrintQueue({storeFor:()=>f.store,authorize:(...a)=>identity.authorize(...a)}),inspectPrintJobs:async()=>f.rows};
+  const lab=await startIntegratedAgentLab(h,{intervalMs:250});try{
+    const first=createAgentStatusClient(lab.connection.origin,{allowIntegrated:true});await first.activate(lab.connection.activation);await first.status();await first.next();assert.deepEqual(states(f),['sending','pending']);
+    const next=await lab.rotate();const second=createAgentStatusClient(next.origin,{allowIntegrated:true});await second.activate(next.activation);
+    const b=createAgentDispatch({client:second,transport:f.transport,integrated:true});await assert.rejects(b.cycle());assert.equal(f.sends,0);assert.deepEqual(states(f),['sending','pending']);
+  }finally{await lab.close();}
 });

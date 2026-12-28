@@ -7,10 +7,11 @@
  * @created 2026-12-27
  * @lastModified 2026-12-28
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.4
+ * @version 0.1.5
  * @status Development
  * @scope Test
  * @erpCore Specific
+ * @history 2026-12-28 | 0.1.5 | Matheus Rodrigues | FEAT | Integrated simulated agent / Agente simulado integrado
  * @history 2026-12-28 | 0.1.4 | Matheus Rodrigues | TEST | Bounded native physical lab / Laboratório físico nativo delimitado
  * @history 2026-12-28 | 0.1.3 | Matheus Rodrigues | TEST | Explicit simulated print worker / Worker de impressão simulado explícito
  * @history 2026-12-27 | 0.1.2 | Matheus Rodrigues | FIX | Scoped navigation and safe startup diagnostics / Navegação delimitada e diagnóstico seguro de inicialização
@@ -30,6 +31,8 @@ import {createLabApi,loginLabOwner} from './qaLabFixtures.js';
 import {seedQaProducts,seedQaExtras,seedQaMenu} from './qaProductFixtures.js';
 import {parseOrdersGatewayOptions,readGatewayTls,createOrdersGateway} from './ordersGateway.js';
 import {createIntegratedPrintWorker} from '../src/printing/integratedWorker.js';
+import {startIntegratedAgentLab} from './agentIntegratedLab.js';
+import {createInterface as createLineInterface} from 'node:readline';
 import {renderQueueEvent} from '../src/printing/queueReceipt.js';
 export async function buildOrdersLab(){
   const root=await mkdtemp(join(tmpdir(),'foodmanager-orders-integrated-'));
@@ -46,7 +49,9 @@ export async function authorizeSecondBrowser(a,b,owner,operator){
 }
 async function main(){
   if(!process.stdout.isTTY)throw Error('Terminal interativo obrigatório.');
-  const {mode,gateway:gatewayArgs}=parsePrintingLabArgs(process.argv.slice(2)),simulate=mode==='simulated',native=mode==='native';
+  const args=process.argv.slice(2),agentMode=args.length===1&&args[0]==='--printing-agent-integrated';
+  if(!agentMode&&args.includes('--printing-agent-integrated'))throw Error('Modo integrado exclusivo.');
+  const {mode,gateway:gatewayArgs}=parsePrintingLabArgs(agentMode?[]:args),simulate=mode==='simulated',native=mode==='native';
   const options=parseOrdersGatewayOptions(gatewayArgs),tls=options?await readGatewayTls(options):null;
   let physical;
   if(native){
@@ -57,12 +62,12 @@ async function main(){
     physical=boundedPhysicalTransport(createWindowsSpooler({enableDispatch:true}),{confirmation});
     if(!await physical.probe())throw Error('Impressora indisponível; nenhuma tarefa enviada.');
   }
-  let root,lab,browser,gateway,printWorker,printRun,phase='Verificar Playwright',stopped=false,finish;
+  let root,lab,browser,gateway,printWorker,printRun,agentLab,agentInput,phase='Verificar Playwright',stopped=false,finish;
   const wait=new Promise(resolve=>{finish=resolve}),stop=()=>{stopped=true;physical?.stop();printWorker?.stop();finish()};process.once('SIGINT',stop);process.once('SIGTERM',stop);
   try{
     const {chromium}=await import('playwright');phase='Compilar QA de Pedidos';root=await buildOrdersLab();if(stopped)return;
-    phase='Iniciar MongoDB sintético e servidor local';lab=await startLab(root,{printingQa:simulate||native});if(stopped)return;
-    phase='Abrir Chromium com interface';browser=await chromium.launch({headless:false});browser.once('disconnected',stop);
+    phase='Iniciar MongoDB sintético e servidor local';lab=await startLab(root,{printingQa:simulate||native||agentMode});if(stopped)return;
+    phase='Abrir Chromium com interface';browser=await chromium.launch({headless:false});if(!agentMode)browser.once('disconnected',stop);
     phase='Preparar contexto do computador';
     const pc=await browser.newContext({viewport:{width:1366,height:768}}),a=createLabApi(pc.request,lab.origin),owner=lab.accounts[0],operator=lab.accounts[8];
     phase='Autenticar proprietário QA';const scope=await loginLabOwner(a,owner,lab.code);
@@ -70,7 +75,7 @@ async function main(){
     // EN: Only the PDV header, not the global navigation. PT: Somente o cabeçalho do PDV, não a navegação global.
     const nav=p=>p.locator('.pdv-header').getByRole('button',{name:/^Pedidos/});
     phase='Carregar PDV no computador';
-    const page=await pc.newPage();page.once('close',stop);await page.goto(lab.origin+'/vendas');await nav(page).waitFor({state:'visible',timeout:30000});
+    const page=await pc.newPage();if(!agentMode)page.once('close',stop);await page.goto(lab.origin+'/vendas');await nav(page).waitFor({state:'visible',timeout:30000});
     if(options){
       phase='Iniciar HTTPS restrito ao tablet';gateway=createOrdersGateway(options,tls,lab.origin);await new Promise((resolve,reject)=>{gateway.once('error',reject);gateway.listen(options.port,options.host,resolve)});
       console.log(`TABLET QA HTTPS: https://${options.host}:${options.port}/vendas`);
@@ -82,6 +87,15 @@ async function main(){
       phase='Autorizar e autenticar recepção QA';await authorizeSecondBrowser(a,b,owner,operator);
       phase='Carregar Central de Pedidos no tablet';const second=await tablet.newPage();await second.goto(lab.origin+'/vendas');await nav(second).click({timeout:30000});await second.getByRole('region',{name:'Central de Pedidos'}).waitFor({timeout:30000});
       console.log('Duas janelas independentes autenticadas: PC (proprietário QA) e tablet simulado (recepção QA).');
+    }
+    if(agentMode){
+      phase='Iniciar agente independente simulado';
+      agentLab=await startIntegratedAgentLab(lab.printing,{onFailure:()=>{console.error('QA41.5.5: conciliação interrompida; sem reenvio.');process.exitCode=1;stop();}});
+      const announce=({origin,activation})=>{console.log('Endereço do agente: '+origin);console.log('Código temporário de vínculo (NÃO ENVIE NO CHAT): '+activation);};
+      announce(agentLab.connection);
+      console.log('QA41.5.5: somente simulação. Agente continua sem navegador; sessão até 15 minutos. Digite VINCULAR neste terminal após encerrar o agente anterior para revogar e criar novo vínculo na mesma unidade. Ctrl+C encerra o laboratório.');
+      agentInput=createLineInterface({input:process.stdin,output:process.stdout,terminal:false});
+      agentInput.on('line',async line=>{if(line.trim()!=='VINCULAR'||stopped)return;try{announce(await agentLab.rotate());}catch{console.error('QA41.5.5: novo vínculo não autorizado.');}});
     }
     if(simulate||native){
       const harness=lab.printing;let sequence=0,lastState='';const timestamp=new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',dateStyle:'short',timeStyle:'short'});
@@ -102,7 +116,7 @@ async function main(){
       console.log(native?'QA41 FÍSICO: somente unidade sintética nova, até seis tentativas; sem QZ, sem fallback.':'QA41 SIMULADO: print_jobs_v1 registra aceitação SIMULADA; nenhum acesso ao spooler.');
     }
     console.log('QA integrado: pedidos persistidos na mesma unidade sintética. Pagamentos fictícios; Delivery e produção bloqueados.'+(native?' Impressão física de laboratório autorizada.':' Impressão física bloqueada.'));
-    console.log('Compass: foodmanager_test_alpha / orders_v1'+(simulate||native?' e print_jobs_v1':''));
+    console.log('Compass: foodmanager_test_alpha / orders_v1'+(simulate||native||agentMode?' e print_jobs_v1':''));
     console.log('Filter: '+JSON.stringify({company:scope.company,unit:scope.unit,labUnit:scope.unit}));
     console.log('Ctrl+C encerra e limpa apenas os dados sintéticos desta execução.');await wait;
   }catch(e){if(!stopped){// EN: Do not disclose exception messages, credentials or request contents. PT: Não expor mensagens de exceção, credenciais ou conteúdo de requisições.
@@ -110,6 +124,6 @@ async function main(){
     console.error('Falha no laboratório: '+phase+' ('+category+').');
     if(phase==='Abrir Chromium com interface')console.error('Confira se o Chromium com interface do Playwright está instalado neste Windows.');
     process.exitCode=1;}}
-  finally{physical?.stop();printWorker?.stop();await printRun;if(native&&lab?.printing){try{console.log('QA41 FÍSICO FINAL: '+JSON.stringify({attempts:physical.attempts,accepted:physical.accepted,jobs:summarizePhysicalJobs(await lab.printing.inspectPrintJobs())}));}catch{console.error('QA41: resumo MongoDB indisponível; homologação incompleta.');process.exitCode=1;}}process.removeListener('SIGINT',stop);process.removeListener('SIGTERM',stop);if(gateway){gateway.close();gateway.closeAllConnections();}try{await browser?.close()}finally{try{await lab?.close()}finally{if(root)await rm(root,{recursive:true,force:true})}}}
+  finally{agentInput?.close();if(agentLab){try{await agentLab.close();console.log('QA41.5.5 MONGODB FINAL: '+JSON.stringify(await agentLab.summary()));}catch{console.error('QA41.5.5: resumo indisponível.');process.exitCode=1;}}physical?.stop();printWorker?.stop();await printRun;if(native&&lab?.printing){try{console.log('QA41 FÍSICO FINAL: '+JSON.stringify({attempts:physical.attempts,accepted:physical.accepted,jobs:summarizePhysicalJobs(await lab.printing.inspectPrintJobs())}));}catch{console.error('QA41: resumo MongoDB indisponível; homologação incompleta.');process.exitCode=1;}}process.removeListener('SIGINT',stop);process.removeListener('SIGTERM',stop);if(gateway){gateway.close();gateway.closeAllConnections();}try{await browser?.close()}finally{try{await lab?.close()}finally{if(root)await rm(root,{recursive:true,force:true})}}}
 }
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url)try{await main()}catch(e){console.error('Não foi possível iniciar o QA integrado. Confira parâmetros, certificado confiável e ambiente de teste.');process.exitCode=1}

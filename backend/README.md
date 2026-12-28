@@ -7,10 +7,11 @@
 @created 2026-12-15
 @lastModified 2026-12-28
 @modifiedBy Matheus Rodrigues
-@version 1.19.53
+@version 1.19.54
 @status Development
 @scope MVP
 @erpCore Adaptable
+@history 2026-12-28 | 1.19.54 | Matheus Rodrigues | FEAT | Integrated simulated agent / Agente simulado integrado
 @history 2026-12-28 | 1.19.53 | Matheus Rodrigues | FEAT | Controlled independent native proof / Prova nativa independente controlada
 @history 2026-12-28 | 1.19.52 | Matheus Rodrigues | FEAT | Simulated independent dispatch / Despacho independente simulado
 @history 2026-12-28 | 1.19.51 | Matheus Rodrigues | FEAT | Agent read-only foundation and history recovery / Base de leitura do agente e recuperação histórica
@@ -20,6 +21,18 @@
 @history 2026-12-28 | 1.19.47 | Matheus Rodrigues | FEAT | Native transport candidate / Candidata transporte nativo
 @history 2026-12-28 | 1.19.46 | Matheus Rodrigues | FEAT | Dispatch-blocked reconciliation / Conciliação com envio bloqueado
 -->
+
+## 41.5.5 — Integração automática simulada do agente independente (28/12/2026)
+
+Base `7ab8693bbdd07aef1c131641334d1511b49e210d`, main, 432 caminhos: 432/432 SHA-256 brutos coincidentes com manifesto 41.5.4 na réplica. Commit local anterior confirmado, árvore limpa informada; sem comprovação de push. 41.5.4: QA Windows 197/197 (4,8103676 s), sintaxe sem erro, duas tarefas originais sintéticas persistidas accepted no MongoDB, jobs Windows 14/15 e aceite físico 10/10 explícito pelo responsável. Não repetir prova física nesta entrega; não equivale a pedido PDV iniciado pelo navegador nem a segurança comercial. Software 0.21.0; 0.22.0 prevista. 41.5.5 candidata: autorização expressa para implementação e QA simulado, sem autorização de produção, rede ou nova impressão física.
+
+Novo modo `--printing-agent-integrated` exclusivo do laboratório integrado de pedidos, com API separada no loopback e unidade sintética alpha. Reutiliza o PDV e Caixa, fila, renderizador, reconciliador e controlador de tarefas existentes. Não insere tarefas de impressão diretamente neste modo: confirmação/alteração/cancelamento existentes persistem outbox; processador serial roda independentemente da presença do agente e materializa tarefas mesmo quando o agente está desconectado. Novo pedido duas vias; alteração/cancelamento somente produção; pagamento sem nova tarefa. O agente permanece em consulta serial por intervalo de 1 s, inclusive em fila vazia; transporte exclusivamente simulado, nunca invoca o spooler. A sessão de laboratório permanece até 15 min, limite de 1000 registros no contrato anterior, nenhuma persistência de credencial. Fechamento de janelas do navegador não encerra o servidor integrado neste modo. Ctrl+C encerra o laboratório e limpa apenas dados sintéticos existentes. Comando VINCULAR no terminal do servidor revoga o canal anterior e cria novo vínculo na mesma unidade, preservando fila; reconexão explícita, sem retry automático após erro de protocolo. Encerrar agente anterior antes de novo vínculo. Incerteza, envio ou reserva anterior não resolvida impedem novos despachos; recuperação de lease existente continua, não reenvia uncertain. Encerramento aguarda operações em curso; não garante cancelamento de transmissão já iniciada. Novo modo não aceita chave/modo físico; modos de leitura, simulação delimitada e prova física 41.5.4 preservados. Nenhum acesso direto ao MongoDB pelo agente, nova dependência, coleção, migração, frontend, alteração de pagamentos ou templates. QZ não reativado. Sem novos direitos comerciais; apenas laboratório.
+
+QA engenharia Linux Node 22.16.0: 205/205 direcionados, 8 novos + 197 regressões, zero falhas na execução final (4,238030343 s); npm run check código 0. Novos testes: consulta ociosa e novas tarefas, indisponibilidade antes de reserva, interrupção do intervalo e concorrência, separação de modos, incerteza, novo vínculo sem replay, reconciliação independente e rotação com lease não resolvido. HTTP loopback real, dublês de persistência e transporte. O novo teste HTTP/MongoDB `integration/agentIntegrated.test.js` foi tentado; carregamento bloqueado por ERR_MODULE_NOT_FOUND: mongodb; 0 cenários executados, 1 falha de carregamento. Não afirmar QA MongoDB desta entrega nem repetir contagens sobrepostas. Node abaixo da faixa declarada ^24/^26. Playwright/Chromium, UI, Windows, MongoDB real e hardware não executados em engenharia. Teste integrado previsto valida dois pedidos por sessões PC/tablet HTTP independentes, conciliação sem agente, pagamento sem impressão, alteração/cancelamento, logout, rotação, seis tarefas únicas e isolamento de outra unidade. UI manual complementar a executar em Windows.
+
+QA Windows em backend: `npm run test:printing:agent`, `npm run check`, `npm run test:printing:agent:mongodb`. Após aprovação: Terminal 1 `npm run lab:qa:printing:agent-integrated` abre PC e tablet simulados; Terminal 2 `npm run lab:qa:printing:agent-client -- <origem-local> --integrated-simulated`, substituir origem pelo endereço HTTP completo apresentado (não código), código temporário somente no prompt oculto. Nenhum papel deve sair. Confirmar novo pedido em cada janela, alterar/cancelar um pedido e receber pagamento conforme regras, conferir contagens e persistência; para testar desconexão encerre agente, confirme pedido adicional, use VINCULAR no terminal 1 e novo endereço/código no terminal 2. Não compartilhar credenciais. Não reiniciar cegamente em caso de incerteza. Ctrl+C no agente e depois no servidor; resumo MongoDB antes da limpeza. Build QA do laboratório ocorre no próprio comando. Produção, TLS comercial, autenticação persistente, interface funcional, instalador, recuperação/reimpressão autorizada e homologação final pendentes. 41.5.6–41.5.8 ainda planejamento proposto, sem aprovação automática. Manter decisões e históricos anteriores.
+
+
 
 ## 41.5.4 — Despacho físico independente controlado (28/12/2026)
 

@@ -7,19 +7,22 @@
  * @created 2026-12-28
  * @lastModified 2026-12-28
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.1
+ * @version 0.1.2
  * @status Development
  * @scope Synthetic loopback only; physical proof opt-in, not commercial
  * @erpCore Adaptable
+ * @history 2026-12-28 | 0.1.2 | Matheus Rodrigues | FEAT | Integrated simulated agent / Agente simulado integrado
  * @history 2026-12-28 | 0.1.1 | Matheus Rodrigues | FEAT | Authenticated physical proof / Prova física autenticada
  * @history 2026-12-28 | 0.1.0 | Matheus Rodrigues | FEAT | Lease-bound agent dispatch / Despacho do agente vinculado ao lease
  */
+import {setTimeout as delay} from 'node:timers/promises';
 import {createHash,createHmac,randomBytes,timingSafeEqual} from 'node:crypto';
 import {queueEnabled,queueHash,stationJob} from './queueModel.js';
 const fail=()=>{throw Error('Despacho do agente recusado ou incerto.');};
 const digest=b=>createHash('sha256').update(b).digest('hex');
 const validBytes=b=>Buffer.isBuffer(b)&&b.length>=5&&b.length<=256*1024&&b[0]===27&&b[1]===64&&b.subarray(-3).equals(Buffer.from([29,86,1]));
 export const physicalMode='synthetic-dispatch-physical';
+export const integratedMode='synthetic-dispatch-integrated';
 export const simulatedMode='synthetic-dispatch-simulated';
 export const validPhysicalKey=key=>typeof key==='string'&&/^[A-Za-z0-9_-]{43}$/.test(key)&&Buffer.from(key,'base64url').length===32&&Buffer.from(key,'base64url').toString('base64url')===key;
 const countStates=['pending','reserved','sending','accepted','failed','uncertain','cancelled'];
@@ -82,14 +85,16 @@ export function createAgentDispatchController({identity,queue,store,render,recon
 }
 // EN: Transport is explicit; physical mode requires a separate key, exact two-copy plan and signed responses.
 // PT: Transporte explícito; modo físico exige chave separada, plano de duas vias e respostas autenticadas.
-export function createAgentDispatch({client,transport,now=Date.now,physicalKey}={}){
+export function createAgentDispatch({client,transport,now=Date.now,physicalKey,integrated=false}={}){
   if(!['status','next','settle'].every(k=>typeof client?.[k]==='function')||typeof transport?.probe!=='function'||typeof transport?.send!=='function')fail();
-  const physical=physicalKey!==undefined;if(physical&&!validPhysicalKey(physicalKey))fail();
-  let stopped=false,busy=false,context;const seen=new Set();
-  return Object.freeze({stop(){stopped=true;},get stopped(){return stopped;},async cycle(){
+  const physical=physicalKey!==undefined;if(physical&&(!validPhysicalKey(physicalKey)||integrated)||typeof integrated!=='boolean')fail();
+  let stopped=false,busy=false,context,looping=false;const seen=new Set(),abort=new AbortController();
+  const stop=()=>{stopped=true;abort.abort();};
+  async function cycle(){
     if(stopped||busy)fail();busy=true;
     try{
-      const status=await client.status();if(status?.mode!==(physical?physicalMode:simulatedMode)||status.dispatchEnabled!==true)fail();
+      const status=await client.status();if(status?.mode!==(physical?physicalMode:integrated?integratedMode:simulatedMode)||status.dispatchEnabled!==true)fail();
+      if(integrated&&status.counts?.uncertain!==0)fail();
       if(physical){
         if(seen.size>=2||!physicalCounts(status,seen.size)||!verifyPhysicalProof(physicalKey,'status',status,status)||context&&(context.station!==status.station||context.unit!==status.unit||context.company!==status.company))fail();
         context={station:status.station,unit:status.unit,company:status.company};
@@ -107,5 +112,13 @@ export function createAgentDispatch({client,transport,now=Date.now,physicalKey}=
       if(result.state==='uncertain')stopped=true;
       return {id:job.id,via:job.via,state:result.state,...(physical&&nativeJobId?{nativeJobId}:{})};
     }catch(e){stopped=true;throw e;}finally{busy=false;}
-  }});
+  }
+  // EN: Serial polling; no retry after protocol or ambiguous failure. PT: Consulta serial; sem repetir falha de protocolo ou resultado incerto.
+  async function run({intervalMs=1000,onCycle=()=>{}}={}){
+    if(!integrated||stopped||busy||looping||!Number.isSafeInteger(intervalMs)||intervalMs<250||intervalMs>60000||typeof onCycle!=='function')fail();
+    looping=true;
+    try{while(!stopped){const result=await cycle();await onCycle(result);if(!stopped){try{await delay(intervalMs,undefined,{signal:abort.signal});}catch(e){if(!stopped||e.name!=='AbortError')throw e;}}}}
+    finally{looping=false;stop();}
+  }
+  return Object.freeze({stop,get stopped(){return stopped;},cycle(){if(looping)fail();return cycle();},run});
 }

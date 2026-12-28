@@ -1,0 +1,115 @@
+/* ERP COMPANY — FOODMANAGER
+ * @file integration/agentIntegrated.test.js
+ * @module Printing QA
+ * @layer Tests
+ * @description EN: HTTP orders and independent simulated agent / PT: Pedidos HTTP e agente simulado independente
+ * @author Matheus Rodrigues
+ * @created 2026-12-28
+ * @lastModified 2026-12-28
+ * @modifiedBy Matheus Rodrigues
+ * @version 0.1.0
+ * @status Development
+ * @scope Synthetic MongoDB only; no physical transport
+ * @erpCore Specific
+ * @history 2026-12-28 | 0.1.0 | Matheus Rodrigues | TEST | Integrated order proof / Prova de pedidos integrada
+ */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {randomUUID} from 'node:crypto';
+import {request as httpRequest} from 'node:http';
+import {setTimeout as delay} from 'node:timers/promises';
+import {startLab} from './lab27.js';
+import {startIntegratedAgentLab} from './agentIntegratedLab.js';
+import {createAgentStatusClient} from '../src/printing/agentStatusClient.js';
+import {createAgentDispatch} from '../src/printing/agentDispatch.js';
+const auth='/api/v1/auth',pdv='/api/v1/pdv/workspaces',products='/api/v1/products',menuPath=products+'/menu';
+// EN: A fresh socket per request avoids stale pooled connections after lab restart.
+// PT: Uma conexão por requisição evita reutilizar sockets após reinício do laboratório.
+function readHttp(url, {method, headers, body}) {
+  return new Promise((resolve, reject) => {
+    const req = httpRequest(url, {method, headers: {...headers, Connection:'close'}, agent:false, signal:AbortSignal.timeout(30000)}, res => {
+      const chunks=[];
+      res.on('data', chunk => chunks.push(chunk));
+      res.once('error', reject);
+      res.once('end', () => resolve({status:res.statusCode, headers:res.headers, text:Buffer.concat(chunks).toString('utf8')}));
+    });
+    req.once('error', reject);
+    req.end(body);
+  });
+}
+// EN: No credentials, bodies, cookies or query values in diagnostics; no redirects or replay.
+// PT: Sem credenciais, corpos, cookies ou valores de consulta no diagnóstico; sem redirecionar ou repetir.
+function client(origin) {
+  const lab=new URL(origin);
+  assert.equal(lab.protocol,'http:');assert.equal(lab.hostname,'127.0.0.1');assert.ok(lab.port);
+  assert.equal(lab.origin,origin);
+  const cookies=new Map();let sequence=0;
+  return async(path,{method='GET',body,status=200,foreign=false}={})=>{
+    const url=new URL(path,origin);assert.equal(url.origin,origin);
+    const route=url.pathname.replace(/\b[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\b/gi,':id');
+    const label=`HTTP #${++sequence} ${method} ${route}`;
+    const data=body===undefined?undefined:JSON.stringify(body);
+    let res;
+    try {
+      res=await readHttp(url,{method,headers:{Origin:foreign?'https://invalid.example':origin,Cookie:[...cookies].map(([k,v])=>k+'='+v).join('; '),...(data===undefined?{}:{'Content-Type':'application/json','Content-Length':Buffer.byteLength(data)})},body:data});
+    } catch(error) {
+      const code=error?.code??error?.name??'UNKNOWN';
+      throw new Error(`${label}: transport failed (${/^[A-Za-z0-9_]+$/.test(code)?code:'UNKNOWN'})`);
+    }
+    for(const raw of res.headers['set-cookie']??[]){const pair=raw.split(';')[0],at=pair.indexOf('='),k=pair.slice(0,at),v=pair.slice(at+1);if(v)cookies.set(k,v);else cookies.delete(k);}
+    assert.equal(res.status,status,label);assert.match(res.headers['cache-control']??'',/no-store/,label);
+    if(status===204)return;
+    let payload;try {payload=JSON.parse(res.text);} catch {throw new Error(`${label}: invalid JSON response`);}
+    if(status<300){assert.equal(payload.success,true,label);return payload.data;}
+    assert.equal(payload.status,status,label);
+  };
+}
+const post=(request,path,body,status=200)=>request(path,{method:'POST',body,status});
+const login=(request,account)=>post(request,auth+'/login',{username:account.username,password:account.password});
+const logout=request=>post(request,auth+'/logout',undefined,204);
+const operation=(w,action,input,operationId=randomUUID())=>({operationId,expectedRevision:w.revision,action,input});
+const orders='/api/v1/orders';
+
+async function waitFor(check){const deadline=Date.now()+30000;while(Date.now()<deadline){if(await check())return;await delay(100);}throw Error('Critério de integração não confirmado no prazo.');}
+test('41.5.5 • real HTTP PC/tablet, MongoDB outbox, independent agent and rotation; no physical send',{timeout:300000},async()=>{
+  let lab,other,channel,agent,run;const sent=[];
+  try{
+    lab=await startLab(null,{cashQa:true,printingQa:true});other=await startLab(null,{printingQa:true});
+    channel=await startIntegratedAgentLab(lab.printing,{intervalMs:250});
+    const a=client(lab.origin),b=client(lab.origin),owner=lab.accounts[0],attendant=lab.accounts[5];
+    await post(a,auth+'/devices/activate',{username:owner.username,password:owner.password,code:lab.code});await login(a,owner);
+    const categories=await post(a,'/api/v1/catalogs',{id:null,type:'product_category',revision:0,value:{name:'Categoria QA',description:'',active:true,color:'#013e34',position:1,parentId:'',expenseId:''}});
+    const p=(await post(a,products,{revision:categories.revision,value:{name:'Pastel QA',description:'',kind:'prepared',categoryId:categories.entries.find(x=>x.type==='product_category').id,subcategoryId:null,fillingId:null,beverage:null,priceCents:1400}},201)).rows[0];
+    const menu=await a(menuPath);await post(a,menuPath+'/'+p.id+'/availability',{revision:menu.revision,kind:'product',availability:'available'});
+    const config=await post(a,'/api/v1/catalogs/payments',{id:null,revision:0,value:{method:'cash',name:'Dinheiro',active:true,position:1,channels:['dineIn','takeaway']}});const methodId=config.entries.find(m=>m.method==='cash').id;
+    await post(a,'/api/v1/cash/open',{revision:0});
+    const pending=await post(b,auth+'/devices/request',{username:owner.username,password:owner.password});await post(a,auth+'/devices/approve',{id:pending.id,confirm:true,name:'Tablet QA',purpose:'PDV',expiresAt:null});await login(b,attendant);
+    async function draft(request,mode){let w=await post(request,pdv,{correlationId:randomUUID()},201);const path=pdv+'/'+w.id+'/commands';w=(await post(request,path,operation(w,'createDraft',{mode}))).workspace;const draftId=w.drafts[0].id;w=(await post(request,path,operation(w,'add',{draftId,productId:p.id,qty:2,extras:[],removal:'',note:'QA'}))).workspace;return {workspaceId:w.id,draftId,expectedRevision:w.revision,operationId:randomUUID(),customerName:''};}
+    const first=await draft(a,'dineIn'),second=await draft(b,'takeaway');
+    const {order}=await post(a,orders+'/confirm',first,201);
+    // EN: No client connected yet; durable jobs materialize nevertheless. PT: Sem agente conectado; tarefas persistidas mesmo assim.
+    await waitFor(async()=>{const rows=await lab.printing.inspectPrintJobs();return rows.length===2&&rows.every(r=>r.state==='pending');});
+    async function connect(connection){const c=createAgentStatusClient(connection.origin,{allowIntegrated:true});await c.activate(connection.activation);return c;}
+    const transport={probe:async()=>true,send:async({id,bytes})=>{assert.ok(Buffer.isBuffer(bytes));assert.ok(!sent.includes(id));sent.push(id);return {state:'accepted',jobId:sent.length};}};
+    const old=await connect(channel.connection);agent=createAgentDispatch({client:old,transport,integrated:true});run=agent.run({intervalMs:250});void run.catch(()=>{});
+    const accepted=async n=>{const rows=await lab.printing.inspectPrintJobs();return rows.length===n&&rows.every(r=>r.state==='accepted');};
+    await waitFor(()=>accepted(2));
+    await post(b,orders+'/confirm',second,201);await post(a,orders+'/confirm',first,201);await waitFor(()=>accepted(4));
+    // EN: Agent offline, financial changes and payment through real HTTP. PT: Agente offline, alterações e pagamento via HTTP real.
+    agent.stop();await run;run=null;
+    const fp=orders+'/'+order.id+'/financial',cmd=(expectedRevision,action,input)=>({operationId:randomUUID(),expectedRevision,action,input});
+    await post(a,fp,cmd(0,'receive',{methodId,terminalId:null,amountCents:1000,tenderCents:1000,confirmed:true}));
+    const edit=cmd(1,'edit',{commands:[{action:'increase',input:{lineId:order.lines[0].id,qty:1}}],note:'QA',reason:'QA edição'});
+    const preview=await post(a,fp+'/preview',edit);await post(a,fp,{...edit,input:{...edit.input,expectedMenuRevision:preview.menuRevision}});
+    await post(a,fp,cmd(2,'cancel',{reason:'QA cancelamento'}));
+    await logout(a);await logout(b);
+    await waitFor(async()=>{const rows=await lab.printing.inspectPrintJobs();return rows.length===6&&rows.filter(r=>r.state==='pending').length===2;});
+    const rotated=await channel.rotate();await assert.rejects(old.status());const fresh=await connect(rotated);
+    agent=createAgentDispatch({client:fresh,transport,integrated:true});run=agent.run({intervalMs:250});void run.catch(()=>{});
+    await waitFor(()=>accepted(6));agent.stop();await run;run=null;
+    const jobs=await lab.printing.inspectPrintJobs();assert.equal(sent.length,6);assert.equal(new Set(sent).size,6);
+    assert.deepEqual(jobs.map(j=>j.event+':'+j.via).sort(),['cancel:kitchen','change:kitchen','original:customer','original:customer','original:kitchen','original:kitchen']);
+    assert.ok((await lab.cashQa.inspectOrders()).every(o=>o.printOutbox.length===0));assert.equal((await other.printing.inspectPrintJobs()).length,0);
+    assert.equal((await fresh.status()).counts.accepted,6);await channel.close();await assert.rejects(fresh.status());
+  }finally{agent?.stop();await run?.catch(()=>{});try{await channel?.close();}finally{try{await other?.close();}finally{await lab?.close();}}}
+});

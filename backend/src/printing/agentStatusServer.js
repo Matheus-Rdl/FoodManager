@@ -7,16 +7,17 @@
  * @created 2026-12-28
  * @lastModified 2026-12-28
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.2
+ * @version 0.1.3
  * @status Development
  * @scope Synthetic loopback; explicit physical laboratory only
  * @erpCore Adaptable
+ * @history 2026-12-28 | 0.1.3 | Matheus Rodrigues | FEAT | Integrated simulated agent / Agente simulado integrado
  * @history 2026-12-28 | 0.1.2 | Matheus Rodrigues | FEAT | Authenticated physical mode / Modo físico autenticado
  * @history 2026-12-28 | 0.1.1 | Matheus Rodrigues | FEAT | Opt-in simulated dispatch / Despacho simulado explícito
  * @history 2026-12-28 | 0.1.0 | Matheus Rodrigues | FEAT | Read-only agent channel / Canal de agente somente leitura
  */
 import {createServer} from 'node:http';
-import {physicalMode,simulatedMode,physicalProof,validPhysicalKey} from './agentDispatch.js';
+import {physicalMode,simulatedMode,integratedMode,physicalProof,validPhysicalKey} from './agentDispatch.js';
 import {createStationIdentity} from './stationService.js';
 const states=['pending','reserved','sending','accepted','failed','uncertain','cancelled'];
 const host='127.0.0.1';
@@ -31,8 +32,8 @@ async function body(req){
 }
 // EN: Separate opt-in loopback listener; never mount in the normal app. Dispatch only by explicit factory.
 // PT: Listener loopback separado e explícito; nunca montar no app normal. Despacho somente por fábrica explícita.
-export async function startAgentStatusServer({scope,inspect,now=Date.now,lifetime=15*60*1000,dispatchFactory,physicalKey}={}){
-  const physical=physicalKey!==undefined;if(typeof inspect!=='function'||physical&&(!validPhysicalKey(physicalKey)||typeof dispatchFactory!=='function'))throw refusal();
+export async function startAgentStatusServer({scope,inspect,now=Date.now,lifetime=15*60*1000,dispatchFactory,physicalKey,integrated=false}={}){
+  const physical=physicalKey!==undefined;if(typeof integrated!=='boolean'||integrated&&(physical||typeof dispatchFactory!=='function')||typeof inspect!=='function'||physical&&(!validPhysicalKey(physicalKey)||typeof dispatchFactory!=='function'))throw refusal();
   const identity=createStationIdentity({scope,now,lifetime});
   const expires=now()+lifetime;
   const context={company:identity.scope.company,unit:identity.scope.unit,station:identity.station};
@@ -78,7 +79,7 @@ export async function startAgentStatusServer({scope,inspect,now=Date.now,lifetim
         if(!Array.isArray(rows)||rows.length>1000)throw refusal();
         const counts=Object.fromEntries(states.map(s=>[s,0]));
         for(const row of rows){if(!states.includes(row?.state))throw refusal();counts[row.state]++;}
-        return reply(200,sign('status',{mode:dispatch?(physical?physicalMode:simulatedMode):'synthetic-read-only',...context,counts,dispatchEnabled:!!dispatch}));
+        return reply(200,sign('status',{mode:dispatch?(physical?physicalMode:integrated?integratedMode:simulatedMode):'synthetic-read-only',...context,counts,dispatchEnabled:!!dispatch}));
       }finally{active=false;done();}
     }catch{return reply(503,{error:'unavailable'});}
   });
