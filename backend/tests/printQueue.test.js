@@ -7,10 +7,11 @@
  * @created 2026-12-28
  * @lastModified 2026-12-28
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.1
+ * @version 0.1.2
  * @status Development
  * @scope Test — in-memory Mongo contract double
  * @erpCore Adaptable
+ * @history 2026-12-28 | 0.1.2 | Matheus Rodrigues | TEST | Native dispatch / Despacho nativo
  * @history 2026-12-28 | 0.1.1 | Matheus Rodrigues | TEST | Serial reconciliation gate / Conciliação serial bloqueada
  * @history 2026-12-28 | 0.1.0 | Matheus Rodrigues | TEST | Queue and failure scenarios / Cenários de fila e falha
  */
@@ -20,6 +21,9 @@ import {randomUUID} from 'node:crypto';
 import {capturePrintEvent,makePrintJobs} from '../src/printing/queueModel.js';
 import {printQueueStore,queueCollection} from '../src/printing/queueRepository.js';
 import {createPrintQueue} from '../src/printing/queueService.js';
+import {createNativeDispatcher} from '../src/printing/nativeDispatcher.js';
+import {renderQueueOriginal} from '../src/printing/queueReceipt.js';
+import {renderReceipt} from '../src/printing/escpos.js';
 import {createQueueProcessor} from '../src/printing/queueProcessor.js';
 const clone=v=>structuredClone(v),status=n=>({status:n});
 const scope={company:'alpha',unit:'lab_'+'a'.repeat(24),labUnit:'lab_'+'a'.repeat(24)};
@@ -88,3 +92,20 @@ test('41.2 • stopping during interval aborts wait without a second cycle',asyn
   let ticks=0;const p=createQueueProcessor({scope,worker:'worker',intervalMs:60000,queue:{recover:async()=>0,reconcile:async()=>({events:0,jobs:0})}});let signal;const first=new Promise(r=>{signal=r;});
   const running=p.run({onCycle:()=>{ticks++;signal();}});await first;await new Promise(r=>setImmediate(r));p.stop();await running;assert.equal(ticks,1);
 });
+
+// EN: Real queue service + Mongo contract double; no physical output. PT: Servico de fila real + duble Mongo; sem papel.
+async function nativeFixture({probe=async()=>true,send=async()=>({state:'accepted',jobId:42}),authorize=async()=>true,render,storeOverride}={}){
+  const {f,q}=await ready();const calls=[];const station='native-test';
+  const d=createNativeDispatcher({scope,station,queue:q,store:{get:storeOverride??(async id=>structuredClone(f.docs[queueCollection].get(id)))},authorize,now:()=>1000,render:render??(j=>renderQueueOriginal(j,{businessName:'QA ficticio',displayDate:'28/12/2026'})),transport:{probe,send:async x=>{calls.push(x);return send(x);}}});return {f,q,d,calls};
+}
+test('41 native • two original copies serially; accepted is not paper confirmation',async()=>{const {d,calls}=await nativeFixture();const a=d.cycle(),b=d.cycle();assert.equal(a,b);assert.equal((await a).state,'accepted');const second=await d.cycle();assert.equal(second.via,'customer');assert.equal(second.state,'accepted');assert.deepEqual(await d.cycle(),{state:'idle'});assert.equal(calls.length,2);assert.notEqual(calls[0].id,calls[1].id);assert.ok(calls.every(x=>Buffer.isBuffer(x.bytes)));});
+test('41 native • unavailable printer does not reserve',async()=>{const {f,d,calls}=await nativeFixture({probe:async()=>false});assert.deepEqual(await d.cycle(),{state:'unavailable'});assert.equal(calls.length,0);assert.ok([...f.docs[queueCollection].values()].every(j=>j.state==='pending'&&j.attempts===0));});
+test('41 native • lost send response becomes uncertain and stops',async()=>{const {f,d,calls}=await nativeFixture({send:async()=>{throw Error('lost reply');}});assert.equal((await d.cycle()).state,'uncertain');assert.equal(d.stopped,true);await assert.rejects(d.cycle());assert.equal(calls.length,1);assert.equal([...f.docs[queueCollection].values()].filter(j=>j.state==='uncertain').length,1);});
+test('41 native • invalid acceptance never becomes accepted',async()=>{const {d,calls}=await nativeFixture({send:async()=>({state:'accepted',jobId:0})});assert.equal((await d.cycle()).state,'uncertain');assert.equal(calls.length,1);});
+test('41 native • lost settlement after commit stops without resend',async()=>{let fixture;fixture=await nativeFixture({send:async()=>{fixture.f.setFault('afterTransition');return {state:'accepted',jobId:42};}});await assert.rejects(fixture.d.cycle());assert.ok(fixture.d.stopped);assert.equal(fixture.calls.length,1);assert.equal([...fixture.f.docs[queueCollection].values()].filter(j=>j.state==='accepted').length,1);});
+test('41 native • revocation before dispatch sends nothing',async()=>{let checks=0;const {d,calls}=await nativeFixture({authorize:async()=>++checks<5});assert.equal((await d.cycle()).state,'uncertain');assert.equal(calls.length,0);assert.ok(d.stopped);});
+test('41 native • changed durable payload is blocked',async()=>{const {d,calls}=await nativeFixture({storeOverride:async()=>null});assert.equal((await d.cycle()).state,'uncertain');assert.equal(calls.length,0);});
+test('41 native • invalid render is blocked and does not replay',async()=>{const {d,calls}=await nativeFixture({render:()=>Buffer.from('invalid')});assert.equal((await d.cycle()).state,'uncertain');assert.equal(calls.length,0);await assert.rejects(d.cycle());});
+test('41 native • non-laboratory scope denied',()=>{assert.throws(()=>createNativeDispatcher({scope:{company:'alpha',unit:'real',labUnit:'real'}}));});
+
+test('41 native • receipt projection multiplies per-unit extras without mutating snapshot',async()=>{const {q}=await ready();const r=await q.reserve(scope,'pc');await q.start(scope,'pc',r.id,r.token);const c=await q.reserve(scope,'pc');const job=await q.start(scope,'pc',c.id,c.token),before=structuredClone(job);assert.equal(job.payload.snapshot.lines[0].extras[0].qty,1);const actual=renderQueueOriginal(job,{businessName:'QA ficticio',displayDate:'28/12/2026'});const expected=structuredClone(job.payload.snapshot);expected.lines[0].extras[0].qty=2;assert.deepEqual(actual,renderReceipt({...expected,businessName:'QA ficticio',number:1,displayDate:'28/12/2026'},{via:'customer'}));assert.deepEqual(job,before);assert.throws(()=>renderQueueOriginal({...job,event:'change'},{businessName:'QA ficticio',displayDate:'28/12/2026'}));});

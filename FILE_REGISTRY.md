@@ -7,18 +7,48 @@
 @created 2026-12-15
 @lastModified 2026-12-28
 @modifiedBy Matheus Rodrigues
-@version 1.3.54
+@version 1.3.55
 @status Development
 @scope Documentação do produto / Product documentation
 @erpCore Adaptable
+@history 2026-12-28 | 1.3.55 | Matheus Rodrigues | FEAT | Native transport candidate / Candidata transporte nativo
 @history 2026-12-28 | 1.3.54 | Matheus Rodrigues | FEAT | Dispatch-blocked reconciliation / Conciliação com envio bloqueado
 @history 2026-12-28 | 1.3.53 | Matheus Rodrigues | FIX | Protected lab PKI / PKI de laboratório protegida
 @history 2026-12-28 | 1.3.52 | Matheus Rodrigues | FEAT | Restricted QZ laboratory station / Estação QZ restrita de laboratório
 @history 2026-12-28 | 1.3.51 | Matheus Rodrigues | FEAT | Persistent print queue / Fila persistente de impressão
 @history 2026-12-28 | 1.3.50 | Matheus Rodrigues | FIX | Enlarged modality headers / Cabeçalhos de modalidade ampliados
 @history 2026-12-28 | 1.3.49 | Matheus Rodrigues | FIX | Modality headers / Cabeçalhos de modalidade
-@history 2026-12-28 | 1.3.48 | Matheus Rodrigues | FIX | Full printable width / Largura imprimível completa
 -->
+
+### Inventário do transporte nativo 41.2
+
+- `CHANGELOG.md` — modificado; versão 1.0.54
+- `FILE_REGISTRY.md` — modificado; versão 1.3.55
+- `ROADMAP.md` — modificado; versão 1.0.54
+- `backend/README.md` — modificado; versão 1.19.47
+- `backend/package.json` — modificado; versão 0.21.0 (scripts)
+- `backend/src/printing/nativeDispatcher.js` — novo; versão 0.1.0
+- `backend/src/printing/queueReceipt.js` — novo; versão 0.1.0
+- `backend/src/printing/windowsSpooler.js` — novo; versão 0.1.0
+- `backend/src/printing/windowsSpooler.ps1` — novo; versão 0.1.0
+- `backend/tests/printQueue.test.js` — modificado; versão 0.1.2
+- `backend/tests/windowsSpooler.test.js` — novo; versão 0.1.0
+
+Históricos excedentes preservados integralmente:
+- `CHANGELOG.md`: @history 2026-12-28 | 1.0.47 | Matheus Rodrigues | FIX | Full printable width / Largura imprimível completa
+- `FILE_REGISTRY.md`: @history 2026-12-28 | 1.3.48 | Matheus Rodrigues | FIX | Full printable width / Largura imprimível completa
+- `ROADMAP.md`: @history 2026-12-28 | 1.0.47 | Matheus Rodrigues | FIX | Full printable width / Largura imprimível completa
+- `backend/README.md`: @history 2026-12-28 | 1.19.40 | Matheus Rodrigues | FIX | Full printable width / Largura imprimível completa
+
+
+## 41.1/41.2 — Transporte nativo Windows, candidata isolada (28/12/2026)
+
+Decisão expressa de Matheus: alternativa B, priorizar spooler nativo Windows e preservar QZ como alternativa. Base local informada `ca90b710e82aa2ab17d59751921b733d0bc75194` (main, árvore limpa), 417 caminhos reconstruídos e verificados pelos manifestos. Preparação anterior 110/110 + HTTP/MongoDB 2/2, check aprovado, 8 arquivos commitados. Sem push comprovado. Software 0.21.0, 0.22.0 prevista. QZ 2.3.0+1 e restrição local já verificados; assinatura QZ continua sem prova de antirreplay e não será fallback automático. O transporte nativo não usa assinatura QZ; risco de duplicidade de spooler/driver e ações de terceiros locais permanece. Não confundir aceitação com papel físico.
+
+Nova candidata: `nativeDispatcher.js` 0.1.0, despacho de um trabalho por ciclo, somente escopo sintético, serviço e autorizador internos injetados, probe antes da reserva, estado sending persistente, verificação de escopo/lease/hash/autoridade antes da transmissão, sem repetição automática; falha ou resposta perdida interrompe a instância e liquida uncertain quando possível; se liquidação falhar, recuperação de lease existente. `windowsSpooler.js` e `windowsSpooler.ps1` 0.1.0: adaptador interno, desabilitado por padrão, Windows, destino fixo ELGIN i9 FULL 2(USB) / USB001, local não compartilhado, fila vazia, status Normal, mutex local de máquina, permissões de uso sem exigir administração, processo PowerShell sem shell ou bypass de política, bytes por stdin, ambiente de processo filho sem variáveis do banco, limite 256 KiB, prazo limitado, StartDocPrinter/WritePrinter/EndDocPrinter RAW, aceitação somente após retorno válido e contagem integral de bytes. Não há endpoint ou inicialização automática. Timeout/erro após início é incerto, não cancelar/repetir cegamente. Modelo de ameaça pressupõe conta Windows e arquivos locais confiáveis; sem promessa de segurança contra administrador ou processo local comprometido. O modo Probe abre/fecha handle e compila ponte, sem iniciar documento ou enviar bytes. A ponte não foi executada/compilada em Windows neste ambiente Linux; QA local necessário.
+
+`queueReceipt.js` 0.1.0: projeção original salão/viagem, normaliza acréscimos por unidade para total da linha, sem alterar pedido, outbox, valores ou templates 0.1.4. Teste inicial revelou divergência de quantidade (cliente 2 produtos com 1 acréscimo por unidade); corrigida antes da entrega. Observação geral com quebra de linha normalizada na projeção. Alteração/cancelamento ainda requerem projeção específica na 41.3; delivery permanece bloqueado no fluxo de confirmação até taxa/endereço. Nenhuma impressão de pedidos antigos, nenhuma integração automática no app nesta entrega. Sem alterações de infraestrutura, certificados, QZ ou dados reais. Banco de testes `foodmanager_test_alpha`; collections existentes `orders_v1` e `print_jobs_v1`; sem novas collections, índices ou migrações. Sem novas dependências npm. QA de engenharia Node 22.16.0: 126/126 (16 novos + 110 regressões), 0 falhas finais; check JS aprovado. MongoDB real não reexecutado nesta candidata, contrato anterior preservado; nova integração MongoDB/PDV e físico pendentes. Probe de Windows esperado FM41_READY. Não habilitar envio automático antes de validar ponte e prova controlada; preservar escopo autorizado. Fontes edição 2026-12-28.3: consolidar decisão, evidências e novos componentes no fechamento da etapa; roadmap avulso antigo 2026-12-27.1 não substituir edição mais recente do pacote.
+
 
 ### Inventário da preparação 41.2
 
