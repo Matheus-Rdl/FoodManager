@@ -5,20 +5,43 @@
 @description EN: Complete implementation and maintenance roadmap / PT: Roadmap permanente — FoodManager
 @author ERP Company (elaboração assistida; responsável pela aprovação: Cedeck Sylvain)
 @created 2026-12-15
-@lastModified 2026-12-27
+@lastModified 2026-12-28
 @modifiedBy Matheus Rodrigues
-@version 1.0.44
+@version 1.0.49
 @status Development
 @scope Documentação do produto / Product documentation
 @erpCore Adaptable
+@history 2026-12-28 | 1.0.49 | Matheus Rodrigues | FIX | Enlarged modality headers / Cabeçalhos de modalidade ampliados
+@history 2026-12-28 | 1.0.48 | Matheus Rodrigues | FIX | Modality headers / Cabeçalhos de modalidade
+@history 2026-12-28 | 1.0.47 | Matheus Rodrigues | FIX | Full printable width / Largura imprimível completa
+@history 2026-12-28 | 1.0.46 | Matheus Rodrigues | FIX | Physical layout candidate / Candidata de ajuste físico
+@history 2026-12-28 | 1.0.45 | Matheus Rodrigues | FEAT | Isolated ESC/POS templates / Templates ESC/POS isolados
 @history 2026-12-27 | 1.0.44 | Matheus Rodrigues | FIX | Operational orders correction / Correção operacional de Pedidos
 @history 2026-12-27 | 1.0.43 | Matheus Rodrigues | FIX | Integrated QA correction / Correção do QA integrado
-@history 2026-12-27 | 1.0.42 | Matheus Rodrigues | FEAT | Persistent payments integration candidate / Candidata de integração financeira persistente
-@history 2026-12-27 | 1.0.41 | Matheus Rodrigues | FEAT | Financial backend candidate / Candidata backend financeiro
-@history 2026-12-27 | 1.0.40 | Matheus Rodrigues | FEAT | Unified QA, modality defaults and item customization / QA unificado, modalidades padrão e personalização
-@history 2026-12-27 | 1.0.39 | Matheus Rodrigues | FIX | Order status and editor visual fidelity / Fidelidade visual de situações e edição
-@history 2026-12-27 | 1.0.38 | Matheus Rodrigues | FEAT | Edit confirmed orders within Orders / Editar pedidos confirmados na Central de Pedidos
 -->
+
+## 38 — Cabeçalhos ampliados e espaçamento (28/12/2026)
+
+Evidência fotográfica da revisão 0.1.3: três vias de produção com modalidades reconhecíveis, duas sacolas e faixa Delivery, ainda pequenas e com pouco espaçamento conforme avaliação do responsável. Revisão 0.1.4 aprovada para implementação: raster único por modalidade, 552 × 160 pontos, margem externa branca de 16 pontos em cima e embaixo, padding interno de 16 pontos mínimo em cima e embaixo, rótulos ampliados (alvo visual 2x; fonte rasterizada condensada), sacolas de 96 × 96 pontos preservando desenho anterior e texto VIAGEM ampliado 2x em ambos os eixos. Delivery: faixa preta de 552 × 128 pontos incluindo padding, texto branco, sem alterar densidade ou calor do equipamento. Preservar 46 colunas, conteúdo, preços, CP850 para o corpo, corte e eventos. QA de engenharia Node.js 22.16.0: 73/73 (22 de impressão e 51 regressões), zero falhas; validação física da candidata ainda pendente. Uso somente em laboratório; não implementa transporte automático, fiscal ou fila. Versão global 0.21.0, alvo 0.22.0 ainda não lançado. HEAD confirmado anteriormente 5a0df40.
+
+
+## 38 — Cabeçalhos de modalidade e largura final (28/12/2026)
+
+Responsável aprovou fisicamente as duas vias Salão com 46 colunas após ajuste manual; demais modelos não integralmente homologados. Viagem apresentou ícones pequenos/deslocados. Novo padrão aprovado: SALÃO em altura dupla; VIAGEM em raster monocromático único com duas sacolas laterais ampliadas e texto central alongado; DELIVERY em altura dupla e inversão com faixa de 46 células. Preservar 46 colunas, CP850, corte e conteúdo. Candidata escpos.js / printing.test.js 0.1.3; testes de largura e cabeçalho, validação física ainda pendente. Configuração de margens por interface adiada; emissão fiscal fora do escopo. Nenhuma dependência de fonte em execução, alteração de dados ou integração de transporte. HEAD anterior 5a0df40, software 0.21.0, alvo 0.22.0 não lançado.
+
+## 38 — Recalibração de largura (28/12/2026)
+
+Duas vias de Salão da candidata 0.1.1 impressas e fotografadas; funcionamento relatado, divisórias ainda curtas. Preferência pela fonte alongada mantida. Autorizada nova correção: 48 colunas em fonte A, espaçamento adicional explícito zero, largura nominal de 576 pontos (72 mm) conforme especificação i9 Full 2, sujeita à prova física. Mesma altura, negrito, corte, conteúdo e contratos. Valores alinhados à coluna 48. Preservar margens físicas não imprimíveis; verificar quebra de linha e alinhamento nas duas vias antes das outras dez. Sem alteração em transporte, dados, fiscal ou pagamentos. Versões escpos.js e printing.test.js 0.1.2; 407 caminhos, seis arquivos modificados, nenhum novo/excluído/renomeado. Software 0.21.0, alvo 0.22.0 não lançado. HEAD confirmado anteriormente 5a0df40; validação local, commit e homologação definitiva pendentes.
+
+
+## 38 — Ajuste físico de tipografia e largura (28/12/2026)
+
+Após duas impressões RAW de Salão, fonte alongada aprovada como preferência; divisórias curtas e negrito a reforçar. Candidata: 42 colunas (antes 32), altura preservada, comando ESC G de reforço adicional (efeito depende da impressora), alinhamento de preços na mesma largura. Margens físicas e ausência de quebra indevida a confirmar nas duas vias antes das outras dez. Nenhuma mudança financeira, fiscal ou de transporte. Versões escpos.js e printing.test.js 0.1.1. QA físico pendente; sem commit.
+
+## 38 — Candidata de templates ESC/POS (28/12/2026)
+
+Base recebida por ZIP Git com comentário `5a0df4006cce4e1793c4660241ffad991f13b388`, 403 arquivos, CRC íntegro. Aceite visual informado em 28/12; candidata de renderização ESC/POS **isolada e não fiscal**, sem transporte, autorização comercial, banco, fila, QZ, certificado, emissão fiscal ou integração com pedidos. Seis vias originais e seis variantes de alteração/cancelamento/reimpressão de laboratório; gatilhos, permissão e conteúdo de eventos definitivos ainda sujeitos a validação. CP850, fonte A, 32 colunas conservadoras, altura dupla nos itens de produção, negrito, alimentação antes/depois e corte parcial conforme PoC; ícone de sacola raster novo separado do rótulo e faixa invertida Delivery. Dados fictícios, marca obrigatória de teste. O layout de texto ESC/POS não é pixel a pixel igual ao HTML. A largura, alimentação, corte, contraste e ícones exigem prova física. Acréscimos no contrato normalizado são quantidades totais da linha; no domínio PDV são por unidade, portanto futuro adaptador deve multiplicar pela quantidade de itens e validar snapshots e centavos. O exemplo HTML de 1 acréscimo em 2 produtos não pode ser convertido diretamente de um lote homogêneo do PDV; preservar a separação real de lotes. Alterações exigem deltas fornecidos, não inferidos; não repetem produção completa. Reimpressão marcada e motivo obrigatório. Não substituir os BIN/PRN históricos. Versão global continua 0.21.0; 0.22.0 não lançada. Pendências: homologação física, integração/autorização e regras de eventos 39–42, consulta fiscal ao contador/proprietário e todos os gates comerciais.
+
 
 ## 37.5 — Correções operacionais após homologação (27/12/2026)
 
