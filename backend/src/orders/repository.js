@@ -7,10 +7,11 @@
  * @created 2026-12-27
  * @lastModified 2026-12-27
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.0
+ * @version 0.1.1
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-27 | 0.1.1 | Matheus Rodrigues | FEAT | Financial backend and targeted QA / Backend financeiro e QA direcionado
  * @history 2026-12-27 | 0.1.0 | Matheus Rodrigues | FEAT | Atomic orders and daily numbering / Pedidos atômicos e numeração diária
  */
 import {HttpProblem} from '../core/http/problem.js';
@@ -55,6 +56,20 @@ export function orderStore(connections,ctx){
     if(result.matchedCount!==1)throw new HttpProblem(409);
     return {...row,state:patch.state,updatedAt:patch.at,revision:row.revision+1,history:[...row.history,patch.history],receipts:[...row.receipts,patch.receipt]};
   }
+  async function changeFinancial(row,next,patch,verify){
+    const coll=await collection();
+    const fields=Object.fromEntries(['state','lines','note','totalCents','receivedCents','payment','discountCents','ledger','printIntent'].map(k=>[k,next[k]??(k==='discountCents'?0:'')]));
+    fields.updatedAt=patch.at;
+    const candidate={...row,...fields,revision:row.revision+1,history:[...row.history,patch.history],receipts:[...row.receipts,patch.receipt],auditPending:[...(row.auditPending??[]),patch.audit]};
+    // EN: Bound document size; preserve journal instead of truncating. PT: Limitar tamanho, sem truncar histórico.
+    check(Buffer.byteLength(JSON.stringify(candidate))<=4*1024*1024,409);
+    await verify();let result;
+    try{result=await coll.updateOne({...s,_id:row._id,revision:row.revision,state:row.state,payment:row.payment},{$set:fields,$inc:{revision:1},$push:{history:patch.history,receipts:patch.receipt,auditPending:patch.audit}},{writeConcern});}
+    catch{throw new HttpProblem(503);}
+    if(result.matchedCount!==1)throw new HttpProblem(409);
+    return candidate;
+  }
   async function list(shift,after,limit){return (await collection()).find({...s,shift,number:{$gt:after}},{readConcern}).sort({number:1}).limit(limit).toArray();}
-  return {get,byOperation,insert,change,list};
+  const financialRows=async shift=>(await collection()).find({...s,shift},{readConcern,projection:{_id:0,id:1,state:1,'lines.lineCents':1,discountCents:1,receivedCents:1,ledger:1}}).limit(1001).toArray();
+  return {get,byOperation,insert,change,changeFinancial,list,financialRows};
 }

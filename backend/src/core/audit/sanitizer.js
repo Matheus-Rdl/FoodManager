@@ -8,10 +8,11 @@
  * @created 2026-12-17
  * @lastModified 2026-12-27
  * @modifiedBy Matheus Rodrigues
- * @version 0.24.1
+ * @version 0.24.2
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-27 | 0.24.2 | Matheus Rodrigues | FEAT | Financial backend and targeted QA / Backend financeiro e QA direcionado
  * @history 2026-12-27 | 0.24.1 | Matheus Rodrigues | FEAT | Sanitized order events / Eventos de pedidos sanitizados
  * @history 2026-12-23 | 0.24.0 | Matheus Rodrigues | FEAT | Sanitized shift restoration marker / Marcador sanitizado de restauração por expediente
  * @history 2026-12-23 | 0.23.0 | Matheus Rodrigues | FEAT | Sanitized cash events / Eventos sanitizados do Caixa
@@ -38,7 +39,7 @@ const events = new Set([...technical, ...refused, 'login.accepted', 'logout', 'p
   'revoke.membership', 'revoke.all', 'device.request', 'device.approve', 'device.resume',
   'device.suspend', 'device.revoke', 'device.expire', 'settings.saved',
   'person.historyRead', 'person.historyExport', 'person.linked', 'person.lifecycleChanged', 'person.created', 'person.edited', 'person.field', 'person.read', 'catalog.created', 'catalog.edited', 'catalog.disabled', 'catalog.enabled',
-  'cash.opened', 'cash.requested', 'menu.shiftRestored', 'order.confirmed', 'order.stateChanged',
+  'cash.opened', 'cash.requested', 'menu.shiftRestored', 'order.confirmed', 'order.stateChanged', 'order.financialChanged',
   'product.availabilityChanged', 'product.extra.availabilityChanged',
   'product.priceChanged', 'product.extra.priceChanged', 'product.extra.created', 'product.extra.edited', 'product.extra.disabled', 'product.extra.enabled',
   'product.created', 'product.edited', 'product.disabled', 'product.enabled',

@@ -7,10 +7,11 @@
  * @created 2026-12-27
  * @lastModified 2026-12-27
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.0
+ * @version 0.1.1
  * @status Development
  * @scope Test
  * @erpCore Specific
+ * @history 2026-12-27 | 0.1.1 | Matheus Rodrigues | FEAT | Financial backend and targeted QA / Backend financeiro e QA direcionado
  * @history 2026-12-27 | 0.1.0 | Matheus Rodrigues | TEST | Orders across sessions and restart / Pedidos entre sessões e reinício
  */
 import test from 'node:test';
@@ -94,4 +95,43 @@ test('36.2 • HTTP/MongoDB: scoped concurrent orders, durable receipt, state an
   await lab.cashQa.recoverAudit();const persisted=await lab.cashQa.inspectOrders();assert.equal(persisted.length,2);assert.ok(persisted.every(o=>o.printIntent.length===2&&o.printIntent.every(p=>p.state==='pendingIntegration')&&(o.auditPending??[]).length===0));assert.equal(persisted.find(o=>o.id===x.order.id).history.length,3);
   await post(a,auth+'/devices/revoke',{id:pending.id,reason:'QA',confirm:true});await b(orders+'/current/0',{status:401});
   await a('/api/v1/pdv/payments',{status:404});await logout(a);await a(orders+'/current/0',{status:401});
+});
+
+test('37.4 • HTTP/MongoDB: receipts, correction, concurrency, edit, cancellation and refund',{timeout:300000},async t=>{
+  const lab=await startLab(null,{cashQa:true});t.after(()=>lab.close());
+  const a=client(lab.origin),b=client(lab.origin),owner=lab.accounts[0],reception=lab.accounts[8];
+  await post(a,auth+'/devices/activate',{username:owner.username,password:owner.password,code:lab.code});await login(a,owner);
+  const categories=await post(a,'/api/v1/catalogs',{id:null,type:'product_category',revision:0,value:{name:'Categoria QA',description:'',active:true,color:'#013e34',position:1,parentId:'',expenseId:''}});
+  const category=categories.entries.find(x=>x.type==='product_category');
+  const p=(await post(a,products,{revision:categories.revision,value:{name:'Pastel QA',description:'',kind:'prepared',categoryId:category.id,subcategoryId:null,fillingId:null,beverage:null,priceCents:1400}},201)).rows[0];
+  const menu=await a(menuPath);await post(a,menuPath+'/'+p.id+'/availability',{revision:menu.revision,kind:'product',availability:'available'});
+  const methods={};let rev=0;
+  for(const method of ['cash','pix','credit','debit']){const list=await post(a,'/api/v1/catalogs/payments',{id:null,revision:rev++,value:{method,name:method,active:true,position:rev,channels:['dineIn','takeaway']}});methods[method]=list.entries.find(m=>m.method===method).id;}
+  const terminal=(await post(a,'/api/v1/catalogs/terminals',{id:null,revision:0,value:{name:'Terminal QA',active:true,code:'MQ-QA',operator:'QA',model:'',serial:'',notes:'',accepted:['credit','debit'],uses:['counter']}})).entries[0].id;
+  await post(a,'/api/v1/cash/open',{revision:0});
+  const pending=await post(b,auth+'/devices/request',{username:owner.username,password:owner.password});await post(a,auth+'/devices/approve',{id:pending.id,confirm:true,name:'Recepção QA',purpose:'PDV',expiresAt:null});await login(b,reception);
+  let w=await post(a,pdv,{correlationId:randomUUID()},201);const path=pdv+'/'+w.id+'/commands';w=(await post(a,path,operation(w,'createDraft',{mode:'dineIn'}))).workspace;const draftId=w.drafts[0].id;
+  w=(await post(a,path,operation(w,'add',{draftId,productId:p.id,qty:2,extras:[],removal:'',note:''}))).workspace;
+  const {order}=await post(a,orders+'/confirm',{workspaceId:w.id,draftId,expectedRevision:w.revision,operationId:randomUUID(),customerName:''},201);
+  const fp=orders+'/'+order.id+'/financial',opts=await b(orders+'/'+order.id+'/payment-options');assert.equal(opts.methods.length,4);assert.equal(opts.terminals[0].id,terminal);
+  const cmd=(expectedRevision,action,input)=>({operationId:randomUUID(),expectedRevision,action,input});
+  const first=cmd(0,'receive',{methodId:methods.cash,terminalId:null,amountCents:1000,tenderCents:1500,confirmed:true});
+  let x=await post(b,fp,first);assert.equal(x.order.balanceCents,1800);assert.equal(x.order.receipts[0].changeCents,500);
+  const correct=cmd(1,'correct',{receiptId:first.operationId,methodId:methods.pix,terminalId:null,tenderCents:null,confirmed:true,reason:'Classificação QA'});
+  x=await post(b,fp,correct);assert.equal(x.order.receipts[0].method,'pix');assert.equal(x.order.ledger[0].method,'cash');
+  const second=cmd(2,'receive',{methodId:methods.credit,terminalId:terminal,amountCents:1800,tenderCents:null,confirmed:true});
+  // EN: Two distinct actors compete for one revision. PT: Dois operadores disputam a mesma revisão.
+  const third={...second,operationId:randomUUID()};const raw=(request,body)=>request(fp,{method:'POST',body,status:200}).then(v=>({ok:true,v}),e=>({ok:false,e}));
+  const race=await Promise.all([raw(a,second),raw(b,third)]);assert.equal(race.filter(v=>v.ok).length,1);assert.equal(race.find(v=>!v.ok).e.actual,409);
+  const winner=race[0].ok?second:third,operator=race[0].ok?a:b;
+  await lab.cashQa.restartHttp();x=await post(operator,fp,winner);assert.equal(x.order.receivedCents,2800);assert.equal(x.order.ledger.length,3);assert.equal(x.order.payment,'paid');
+  await post(b,fp,cmd(3,'discount',{kind:'cents',value:100,reason:'QA'}),403);
+  const edited=await post(a,fp,cmd(3,'edit',{commands:[{action:'increase',input:{lineId:order.lines[0].id,qty:1}}],note:'QA',reason:'QA edição'}));assert.equal(edited.order.balanceCents,1400);assert.equal(edited.order.receivedCents,2800);
+  const cancelled=await post(a,fp,cmd(4,'cancel',{reason:'QA cancelamento'}));assert.equal(cancelled.order.active,true);assert.equal(cancelled.order.balanceCents,-2800);
+  await post(b,fp,cmd(5,'refund',{receiptId:first.operationId,amountCents:1000,confirmed:true,reason:'QA'}),403);
+  await post(a,fp,cmd(5,'refund',{receiptId:first.operationId,amountCents:1000,confirmed:true,reason:'QA'}));
+  x=await post(a,fp,cmd(6,'refund',{receiptId:winner.operationId,amountCents:1800,confirmed:true,reason:'QA'}));assert.equal(x.order.active,false);assert.equal(x.order.receivedCents,0);
+  const summary=await a('/api/v1/cash/receipts/current');assert.equal(summary.orders,1);assert.equal(summary.netCents,0);assert.equal(summary.refundPendingCents,0);assert.equal(summary.methods.find(m=>m.method==='pix').refundedCents,1000);
+  await b('/api/v1/cash/receipts/current',{status:403});
+  await lab.cashQa.recoverAudit();const persisted=await lab.cashQa.inspectOrders();assert.equal(persisted.length,1);assert.equal(persisted[0].revision,7);assert.equal(persisted[0].auditPending.length,0);assert.equal(persisted[0].printIntent.length,4);
 });

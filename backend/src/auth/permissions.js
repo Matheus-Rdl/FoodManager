@@ -8,10 +8,11 @@
  * @created 2026-12-17
  * @lastModified 2026-12-27
  * @modifiedBy Matheus Rodrigues
- * @version 0.23.1
+ * @version 0.23.2
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-27 | 0.23.2 | Matheus Rodrigues | FEAT | Financial backend and targeted QA / Backend financeiro e QA direcionado
  * @history 2026-12-27 | 0.23.1 | Matheus Rodrigues | FEAT | Independent operational order rights / Direitos operacionais independentes de pedidos
  * @history 2026-12-23 | 0.23.0 | Matheus Rodrigues | FEAT | Independent job rights 77 78 81 / Direitos independentes 77 78 81 por função
  * @history 2026-12-22 | 0.22.0 | Matheus Rodrigues | FEAT | Operational menu and availability / Cardápio operacional e disponibilidade
@@ -55,6 +56,21 @@ const catalog = new Map([
   ['order.current', { id: 48, roles: counter, delegate: true, jobOnly: true }],
   // EN: Individual order values are separate from aggregate cash rights. PT: Valores individuais do pedido não são totais do Caixa.
   ['order.financial', { roles: reception, delegate: true, jobOnly: true }],
+  ['payment.view', { roles: reception, delegate: true, jobOnly: true }],
+  ['payment.receive', { id: 51, roles: reception, delegate: true, jobOnly: true }],
+  ['payment.mixed', { id: 52, roles: reception, delegate: true, jobOnly: true }],
+  ['payment.pix', { id: 53, roles: reception, delegate: true, jobOnly: true }],
+  ['payment.correct', { id: 54, roles: reception, delegate: true, jobOnly: true }],
+  ['payment.refund', { id: 55, roles: management }],
+  ['order.edit', { id: 45, roles: reception, delegate: true, jobOnly: true }],
+  ['order.editExceptional', { roles: management }],
+  ['order.discount', { id: 64, roles: management }],
+  ['order.discountFixed', { id: 65, roles: management }],
+  ['order.courtesy', { id: 66, roles: management }],
+  ['order.cancelAwaiting', { id: 60, roles: reception, delegate: true, jobOnly: true }],
+  ['order.cancelPreparing', { id: 61, roles: leadership, delegate: true, jobOnly: true }],
+  ['order.cancelReady', { id: 62, roles: management }],
+  ['order.cancelPaid', { id: 63, roles: management }],
   ['order.ready', { id: 72, roles: reception, delegate: true, jobOnly: true }],
   ['order.complete', { id: 73, roles: reception, delegate: true, jobOnly: true }],
   ['product.create', { id: 127, roles: management }],

@@ -7,10 +7,11 @@
  * @created 2026-12-27
  * @lastModified 2026-12-27
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.1
+ * @version 0.1.2
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-27 | 0.1.2 | Matheus Rodrigues | FEAT | Financial backend and targeted QA / Backend financeiro e QA direcionado
  * @history 2026-12-27 | 0.1.1 | Matheus Rodrigues | FEAT | Preserve general note with compatible confirmation hash / Preservar observação geral com hash compatível
  * @history 2026-12-27 | 0.1.0 | Matheus Rodrigues | FEAT | Persistent order invariants / Invariantes de pedidos persistentes
  */
@@ -54,5 +55,5 @@ export function view(row,ctx){
   const operational=ctx.allow('order.current')===true&&ctx.allow(({dineIn:'order.dineIn',takeaway:'order.takeaway',delivery:'order.delivery'})[row.mode])===true;
   const time=action=>row.history.find(h=>h.action===action)?.at??null;
   const lines=row.lines.map(({id,productId,code,name,productKind,qty,extras,removal,note,baseCents,unitCents,lineCents})=>({id,productId,code,name,productKind,qty,extras:extras.map(({id,name,qty,priceCents})=>({id,name,qty,...(financial?{priceCents}:{})})),removal,note,...(financial?{baseCents,unitCents,lineCents}:{})}));
-  return {id:row.id,number:row.number,date:row.date,shift:row.shift,mode:row.mode,customerName:row.customerName,note:row.note??'',createdAt:row.createdAt,updatedAt:row.updatedAt,startedAt:time('start'),readyAt:time('ready'),completedAt:time('complete'),state:row.state,revision:row.revision,payment:row.payment,active:row.state!=='completed'||row.payment!=='paid',lines,...(financial?{totalCents:row.totalCents,receivedCents:row.receivedCents}:{}),rights:{start:operational&&ctx.allow('order.ready')&&row.state==='awaiting',ready:operational&&ctx.allow('order.ready')&&['awaiting','preparing'].includes(row.state),complete:operational&&ctx.allow('order.complete')&&row.state==='ready'&&row.mode!=='delivery'}};
+  return {id:row.id,number:row.number,date:row.date,shift:row.shift,mode:row.mode,customerName:row.customerName,note:row.note??'',createdAt:row.createdAt,updatedAt:row.updatedAt,startedAt:time('start'),readyAt:time('ready'),completedAt:time('complete'),state:row.state,revision:row.revision,payment:row.payment,active:!['completed','cancelled'].includes(row.state)||row.payment!=='paid',lines,...(financial?{totalCents:row.totalCents,receivedCents:row.receivedCents}:{}),rights:{start:operational&&ctx.allow('order.ready')&&row.state==='awaiting',ready:operational&&ctx.allow('order.ready')&&['awaiting','preparing'].includes(row.state),complete:operational&&ctx.allow('order.complete')&&row.state==='ready'&&row.mode!=='delivery'}};
 }

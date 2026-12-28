@@ -7,10 +7,11 @@
 @created 2026-12-15
 @lastModified 2026-12-27
 @modifiedBy Matheus Rodrigues
-@version 1.19.33
+@version 1.19.34
 @status Development
 @scope MVP
 @erpCore Adaptable
+@history 2026-12-27 | 1.19.34 | Matheus Rodrigues | FEAT | Financial backend candidate / Candidata backend financeiro
 @history 2026-12-27 | 1.19.33 | Matheus Rodrigues | DOCS | Integrated orders candidate / Candidata integrada de Pedidos
 @history 2026-12-27 | 1.19.32 | Matheus Rodrigues | DOCS | Orders backend candidate / Candidata backend de Pedidos
 @history 2026-12-24 | 1.19.31 | Matheus Rodrigues | DOCS | Stable cart feedback R73 / Retorno estável do carrinho R73
@@ -19,6 +20,35 @@
 @history 2026-12-24 | 1.19.28 | Matheus Rodrigues | DOCS | Authoritative volatile cart R69 / Carrinho temporário autoritativo R69
 @history 2026-12-24 | 1.19.27 | Matheus Rodrigues | DOCS | Focused QA and integrated locator correction / QA direcionado e correção do seletor integrado
 -->
+
+## 37.4 — Backend financeiro
+
+**27/12/2026 — 37.4 — candidata de backend financeiro, FoodManager 0.21.0.** Autorização expressa de Matheus Rodrigues. Base relatada: `a0e7aad0543db5ebf5a04e878a445c0b35ea0a86`, árvore limpa, referências remotas locais alinhadas (sem consulta remota). Reconstrução dos 395 caminhos por pacotes e hashes; reconstituição das duas correções locais de seletores Playwright. Preflight local obrigatório. A 37.3 foi aplicada, aprovada visualmente e commitada pelo responsável: 19 testes de modelo + 1 React/Playwright, build 609 ms; erros de localização de Maquininha e Produto corrigidos antes do aceite.
+
+- Operações financeiras atômicas no documento `orders_v1`, com CAS da revisão, histórico e recibo idempotente no mesmo write; auditoria persistente recuperável. Valores em centavos calculados no servidor. Correção acrescenta evento sem substituir recebimento original. Devolução apenas registra operação externa já realizada e confirmada; não faz Pix nem estorno em adquirente. Modalidades e maquininhas vêm dos catálogos reais da unidade, sem defaults fictícios.
+- Recepção: regra 54 substituída parcialmente conforme aprovação de 27/12/2026; corrigir classificação com caixa aberto, motivo, mesmo valor, registro anterior preservado. Direitos Pix e misto independentes. Proprietário e gestor mantêm direitos exclusivos de estorno, cortesia, descontos sem teto adicional e cancelamentos de pedidos pagos/prontos; gerente sem limite de desconto configurado continua bloqueado. Sem concessão implícita de direitos críticos.
+- Edição usa comandos do carrinho em cópia isolada dos lotes do pedido; não altera rascunhos, conserva preços históricos e recebe novos preços do catálogo. Acréscimos e personalização de parte das unidades suportados no domínio; interface de divisão de unidades fica pendente. Motivo, estados financeiros e histórico preservados. Intenções de alteração/cancelamento não imprimem fisicamente. Cancelado com devolução pendente continua ativo; cancelado regularizado tem saldo zero e deve ser exibido como regularizado na futura integração, não como venda paga.
+- Caixa: prévia de recebimentos por meio/equipamento, líquida de devoluções, com um pedido contado uma vez. Limite preventivo de 1.000 pedidos por consulta desta prévia; falhar sem total parcial acima do limite. Não é snapshot de fechamento, nem liquidação bancária. Fechamento concorrente com confirmação/recebimento, ajustes pós-fechamento e conciliação são requisitos futuros obrigatórios. Nenhuma integração financeira real nem operação comercial foi habilitada.
+- QA de engenharia: Node 22.16.0 (projeto suporta 24/26), `npm run test:payments` 95/95, sendo 14 cenários novos e 81 regressões, com dublê de contrato Mongo nos testes de Pedidos. `npm run test:payments:mongodb` preparado para duas suítes/cenários HTTP, mas execução local interrompida antes dos casos por ausência de `mongodb`. Validação no Windows obrigatória antes de commit. Sem build React novo: frontend intacto. Sem alteração de versão ou dependências. Não implica homologação em produção.
+- Próximos passos: aplicar, executar QA, confirmar commit 37.4; autorizar 37.5 para adaptar React, sincronização, rótulos financeiros, configuração de métodos e terminais, comunicação, recuperação de confirmação e integração Caixa. Registrar evidências da 36.3 ainda pendentes e validar tablet HTTPS. Meta: 100% do escopo principal, melhorias complementares podem ser adiadas; demonstração 04/01/2027 não equivale a produção.
+
+### Contrato HTTP 37.4 (laboratório autenticado)
+
+- `GET /api/v1/orders/:orderId/financial`: projeção financeira individual (saldo, recebimentos efetivos, ledger imutável, histórico e direitos). Escopo do servidor; caixa aberto; `order.current`, `order.financial`, `payment.view` e modalidade autorizada.
+- `GET /api/v1/orders/:orderId/payment-options`: meios ativos da modalidade e maquininhas compatíveis; IDs reais do catálogo. Sem dados bancários ou credenciais.
+- `POST /api/v1/orders/:orderId/financial`: `{operationId, expectedRevision, action, input}`; UUID e revisão inteira, objeto de entrada estrito. Mesma chave e corpo para recuperar resposta perdida; resposta `{order, appliedRevision}`. Em 409, consultar estado e conferir antes de nova operação; em 503 após envio, verificar resultado e repetir apenas a mesma operação, nunca criar um novo identificador para o mesmo recebimento.
+
+| action | input (campos exatos) |
+|---|---|
+| receive | methodId, terminalId (null sem cartão), amountCents, tenderCents (null exceto dinheiro), confirmed (true após conferência/autorização externa) |
+| correct | receiptId, methodId, terminalId, tenderCents, confirmed, reason |
+| refund | receiptId, amountCents, confirmed, reason |
+| discount | kind (`cents` ou `basisPoints`), value (inteiro, 10000 = 100%), reason |
+| cancel | reason |
+| edit | commands (até 100), note, reason |
+
+Em `edit`, cada comando contém `action` e `input`; reutiliza `add` (productId, qty, extras, removal, note), `increase`/`decrease` (lineId, qty), `remove` (lineId), `personalize` (lineId, qty, extras, removal, note). Extras são `{id, qty}`. Não enviar preço, subtotal, unidade, ator ou rascunho. Identificadores de novas linhas são gerados pelo servidor; consultar retorno para nova edição. `GET /api/v1/cash/receipts/current`: prévia do expediente, exige `cash.read` e `sales.total`, retorna totais por forma/equipamento e saldos. Restrito à unidade sintética e banco `foodmanager_test_alpha`.
+
 
 ## 36.3 — Integração persistente PDV/Pedidos · entrega candidata
 

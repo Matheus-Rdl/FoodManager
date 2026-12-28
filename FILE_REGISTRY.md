@@ -7,10 +7,11 @@
 @created 2026-12-15
 @lastModified 2026-12-27
 @modifiedBy Matheus Rodrigues
-@version 1.3.41
+@version 1.3.42
 @status Development
 @scope Documentação do produto / Product documentation
 @erpCore Adaptable
+@history 2026-12-27 | 1.3.42 | Matheus Rodrigues | FEAT | Financial backend candidate / Candidata backend financeiro
 @history 2026-12-27 | 1.3.41 | Matheus Rodrigues | FEAT | Unified QA, modality defaults and item customization / QA unificado, modalidades padrão e personalização
 @history 2026-12-27 | 1.3.40 | Matheus Rodrigues | FIX | Order status and editor visual fidelity / Fidelidade visual de situações e edição
 @history 2026-12-27 | 1.3.39 | Matheus Rodrigues | FEAT | Edit confirmed orders within Orders / Editar pedidos confirmados na Central de Pedidos
@@ -23,6 +24,34 @@
 @history 2026-12-27 | 1.3.32 | Matheus Rodrigues | DOCS | Integrated cart QA R74 / QA integrado do carrinho R74
 @history 2026-12-24 | 1.3.31 | Matheus Rodrigues | DOCS | Stable cart feedback R73 / Retorno estável do carrinho R73
 -->
+
+## 37.4 — Backend financeiro
+
+**27/12/2026 — 37.4 — candidata de backend financeiro, FoodManager 0.21.0.** Autorização expressa de Matheus Rodrigues. Base relatada: `a0e7aad0543db5ebf5a04e878a445c0b35ea0a86`, árvore limpa, referências remotas locais alinhadas (sem consulta remota). Reconstrução dos 395 caminhos por pacotes e hashes; reconstituição das duas correções locais de seletores Playwright. Preflight local obrigatório. A 37.3 foi aplicada, aprovada visualmente e commitada pelo responsável: 19 testes de modelo + 1 React/Playwright, build 609 ms; erros de localização de Maquininha e Produto corrigidos antes do aceite.
+
+- Operações financeiras atômicas no documento `orders_v1`, com CAS da revisão, histórico e recibo idempotente no mesmo write; auditoria persistente recuperável. Valores em centavos calculados no servidor. Correção acrescenta evento sem substituir recebimento original. Devolução apenas registra operação externa já realizada e confirmada; não faz Pix nem estorno em adquirente. Modalidades e maquininhas vêm dos catálogos reais da unidade, sem defaults fictícios.
+- Recepção: regra 54 substituída parcialmente conforme aprovação de 27/12/2026; corrigir classificação com caixa aberto, motivo, mesmo valor, registro anterior preservado. Direitos Pix e misto independentes. Proprietário e gestor mantêm direitos exclusivos de estorno, cortesia, descontos sem teto adicional e cancelamentos de pedidos pagos/prontos; gerente sem limite de desconto configurado continua bloqueado. Sem concessão implícita de direitos críticos.
+- Edição usa comandos do carrinho em cópia isolada dos lotes do pedido; não altera rascunhos, conserva preços históricos e recebe novos preços do catálogo. Acréscimos e personalização de parte das unidades suportados no domínio; interface de divisão de unidades fica pendente. Motivo, estados financeiros e histórico preservados. Intenções de alteração/cancelamento não imprimem fisicamente. Cancelado com devolução pendente continua ativo; cancelado regularizado tem saldo zero e deve ser exibido como regularizado na futura integração, não como venda paga.
+- Caixa: prévia de recebimentos por meio/equipamento, líquida de devoluções, com um pedido contado uma vez. Limite preventivo de 1.000 pedidos por consulta desta prévia; falhar sem total parcial acima do limite. Não é snapshot de fechamento, nem liquidação bancária. Fechamento concorrente com confirmação/recebimento, ajustes pós-fechamento e conciliação são requisitos futuros obrigatórios. Nenhuma integração financeira real nem operação comercial foi habilitada.
+- QA de engenharia: Node 22.16.0 (projeto suporta 24/26), `npm run test:payments` 95/95, sendo 14 cenários novos e 81 regressões, com dublê de contrato Mongo nos testes de Pedidos. `npm run test:payments:mongodb` preparado para duas suítes/cenários HTTP, mas execução local interrompida antes dos casos por ausência de `mongodb`. Validação no Windows obrigatória antes de commit. Sem build React novo: frontend intacto. Sem alteração de versão ou dependências. Não implica homologação em produção.
+- Próximos passos: aplicar, executar QA, confirmar commit 37.4; autorizar 37.5 para adaptar React, sincronização, rótulos financeiros, configuração de métodos e terminais, comunicação, recuperação de confirmação e integração Caixa. Registrar evidências da 36.3 ainda pendentes e validar tablet HTTPS. Meta: 100% do escopo principal, melhorias complementares podem ser adiadas; demonstração 04/01/2027 não equivale a produção.
+
+| Caminho | Anterior | Nova versão | Situação |
+|---|---|---|---|
+| `backend/integration/orders.test.js` | 0.1.0 | 0.1.1 | Modificado · Matheus Rodrigues |
+| `backend/src/auth/permissions.js` | 0.23.1 | 0.23.2 | Modificado · Matheus Rodrigues |
+| `backend/src/cash/routes.js` | 0.1.0 | 0.1.1 | Modificado · Matheus Rodrigues |
+| `backend/src/catalogs/jobRights.js` | 0.21.1 | 0.21.2 | Modificado · Matheus Rodrigues |
+| `backend/src/core/audit/sanitizer.js` | 0.24.1 | 0.24.2 | Modificado · Matheus Rodrigues |
+| `backend/src/orders/model.js` | 0.1.1 | 0.1.2 | Modificado · Matheus Rodrigues |
+| `backend/src/orders/repository.js` | 0.1.0 | 0.1.1 | Modificado · Matheus Rodrigues |
+| `backend/src/orders/routes.js` | 0.1.1 | 0.1.2 | Modificado · Matheus Rodrigues |
+| `backend/tests/orders.test.js` | 0.1.1 | 0.1.2 | Modificado · Matheus Rodrigues |
+| `backend/src/payments/model.js` | — | 0.1.0 | Novo · Matheus Rodrigues |
+| `backend/src/payments/service.js` | — | 0.1.0 | Novo · Matheus Rodrigues |
+| `backend/src/payments/summary.js` | — | 0.1.0 | Novo · Matheus Rodrigues |
+| `backend/package.json` | 0.21.0 | 0.21.0 | Modificado · Matheus Rodrigues |
+
 
 ## 37.3 — Consolidação do laboratório visual e edição de itens
 

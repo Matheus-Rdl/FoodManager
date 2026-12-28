@@ -8,10 +8,11 @@
  * @created 2026-12-18
  * @lastModified 2026-12-27
  * @modifiedBy Matheus Rodrigues
- * @version 0.21.1
+ * @version 0.21.2
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-27 | 0.21.2 | Matheus Rodrigues | FEAT | Financial backend and targeted QA / Backend financeiro e QA direcionado
  * @history 2026-12-27 | 0.21.1 | Matheus Rodrigues | FEAT | Explicit job order rights / Direitos de pedidos explícitos por função
  * @history 2026-12-23 | 0.21.0 | Matheus Rodrigues | FEAT | Cash rights in job configuration / Direitos de Caixa na configuração de funções
  * @history 2026-12-22 | 0.20.0 | Matheus Rodrigues | FEAT | Operational menu and availability / Cardápio operacional e disponibilidade
@@ -35,6 +36,14 @@ const definitions = [
   ['order.delivery','Vendas / PDV','Criar pedido de delivery','Vendas / PDV'],
   ['order.current','Vendas / PDV','Consultar pedidos em andamento','Pedidos'],
   ['order.financial','Vendas / PDV','Consultar valores individuais do pedido',null],
+  ['payment.view','Vendas / PDV','Consultar recebimentos individuais',null],
+  ['payment.receive','Vendas / PDV','Registrar recebimentos',null],
+  ['payment.mixed','Vendas / PDV','Registrar pagamento misto',null],
+  ['payment.pix','Vendas / PDV','Confirmar Pix conferido',null],
+  ['payment.correct','Vendas / PDV','Corrigir forma de pagamento',null],
+  ['order.edit','Vendas / PDV','Editar pedido confirmado',null],
+  ['order.cancelAwaiting','Vendas / PDV','Cancelar pedido aguardando e não pago',null],
+  ['order.cancelPreparing','Vendas / PDV','Cancelar pedido em preparo e não pago',null],
   ['order.ready','Vendas / PDV','Marcar pedido em preparo ou pronto',null],
   ['order.complete','Vendas / PDV','Concluir atendimento presencial',null],
   ['cash.open','Caixa','Abrir Caixa',null],
