@@ -7,10 +7,11 @@
  * @created 2026-12-28
  * @lastModified 2026-12-28
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.1
+ * @version 0.1.2
  * @status Development
  * @scope Dine-in/takeaway; synthetic lab
  * @erpCore Adaptable
+ * @history 2026-12-28 | 0.1.2 | Matheus Rodrigues | FIX | Separate product code from operational notes / Separa código de observações operacionais
  * @history 2026-12-28 | 0.1.1 | Matheus Rodrigues | FEAT | Event projection / Projeção de eventos
  * @history 2026-12-28 | 0.1.0 | Matheus Rodrigues | FEAT | Normalize extras for receipt / Normaliza acréscimos da via
  */
@@ -43,9 +44,9 @@ function variants(snapshot){
     const removal=text(l.removal??''),note=text(l.note??''),name=text(l.name),code=String(l.code??'');
     if(!name||!code)throw Error('Identificação inválida.');
     const key=JSON.stringify([l.productId,code,name,l.productKind,extras,removal,note]);
-    const description=[`Código: ${code}`, ...extras.map(e=>`+ ${e[1]} (${e[2]} por unidade)`),...(removal?[`Retirar: ${removal}`]:[]),...(note?[`Obs. item: ${note}`]:[])].join(' / ');
+    const description=[...extras.map(e=>`+ ${e[1]} (${e[2]} por unidade)`),...(removal?[`Retirar: ${removal}`]:[]),...(note?[`Obs. item: ${note}`]:[])].join(' / ');
     const qty=(groups.get(key)?.qty??0)+l.qty;if(!Number.isSafeInteger(qty)||qty>10000)throw Error('Quantidade de alteração inválida.');
-    groups.set(key,{name,qty,note:description});
+    groups.set(key,{name,code,qty,note:description});
   }
   return groups;
 }

@@ -7,10 +7,11 @@
  * @created 2026-12-28
  * @lastModified 2026-12-28
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.4
+ * @version 0.1.5
  * @status Development
  * @scope MVP — stage 38, isolated templates
  * @erpCore Adaptable
+ * @history 2026-12-28 | 0.1.5 | Matheus Rodrigues | FIX | Kitchen typography and codes / Tipografia e códigos da produção
  * @history 2026-12-28 | 0.1.4 | Matheus Rodrigues | FIX | Larger modality headers and spacing / Cabeçalhos ampliados e espaçamento
  * @history 2026-12-28 | 0.1.3 | Matheus Rodrigues | FIX | Modality headers and 46 columns / Cabeçalhos de modalidade e 46 colunas
  * @history 2026-12-28 | 0.1.2 | Matheus Rodrigues | FIX | Full printable width / Largura imprimível completa
@@ -29,6 +30,8 @@ const modeLabel={dineIn:'SALÃO',takeaway:'VIAGEM',delivery:'DELIVERY'};
 // EN: i9 Full 2, 576 dots / 12 dots per Font A cell = 48 columns; verify physically.
 // PT: i9 Full 2, 48 colunas nominais; padrão físico aprovado de 46 colunas (552 pontos).
 const columns=46;
+// EN: Display-only padding; retain longer and nonnumeric identifiers. PT: Preenchimento visual; preserva códigos longos e não numéricos.
+const displayCode=value=>{const code=clean(String(value??''),40);ensure(code,'Código obrigatório');return /^\d+$/.test(code)?code.padStart(3,'0'):code;};
 function wrap(s,width){const rows=[];let line='';for(let word of s.split(/ +/)){while(word.length>width){if(line){rows.push(line);line='';}rows.push(word.slice(0,width));word=word.slice(width);}if(!word)continue;if(line&&line.length+1+word.length>width){rows.push(line);line='';}line+=(line?' ':'')+word;}if(line)rows.push(line);return rows;}
 // EN: Fixed-width raster headers, 16-dot outer margins, 16-dot inner padding and doubled modality artwork.
 // PT: Cabeçalhos raster de largura fixa, margens externas e padding interno de 16 pontos, arte ampliada em 2x.
@@ -54,24 +57,24 @@ export function renderReceipt(order,{via,event='original',reason='',changes=[]}=
   b.push(modalityHeaders[mode]);
   line(date);if(customer)line('Cliente: '+customer);line('TESTE - SEM VALOR COMERCIAL');
   if(event!=='original'){blank();line({change:'ALTERAÇÃO',cancel:'CANCELAMENTO',reprint:'REIMPRESSÃO'}[event]);const why=clean(reason,500);ensure(why,'Motivo obrigatório');line('Motivo: '+why);}
-  align(0);rule();
+  align(0);rule();if(kitchen)size(1);
   // EN: Changes/cancellations never render full kitchen orders. PT: Alterações/cancelamentos não repetem produção integral.
   if(event==='change'||event==='cancel'){
     ensure(Array.isArray(changes)&&changes.length<=100,'Alterações inválidas');
-    if(event==='change'){ensure(changes.length>0,'Alteração vazia');for(const c of changes){ensure(['add','remove','adjust'].includes(c.action),'Ação inválida');const label=clean(c.name),qty=int(c.qty,10000);ensure(label&&qty>0,'Alteração inválida');line(({add:'ADICIONAR',remove:'RETIRAR',adjust:'AJUSTAR'})[c.action]+': '+qty+' × '+label);if(c.note)line('Obs.: '+clean(c.note,500));}}
+    if(event==='change'){ensure(changes.length>0,'Alteração vazia');for(const c of changes){ensure(['add','remove','adjust'].includes(c.action),'Ação inválida');const label=clean(c.name),qty=int(c.qty,10000);ensure(label&&qty>0,'Alteração inválida');line(({add:'ADICIONAR',remove:'RETIRAR',adjust:'AJUSTAR'})[c.action]+': '+qty+' × '+(kitchen?label.toUpperCase()+(c.code==null?'':' ('+displayCode(c.code)+')'):label));if(c.note)line('Obs.: '+clean(c.note,500));}}
     else line('PEDIDO CANCELADO - NÃO PRODUZIR');
     line('CONFERIR COM A RECEPÇÃO');
   }else{
     ensure(lines.length>0,'Pedido vazio');let subtotal=0;
     for(const l of lines){const qty=int(l.qty,10000),label=clean(l.name);ensure(qty>0&&label,'Item inválido');const extras=l.extras??[];ensure(Array.isArray(extras)&&extras.length<=20,'Acréscimos inválidos');
-      if(kitchen){const code=clean(String(l.code??''),40);ensure(code,'Código obrigatório');size(1);line(`${qty} × ${code} - ${label.toUpperCase()}`);size(0);}else{const amount=int(l.baseCents)*qty;int(amount);price(`${qty} × ${label}`,amount);subtotal+=amount;}
+      if(kitchen){line(`${qty} × ${label.toUpperCase()} (${displayCode(l.code)})`);}else{const amount=int(l.baseCents)*qty;int(amount);price(`${qty} × ${label}`,amount);subtotal+=amount;}
       for(const e of extras){const eq=int(e.qty,10000),en=clean(e.name);ensure(eq>0&&en,'Acréscimo inválido');// EN: Normalized receipt extras use total units for this line, not units per item. PT: Acréscimos normalizados usam o total da linha, não a quantidade por produto.
         const count=eq;const label=`+ ${en} (${count} un.)`;if(kitchen)line(label);else{const amount=int(e.priceCents)*count;int(amount);price(label,amount);subtotal+=amount;}}
       if(l.removal)line('Retirar: '+clean(l.removal,500));if(l.note)line('Obs.: '+clean(l.note,500));blank();
     }
-    if(order.note)line('Obs. pedido: '+clean(order.note,500));rule();
+    if(order.note)line('Obs. pedido: '+clean(order.note,500));if(kitchen)size(0);rule();if(kitchen)size(1);
     if(kitchen){const prepared=lines.filter(l=>l.productKind==='prepared').reduce((n,l)=>n+l.qty,0), beverages=lines.filter(l=>l.productKind==='beverage').reduce((n,l)=>n+l.qty,0), other=lines.reduce((n,l)=>n+l.qty,0)-prepared-beverages;line(`${prepared} preparado(s) / ${beverages} bebida(s)`);if(other)line(`Outros itens: ${other}`);line({dineIn:'SERVIR NO SALÃO',takeaway:'EMBALAR PARA VIAGEM',delivery:'EMBALAR PARA ENTREGA'}[mode]);if(event==='reprint')line('NÃO PRODUZIR NOVAMENTE SEM CONFERIR');}
     else{const fee=int(order.deliveryFeeCents??0),discount=int(order.discountCents??0),total=int(order.totalCents);ensure((mode==='delivery'||fee===0)&&subtotal+fee-discount===total,'Total divergente');if(mode==='delivery'){price('Subtotal',subtotal);price('Taxa de entrega',fee);}if(discount)price('Desconto',discount);align(1);size(1);line('TOTAL R$ '+money(total));size(0);align(0);if(mode==='delivery'){const address=clean(order.address??'',500);ensure(address,'Endereço obrigatório');line('ENTREGA (EXEMPLO)');line(address);}}
   }
-  if(!kitchen){align(1);line('DOCUMENTO NÃO FISCAL');}b.push(cmd(27,71,0),cmd(27,69,0),cmd(27,100,5),cmd(29,86,1));return Buffer.concat(b);
+  if(!kitchen){align(1);line('DOCUMENTO NÃO FISCAL');}else size(0);b.push(cmd(27,71,0),cmd(27,69,0),cmd(27,100,5),cmd(29,86,1));return Buffer.concat(b);
 }

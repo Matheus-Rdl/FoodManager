@@ -7,18 +7,34 @@
 @created 2026-12-15
 @lastModified 2026-12-28
 @modifiedBy Matheus Rodrigues
-@version 1.19.48
+@version 1.19.50
 @status Development
 @scope MVP
 @erpCore Adaptable
+@history 2026-12-28 | 1.19.50 | Matheus Rodrigues | FIX | Kitchen receipt typography / Tipografia da via de produção
+@history 2026-12-28 | 1.19.49 | Matheus Rodrigues | TEST | Controlled physical lab / Laboratório físico controlado
 @history 2026-12-28 | 1.19.48 | Matheus Rodrigues | FEAT | Integrated print simulation / Simulação de impressão integrada
 @history 2026-12-28 | 1.19.47 | Matheus Rodrigues | FEAT | Native transport candidate / Candidata transporte nativo
 @history 2026-12-28 | 1.19.46 | Matheus Rodrigues | FEAT | Dispatch-blocked reconciliation / Conciliação com envio bloqueado
 @history 2026-12-28 | 1.19.45 | Matheus Rodrigues | FIX | Protected lab PKI / PKI de laboratório protegida
 @history 2026-12-28 | 1.19.44 | Matheus Rodrigues | FEAT | Restricted QZ laboratory station / Estação QZ restrita de laboratório
-@history 2026-12-28 | 1.19.43 | Matheus Rodrigues | FEAT | Persistent print queue / Fila persistente de impressão
-@history 2026-12-28 | 1.19.42 | Matheus Rodrigues | FIX | Enlarged modality headers / Cabeçalhos de modalidade ampliados
 -->
+
+## 41.4 — Refinamento visual da produção (28/12/2026)
+
+Base local confirmada pelo log anterior: `5862559ffafff6b81a62253c12a323b72ae9886d`, main. Laboratório 41.4 aplicado (8 caminhos, 2 novos), ainda sem commit próprio confirmado; candidata de engenharia de 425 caminhos verificada por manifesto. QA local 142/142 (4,2739265 s), check aprovado. Primeira prova física: trabalho 53 aceito pelo Windows, segunda via pendente; falha de conexão USB, fila e página de teste Windows em erro. Trabalhos 53/54/55 tratados no diagnóstico; operador identificou cabo mal conectado e retomou. Fotos da segunda execução e relato evidenciam original produção/cliente, adicionar quantidade, retirar, adicionar outro item e cancelamento; via cliente R$ 46,00 (16 + 17 + 13), aprovada. Alteração específica de acréscimos, log final, contagem do spooler e tablet físico ainda sem confirmação individual; não presumir 6/6 dos cenários originalmente definidos. Sem produção autorizada.
+
+Autorização expressa para refinar exclusivamente a produção: `escpos.js` 0.1.5, `queueReceipt.js` 0.1.2. Código após nome em parênteses, mínimo de três dígitos para códigos numéricos (007, 049, 050), sem truncar códigos maiores ou alterar cadastro. Altura dupla (GS ! 1) em todo texto operacional após primeira divisória, inclusive acréscimos, observações, resumos, instruções de conferência, alterações e cancelamentos; divisórias normais, cabeçalho raster e 46 colunas preservados. Código separado das observações na projeção de alteração; observações genuínas mantidas. Via cliente preservada byte a byte nas 12 amostras de regressão (3 modalidades × 4 eventos). Sem mudanças nos contratos de persistência, regras financeiras, transporte, ativação, fila, dependências ou configuração. QZ preservado inativo; sem habilitação comercial.
+
+QA de engenharia Node.js 22.16.0: 158/158 direcionados (142 cenários anteriores, 16 novos, incluindo 12 hashes de referência da 0.1.4); check aprovado. Prova física da tipografia nova pendente. Testes alterados: `backend/tests/printing.test.js` 0.1.5, `backend/tests/printQueue.test.js` 0.1.4. Aplicador admite exclusivamente a base já aplicada da 41.4 sem commit adicional, com HEAD fixo, índice limpo, oito alterações previstas e verificação de todos os 425 caminhos; backup e reversão apenas do refinamento. Encerrar laboratório antes da aplicação e iniciar nova sessão sintética somente com fila vazia. Revalidar cenário de acréscimos na prova física. Melhorias de diagnóstico offline/USB e pausa do Print Agent permanecem para 41.5; texto estático de indisponibilidade na interface do laboratório permanece pendente, fora deste ajuste exclusivo do template. FoodManager 0.21.0, 0.22.0 planejada; etapa 41 ainda aberta.
+
+## 41.4 — Candidata de homologação física controlada (28/12/2026)
+
+Base local confirmada por log `5862559ffafff6b81a62253c12a323b72ae9886d` (main, status vazio), 423 arquivos reconstruídos e hashes conferidos com manifestos anteriores. QA Windows 41.3: 135/135 direcionados (3,3017808 s), HTTP/MongoDB 2/2 (29,5685516 s), check aprovado; commit 12 arquivos, 212 inserções e 30 exclusões de linhas. Sem push comprovado. FoodManager 0.21.0, 0.22.0 planejada. Preservar QZ inativo, templates, fila, contratos financeiros e gate de produção.
+
+`npm run lab:qa:printing:physical` ativa exclusivamente laboratório novo e sintético no Windows, com confirmação interativa `IMPRIMIR QA`, diagnóstico do destino fixo previamente homologado ELGIN i9 FULL 2(USB)/USB001, fila vazia, transporte nativo e orçamento de seis tentativas (não garantia de seis papéis). Sem fallback QZ. Contagem antes de invocar, identidade não repetida na sessão, parada após limite ou resultado incerto; não repetir operações incertas. Worker termina antes da limpeza da unidade; resumo de estados do MongoDB e IDs de aceitação do spooler exibidos no terminal sem payload ou credenciais pelo novo componente. `accepted` não comprova papel. Modos sem impressão e simulado preservados; tablet simulado por padrão, tablet físico somente HTTPS confiável conforme parâmetros existentes. Não é agente independente nem configuração comercial. `foodmanager_test_alpha`, `orders_v1`, `print_jobs_v1`; sem collections, índices, migrações ou dependências novas. Escopo do laboratório sujeito às restrições pré-existentes (Delivery bloqueado).
+
+QA engenharia Node 22.16.0, abaixo da faixa declarada: 142/142 direcionados (135 regressões + 7 novos controles), check aprovado. Novos testes simulados verificam modo, confirmação/plataforma, limite, duplicidade, falha/incerteza, concorrência/parada e resumo. Sem Windows, MongoDB real ou papel nesta execução; reutilizar QA MongoDB 41.3 (persistência inalterada), homologação física local obrigatória. Candidata pendente de aplicação, execução física e commit. 41.5 agente independente antecipado para demonstração 04/01/2027, sem garantia de prazo, sem autorização de produção.
 
 ## 41.3 — Integração PDV com transporte simulado (28/12/2026)
 
@@ -195,7 +211,6 @@ Os dois primeiros são testes direcionados; o segundo compila a interface QA tem
 Histórico anterior do cabeçalho preservado:
 
 ```text
-@history 2026-12-24 | 1.19.26 | Matheus Rodrigues | DOCS | Read-only PDV integration and QA / Integração do PDV em leitura e QA
 ```
 
 ## 36.2 — Backend de Pedidos · entrega candidata
