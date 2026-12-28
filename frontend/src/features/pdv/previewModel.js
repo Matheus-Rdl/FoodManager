@@ -5,12 +5,13 @@
  * @description EN: Isolated PDV state and fixtures / PT: Estado e exemplos isolados do PDV
  * @author Matheus Rodrigues
  * @created 2026-12-23
- * @lastModified 2026-12-24
+ * @lastModified 2026-12-27
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.4
+ * @version 0.1.5
  * @status Development
  * @scope Test
  * @erpCore Specific
+ * @history 2026-12-27 | 0.1.5 | Matheus Rodrigues | FEAT | Integrated financial regression / Regressão financeira integrada
  * @history 2026-12-27 | 0.1.4 | Matheus Rodrigues | FEAT | Unified QA and order editing / QA unificado e edição de pedidos
  * @history 2026-12-24 | 0.1.3 | Matheus Rodrigues | REFAC | Reuse neutral catalog grouping / Reusar agrupamento neutro de catálogo
  * @history 2026-12-24 | 0.1.2 | Matheus Rodrigues | FEAT | Grouped tablet catalog and contextual filters / Catálogo agrupado e filtros contextuais do tablet
@@ -40,7 +41,7 @@ export const canOperate=s=>rights(s.role).operate&&['open','uncertain','paymentU
 export const badLine=(s,l)=>!available(s.products.find(p=>p.id===l.productId))||l.extras.some(e=>!available(s.extras.find(x=>x.id===e.id)))
 export const canConfirm=s=>{const d=current(s);return canOperate(s)&&!!d?.lines.length&&permitted(s,d.mode)&&!d.lines.some(l=>badLine(s,l))&&(d.mode!=='delivery'||['name','phone','address','number','district'].every(k=>d.customer[k].trim()))}
 export const visibleOrders=s=>rights(s.role).operate&&!['expired','offline'].includes(s.scenario)?s.orders.filter(o=>permitted(s,o.mode)):[]
-export function parseCents(value){const v=String(value).trim();if(!/^\d{1,7}(?:[,.]\d{1,2})?$/.test(v))return null;const [a,b='']=v.replace(',','.').split('.');return Number(a)*100+Number(b.padEnd(2,'0'))}
+export {parseCents} from '../products/productDisplay.js'
 const validQty=n=>Number.isSafeInteger(n)&&n>0&&n<=999 // EN: QA bound only. PT: Limite apenas da demonstração.
 const text=v=>String(v??'').trim().slice(0,500)
 const key=l=>JSON.stringify([l.productId,l.price,l.removal,l.note,l.extras.map(e=>[e.id,e.price,e.qty]).sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b)))])

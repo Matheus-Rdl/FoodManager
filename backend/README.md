@@ -7,19 +7,49 @@
 @created 2026-12-15
 @lastModified 2026-12-27
 @modifiedBy Matheus Rodrigues
-@version 1.19.34
+@version 1.19.37
 @status Development
 @scope MVP
 @erpCore Adaptable
+@history 2026-12-27 | 1.19.37 | Matheus Rodrigues | FIX | Operational orders correction / Correção operacional de Pedidos
+@history 2026-12-27 | 1.19.36 | Matheus Rodrigues | FIX | Integrated QA correction / Correção do QA integrado
+@history 2026-12-27 | 1.19.35 | Matheus Rodrigues | FEAT | Persistent payments integration candidate / Candidata de integração financeira persistente
 @history 2026-12-27 | 1.19.34 | Matheus Rodrigues | FEAT | Financial backend candidate / Candidata backend financeiro
 @history 2026-12-27 | 1.19.33 | Matheus Rodrigues | DOCS | Integrated orders candidate / Candidata integrada de Pedidos
 @history 2026-12-27 | 1.19.32 | Matheus Rodrigues | DOCS | Orders backend candidate / Candidata backend de Pedidos
 @history 2026-12-24 | 1.19.31 | Matheus Rodrigues | DOCS | Stable cart feedback R73 / Retorno estável do carrinho R73
-@history 2026-12-24 | 1.19.30 | Matheus Rodrigues | DOCS | Integrated cart R72 / Carrinho integrado R72
-@history 2026-12-24 | 1.19.29 | Matheus Rodrigues | DOCS | HTTP QA stabilization R70 / Estabilização QA HTTP R70
-@history 2026-12-24 | 1.19.28 | Matheus Rodrigues | DOCS | Authoritative volatile cart R69 / Carrinho temporário autoritativo R69
-@history 2026-12-24 | 1.19.27 | Matheus Rodrigues | DOCS | Focused QA and integrated locator correction / QA direcionado e correção do seletor integrado
 -->
+
+## 37.5 — Correções operacionais após homologação (27/12/2026)
+
+Base `e8cb99380e0ceeb952dbb81f943858fda8c38dd1` + candidata 37.5 + correção QA, sem commit da integração. Evidência manual informada por Matheus: 27/38 itens do roteiro original, rodadas 1–4 completas; cancelamento não respondeu, rodadas 5–6 pendentes. A correção anterior possibilitou abrir o laboratório conforme a homologação relatada; não foi fornecida a saída final das duas suítes automatizadas reexecutadas após aquela correção. Preservar evidências anteriores. Prévia HTML e lógica aprovadas, com inclusão direta e personalização opcional aprovadas e atalho nas ações do pedido solicitado.
+
+Implementação candidata: mini catálogo independente com busca por nome/código, ordenação alfabética/código e disponibilidade real; PC adiciona pelo card, tablet pelo +, lápis abre personalização opcional. Mantém o catálogo aberto para inclusões sucessivas, perfil QA explícito independente de largura, rascunho e conferência no servidor antes de salvar. Atalho Adicionar produto e Cancelar pedido nas ações/detalhes abertos pelos três pontos; remoção de item permanece na edição. Diálogo de personalização compacto e margens de diálogos filhos não afetadas pelo CSS do editor. Cancelamento em diálogo independente sem `window.confirm`; justificativa e aviso do valor recebido a devolver, sem devolução automática. Confirmado o uso anterior de confirmação nativa como hipótese da falha manual, não causa reproduzida. Identificada também ausência do indicador de direito de cancelamento na projeção de lista; agora o servidor utiliza a mesma regra de direito por estágio e recebimento histórico. Sem nova permissão, alteração de regras financeiras, coleção, migração ou produção. Mantidas validação de revisão, idempotência, auditoria, histórico e operação de devolução separada.
+
+QA nesta candidata: 218/218 testes direcionados (dois novos de projeção/direito), `npm run check` e sintaxe JSX aprovados. Layout de HTML representativo com CSS real testado no Chromium em seis resoluções, não é execução do React. HTTP/MongoDB e Playwright não iniciaram no ambiente de engenharia por falta de dependências; validar no Windows. Roteiro revisado: retomar cancelamento sem e com recebimento, devoluções, regressão focal de edição/mini catálogo PC/tablet; rodada 6 é conferência dos recebimentos, devoluções, persistência e Compass, sem fechar caixa. Fechamento permanece 48–50; aprovação final, commit, versão 0.22.0, homologação no tablet físico e consolidação das Fontes pendentes.
+
+## 37.5 — Correção do QA integrado (27/12/2026)
+
+Base: `e8cb99380e0ceeb952dbb81f943858fda8c38dd1` + candidata 37.5 aplicada, ainda sem commit. Evidência local enviada pelo responsável: 216/216 testes direcionados, 2/2 HTTP/MongoDB, build Vite aprovado; Playwright 0/1 após recebimento, correção e recuperação, por projeção `inspectOrders` sem `receivedCents` e `ledger` (esperado 1400, recebido undefined). Laboratório falhou em “Abrir sessões autenticadas”; causa exata ainda não confirmada. Avisos de tamanho do bundle e outDir não impediram o build.
+
+Correção restrita ao QA: incluir ambos os campos na inspeção já limitada à unidade sintética; preservar e reforçar as asserções do histórico persistido; localizar Pedidos no cabeçalho `.pdv-header` como na suíte que chegou à conferência financeira; distinguir fases de inicialização sem divulgar mensagens sensíveis; imprimir filtro exato da unidade sintética no Compass (`foodmanager_test_alpha`, `orders_v1`). Sem alteração do frontend comercial, APIs, regras financeiras, dependências ou produção. Reexecutar `npm run test:payments:mongodb` e `npm run test:payments:integrated:ui`, depois `npm run lab:qa:payments:integrated`. Homologação manual e commit ainda pendentes. Não alterar documentos via Compass. Encerrar com Ctrl+C limpa somente dados sintéticos da execução.
+
+## 37.5 — Integração financeira persistente (candidata)
+
+**27/12/2026 — FoodManager 0.21.0.** Implementação autorizada por Matheus Rodrigues. Base confirmada pelo responsável: `e8cb99380e0ceeb952dbb81f943858fda8c38dd1`, árvore limpa, referências locais alinhadas; 37.4 aprovada em Windows com 95/95 testes direcionados e 2/2 HTTP/MongoDB. Reconstrução por pacotes: 398 caminhos conferidos contra hashes da entrega anterior; correspondência com o repositório local deve ser confirmada pelo preflight, sem consulta remota.
+
+- Integração do laboratório persistente: confirmação normal ou confirmação e abertura do recebimento do mesmo pedido, leitura e operações financeiras autorizadas no servidor, métodos e terminais cadastrados, saldo parcial/misto, troco, correção, desconto/cortesia, cancelamento, devolução registrada e histórico. Pedidos e Caixa utilizam o mesmo backend sintético. Sem ativação em produção nem cobrança real. A confirmação e o recebimento são operações distintas: se o recebimento falhar, o pedido confirmado permanece recuperável.
+- Edição: prévia autoritativa sem mutação via `POST /api/v1/orders/:id/financial/preview`; corpo da operação `edit`, resposta `revision`, `menuRevision`, `subtotalCents`, `totalCents`, `balanceCents`; gravação aceita `expectedMenuRevision` opcional para compatibilidade, cliente integrado exige a revisão da prévia. Confere novamente o catálogo antes da gravação. Um lote existente personalizado por operação; salvar e reabrir para outras personalizações. Preços históricos, pagamentos e justificativas preservados. Cancelamento com devolução pendente segue ativo; regularizado integra Histórico.
+- Recuperação: identificador e corpo exato de operação mantidos em memória até confirmação; consultar o recibo durável do próprio ator, reenvio explícito da mesma operação quando necessário, nunca repetir automaticamente. Se o navegador for encerrado, conferir histórico e saldo antes de nova operação; não persistir dados financeiros no navegador. Sincronização por consulta periódica; falhas ou revisões divergentes bloqueiam mutação até reconfirmação.
+- Preferências: PC inicialmente Salão/Viagem, tablet Delivery; filtros combináveis, indicadores e alertas conforme seleção, restauração do padrão. Identificação por contexto explícito do laboratório simulado ou acesso ao gateway HTTPS, não resolução. Configuração definitiva por dispositivo autorizado adiada. Delivery ainda não confirma sem a etapa de taxa/endereço; para QA cruzado, habilitar Salão/Viagem no tablet.
+- Caixa: prévia autorizada, atualização manual, limite de 1.000 pedidos, sem fechamento ou conciliação bancária. Proteção concorrente do fechamento permanece obrigatória; desconto do gerente sem limite configurado continua bloqueado. Impressão somente intenções persistentes; nenhuma impressão física nesta etapa.
+- QA de engenharia: `npm run test:payments:integrated` 216/216, Node 22.16.0, testes de domínio com dublês, validação de contratos, regressões e gateway; `npm run check` e análise sintática JSX aprovadas. Falha inicial de teste de extração de efeito do Caixa corrigida pela organização do componente. `test:payments:mongodb` e `test:payments:integrated:ui` tentados, interrompidos antes dos cenários por dependências ausentes (`mongodb`, `playwright`). Build React e testes de navegador/HTTP nesta candidata ainda não executados com sucesso. Nenhum aceite local, commit ou homologação 37.5 inferidos.
+- Próximo passo: aplicar, executar QA automatizado, laboratório manual em duas sessões, validar critérios e registrar evidências, commit; depois consolidar versão 0.22.0 e iniciar Impressão. Preservar pendências de 36.3 e validação em tablet físico com certificado confiável. Meta 100% do escopo principal; melhorias complementares podem ser adiadas. Apresentação 04/01/2027, não implantação.
+
+### QA local — 37.5
+
+Em `C:\Projetos\FoodManager\backend`, executar `npm run test:payments:integrated` (216 casos), `npm run test:payments:mongodb` (2 casos) e `npm run test:payments:integrated:ui` (1 fluxo React/HTTP/MongoDB). Encerrar os testes antes de iniciar `npm run lab:qa:payments:integrated`. O laboratório abre PC proprietário QA e tablet recepção QA, em sessões independentes e mesma unidade fictícia, sem hashes na URL. Ativar Salão no filtro do tablet para o teste cruzado, pois Delivery ainda bloqueado. Confirmar pedido e receber parcialmente em dinheiro, conferir troco, corrigir forma no tablet, quitar com Pix/cartão fictícios, conferir sincronização e ausência de duplicidade. Editar no PC, conferir valores e salvar, comparar saldo; testar desconto, cancelamento e devolução fictícia autorizada, histórico, situação regularizada e prévia do Caixa. Encerrar com Ctrl+C; não usar dados ou dinheiro reais. Tablet físico somente gateway HTTPS com certificado validado e navegador autorizado (consultar instruções anteriores do gateway). Não publicar nem migrar base comercial.
+
 
 ## 37.4 — Backend financeiro
 

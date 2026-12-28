@@ -5,12 +5,13 @@
  * @description EN: Validated volatile cart transport / PT: Transporte validado do carrinho temporário
  * @author Matheus Rodrigues
  * @created 2026-12-24
- * @lastModified 2026-12-24
+ * @lastModified 2026-12-27
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.0
+ * @version 0.1.1
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-27 | 0.1.1 | Matheus Rodrigues | FEAT | Integrated payments / Pagamentos integrados
  * @history 2026-12-24 | 0.1.0 | Matheus Rodrigues | FEAT | Cart HTTP contract / Contrato HTTP do carrinho
  */
 export const modes=['dineIn','takeaway','delivery']
@@ -38,7 +39,7 @@ export function validateWorkspace(w){
   }
   check(distinct(w.drafts,d=>d.id))
   // EN: Project only known fields; never keep unexpected server fields. PT: Manter apenas campos conhecidos.
-  return {id:w.id,revision:w.revision,catalogRevision:w.catalogRevision,closed:w.closed,allowedModes:[...w.allowedModes],invalidatedDrafts:w.invalidatedDrafts.map(d=>({id:d.id,reason:d.reason})),salesEnabled:false,drafts:w.drafts.map(d=>({id:d.id,mode:d.mode,itemsSubtotalCents:d.itemsSubtotalCents,deliveryFeeCents:null,blocked:d.blocked,lines:d.lines.map(l=>({id:l.id,productId:l.productId,code:l.code,name:l.name,productKind:l.productKind,baseCents:l.baseCents,qty:l.qty,unitCents:l.unitCents,lineCents:l.lineCents,removal:l.removal,note:l.note,blocked:l.blocked,priceChanged:l.priceChanged,extras:l.extras.map(e=>({id:e.id,name:e.name,priceCents:e.priceCents,qty:e.qty}))}))}))}
+  return {id:w.id,revision:w.revision,catalogRevision:w.catalogRevision,closed:w.closed,allowedModes:[...w.allowedModes],invalidatedDrafts:w.invalidatedDrafts.map(d=>({id:d.id,reason:d.reason})),salesEnabled:false,paymentReceive:w.paymentReceive===true,drafts:w.drafts.map(d=>({id:d.id,mode:d.mode,itemsSubtotalCents:d.itemsSubtotalCents,deliveryFeeCents:null,blocked:d.blocked,lines:d.lines.map(l=>({id:l.id,productId:l.productId,code:l.code,name:l.name,productKind:l.productKind,baseCents:l.baseCents,qty:l.qty,unitCents:l.unitCents,lineCents:l.lineCents,removal:l.removal,note:l.note,blocked:l.blocked,priceChanged:l.priceChanged,extras:l.extras.map(e=>({id:e.id,name:e.name,priceCents:e.priceCents,qty:e.qty}))}))}))}
 }
 const fields={createDraft:['mode'],deleteDraft:['draftId'],changeMode:['draftId','mode'],add:['draftId','productId','qty','extras','removal','note'],increase:['draftId','lineId','qty'],decrease:['draftId','lineId','qty'],remove:['draftId','lineId'],clear:['draftId'],personalize:['draftId','lineId','qty','extras','removal','note'],close:[]}
 const exact=(v,keys)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k))

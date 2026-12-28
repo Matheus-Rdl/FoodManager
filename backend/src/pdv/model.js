@@ -5,12 +5,13 @@
  * @description EN: Authoritative cart math / PT: Cálculo autoritativo do carrinho
  * @author Matheus Rodrigues
  * @created 2026-12-24
- * @lastModified 2026-12-24
+ * @lastModified 2026-12-27
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.0
+ * @version 0.1.1
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-27 | 0.1.1 | Matheus Rodrigues | FEAT | Integrated payments / Pagamentos integrados
  * @history 2026-12-24 | 0.1.0 | Matheus Rodrigues | FEAT | Volatile cart calculations / Cálculos do carrinho temporário
  */
 import { randomUUID } from 'node:crypto';
@@ -76,4 +77,4 @@ export function applyCommand(state,action,input,ctx,menu,at=Date.now()){
   }
   w.revision=safe(w.revision+1);return w;
 }
-export function project(w,ctx,menu){const map=menuIndex(menu), available=(key,kind)=>map.get(key)?.kind===kind&&map.get(key)?.availability==='available';return {id:w.id,revision:w.revision,closed:w.closed,invalidatedDrafts:w.invalidatedDrafts??[],allowedModes:allowedModes(ctx),catalogRevision:menu.revision,drafts:w.drafts.filter(d=>allowedModes(ctx).includes(d.mode)).map(d=>{const lines=d.lines.map(l=>({id:l.id,productId:l.productId,code:l.code,name:l.name,productKind:l.productKind,baseCents:l.baseCents,qty:count(l),extras:groupedExtras(l.extras),removal:l.removal,note:l.note,priceChanged:(map.has(l.productId)&&map.get(l.productId).priceCents!==l.baseCents)||l.extras.some(e=>map.has(e.id)&&map.get(e.id).priceCents!==e.priceCents),blocked:!available(l.productId,'product')||l.extras.some(e=>!available(e.id,'extra'))|| (l.extras.length>0&&map.get(l.productId)?.productKind!=='prepared'),...lineTotal(l)}));return {id:d.id,mode:d.mode,lines,itemsSubtotalCents:lines.reduce((s,l)=>safe(s+l.lineCents),0),deliveryFeeCents:null,blocked:lines.some(l=>l.blocked)};}),salesEnabled:false};}
+export function project(w,ctx,menu){const map=menuIndex(menu), available=(key,kind)=>map.get(key)?.kind===kind&&map.get(key)?.availability==='available';return {id:w.id,revision:w.revision,closed:w.closed,invalidatedDrafts:w.invalidatedDrafts??[],allowedModes:allowedModes(ctx),catalogRevision:menu.revision,drafts:w.drafts.filter(d=>allowedModes(ctx).includes(d.mode)).map(d=>{const lines=d.lines.map(l=>({id:l.id,productId:l.productId,code:l.code,name:l.name,productKind:l.productKind,baseCents:l.baseCents,qty:count(l),extras:groupedExtras(l.extras),removal:l.removal,note:l.note,priceChanged:(map.has(l.productId)&&map.get(l.productId).priceCents!==l.baseCents)||l.extras.some(e=>map.has(e.id)&&map.get(e.id).priceCents!==e.priceCents),blocked:!available(l.productId,'product')||l.extras.some(e=>!available(e.id,'extra'))|| (l.extras.length>0&&map.get(l.productId)?.productKind!=='prepared'),...lineTotal(l)}));return {id:d.id,mode:d.mode,lines,itemsSubtotalCents:lines.reduce((s,l)=>safe(s+l.lineCents),0),deliveryFeeCents:null,blocked:lines.some(l=>l.blocked)};}),salesEnabled:false,paymentReceive:['order.current','order.financial','payment.view','payment.receive'].every(k=>ctx.allow(k)===true)};}

@@ -7,13 +7,15 @@
  * @created 2026-12-27
  * @lastModified 2026-12-27
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.0
+ * @version 0.1.2
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-27 | 0.1.2 | Matheus Rodrigues | FIX | Reuse same cancellation right / Reutilizar direito de cancelamento
+ * @history 2026-12-27 | 0.1.1 | Matheus Rodrigues | FEAT | Integrated payments / Pagamentos integrados
  * @history 2026-12-27 | 0.1.0 | Matheus Rodrigues | FEAT | Financial ledger / Registro financeiro
  */
-import {check,orderNote} from '../orders/model.js';
+import {check,orderNote,cancelRight} from '../orders/model.js';
 import {exact,id,revision,applyCommand,project,limits} from '../pdv/model.js';
 const methods=['cash','pix','credit','debit'];
 const card=m=>m==='credit'||m==='debit';
@@ -24,8 +26,7 @@ const reason=v=>orderNote(v)&&v.trim().length>0;
 const rights={receive:'payment.receive',correct:'payment.correct',refund:'payment.refund',discount:'order.discount',edit:'order.edit'};
 const fields={receive:['methodId','terminalId','amountCents','tenderCents','confirmed'],correct:['receiptId','methodId','terminalId','tenderCents','confirmed','reason'],refund:['receiptId','amountCents','confirmed','reason'],discount:['kind','value','reason'],cancel:['reason'],edit:['commands','note','reason']};
 const editKeys={add:['productId','qty','extras','removal','note'],increase:['lineId','qty'],decrease:['lineId','qty'],remove:['lineId'],personalize:['lineId','qty','extras','removal','note']};
-export function shape(b){return exact(b,['operationId','expectedRevision','action','input'])&&id(b.operationId)&&revision(b.expectedRevision)&&Object.hasOwn(fields,b.action)&&exact(b.input,fields[b.action]);}
-const cancelRight=row=>(row.ledger??[]).some(e=>e.kind==='receive')?'order.cancelPaid':row.state==='awaiting'?'order.cancelAwaiting':row.state==='preparing'?'order.cancelPreparing':'order.cancelReady';
+export function shape(b){return exact(b,['operationId','expectedRevision','action','input'])&&id(b.operationId)&&revision(b.expectedRevision)&&Object.hasOwn(fields,b.action)&&(exact(b.input,fields[b.action])||b.action==='edit'&&exact(b.input,[...fields.edit,'expectedMenuRevision'])&&revision(b.input.expectedMenuRevision));}
 export function allowed(row,ctx,action){
   if(!ctx.allow('order.current')||!ctx.allow('order.financial'))return false;
   if(action==='cancel')return ctx.allow(cancelRight(row));

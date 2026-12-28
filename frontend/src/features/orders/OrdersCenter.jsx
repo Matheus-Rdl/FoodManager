@@ -7,17 +7,17 @@
  * @created 2026-12-27
  * @lastModified 2026-12-27
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.7
+ * @version 0.1.9
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-27 | 0.1.9 | Matheus Rodrigues | FIX | Order menu shortcuts / Atalhos nas ações do pedido
+ * @history 2026-12-27 | 0.1.8 | Matheus Rodrigues | FEAT | Integrated payments / Pagamentos integrados
  * @history 2026-12-27 | 0.1.7 | Matheus Rodrigues | FEAT | Unified QA and order editing / QA unificado e edição de pedidos
  * @history 2026-12-27 | 0.1.6 | Matheus Rodrigues | FIX | Independent detail status / Situações independentes nos detalhes
  * @history 2026-12-27 | 0.1.4 | Matheus Rodrigues | FEAT | Payments visual QA / QA visual de Pagamentos
  * @history 2026-12-27 | 0.1.3 | Matheus Rodrigues | FEAT | Use server rights and saved display preferences / Usar direitos do servidor e preferências visuais
  * @history 2026-12-27 | 0.1.2 | Matheus Rodrigues | FIX | Independent metrics and advanced filters / Indicadores e filtros avançados independentes
- * @history 2026-12-27 | 0.1.1 | Matheus Rodrigues | FIX | Distinct view hierarchy / Hierarquia distinta de visualizações
- * @history 2026-12-27 | 0.1.0 | Matheus Rodrigues | INIT | Orders UI / Interface de Pedidos
  */
 import {useEffect,useRef,useState} from 'react'
 import {FiShoppingBag,FiTruck,FiCoffee,FiX} from 'react-icons/fi'
@@ -40,20 +40,20 @@ const quantity=o=>o.items.reduce((n,l)=>n+l.qty,0)
 const quantityLabel=o=>`${quantity(o)} ${quantity(o)===1?'item':'itens'}`
 const PaymentTag=({o,onPay})=>{const c='fm-order-pay '+(o.payment==='Pago'||o.payment==='Regularizado'?'paid':o.payment==='Parcial'?'partial':o.payment==='Devolução pendente'?'refund':'pending');return onPay&&o.canViewPayment?<button type="button" className={c+' fm-pay-link'} aria-label={'Pagamentos do pedido '+numberLabel(o.number)+' · '+paymentLabel[o.payment]} onClick={()=>onPay(o.id)}>{paymentLabel[o.payment]}</button>:<span className={c}>{paymentLabel[o.payment]}</span>}
 function Modality({o}){const Icon=icons[o.mode];return <span className="fm-order-mode">{Icon&&<Icon aria-hidden="true"/>}{modalities[o.mode]}</span>}
-function OrderDetails({order:o,onClose,onStage,onEdit,onPay,blocked,paymentsLab=false}){
+function OrderDetails({order:o,onClose,onStage,onEdit,onPay,blocked,paymentsLab=false,persistent=false}){
   const ref=useRef(null)
   useEffect(()=>{const d=ref.current;d.showModal();return()=>{if(d.open)d.close()}},[])
   const action=nextAction(o)
   return <dialog className="fm-orders-detail" ref={ref} aria-label={'Pedido '+numberLabel(o.number)} onCancel={e=>{e.preventDefault();onClose()}} onClick={e=>{if(e.target===e.currentTarget){const b=e.currentTarget.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)onClose()}}}>
     <header><h2>Pedido {numberLabel(o.number)}</h2><button type="button" aria-label="Fechar detalhes" onClick={onClose}><FiX/></button></header>
-    <section className="fm-orders-detail-body"><p>{[modalities[o.mode],o.customer,clock(o.confirmedAt)].filter(Boolean).join(' · ')}</p><div className="fm-order-status-row" aria-label="Situações do pedido"><span className="fm-order-stage" data-tone={tone(o)}>{o.stage}</span><PaymentTag o={o} onPay={paymentsLab?onPay:undefined}/></div>
+    <section className="fm-orders-detail-body"><p>{[modalities[o.mode],o.customer,clock(o.confirmedAt)].filter(Boolean).join(' · ')}</p><div className="fm-order-status-row" aria-label="Situações do pedido"><span className="fm-order-stage" data-tone={tone(o)}>{o.stage}</span><PaymentTag o={o} onPay={paymentsLab&&!blocked?onPay:undefined}/></div>
       {o.items.map(l=><article key={l.id}><div className="fm-order-detail-item"><strong>{l.qty} × {l.name}</strong>{l.totalCents!==null&&<span>{money(l.totalCents)}</span>}</div>{l.extras.map((e,i)=><small key={e.id+':'+i}>+ {e.qty} × {e.name}</small>)}{l.removal&&<small>Retirar: {l.removal}</small>}{l.note&&<small>{l.note}</small>}</article>)}
       {o.note&&<p>Observações: {o.note}</p>}{o.totalCents!==null&&<div className="fm-order-detail-total"><strong>Total</strong><strong>{money(o.totalCents)}</strong></div>}
       {action&&<button disabled={blocked||!permitted(o,action.stage)} className="pdv-primary" onClick={()=>onStage(o.id,action.stage)}>{action.label}</button>}
       {o.stage==='Aguardando preparo'&&<button disabled={blocked||!permitted(o,'Pronto')} onClick={()=>onStage(o.id,'Pronto')}>Marcar diretamente como pronto</button>}
-      {o.canEdit&&<button disabled={blocked} onClick={()=>onEdit(o.id)}>Editar pedido</button>}
+      {o.canEdit&&<button disabled={blocked} onClick={()=>onEdit(o.id)}>Editar pedido</button>}{persistent&&paymentsLab&&o.canEdit&&<button disabled={blocked} onClick={()=>onPay(o.id,'add')}>Adicionar produto</button>}
       {!paymentsLab&&o.canPay&&<button disabled={blocked} onClick={()=>onPay(o.id)}>Receber (simulação)</button>}
-      {paymentsLab&&o.financialActions&&<div className="fm-pay-details-actions">{o.financialActions.discount&&<button onClick={()=>onPay(o.id,'discount')}>Desconto / cortesia</button>}{o.financialActions.cancel&&<button onClick={()=>onPay(o.id,'cancel')}>Cancelar pedido</button>}{o.financialActions.refund&&<button onClick={()=>onPay(o.id,'refund')}>Registrar devolução</button>}</div>}<button onClick={onClose}>Voltar aos pedidos</button>
+      {paymentsLab&&o.financialActions&&<div className="fm-pay-details-actions">{o.financialActions.discount&&<button onClick={()=>onPay(o.id,'discount')}>Desconto / cortesia</button>}{o.financialActions.cancel&&<button disabled={blocked} className="fm-order-cancel-action" onClick={()=>onPay(o.id,'cancel')}>Cancelar pedido</button>}{o.financialActions.refund&&<button onClick={()=>onPay(o.id,'refund')}>Registrar devolução</button>}</div>}<button onClick={onClose}>Voltar aos pedidos</button>
     </section>
   </dialog>
 }
@@ -86,6 +86,6 @@ export default function OrdersCenter({orders,blocked,onStage,onEdit,onPay,onArri
       </article>})}
       {!rows.length&&<p className="fm-orders-empty">{multi&&!selectedModes.length?'Nenhuma modalidade selecionada. Abra os filtros ou restaure o padrão.':'Nenhum pedido encontrado. Altere os filtros.'}</p>}
     </div></div>
-    {visible&&detail&&<OrderDetails key={detail.id} order={detail} blocked={blocked} onClose={()=>setSelected(null)} onStage={onStage} onEdit={id=>onEdit(id)} paymentsLab={paymentsLab} onPay={(id,kind)=>{setSelected(null);onPay(id,kind)}}/>}
+    {visible&&detail&&<OrderDetails key={detail.id} order={detail} blocked={blocked} onClose={()=>setSelected(null)} onStage={onStage} onEdit={id=>{if(persistent)setSelected(null);onEdit(id)}} paymentsLab={paymentsLab} persistent={persistent} onPay={(id,kind)=>{setSelected(null);onPay(id,kind)}}/>}
   </section>
 }

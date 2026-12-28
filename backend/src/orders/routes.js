@@ -7,10 +7,11 @@
  * @created 2026-12-27
  * @lastModified 2026-12-27
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.2
+ * @version 0.1.3
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-27 | 0.1.3 | Matheus Rodrigues | FEAT | Integrated payments / Pagamentos integrados
  * @history 2026-12-27 | 0.1.2 | Matheus Rodrigues | FEAT | Financial backend and targeted QA / Backend financeiro e QA direcionado
  * @history 2026-12-27 | 0.1.1 | Matheus Rodrigues | FEAT | Accept optional validated general note / Aceitar observação geral opcional validada
  * @history 2026-12-27 | 0.1.0 | Matheus Rodrigues | FEAT | Lab-only authenticated order API / API autenticada de Pedidos restrita ao laboratório
@@ -47,5 +48,6 @@ export function mountOrders(app,{auth,connections,guard,handle,readToken,pdv}){
   app.get(root+'/:orderId/financial',guard,run((verify,req)=>payments.detail(verify,req.params.orderId)));
   app.get(root+'/:orderId/payment-options',guard,run((verify,req)=>payments.options(verify,req.params.orderId)));
   app.post(root+'/:orderId/financial',guard,validateBody({operationId:id,expectedRevision:revision,action:v=>typeof v==='string'&&v.length<=32,input:v=>v!==null&&typeof v==='object'&&!Array.isArray(v)}),run((verify,req,input)=>payments.command(verify,req.params.orderId,input)));
+  app.post(root+'/:orderId/financial/preview',guard,validateBody({operationId:id,expectedRevision:revision,action:v=>v==='edit',input:v=>v!==null&&typeof v==='object'&&!Array.isArray(v)}),run((verify,req,input)=>payments.previewEdit(verify,req.params.orderId,input)));
   app.post(root+'/:orderId/commands',guard,validateBody({operationId:id,expectedRevision:revision,action:v=>['start','ready','complete'].includes(v)}),run((verify,req,input)=>service.command(verify,req.params.orderId,input)));
 }

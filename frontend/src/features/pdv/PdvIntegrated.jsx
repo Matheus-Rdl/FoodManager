@@ -7,10 +7,11 @@
  * @created 2026-12-24
  * @lastModified 2026-12-27
  * @modifiedBy Matheus Rodrigues
- * @version 0.2.2
+ * @version 0.2.3
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-27 | 0.2.3 | Matheus Rodrigues | FEAT | Integrated payments / Pagamentos integrados
  * @history 2026-12-27 | 0.2.2 | Matheus Rodrigues | FEAT | Confirm persistent orders in QA / Confirmar pedidos persistentes em QA
  * @history 2026-12-24 | 0.2.1 | Matheus Rodrigues | STYLE | Stable pending feedback / Retorno de espera sem deslocamento
  * @history 2026-12-24 | 0.2.0 | Matheus Rodrigues | FEAT | Authoritative cart UI / Interface do carrinho autoritativo
@@ -26,8 +27,9 @@ import TabletSheet from './PdvSheet.jsx'
 import {IntegratedLines,IntegratedPersonalize} from './PdvCartPresentation.jsx'
 import {modeLabels,contactFields,units} from './cartController.js'
 
-export default function PdvIntegrated({catalog,error,busy,narrow,onRefresh,controller,cashOpen,accessDenied,onExpired,ordersEnabled=false,ordersReady=false,visible=true,onConfirmed}){
+export default function PdvIntegrated({catalog,error,busy,narrow,onRefresh,controller,cashOpen,accessDenied,onExpired,ordersEnabled=false,ordersReady=false,visible=true,onConfirmed,onConfirmReceive}){
   const s=useSyncExternalStore(controller.subscribe,controller.getSnapshot,controller.getSnapshot)
+  const receiveIntent=useRef(null)
   const [panel,setPanel]=useState(false),[expanded,setExpanded]=useState(false),[dialog,setDialog]=useState(null),[tab,setTab]=useState('items')
   const sheetClose=useRef(null),cartTrigger=useRef(null),wasSheet=useRef(false)
   const sheetOpen=visible&&narrow&&panel&&cashOpen&&!accessDenied
@@ -35,7 +37,7 @@ export default function PdvIntegrated({catalog,error,busy,narrow,onRefresh,contr
   useEffect(()=>{if(accessDenied)controller.deny();else controller.setGate(gate)},[controller,gate,catalog,accessDenied])
   useEffect(()=>()=>controller.pause(),[controller])
   useEffect(()=>{if(s.notice==='Sessão encerrada. Entre novamente.')onExpired()},[s.notice,onExpired])
-  useEffect(()=>{if(s.confirmedOrder)onConfirmed?.(s.confirmedOrder)},[s.confirmedOrder,onConfirmed])
+  useEffect(()=>{if(s.confirmedOrder){onConfirmed?.(s.confirmedOrder);if(receiveIntent.current===s.confirmedOrder.id){receiveIntent.current=null;onConfirmReceive?.(s.confirmedOrder.id,s.confirmedOrder.number)}}},[s.confirmedOrder,onConfirmed,onConfirmReceive])
   useEffect(()=>{if(wasSheet.current&&!sheetOpen)cartTrigger.current?.focus();wasSheet.current=sheetOpen},[sheetOpen])
   const visibleWorkspace=s.visible?s.workspace:null
   const d=visibleWorkspace?.drafts.find(x=>x.id===s.active),data=s.contacts[d?.id]??{}
@@ -70,7 +72,7 @@ export default function PdvIntegrated({catalog,error,busy,narrow,onRefresh,contr
     {sheetOpen&&warning}
     </div>
     <div className="pdv-cart-scroll">{!d?<p>Selecione Novo pedido para começar um rascunho.</p>:<div className="pdv-order-sections pdv-order-single">{d.mode==='delivery'&&tab==='info'?<section className="pdv-order-fields pdv-delivery-info" aria-label="Informações do pedido"><h3>Cliente</h3>{field('name','Nome do cliente (obrigatório na confirmação)')}{field('phone','Telefone')}<h3>Entrega</h3><div className="pdv-delivery">{field('address','Endereço')}{field('number','Número')}{field('district','Bairro')}{field('complement','Complemento (opcional)')}{field('reference','Referência (opcional)')}<small>Taxa de entrega ainda não calculada.</small></div>{field('note','Observações do pedido',true)}</section>:<section className="pdv-order-items" aria-label="Itens do pedido">{d.mode!=='delivery'&&<div className="pdv-salao-fields">{field('name','Nome do cliente (opcional)')}<label className="pdv-check"><input type="checkbox" checked={d.mode==='takeaway'} disabled={blocked||!allowed.includes(d.mode==='takeaway'?'dineIn':'takeaway')} onChange={e=>changeMode(e.target.checked?'takeaway':'dineIn')}/> Para viagem</label></div>}<h3>Itens do pedido ({units(d)})</h3><IntegratedLines draft={d} blocked={blocked} act={act} onEdit={l=>setDialog({kind:'edit',id:l.id,draftId:d.id})}/>{d.mode!=='delivery'&&field('note','Observações do pedido',true)}</section>}</div>}</div>
-    <footer className="pdv-cart-foot">{d&&<div className="pdv-split"><small>{units(d)} unidades</small><div className="pdv-cart-foot-actions"><button disabled={blocked||!d.lines.length} onClick={()=>setDialog({kind:'clear',draftId:d.id})}>Limpar carrinho</button><button disabled={blocked} onClick={()=>setDialog({kind:'discard',draftId:d.id})}>Descartar</button></div></div>}<div className="pdv-total">{d?.mode==='delivery'?'Subtotal dos itens':'Total'} <strong>{d?money(d.itemsSubtotalCents):'—'}</strong></div>{d?.blocked&&<small className="pdv-error">Revise os itens indisponíveis.</small>}{d?.mode==='delivery'&&<small>Taxa de entrega pendente.</small>}{ordersEnabled?<><button disabled={blocked||!ordersReady||!d||!d.lines.length||d.blocked||d.mode==='delivery'} className="pdv-primary" onClick={async()=>{await controller.confirmDraft();if(controller.getSnapshot().confirmedOrder)close()}}>Confirmar pedido</button><small>QA persistente · pagamento e impressão indisponíveis.</small></>:<button disabled className="pdv-primary">Finalização bloqueada</button>}</footer>
+    <footer className="pdv-cart-foot">{d&&<div className="pdv-split"><small>{units(d)} unidades</small><div className="pdv-cart-foot-actions"><button disabled={blocked||!d.lines.length} onClick={()=>setDialog({kind:'clear',draftId:d.id})}>Limpar carrinho</button><button disabled={blocked} onClick={()=>setDialog({kind:'discard',draftId:d.id})}>Descartar</button></div></div>}<div className="pdv-total">{d?.mode==='delivery'?'Subtotal dos itens':'Total'} <strong>{d?money(d.itemsSubtotalCents):'—'}</strong></div>{d?.blocked&&<small className="pdv-error">Revise os itens indisponíveis.</small>}{d?.mode==='delivery'&&<small>Taxa de entrega pendente.</small>}{ordersEnabled?<><button disabled={blocked||!ordersReady||!d||!d.lines.length||d.blocked||d.mode==='delivery'} className="pdv-primary" onClick={async()=>{receiveIntent.current=null;await controller.confirmDraft();if(controller.getSnapshot().confirmedOrder)close()}}>Confirmar pedido</button>{onConfirmReceive&&visibleWorkspace?.paymentReceive&&<button disabled={blocked||!ordersReady||!d||!d.lines.length||d.blocked||d.mode==='delivery'} className="pdv-primary" onClick={async()=>{receiveIntent.current=d.id;await controller.confirmDraft();if(controller.getSnapshot().confirmedOrder)close()}}>Confirmar e receber</button>}<small>QA persistente · pagamento fictício; impressão física indisponível.</small></>:<button disabled className="pdv-primary">Finalização bloqueada</button>}</footer>
   </section>
   if(!cashOpen&&!s.workspace&&!s.pending&&!s.notice)return null
   // EN: Do not render private draft data after a known access denial or while the shell is revalidating.

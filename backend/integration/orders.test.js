@@ -7,10 +7,12 @@
  * @created 2026-12-27
  * @lastModified 2026-12-27
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.1
+ * @version 0.1.3
  * @status Development
  * @scope Test
  * @erpCore Specific
+ * @history 2026-12-27 | 0.1.3 | Matheus Rodrigues | FIX | Verify persisted financial inspection / Verificar inspeção financeira persistida
+ * @history 2026-12-27 | 0.1.2 | Matheus Rodrigues | FEAT | Integrated financial regression / Regressão financeira integrada
  * @history 2026-12-27 | 0.1.1 | Matheus Rodrigues | FEAT | Financial backend and targeted QA / Backend financeiro e QA direcionado
  * @history 2026-12-27 | 0.1.0 | Matheus Rodrigues | TEST | Orders across sessions and restart / Pedidos entre sessões e reinício
  */
@@ -125,13 +127,14 @@ test('37.4 • HTTP/MongoDB: receipts, correction, concurrency, edit, cancellati
   const race=await Promise.all([raw(a,second),raw(b,third)]);assert.equal(race.filter(v=>v.ok).length,1);assert.equal(race.find(v=>!v.ok).e.actual,409);
   const winner=race[0].ok?second:third,operator=race[0].ok?a:b;
   await lab.cashQa.restartHttp();x=await post(operator,fp,winner);assert.equal(x.order.receivedCents,2800);assert.equal(x.order.ledger.length,3);assert.equal(x.order.payment,'paid');
+  const paidInspection=await lab.cashQa.inspectOrders();assert.equal(paidInspection.length,1);assert.equal(paidInspection[0].id,order.id);assert.equal(paidInspection[0].receivedCents,2800);assert.deepEqual(paidInspection[0].ledger.map(e=>e.kind),['receive','correct','receive']);
   await post(b,fp,cmd(3,'discount',{kind:'cents',value:100,reason:'QA'}),403);
-  const edited=await post(a,fp,cmd(3,'edit',{commands:[{action:'increase',input:{lineId:order.lines[0].id,qty:1}}],note:'QA',reason:'QA edição'}));assert.equal(edited.order.balanceCents,1400);assert.equal(edited.order.receivedCents,2800);
+  const editBody=cmd(3,'edit',{commands:[{action:'increase',input:{lineId:order.lines[0].id,qty:1}}],note:'QA',reason:'QA edição'});const preview=await post(a,fp+'/preview',editBody);assert.equal(preview.totalCents,4200);assert.equal((await a(fp)).revision,3);const edited=await post(a,fp,{...editBody,input:{...editBody.input,expectedMenuRevision:preview.menuRevision}});assert.equal(edited.order.balanceCents,1400);assert.equal(edited.order.receivedCents,2800);
   const cancelled=await post(a,fp,cmd(4,'cancel',{reason:'QA cancelamento'}));assert.equal(cancelled.order.active,true);assert.equal(cancelled.order.balanceCents,-2800);
   await post(b,fp,cmd(5,'refund',{receiptId:first.operationId,amountCents:1000,confirmed:true,reason:'QA'}),403);
   await post(a,fp,cmd(5,'refund',{receiptId:first.operationId,amountCents:1000,confirmed:true,reason:'QA'}));
   x=await post(a,fp,cmd(6,'refund',{receiptId:winner.operationId,amountCents:1800,confirmed:true,reason:'QA'}));assert.equal(x.order.active,false);assert.equal(x.order.receivedCents,0);
   const summary=await a('/api/v1/cash/receipts/current');assert.equal(summary.orders,1);assert.equal(summary.netCents,0);assert.equal(summary.refundPendingCents,0);assert.equal(summary.methods.find(m=>m.method==='pix').refundedCents,1000);
   await b('/api/v1/cash/receipts/current',{status:403});
-  await lab.cashQa.recoverAudit();const persisted=await lab.cashQa.inspectOrders();assert.equal(persisted.length,1);assert.equal(persisted[0].revision,7);assert.equal(persisted[0].auditPending.length,0);assert.equal(persisted[0].printIntent.length,4);
+  await lab.cashQa.recoverAudit();const persisted=await lab.cashQa.inspectOrders();assert.equal(persisted.length,1);assert.equal(persisted[0].revision,7);assert.equal(persisted[0].auditPending.length,0);assert.equal(persisted[0].printIntent.length,4);assert.equal(persisted[0].receivedCents,0);assert.deepEqual(persisted[0].ledger.map(e=>e.kind),['receive','correct','receive','refund','refund']);
 });

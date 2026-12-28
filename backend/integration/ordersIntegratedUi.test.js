@@ -7,10 +7,11 @@
  * @created 2026-12-27
  * @lastModified 2026-12-27
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.0
+ * @version 0.1.1
  * @status Development
  * @scope Test
  * @erpCore Specific
+ * @history 2026-12-27 | 0.1.1 | Matheus Rodrigues | FEAT | Integrated payments / Pagamentos integrados
  * @history 2026-12-27 | 0.1.0 | Matheus Rodrigues | TEST | Real React and MongoDB / React e MongoDB reais
  */
 import test from 'node:test';
@@ -26,12 +27,13 @@ test('36.3 • React/MongoDB: independent devices, confirmation recovery, operat
   t.after(async()=>{try{await browser?.close()}finally{try{await lab?.close()}finally{await rm(root,{recursive:true,force:true})}}});
   lab=await startLab(root,{cashQa:true});browser=await chromium.launch();
   const pc=await browser.newContext({viewport:{width:1366,height:768}}),tablet=await browser.newContext({viewport:{width:800,height:1280},hasTouch:true});
+  await tablet.addInitScript(()=>{window.__fmQaDeviceProfile='tablet'});
   const a=createLabApi(pc.request,lab.origin),b=createLabApi(tablet.request,lab.origin),owner=lab.accounts[0];
   const scope=await loginLabOwner(a,owner,lab.code);await seedOrdersLab(a,scope);await authorizeSecondBrowser(a,b,owner,lab.accounts[8]);
   const page=await pc.newPage(),second=await tablet.newPage(),errors=[];for(const p of [page,second])p.on('pageerror',e=>errors.push(e.name));
   await Promise.all([page.goto(lab.origin+'/vendas'),second.goto(lab.origin+'/vendas')]);
   const nav=p=>p.locator('.pdv-header').getByRole('button',{name:/^Pedidos/});
-  await nav(second).click({timeout:30000});const center=second.getByRole('region',{name:'Central de Pedidos'});await center.waitFor();
+  await nav(second).click({timeout:30000});const center=second.getByRole('region',{name:'Central de Pedidos'});await center.waitFor();await center.getByRole('button',{name:'+ Filtrar',exact:true}).click();await center.getByRole('button',{name:'Salão',exact:true}).click();await center.getByRole('button',{name:'Fechar filtros',exact:true}).click();
   const cart=page.getByRole('region',{name:'Pedido atual'}),catalog=page.getByRole('region',{name:'Catálogo PDV'});
   const product=(await a.get('/api/v1/products/menu')).rows.find(r=>r.kind==='product'&&r.availability==='available');assert.ok(product);
   const newDraft=()=>page.getByRole('button',{name:'Novo pedido',exact:true}).click();
@@ -48,5 +50,5 @@ test('36.3 • React/MongoDB: independent devices, confirmation recovery, operat
   await nav(page).click();const pcRow=page.getByRole('region',{name:'Central de Pedidos'}).locator('.fm-order').filter({hasText:'#001'});await pcRow.getByText('Em preparação',{exact:true}).waitFor({timeout:30000});
   await pcRow.getByRole('button',{name:'Marcar como pronto'}).click();await row.getByText('Pronto',{exact:true}).waitFor({timeout:30000});await row.getByRole('button',{name:'Confirmar atendimento'}).click();await row.getByText('Concluído',{exact:true}).waitFor();await pcRow.getByText('Concluído',{exact:true}).waitFor({timeout:30000});
   await row.getByText('Pagamento pendente',{exact:true}).waitFor();let stored=await lab.cashQa.inspectOrders();assert.equal(stored.length,1);assert.equal(stored[0].state,'completed');assert.equal(stored[0].payment,'unpaid');
-  await lab.cashQa.restartHttp();await second.reload();await nav(second).click();await row.getByText('Concluído',{exact:true}).waitFor({timeout:30000});stored=await lab.cashQa.inspectOrders();assert.equal(stored.length,1);assert.equal(stored[0].number,1);assert.deepEqual(errors,[]);
+  await lab.cashQa.restartHttp();await second.reload();await nav(second).click();await center.getByRole('button',{name:'+ Filtrar',exact:true}).click();await center.getByRole('button',{name:'Salão',exact:true}).click();await center.getByRole('button',{name:'Fechar filtros',exact:true}).click();await row.getByText('Concluído',{exact:true}).waitFor({timeout:30000});stored=await lab.cashQa.inspectOrders();assert.equal(stored.length,1);assert.equal(stored[0].number,1);assert.deepEqual(errors,[]);
 });

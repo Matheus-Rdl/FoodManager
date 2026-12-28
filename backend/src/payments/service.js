@@ -7,10 +7,11 @@
  * @created 2026-12-27
  * @lastModified 2026-12-27
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.0
+ * @version 0.1.1
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-27 | 0.1.1 | Matheus Rodrigues | FEAT | Integrated payments / Pagamentos integrados
  * @history 2026-12-27 | 0.1.0 | Matheus Rodrigues | FEAT | Atomic financial operations / Operações financeiras atômicas
  */
 import {id,assertMode} from '../pdv/model.js';
@@ -26,7 +27,7 @@ export function createPaymentService({readCash,readConfig,readMenu,storeFor,now=
   }
   async function load(verify,orderId){check(id(orderId));const a=await access(verify);const cash=await readCash(a.ctx);check(openCash(cash),409);const row=await a.store.get(orderId);check(row&&row.shift===cash.shift.id,404);assertMode(a.ctx,row.mode);return {...a,cash,row};}
   async function verifyCash(a){const c=await a.current();check(sameCash(a.cash,await readCash(c)),409);return a.current();}
-  function projection(row,ctx){const data=financial(row);return {...view(row,ctx),...data,ledger:row.ledger??[],financialHistory:row.history.filter(h=>h.action.startsWith('finance.')),financialRights:Object.fromEntries(['receive','correct','refund','discount','cancel','edit'].map(k=>[k,allowed(row,ctx,k)&&(row.state!=='cancelled'||k==='refund')&&(k!=='receive'||data.balanceCents>0)&&(k!=='refund'||data.balanceCents<0)&&(k!=='correct'||data.receipts.some(r=>r.refundedCents===0))]))};}
+  function projection(row,ctx){const data=financial(row);return {...view(row,ctx),...data,ledger:row.ledger??[],ownOperations:row.receipts.filter(r=>r.actor===ctx.actor&&Array.isArray(r.required)).map(r=>({operationId:r.operationId,revision:r.revision})),financialCapabilities:{pix:ctx.allow('payment.pix')===true,mixed:ctx.allow('payment.mixed')===true,fixed:ctx.allow('order.discountFixed')===true,percent:ctx.allow('order.discount')===true,courtesy:ctx.allow('order.courtesy')===true},financialHistory:row.history.filter(h=>h.action.startsWith('finance.')),financialRights:Object.fromEntries(['receive','correct','refund','discount','cancel','edit'].map(k=>[k,allowed(row,ctx,k)&&(row.state!=='cancelled'||k==='refund')&&(k!=='receive'||data.balanceCents>0)&&(k!=='refund'||data.balanceCents<0)&&(k!=='correct'||data.receipts.some(r=>r.refundedCents===0))]))};}
   async function detail(verify,orderId){const a=await load(verify,orderId);return projection(a.row,await verifyCash(a));}
   async function options(verify,orderId){const a=await load(verify,orderId);check(a.ctx.allow('payment.receive')||a.ctx.allow('payment.correct'),403);const config=await readConfig(a.ctx);await verifyCash(a);return {methods:config.methods.filter(m=>m.active&&m.channels.includes(a.row.mode)).map(({id,name,method,position})=>({id,name,method,position})).sort((x,y)=>x.position-y.position),terminals:config.terminals.filter(t=>t.active&&t.uses.includes(a.row.mode==='delivery'?'delivery':'counter')).map(({id,code,name,accepted})=>({id,code,name,accepted}))};}
   async function command(verify,orderId,body){check(shape(body));const a=await load(verify,orderId);const {row,ctx,store}=a;
@@ -36,6 +37,7 @@ export function createPaymentService({readCash,readConfig,readMenu,storeFor,now=
     check(row.confirmation.operationId!==body.operationId&&row.revision===body.expectedRevision,409);
     const needsConfig=['receive','correct'].includes(body.action),needsMenu=body.action==='edit';
     const config=needsConfig?await readConfig(ctx):null,menu=needsMenu?await readMenu(ctx,a.current):null;
+    if(needsMenu&&Object.hasOwn(body.input,'expectedMenuRevision'))check(body.input.expectedMenuRevision===menu.revision,409);
     const at=now(),{next,change,required}=transition(row,body,ctx,config,menu,at),revision=row.revision+1;
     const staged={},event=await ctx.trail.stage(staged,'order.financialChanged',{actor:ctx.actor,deviceId:ctx.deviceId,target:row.id,historyIndex:revision},true);
     const recheck=async()=>{const fresh=await verifyCash(a);check(allowed(row,fresh,body.action)&&required.every(k=>fresh.allow(k)),403);assertMode(fresh,row.mode);
@@ -46,5 +48,7 @@ export function createPaymentService({readCash,readConfig,readMenu,storeFor,now=
     const updated=await store.changeFinancial(row,next,{at,history:change,receipt:{operationId:body.operationId,actor:ctx.actor,hash,revision,required},audit:event},recheck);
     await ctx.trail.publish(source,row,event);return {order:projection(updated,await a.current()),appliedRevision:revision};
   }
-  return {detail,options,command};
+  // EN: Read-only candidate, never stage or write. PT: Candidata somente leitura, sem gravar ou auditar mutação.
+  async function previewEdit(verify,orderId,body){check(shape(body)&&body.action==='edit');const a=await load(verify,orderId);check(a.row.revision===body.expectedRevision,409);const menu=await readMenu(a.ctx,a.current);const {next}=transition(a.row,body,a.ctx,null,menu,now());await verifyCash(a);const data=financial(next);return {revision:a.row.revision,menuRevision:menu.revision,subtotalCents:data.subtotalCents,totalCents:data.totalCents,balanceCents:data.balanceCents};}
+  return {detail,options,command,previewEdit};
 }

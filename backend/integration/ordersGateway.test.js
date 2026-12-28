@@ -7,10 +7,11 @@
  * @created 2026-12-27
  * @lastModified 2026-12-27
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.0
+ * @version 0.1.1
  * @status Development
  * @scope Test
  * @erpCore Specific
+ * @history 2026-12-27 | 0.1.1 | Matheus Rodrigues | FEAT | Integrated financial regression / Regressão financeira integrada
  * @history 2026-12-27 | 0.1.0 | Matheus Rodrigues | TEST | TLS, origin and route guards / Guardas TLS, origem e rotas
  */
 import test from 'node:test';
@@ -25,3 +26,4 @@ test('36.3 • LAN requires explicit trusted TLS material and same private subne
 test('36.3 • reject plaintext, foreign host/client/origin and forged forwarding',()=>{for(const r of [req('/vendas','GET',{}, {encrypted:false}),req('/vendas','GET',{}, {remoteAddress:'192.168.50.9'}),req('/vendas','GET',{host:'example.org'}),req('/api/v1/orders/confirm','POST',{origin:'http://'+options.host+':8085'}),req('/api/v1/orders/confirm','POST',{origin:undefined}),req('/api/v1/orders/current/0','GET',{'sec-fetch-site':'cross-site'}),req('/vendas','GET',{'x-forwarded-for':options.tablet}),req('/vendas','GET',{forwarded:'for=example.org'})])assert.equal(gatewayPolicy(r,options),403);});
 test('36.3 • only necessary lab API and assets, no admin, production, query or arbitrary files',()=>{for(const path of ['/','/vendas','/foodmanager.svg','/assets/index-X.js','/api/v1/auth/session','/api/v1/auth/pages/sales','/api/v1/orders/current/0','/api/v1/orders/confirmation/'+randomUUID(),'/api/v1/pdv/workspaces/'+randomUUID()])assert.equal(gatewayPolicy(req(path),options),200,path);for(const path of ['/api/v1/orders/confirm','/api/v1/auth/login','/api/v1/auth/devices/request','/api/v1/orders/'+randomUUID()+'/commands'])assert.equal(gatewayPolicy(req(path,'POST'),options),200,path);for(const path of ['/.env','/package.json','/api/v1/settings','/api/v1/auth/audit','/api/v1/cash/open','/api/v1/orders/current/0?unit=x','/assets/../secret.js','/%2e%2e/package.json'])assert.equal(gatewayPolicy(req(path),options),404,path);assert.equal(gatewayPolicy(req('/api/v1/cash/open','POST'),options),404);assert.equal(gatewayPolicy(req('/api/v1/auth/devices/approve','POST'),options),404);assert.equal(gatewayPolicy(req('/api/v1/orders/current/0','DELETE'),options),405);});
 test('36.3 • bounded JSON bodies and no transfer encoding',()=>{assert.equal(gatewayPolicy(req('/api/v1/orders/confirm','POST',{'content-length':'65537'}),options),413);assert.equal(gatewayPolicy(req('/api/v1/orders/confirm','POST',{'transfer-encoding':'chunked'}),options),413);assert.equal(gatewayPolicy(req('/api/v1/orders/confirm','POST',{'content-type':'text/plain'}),options),415);assert.equal(gatewayPolicy(req('/api/v1/orders/current/0','GET',{'content-length':'10'}),options),400);});
+test('37.5 • allow only exact financial endpoints under existing TLS guard',()=>{const id=randomUUID();for(const path of ['/api/v1/orders/'+id+'/financial','/api/v1/orders/'+id+'/payment-options','/api/v1/cash/receipts/current'])assert.equal(gatewayPolicy(req(path),options),200,path);for(const path of ['/api/v1/orders/'+id+'/financial','/api/v1/orders/'+id+'/financial/preview'])assert.equal(gatewayPolicy(req(path,'POST'),options),200,path);for(const path of ['/api/v1/catalogs/payments','/api/v1/orders/'+id+'/financial/extra','/api/v1/orders/'+id+'/payment-options?mode=dineIn'])assert.equal(gatewayPolicy(req(path),options),404,path);});

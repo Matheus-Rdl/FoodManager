@@ -5,12 +5,13 @@
  * @description EN: Cash presentation components / PT: Componentes visuais do Caixa
  * @author Matheus Rodrigues
  * @created 2026-12-23
- * @lastModified 2026-12-23
+ * @lastModified 2026-12-27
  * @modifiedBy Matheus Rodrigues
- * @version 0.2.0
+ * @version 0.2.1
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-27 | 0.2.1 | Matheus Rodrigues | FEAT | Integrated payments / Pagamentos integrados
  * @history 2026-12-23 | 0.2.0 | Matheus Rodrigues | FEAT | Reuse approved cash presentation / Reutilizar apresentação aprovada do Caixa
  * @history 2026-12-23 | 0.1.0 | Matheus Rodrigues | TEST | Cash presentation components / Componentes visuais do Caixa
  */
@@ -31,10 +32,10 @@ export function CashIndicator({label,expanded,onClick,detailAllowed}) {
   const Icon=label==='Caixa aberto'?FiCheckCircle:label==='Sem conexão'?FiWifiOff:label==='Em conferência'?FiClock:FiLock
   return <button type="button" className={'fc-indicator '+(label==='Caixa aberto'?'fc-positive':'fc-neutral')} aria-expanded={detailAllowed?expanded:undefined} disabled={!detailAllowed} onClick={onClick}><Icon aria-hidden="true"/>{label}{detailAllowed&&<FiChevronDown aria-hidden="true"/>}</button>
 }
-export function ShiftDetails({view,onClose,integrated=false}) {
+export function ShiftDetails({view,onClose,integrated=false,receipts=null}) {
   return <CashDialog panel title="Expediente atual" onClose={onClose}>
     <dl className="fc-data"><div><dt>Expediente</dt><dd>#{view.detail.id}</dd></div><div><dt>Aberto por</dt><dd>{view.detail.openedBy}</dd></div><div><dt>Data operacional</dt><dd>{view.detail.date}</dd></div><div><dt>Horário de abertura</dt><dd>{view.detail.time}</dd></div></dl>
-    {integrated&&<p>Faturamento disponível após a integração de pedidos e pagamentos.</p>}
+    {integrated&&(receipts??<p>Faturamento disponível após a integração de pedidos e pagamentos.</p>)}
     {view.total!==null&&<section className="fc-finance" aria-label="Faturamento acumulado"><p>Faturamento acumulado · fictício</p><strong>{money(view.total)}</strong></section>}
     {view.payment&&<section aria-label="Vendas por meio de pagamento" className="fc-payments"><h3>Vendas por meio de pagamento</h3>{view.payment.map(row=><div key={row.label}><span>{row.label}</span><strong>{money(row.cents)}</strong></div>)}</section>}
     <button type="button" onClick={onClose}>Voltar ao atendimento</button>

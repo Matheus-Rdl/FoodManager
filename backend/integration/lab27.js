@@ -7,17 +7,17 @@
  * @created 2026-12-17
  * @lastModified 2026-12-27
  * @modifiedBy Matheus Rodrigues
- * @version 0.19.6
+ * @version 0.19.7
  * @status Development
  * @scope Test
  * @erpCore Specific
+ * @history 2026-12-27 | 0.19.7 | Matheus Rodrigues | FIX | Scoped financial inspection / Inspeção financeira delimitada
  * @history 2026-12-27 | 0.19.6 | Matheus Rodrigues | FEAT | Clean synthetic orders only / Limpar somente pedidos sintéticos
  * @history 2026-12-24 | 0.19.5 | Matheus Rodrigues | TEST | HTTP-only lab without frontend build / Laboratório somente HTTP sem build do frontend
  * @history 2026-12-23 | 0.19.4 | Matheus Rodrigues | TEST | Opt-in isolated cash QA controls and HTTP recreation / Controles opcionais isolados de QA Caixa e recriação HTTP
  * @history 2026-12-23 | 0.19.3 | Matheus Rodrigues | TEST | Scoped cleanup of synthetic cash data / Limpeza delimitada do Caixa sintético
  * @history 2026-12-22 | 0.19.2 | Matheus Rodrigues | DOCS | Header history reconciliation / Conciliação do histórico do cabeçalho
  * @history 2026-12-21 | 0.19.1 | Matheus Rodrigues | FEAT | Product foundation / Fundação de produtos
- * @history 2026-12-21 | 0.19.0-rc.1 | ERP Company | FEAT | Team and combined permissions / Equipe e permissões acumuladas
  */
 
 import { randomBytes, randomUUID, createHash } from 'node:crypto';
@@ -124,7 +124,7 @@ export async function startLab(webRoot = fileURLToPath(new URL('../../frontend/d
       await listen(port);
     }
     return { origin: 'http://127.0.0.1:' + port, accounts, code, close,
-      ...(qa?{cashQa:{setFault:qa.setFault,hits:qa.hits,sample:qa.sample,inspect:qa.inspect,inspectAudit:qa.inspectAudit,recoverAudit:()=>currentTrail.recover(),restartHttp,inspectOrders:()=>db.collection('orders_v1').find({...scope,labUnit:unit},{projection:{_id:0,id:1,number:1,state:1,payment:1,revision:1,printIntent:1,history:1,auditPending:1}}).sort({number:1}).toArray()}}:{}) };
+      ...(qa?{cashQa:{setFault:qa.setFault,hits:qa.hits,sample:qa.sample,inspect:qa.inspect,inspectAudit:qa.inspectAudit,recoverAudit:()=>currentTrail.recover(),restartHttp,inspectOrders:()=>db.collection('orders_v1').find({...scope,labUnit:unit},{projection:{_id:0,id:1,number:1,state:1,payment:1,receivedCents:1,ledger:1,revision:1,printIntent:1,history:1,auditPending:1}}).sort({number:1}).toArray()}}:{}) };
   } catch (error) {
     await close();
     throw error;

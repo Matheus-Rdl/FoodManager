@@ -7,10 +7,11 @@
  * @created 2026-12-27
  * @lastModified 2026-12-27
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.0
+ * @version 0.1.1
  * @status Development
  * @scope Test
  * @erpCore Specific
+ * @history 2026-12-27 | 0.1.1 | Matheus Rodrigues | FEAT | Integrated payments / Pagamentos integrados
  * @history 2026-12-27 | 0.1.0 | Matheus Rodrigues | TEST | Restricted TLS-only bridge / Ponte restrita exclusivamente TLS
  */
 import {createServer} from 'node:https';
@@ -24,8 +25,8 @@ import {labOrigin} from './qaLabFixtures.js';
 const projectRoot=fileURLToPath(new URL('../../',import.meta.url));
 const uuid='[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}';
 const idPath=part=>new RegExp('^'+part.replaceAll(':id',uuid)+'$');
-const getRoutes=[/^\/api\/v1\/auth\/(session|pages\/(overview|sales))$/,/^\/api\/v1\/cash\/current$/,/^\/api\/v1\/products\/menu$/,/^\/api\/v1\/orders\/current\/(0|[1-9]\d{0,15})$/,idPath('/api/v1/orders/confirmation/:id'),idPath('/api/v1/orders/:id'),idPath('/api/v1/pdv/workspaces/:id'),idPath('/api/v1/pdv/workspaces/creation/:id'),idPath('/api/v1/pdv/workspaces/:id/operations/:id')];
-const postRoutes=[/^\/api\/v1\/auth\/(login|activity|logout|devices\/request)$/,/^\/api\/v1\/pdv\/workspaces$/,/^\/api\/v1\/orders\/confirm$/,idPath('/api/v1/pdv/workspaces/:id/commands'),idPath('/api/v1/orders/:id/commands')];
+const getRoutes=[/^\/api\/v1\/auth\/(session|pages\/(overview|sales))$/,/^\/api\/v1\/cash\/current$/,/^\/api\/v1\/products\/menu$/,/^\/api\/v1\/orders\/current\/(0|[1-9]\d{0,15})$/,idPath('/api/v1/orders/confirmation/:id'),idPath('/api/v1/orders/:id'),idPath('/api/v1/orders/:id/financial'),idPath('/api/v1/orders/:id/payment-options'),/^\/api\/v1\/cash\/receipts\/current$/, idPath('/api/v1/pdv/workspaces/:id'),idPath('/api/v1/pdv/workspaces/creation/:id'),idPath('/api/v1/pdv/workspaces/:id/operations/:id')];
+const postRoutes=[/^\/api\/v1\/auth\/(login|activity|logout|devices\/request)$/,/^\/api\/v1\/pdv\/workspaces$/,/^\/api\/v1\/orders\/confirm$/,idPath('/api/v1/pdv/workspaces/:id/commands'),idPath('/api/v1/orders/:id/commands'),idPath('/api/v1/orders/:id/financial'),idPath('/api/v1/orders/:id/financial/preview')];
 const assets=/^\/assets\/[A-Za-z0-9_.-]+\.(js|css|woff2?|svg|png|webp)$/;
 export function parseOrdersGatewayOptions(args,interfaces){
   if(!args.length)return null;

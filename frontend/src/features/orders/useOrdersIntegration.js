@@ -7,15 +7,16 @@
  * @created 2026-12-27
  * @lastModified 2026-12-27
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.0
+ * @version 0.1.1
  * @status Development
  * @scope Test
  * @erpCore Specific
+ * @history 2026-12-27 | 0.1.1 | Matheus Rodrigues | FEAT | Integrated payments / Pagamentos integrados
  * @history 2026-12-27 | 0.1.0 | Matheus Rodrigues | FEAT | Scoped three second polling / Consulta delimitada de três segundos
  */
 import {useCallback,useEffect,useEffectEvent,useRef,useState,useSyncExternalStore} from 'react'
 import {createOrdersSync} from './ordersSync.js'
-export function useOrdersIntegration(enabled,scopeKey,onExpired){
+export function useOrdersIntegration(enabled,scopeKey,onExpired,selectedModes){
   const [sync]=useState(()=>createOrdersSync()),[sound,setSound]=useState(false)
   const s=useSyncExternalStore(sync.subscribe,sync.getSnapshot,sync.getSnapshot)
   const audio=useRef(null),lastSeen=useRef({shift:null,ids:new Set()})
@@ -32,10 +33,10 @@ export function useOrdersIntegration(enabled,scopeKey,onExpired){
   },[enabled,scopeKey,sync])
   useEffect(()=>{
     if(!enabled||!s.verified){lastSeen.current={shift:null,ids:new Set()};return}
-    const previous=lastSeen.current,arrived=previous.shift===s.shift&&s.orders.some(o=>!previous.ids.has(o.id));lastSeen.current={shift:s.shift,ids:new Set(s.orders.map(o=>o.id))}
+    const previous=lastSeen.current,arrived=previous.shift===s.shift&&s.orders.some(o=>!previous.ids.has(o.id)&&(selectedModes===undefined||selectedModes.includes(o.mode)));lastSeen.current={shift:s.shift,ids:new Set(s.orders.map(o=>o.id))}
     const ctx=audio.current;if(!arrived||!sound||!ctx||ctx.state!=='running')return
     try{const oscillator=ctx.createOscillator(),gain=ctx.createGain();oscillator.frequency.value=660;gain.gain.value=.025;oscillator.connect(gain);gain.connect(ctx.destination);oscillator.start();oscillator.stop(ctx.currentTime+.12)}catch{/* EN: Visual cue remains. PT: Aviso visual permanece. */}
-  },[enabled,s.verified,s.shift,s.orders,sound])
+  },[enabled,s.verified,s.shift,s.orders,sound,selectedModes])
   useEffect(()=>()=>{const ctx=audio.current;audio.current=null;if(ctx)void ctx.close().catch(()=>{})},[])
   const toggleSound=()=>{if(sound){setSound(false);return}try{const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)return;const ctx=audio.current??new Audio();audio.current=ctx;void ctx.resume().then(()=>setSound(ctx.state==='running')).catch(()=>setSound(false))}catch{setSound(false)}}
   const confirmed=useCallback(()=>{if(navigator.onLine!==false)void sync.refresh({afterMutation:true})},[sync])
