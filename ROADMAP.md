@@ -7,18 +7,29 @@
 @created 2026-12-15
 @lastModified 2026-12-28
 @modifiedBy Matheus Rodrigues
-@version 1.0.52
+@version 1.0.53
 @status Development
 @scope Documentação do produto / Product documentation
 @erpCore Adaptable
+@history 2026-12-28 | 1.0.53 | Matheus Rodrigues | FEAT | Dispatch-blocked reconciliation / Conciliação com envio bloqueado
 @history 2026-12-28 | 1.0.52 | Matheus Rodrigues | FIX | Protected lab PKI / PKI de laboratório protegida
 @history 2026-12-28 | 1.0.51 | Matheus Rodrigues | FEAT | Restricted QZ laboratory station / Estação QZ restrita de laboratório
 @history 2026-12-28 | 1.0.50 | Matheus Rodrigues | FEAT | Persistent print queue / Fila persistente de impressão
 @history 2026-12-28 | 1.0.49 | Matheus Rodrigues | FIX | Enlarged modality headers / Cabeçalhos de modalidade ampliados
 @history 2026-12-28 | 1.0.48 | Matheus Rodrigues | FIX | Modality headers / Cabeçalhos de modalidade
 @history 2026-12-28 | 1.0.47 | Matheus Rodrigues | FIX | Full printable width / Largura imprimível completa
-@history 2026-12-28 | 1.0.46 | Matheus Rodrigues | FIX | Physical layout candidate / Candidata de ajuste físico
 -->
+
+## 41.1/41.2 — Transporte local e preparação da conciliação automática (28/12/2026)
+
+Base: HEAD local informado `6dd5b914c277a8648ed980027cf738f1c0dcbd2f`, 416 caminhos reconstruídos e hashes iguais aos manifestos/payloads 40. Fontes 2026-12-28.3 confirmadas pelo responsável. Etapa 41 integralmente autorizada; gate de segurança anterior à ativação do transporte mantido. Versão de software 0.21.0, 0.22.0 planejada. Templates, fila, estação e fluxos financeiros preservados.
+
+QZ Tray instalado 2.3.0+1 confirmado pelo responsável. Instância temporária iniciada com `security.wss.host=127.0.0.1` e `security.wss.httpsonly=true`; saída local mostra somente 127.0.0.1:8181 em escuta dentre as portas consultadas. Sem mudança permanente de configuração ou confiança. Prova independente `FoodManager_41.1_Prova_QZ_Local.cjs`: Node com `--use-system-ca`, localhost loopback, TLS autorizado 1.3, WSS local sem navegador, `getVersion` 2.3.0+1, zero comandos de impressão. Evidência local enviada na conversa; não comprova proteção contra replay. Não considerar conexão segura como antirreplay; nenhuma alteração de QZ ou emissão de assinatura nesta entrega. Restrição de rede deve ser restabelecida após reinício normal. Processo local dedicado com assinatura não exportada continua em avaliação; se não houver mitigação eficaz dentro do modelo de ameaças aprovado, não ativar e avaliar alternativa de transporte mediante aprovação.
+
+`queueProcessor.js` 0.1.0: processador de conciliação serial, exclusivamente sintético alpha/lab; escopo congelado, identidade técnica/autorizador injetados pelo harness existente, sem direitos comerciais. Ciclo `recover` e `reconcile`, intervalos limitados 250–60000 ms, chamadas concorrentes do mesmo objeto compartilham ciclo, loop explícito e cancelável, falha encerra instância e impede reinício automático, recuperação por instância nova e política durável existente. Parada impede início de nova fase, não cancela escrita já em execução; autorização vigente do serviço continua necessária. Não expõe endpoint, não inicia no app, não reserva, não assina, não envia, não liquida; resultado sempre `dispatch: blocked`. Recuperação mantém envio expirado como uncertain, nunca reenvia. Concilia somente eventos outbox existentes da unidade sintética autorizada, nunca reconstrói intenção legada. A rotina não foi conectada a pedidos comerciais nem a transporte real; não declarar 41.2/41.3 concluídas. Em testes usa escopo sintético novo; não usar em unidades históricas ou produção. Não confundir idempotência do outbox/consumidor com antirreplay QZ ou exatamente uma impressão física.
+
+Banco `foodmanager_test_alpha`; collections existentes `orders_v1` (outbox e confirmação), `print_jobs_v1` (tarefas, recuperação), sem novas collections, índices, migrações ou esquema. Preservados `print_fifo`, `print_lease`, `print_outbox_pending`. Nenhuma conexão MongoDB real nesta engenharia; testes HTTP/MongoDB existentes ampliados para conciliação concorrente, recuperação e política por evento, exclusivamente sintéticos. QA Node 22.16.0: `npm run test:printing:processor` 110/110 (8 novos + 102 regressões), `npm run check` aprovado; `npm run test:printing:mongodb` bloqueado neste ambiente por ERR_MODULE_NOT_FOUND (mongodb), pendente de execução no Windows. Colisão inicial de identificador no teste HTTP corrigida antes do empacotamento final; sintaxe reexecutada e aprovada. Novos testes incluem isolamento, política, concorrência, falha de escrita, revogação, produção bloqueada, parada, loop e recuperação. Nenhuma dependência nova, exclusão, renomeação ou acesso remoto. Aplicação local e commit pendentes; não fechar etapa 41 nem ativar impressão física automática. Próxima: validar QA MongoDB, finalizar proteção/decisão de transporte e conectar despacho serial autorizado. Adicionar evidências às Fontes no fechamento; informar collections em entregas com banco.
+
 
 ## 40 — Correção de inicialização da estação QZ (28/12/2026) — candidata 0.1.1 do laboratório
 

@@ -7,10 +7,11 @@
  * @created 2026-12-28
  * @lastModified 2026-12-28
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.0
+ * @version 0.1.1
  * @status Development
  * @scope Test — in-memory Mongo contract double
  * @erpCore Adaptable
+ * @history 2026-12-28 | 0.1.1 | Matheus Rodrigues | TEST | Serial reconciliation gate / Conciliação serial bloqueada
  * @history 2026-12-28 | 0.1.0 | Matheus Rodrigues | TEST | Queue and failure scenarios / Cenários de fila e falha
  */
 import test from 'node:test';
@@ -19,6 +20,7 @@ import {randomUUID} from 'node:crypto';
 import {capturePrintEvent,makePrintJobs} from '../src/printing/queueModel.js';
 import {printQueueStore,queueCollection} from '../src/printing/queueRepository.js';
 import {createPrintQueue} from '../src/printing/queueService.js';
+import {createQueueProcessor} from '../src/printing/queueProcessor.js';
 const clone=v=>structuredClone(v),status=n=>({status:n});
 const scope={company:'alpha',unit:'lab_'+'a'.repeat(24),labUnit:'lab_'+'a'.repeat(24)};
 const other={company:'alpha',unit:'lab_'+'b'.repeat(24),labUnit:'lab_'+'b'.repeat(24)};
@@ -48,3 +50,41 @@ test('39 • lost settlement response resolved by inspection, no resend',async()
 test('39 • explicit cancellation only while pending, with reason; no automatic retry',async()=>{const {q,f}=await ready();const j=[...f.docs[queueCollection].values()][0];await assert.rejects(q.cancelPending(scope,'worker',j._id,''),status(422));assert.equal((await q.cancelPending(scope,'worker',j._id,'QA')).state,'cancelled');const b=await q.reserve(scope,'pc');await assert.rejects(q.cancelPending(scope,'worker',b.id,'QA'),status(409));});
 test('39 • scope, production gate, live revocation and invalid identifier',async()=>{const {q,f}=await ready();assert.equal(await q.reserve(other,'pc'),null);await assert.rejects(q.reserve({...scope,company:'beta'},'pc'),status(403));await assert.rejects(q.reserve({...scope,unit:'real'},'pc'),status(403));await assert.rejects(q.reserve(scope,'forbidden'),status(403));const a=await q.reserve(scope,'pc');await assert.rejects(q.inspect(other,'worker',a.id),status(404));await assert.rejects(q.inspect(scope,'worker',{$ne:null}),status(422));f.deny('start');await assert.rejects(q.start(scope,'pc',a.id,a.token),status(403));f.deny(null);f.dbName('foodmanager_prod_alpha');await assert.rejects(q.reserve(scope,'pc'),status(403));});
 test('39 • bounded repeated expired reservations become failed, not infinite history',async()=>{const {q,f}=await ready();let a;for(let n=0;n<10;n++){const j=await q.reserve(scope,'pc');a??=j;assert.equal(j.id,a.id);f.advance(30001);await q.recover(scope,'worker');}assert.equal((await q.inspect(scope,'worker',a.id)).state,'failed');assert.equal((await q.reserve(scope,'pc')).via,'customer');});
+
+// EN: Automatic reconciliation is deliberately independent of delivery. PT: Conciliação automática é independente do envio.
+const processor=(f,ctx=scope)=>createQueueProcessor({scope:ctx,worker:'worker',queue:f.make(),intervalMs:250});
+test('41.2 • serial reconciliation produces the approved copies without reserving or sending',async()=>{
+  const f=fixture(),row=f.add(),foreign=f.add(other),legacy=order();delete legacy.printOutbox;f.docs.orders_v1.set(legacy._id,legacy);
+  row.printOutbox.push(capturePrintEvent(row,{event:'change',revision:1,at:1100,actor:'qa',previous:row}),capturePrintEvent(row,{event:'cancel',revision:2,at:1200,actor:'qa',previous:row}));
+  const p=processor(f);assert.deepEqual(await p.cycle(),{recovered:0,events:3,jobs:4,dispatch:'blocked'});
+  assert.deepEqual(await p.cycle(),{recovered:0,events:0,jobs:0,dispatch:'blocked'});
+  const jobs=[...f.docs[queueCollection].values()];assert.deepEqual(jobs.map(j=>j.event+':'+j.via),['original:kitchen','original:customer','change:kitchen','cancel:kitchen']);
+  assert.ok(jobs.every(j=>j.state==='pending'&&j.attempts===0));assert.equal(row.printOutbox.length,0);assert.equal(foreign.printOutbox.length,1);p.stop();
+});
+test('41.2 • overlapping cycles coalesce; independent reconcilers retain one logical task per copy',async()=>{
+  const f=fixture();f.add();const p=processor(f),q=processor(f);const a=p.cycle(),b=p.cycle();assert.equal(a,b);await Promise.all([a,b,q.cycle()]);assert.equal(f.docs[queueCollection].size,2);p.stop();q.stop();
+});
+test('41.2 • recover expired leases without requeueing uncertain delivery',async()=>{
+  const {f,q}=await ready();const a=await q.reserve(scope,'pc'),b=await q.reserve(scope,'pc');await q.start(scope,'pc',b.id,b.token);f.advance(30001);
+  const p=processor(f);assert.equal((await p.cycle()).recovered,2);assert.equal((await q.inspect(scope,'worker',a.id)).state,'pending');assert.equal((await q.inspect(scope,'worker',b.id)).state,'uncertain');assert.equal((await p.cycle()).recovered,0);p.stop();
+});
+test('41.2 • lost insert halts this worker, explicit new instance reconciles without duplication',async()=>{
+  const f=fixture(),row=f.add();f.setFault('afterInsert');const p=processor(f);await assert.rejects(p.cycle(),/lost insert/);assert.equal(p.stopped,true);assert.equal(row.printOutbox.length,1);await assert.rejects(p.cycle(),/encerrado/);
+  const q=processor(f);await q.cycle();assert.equal(f.docs[queueCollection].size,2);assert.equal(row.printOutbox.length,0);q.stop();
+});
+test('41.2 • production, unauthorized actions and invalid worker configuration fail closed',async()=>{
+  const f=fixture();f.add();assert.throws(()=>processor(f,{...scope,unit:'real'}),/recusado/);assert.throws(()=>processor(f,{...scope,company:'beta'}),/recusado/);assert.throws(()=>createQueueProcessor({scope,worker:'bad worker',queue:f.make()}),/recusado/);assert.throws(()=>createQueueProcessor({scope,worker:'worker',queue:f.make(),intervalMs:1}),/recusado/);
+  f.deny('reconcile');const p=processor(f);await assert.rejects(p.cycle(),status(403));assert.ok(p.stopped);assert.equal(f.docs[queueCollection].size,0);
+});
+test('41.2 • stop during recovery prevents next phase, cannot restart',async()=>{
+  let release,called=0;const barrier=new Promise(r=>{release=r;});const p=createQueueProcessor({scope,worker:'worker',queue:{recover:async()=>{await barrier;return 1;},reconcile:async()=>{called++;return {events:1,jobs:2};}}});
+  const cycle=p.cycle();await Promise.resolve();p.stop();release();assert.deepEqual(await cycle,{recovered:1,events:0,jobs:0,dispatch:'blocked'});assert.equal(called,0);await assert.rejects(p.run(),/indisponível/);
+});
+test('41.2 • continuous loop is serial and stops without transport capability',async()=>{
+  let recovered=0,reconciled=0;const p=createQueueProcessor({scope,worker:'worker',intervalMs:250,queue:{recover:async()=>++recovered,reconcile:async()=>({events:++reconciled,jobs:0})}});let ticks=0;
+  const running=p.run({onCycle:r=>{assert.equal(r.dispatch,'blocked');if(++ticks===2)p.stop();}});await assert.rejects(p.run(),/indisponível/);await running;assert.equal(ticks,2);assert.equal(recovered,2);assert.equal(reconciled,2);assert.ok(p.stopped);
+});
+test('41.2 • stopping during interval aborts wait without a second cycle',async()=>{
+  let ticks=0;const p=createQueueProcessor({scope,worker:'worker',intervalMs:60000,queue:{recover:async()=>0,reconcile:async()=>({events:0,jobs:0})}});let signal;const first=new Promise(r=>{signal=r;});
+  const running=p.run({onCycle:()=>{ticks++;signal();}});await first;await new Promise(r=>setImmediate(r));p.stop();await running;assert.equal(ticks,1);
+});
