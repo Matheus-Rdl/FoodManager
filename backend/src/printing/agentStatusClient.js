@@ -2,15 +2,16 @@
  * @file src/printing/agentStatusClient.js
  * @module Printing
  * @layer Infrastructure
- * @description EN: Independent read-only agent client / PT: Cliente independente do agente somente leitura
+ * @description EN: Independent agent client / PT: Cliente independente do agente
  * @author Matheus Rodrigues
  * @created 2026-12-28
  * @lastModified 2026-12-28
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.0
+ * @version 0.1.1
  * @status Development
- * @scope Loopback synthetic laboratory; no database access or dispatch
+ * @scope Loopback synthetic laboratory; no database access or physical dispatch
  * @erpCore Adaptable
+ * @history 2026-12-28 | 0.1.1 | Matheus Rodrigues | FEAT | Bound simulated dispatch calls / Chamadas delimitadas de despacho simulado
  * @history 2026-12-28 | 0.1.0 | Matheus Rodrigues | FEAT | Independent status client / Cliente de status independente
  */
 import {request} from 'node:http';
@@ -22,17 +23,20 @@ const states=['pending','reserved','sending','accepted','failed','uncertain','ca
 export function createAgentStatusClient(origin){
   if(typeof origin!=='string'||!/^http:\/\/127\.0\.0\.1:[1-9]\d{0,4}$/.test(origin))throw fail();
   const port=Number(origin.split(':').at(-1));if(port>65535)throw fail();
-  let token=null,activated=false,busy=false;
-  function call(path,body=null){
+  let token=null,activated=false,busy=false,dispatchAllowed=false;
+  function call(path,body=null,maxResponse=2048){
     return new Promise((resolve,reject)=>{
       const raw=body?JSON.stringify(body):null;
       const req=request({hostname:'127.0.0.1',port,path,method:raw?'POST':'GET',agent:false,headers:{Accept:'application/json',...(raw?{'Content-Type':'application/json','Content-Length':Buffer.byteLength(raw)}:{}),...(token?{Authorization:'Bearer '+token}:{})}},res=>{
         if(res.statusCode!==200||!res.headers['content-type']?.startsWith('application/json')){res.destroy();return reject(fail());}
-        let n=0;const chunks=[];res.on('data',chunk=>{n+=chunk.length;if(n>2048){res.destroy();reject(fail());}else chunks.push(chunk);});res.on('error',()=>reject(fail()));res.on('end',()=>{try{resolve(JSON.parse(Buffer.concat(chunks).toString('utf8')));}catch{reject(fail());}});
+        let n=0;const chunks=[];res.on('data',chunk=>{n+=chunk.length;if(n>maxResponse){res.destroy();reject(fail());}else chunks.push(chunk);});res.on('error',()=>reject(fail()));res.on('end',()=>{try{resolve(JSON.parse(Buffer.concat(chunks).toString('utf8')));}catch{reject(fail());}});
       });
       const timer=setTimeout(()=>req.destroy(fail()),6000);req.on('close',()=>clearTimeout(timer));req.on('error',()=>reject(fail()));req.end(raw);
     });
   }
   async function exclusive(fn){if(busy)throw fail();busy=true;try{return await fn();}finally{busy=false;}}
-  return Object.freeze({async activate(code){return exclusive(async()=>{if(activated||!validSecret(code))throw fail();const data=await call('/v1/activate',{code});if(Object.keys(data).length!==1||!validSecret(data.token)||data.token.length!==43)throw fail();token=data.token;activated=true;});},async status(){return exclusive(async()=>{if(!token)throw fail();const d=await call('/v1/status');if(d?.mode!=='synthetic-read-only'||d.dispatchEnabled!==false||d.company!=='alpha'||!/^lab_[a-f0-9]{24}$/.test(d.unit)||!/^station-[a-f0-9]{24}$/.test(d.station)||Object.keys(d.counts??{}).length!==states.length||!states.every(s=>Number.isSafeInteger(d.counts[s])&&d.counts[s]>=0&&d.counts[s]<=1000)||states.reduce((n,s)=>n+d.counts[s],0)>1000)throw fail();return {mode:d.mode,station:d.station,company:d.company,unit:d.unit,counts:Object.fromEntries(states.map(s=>[s,d.counts[s]])),dispatchEnabled:false};});}});
+  return Object.freeze({async activate(code){return exclusive(async()=>{if(activated||!validSecret(code))throw fail();const data=await call('/v1/activate',{code});if(Object.keys(data).length!==1||!validSecret(data.token)||data.token.length!==43)throw fail();token=data.token;activated=true;});},async status(){return exclusive(async()=>{if(!token)throw fail();const d=await call('/v1/status');if(!((d?.mode==='synthetic-read-only'&&d.dispatchEnabled===false)||(d?.mode==='synthetic-dispatch-simulated'&&d.dispatchEnabled===true))||d.company!=='alpha'||!/^lab_[a-f0-9]{24}$/.test(d.unit)||!/^station-[a-f0-9]{24}$/.test(d.station)||Object.keys(d.counts??{}).length!==states.length||!states.every(s=>Number.isSafeInteger(d.counts[s])&&d.counts[s]>=0&&d.counts[s]<=1000)||states.reduce((n,s)=>n+d.counts[s],0)>1000)throw fail();dispatchAllowed=d.dispatchEnabled;return {mode:d.mode,station:d.station,company:d.company,unit:d.unit,counts:Object.fromEntries(states.map(s=>[s,d.counts[s]])),dispatchEnabled:d.dispatchEnabled};});},
+    async next(){return exclusive(async()=>{if(!token||!dispatchAllowed)throw fail();return call('/v1/dispatch/next',{},360000);});},
+    async settle(ticket,outcome){return exclusive(async()=>{if(!token||!dispatchAllowed||!validSecret(ticket)||!['accepted','uncertain'].includes(outcome))throw fail();return call('/v1/dispatch/settle',{ticket,outcome});});}
+  });
 }

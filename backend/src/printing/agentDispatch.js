@@ -1,0 +1,81 @@
+/* ERP COMPANY — FOODMANAGER
+ * @file src/printing/agentDispatch.js
+ * @module Printing
+ * @layer Application
+ * @description EN: Independent simulated dispatch / PT: Despacho independente simulado
+ * @author Matheus Rodrigues
+ * @created 2026-12-28
+ * @lastModified 2026-12-28
+ * @modifiedBy Matheus Rodrigues
+ * @version 0.1.0
+ * @status Development
+ * @scope Synthetic loopback only; no physical dispatch enabled
+ * @erpCore Adaptable
+ * @history 2026-12-28 | 0.1.0 | Matheus Rodrigues | FEAT | Lease-bound agent dispatch / Despacho do agente vinculado ao lease
+ */
+import {createHash,randomBytes} from 'node:crypto';
+import {queueEnabled,queueHash,stationJob} from './queueModel.js';
+const fail=()=>{throw Error('Despacho simulado recusado ou incerto.');};
+const digest=b=>createHash('sha256').update(b).digest('hex');
+const validBytes=b=>Buffer.isBuffer(b)&&b.length>=5&&b.length<=256*1024&&b[0]===27&&b[1]===64&&b.subarray(-3).equals(Buffer.from([29,86,1]));
+// EN: Server owns leases and bytes; a single outstanding ticket, consumed before settlement.
+// PT: Servidor detém leases e bytes; um ticket em aberto, consumido antes da liquidação.
+export function createAgentDispatchController({identity,queue,store,render,reconcile,expires,now=Date.now}={}){
+  const ctx=identity?.scope,station=identity?.station;
+  if(!queueEnabled(ctx)||!['reserve','start','settle'].every(k=>typeof queue?.[k]==='function')||typeof store?.get!=='function'||typeof render!=='function'||typeof reconcile!=='function'||!Number.isSafeInteger(expires))fail();
+  let ticket=null,busy=false,stopped=false;
+  const guard=async(token,action)=>{identity.authenticate(token);if(stopped||now()>=expires||await identity.authorize(ctx,action,station)!==true)fail();identity.authenticate(token);};
+  async function exclusive(fn){if(busy||stopped)fail();busy=true;try{return await fn();}finally{busy=false;}}
+  return Object.freeze({
+    async next(token){return exclusive(async()=>{
+      await guard(token,'reserve');if(ticket)fail();
+      try{
+        if(expires-now()<20000)fail();
+        await reconcile();await guard(token,'reserve');
+        const reserved=await queue.reserve(ctx,station);if(!reserved)return {state:'idle'};
+        await guard(token,'start');const job=await queue.start(ctx,station,reserved.id,reserved.token);
+        const row=await store.get(job.id);await guard(token,'start');
+        if(!row||row.company!==ctx.company||row.unit!==ctx.unit||row.labUnit!==ctx.labUnit||row.station!==station||row.state!=='sending'||job.id!==reserved.id||job.token!==reserved.token||row.token!==job.token||row.leaseUntil!==job.leaseUntil||row.hash!==queueHash(row.payload)||JSON.stringify(stationJob(row))!==JSON.stringify(job)||!Number.isSafeInteger(job.leaseUntil)||!['kitchen','customer'].includes(job.via))fail();
+        const bytes=render(job);const deadline=Math.min(job.leaseUntil-3000,expires-3000,now()+12000);
+        if(!validBytes(bytes)||deadline-now()<10000)fail();
+        await guard(token,'start');if(deadline-now()<1000)fail();
+        ticket={id:job.id,lease:job.token,key:randomBytes(32).toString('base64url'),deadline};
+        return {state:'ready',id:job.id,via:job.via,ticket:ticket.key,deadline,bytes:bytes.toString('base64'),hash:digest(bytes)};
+      }catch(e){stopped=true;throw e;}
+    });},
+    async settle(token,key,outcome){return exclusive(async()=>{
+      await guard(token,'settle');if(!ticket||key!==ticket.key||!['accepted','uncertain'].includes(outcome))fail();
+      const current=ticket;ticket=null;
+      try{
+        // EN: Late acceptance is ambiguous; never turn it into success. PT: Aceite tardio é incerto, nunca sucesso.
+        const state=now()>=current.deadline?'uncertain':outcome;
+        const result=await queue.settle(ctx,station,current.id,current.lease,state);
+        if(result?.state!==state||result.id!==current.id)fail();
+        if(state==='uncertain')stopped=true;
+        return {state,id:current.id};
+      }catch(e){stopped=true;throw e;}
+    });}
+  });
+}
+// EN: Transport is explicit and injected; laboratory CLI injects simulation, never Windows send.
+// PT: Transporte explícito e injetado; CLI injeta simulação, nunca envio Windows.
+export function createAgentDispatch({client,transport,now=Date.now}={}){
+  if(!['status','next','settle'].every(k=>typeof client?.[k]==='function')||typeof transport?.probe!=='function'||typeof transport?.send!=='function')fail();
+  let stopped=false,busy=false;const seen=new Set();
+  return Object.freeze({stop(){stopped=true;},get stopped(){return stopped;},async cycle(){
+    if(stopped||busy)fail();busy=true;
+    try{
+      const status=await client.status();if(status?.mode!=='synthetic-dispatch-simulated'||status.dispatchEnabled!==true)fail();
+      if(await transport.probe()!==true||stopped)return {state:'unavailable'};
+      const job=await client.next();if(job?.state==='idle'&&Object.keys(job).length===1)return job;
+      if(job?.state!=='ready'||typeof job.id!=='string'||job.id.length>1024||!job.id||seen.has(job.id)||seen.size>=1000||!['kitchen','customer'].includes(job.via)||!(/^[A-Za-z0-9_-]{43}$/).test(job.ticket??'')||typeof job.bytes!=='string'||job.bytes.length>349528||!Number.isSafeInteger(job.deadline)||job.deadline-now()>12000||job.deadline-now()<1000)fail();
+      const bytes=Buffer.from(job.bytes,'base64');if(!validBytes(bytes)||bytes.toString('base64')!==job.bytes||digest(bytes)!==job.hash)fail();
+      seen.add(job.id);let outcome='uncertain';
+      try{if(stopped||job.deadline-now()<1000)fail();const r=await transport.send({id:job.id,bytes,deadline:job.deadline});if(r?.state!=='accepted'||!Number.isSafeInteger(r.jobId)||r.jobId<1||r.jobId>0xffffffff||now()>=job.deadline)fail();outcome='accepted';}catch{stopped=true;}
+      const result=await client.settle(job.ticket,outcome);
+      if(result?.id!==job.id||!['accepted','uncertain'].includes(result.state)||outcome==='uncertain'&&result.state!=='uncertain')fail();
+      if(result.state==='uncertain')stopped=true;
+      return {id:job.id,via:job.via,state:result.state};
+    }catch(e){stopped=true;throw e;}finally{busy=false;}
+  }});
+}

@@ -7,10 +7,11 @@
  * @created 2026-12-28
  * @lastModified 2026-12-28
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.0
+ * @version 0.1.1
  * @status Development
- * @scope Synthetic loopback lab; no dispatch, production or remote access
+ * @scope Synthetic loopback lab; no physical dispatch or remote access
  * @erpCore Adaptable
+ * @history 2026-12-28 | 0.1.1 | Matheus Rodrigues | FEAT | Opt-in simulated dispatch / Despacho simulado explícito
  * @history 2026-12-28 | 0.1.0 | Matheus Rodrigues | FEAT | Read-only agent channel / Canal de agente somente leitura
  */
 import {createServer} from 'node:http';
@@ -24,44 +25,63 @@ async function body(req){
   let size=0;const parts=[];for await(const chunk of req){size+=chunk.length;if(size>256)throw refusal();parts.push(chunk);}
   if(size!==Number(req.headers['content-length']))throw refusal();
   const data=JSON.parse(Buffer.concat(parts).toString('utf8'));
-  if(!data||Object.keys(data).length!==1||!validSecret(data.code))throw refusal();return data.code;
+  if(!data||typeof data!=='object'||Array.isArray(data))throw refusal();return data;
 }
-// EN: Separate opt-in loopback listener; never mount in the normal app. No print command or payload.
-// PT: Listener loopback separado e explícito; nunca montar no app normal. Sem comando ou conteúdo de impressão.
-export async function startAgentStatusServer({scope,inspect,now=Date.now,lifetime=15*60*1000}={}){
+// EN: Separate opt-in loopback listener; never mount in the normal app. Simulated dispatch only by explicit factory.
+// PT: Listener loopback separado e explícito; nunca montar no app normal. Despacho simulado somente por fábrica explícita.
+export async function startAgentStatusServer({scope,inspect,now=Date.now,lifetime=15*60*1000,dispatchFactory}={}){
   if(typeof inspect!=='function')throw refusal();
   const identity=createStationIdentity({scope,now,lifetime});
-  let closing=false,active=false,failedAttempts=0;
+  const expires=now()+lifetime;
+  if(dispatchFactory!==undefined&&typeof dispatchFactory!=='function')throw refusal();
+  const dispatch=dispatchFactory?.({identity,now,expires});
+  if(dispatchFactory&&(!dispatch||typeof dispatch.next!=='function'||typeof dispatch.settle!=='function'))throw refusal();
+  let closing=false,active=false,failedAttempts=0,drain=Promise.resolve();
   const server=createServer({maxHeaderSize:4096,requestTimeout:5000,headersTimeout:5000,keepAliveTimeout:1000},async(req,res)=>{
     const reply=(status,data)=>{if(res.destroyed)return;const text=JSON.stringify(data);res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Connection':'close'});res.end(text);};
     try{
       if(closing||req.socket.remoteAddress!==host||req.headers.host!==`${host}:${server.address().port}`||req.headers.origin||req.headers['sec-fetch-site'])return reply(403,{error:'denied'});
       if(active)return reply(409,{error:'busy'});
-      active=true;
+      active=true;let done;drain=new Promise(resolve=>{done=resolve;});
       try{
         if(req.method==='POST'&&req.url==='/v1/activate'){
           if(failedAttempts>=5)return reply(403,{error:'denied'});
-          try{const code=await body(req);if(closing)throw refusal();const token=identity.activate(code);return reply(200,{token});}catch{failedAttempts++;return reply(403,{error:'denied'});}
+          try{const data=await body(req);if(Object.keys(data).length!==1||!validSecret(data.code))throw refusal();const code=data.code;if(closing)throw refusal();const token=identity.activate(code);return reply(200,{token});}catch{failedAttempts++;return reply(403,{error:'denied'});}
         }
-        if(req.method!=='GET'||req.url!=='/v1/status')return reply(404,{error:'not_found'});
-        if(req.headers['transfer-encoding']||Number(req.headers['content-length']??0)!==0)return reply(403,{error:'denied'});
+        const statusRoute=req.method==='GET'&&req.url==='/v1/status';
+        const dispatchRoute=dispatch&&req.method==='POST'&&['/v1/dispatch/next','/v1/dispatch/settle'].includes(req.url);
+        if(!statusRoute&&!dispatchRoute)return reply(404,{error:'not_found'});
+        if(statusRoute&&(req.headers['transfer-encoding']||Number(req.headers['content-length']??0)!==0))return reply(403,{error:'denied'});
         const token=/^Bearer ([A-Za-z0-9_-]{43})$/.exec(req.headers.authorization??'')?.[1];
         if(!validSecret(token))return reply(403,{error:'denied'});
         try{identity.authenticate(token);}catch{return reply(403,{error:'denied'});}
+        if(dispatchRoute){
+          const data=await body(req);identity.authenticate(token);
+          if(closing)throw refusal();
+          let result;
+          if(req.url==='/v1/dispatch/next'){
+            if(Object.keys(data).length!==0)throw refusal();
+            result=await dispatch.next(token);
+          }else{
+            if(Object.keys(data).length!==2||!validSecret(data.ticket)||!['accepted','uncertain'].includes(data.outcome))throw refusal();
+            result=await dispatch.settle(token,data.ticket,data.outcome);
+          }
+          if(closing)throw refusal();identity.authenticate(token);return reply(200,result);
+        }
         const rows=await inspect();
         if(closing)return reply(403,{error:'denied'});
         try{identity.authenticate(token);}catch{return reply(403,{error:'denied'});}
         if(!Array.isArray(rows)||rows.length>1000)throw refusal();
         const counts=Object.fromEntries(states.map(s=>[s,0]));
         for(const row of rows){if(!states.includes(row?.state))throw refusal();counts[row.state]++;}
-        return reply(200,{mode:'synthetic-read-only',station:identity.station,company:identity.scope.company,unit:identity.scope.unit,counts,dispatchEnabled:false});
-      }finally{active=false;}
+        return reply(200,{mode:dispatch?'synthetic-dispatch-simulated':'synthetic-read-only',station:identity.station,company:identity.scope.company,unit:identity.scope.unit,counts,dispatchEnabled:!!dispatch});
+      }finally{active=false;done();}
     }catch{return reply(503,{error:'unavailable'});}
   });
   server.maxConnections=8;server.setTimeout(8000,s=>s.destroy());
   await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,host,()=>{server.removeListener('error',reject);resolve();});});
   const origin=`http://${host}:${server.address().port}`;
   let closePromise;
-  function close(){if(closePromise)return closePromise;closing=true;identity.revoke();closePromise=new Promise(resolve=>{server.close(()=>resolve());server.closeAllConnections();});return closePromise;}
+  function close(){if(closePromise)return closePromise;closing=true;identity.revoke();closePromise=new Promise(resolve=>{server.close(()=>resolve());server.closeAllConnections();}).then(()=>drain);return closePromise;}
   return Object.freeze({origin,get activation(){return identity.activation;},close});
 }

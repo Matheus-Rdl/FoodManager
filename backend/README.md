@@ -7,18 +7,34 @@
 @created 2026-12-15
 @lastModified 2026-12-28
 @modifiedBy Matheus Rodrigues
-@version 1.19.51
+@version 1.19.52
 @status Development
 @scope MVP
 @erpCore Adaptable
+@history 2026-12-28 | 1.19.52 | Matheus Rodrigues | FEAT | Simulated independent dispatch / Despacho independente simulado
 @history 2026-12-28 | 1.19.51 | Matheus Rodrigues | FEAT | Agent read-only foundation and history recovery / Base de leitura do agente e recuperação histórica
 @history 2026-12-28 | 1.19.50 | Matheus Rodrigues | FIX | Kitchen receipt typography / Tipografia da via de produção
 @history 2026-12-28 | 1.19.49 | Matheus Rodrigues | TEST | Controlled physical lab / Laboratório físico controlado
 @history 2026-12-28 | 1.19.48 | Matheus Rodrigues | FEAT | Integrated print simulation / Simulação de impressão integrada
 @history 2026-12-28 | 1.19.47 | Matheus Rodrigues | FEAT | Native transport candidate / Candidata transporte nativo
 @history 2026-12-28 | 1.19.46 | Matheus Rodrigues | FEAT | Dispatch-blocked reconciliation / Conciliação com envio bloqueado
-@history 2026-12-28 | 1.19.45 | Matheus Rodrigues | FIX | Protected lab PKI / PKI de laboratório protegida
 -->
+
+## 41.5.3 — Despacho independente simulado (28/12/2026)
+
+Base autorizada `0dd1d202f740deb5e35f6d5c03028ab7fed83252`, main, 430 arquivos. Versão do produto 0.21.0; 0.22.0 planejada. Entrega candidata, sem commit, aplicação local ou homologação física desta revisão. A 41 não está encerrada. Preservar o transporte Windows anterior e QZ inativo.
+
+O servidor de laboratório continua somente leitura por padrão; `--simulate-dispatch` explicitamente habilita duas tarefas sintéticas (produção/cliente de um evento fictício, inseridas diretamente na fila, não por pedido PDV). Operações POST next e settle exclusivas do loopback autenticado. Backend conserva o token de reserva e usa o serviço/estado persistente existente, conciliação/recuperação autorizadas por worker separado, valida a projeção durável, escopo e hash; renderiza ESC/POS existente; entrega bytes delimitados, hash, prazo e ticket único em memória. Não aceita conteúdo, impressora, token de lease ou escopo fornecidos pelo agente. Aceite simulado reportado pelo cliente, não comprovação de papel. Nenhum adaptador físico habilitado; cliente CLI injeta simulação e mantém o modo leitura/diagnóstico original. A interface interna de transporte aceita probe/send por injeção, sem ativação física no CLI. Não expor HTTP loopback em rede, não confiar em processo local hostil nem interpretar hash sem chave como autenticação de servidor. Revogação impede novas operações, não recolhe bytes já entregues; proteção física contra replay e confiança do transporte para agente comercial ainda não comprovadas. Não habilitar envio físico com este canal.
+
+Uma tarefa em aberto por sessão; ticket consumido antes de liquidação; identificador não repetido pelo cliente, que para em falha/ambiguidade; perda de resposta de início ou de liquidação não dispara novo envio. Lease expirado em sending vira uncertain pela recuperação existente; accepted registra resultado simulado. Recusa de bytes inválidos, prazo e sessão expirados. Sem coleções, índices, dependências, migrações, alterações financeiras, frontend, produção ou acesso direto ao MongoDB pelo agente. Identidade efêmera, sem TLS, sem credencial persistente, sem UI/instalador/tray, sem confirmação física. Limite do laboratório CLI: até seis ciclos, duas aceitações esperadas e verificação final das contagens; não é worker comercial contínuo.
+
+QA de engenharia Linux Node 22.16.0: 185/185, 15 novos testes HTTP loopback/serviço de fila com dublê de armazenamento e transporte, 170 regressões; `npm run check` aprovado. Node abaixo de ^24/^26 declarado; MongoDB real, Windows, PowerShell nativo e hardware não executados nesta revisão de engenharia. Próximo gate local: `npm run test:printing:agent`, `npm run check`, servidor `npm run lab:qa:printing:agent-server -- --simulate-dispatch` e cliente `npm run lab:qa:printing:agent-client -- <origem-local> --simulate-dispatch` (código oculto, não compartilhar). Esperar duas vias aceitas em simulação, idle e contagens finais sem tarefas pendentes/incertas. Encerrar servidor com Ctrl+C e conferir resumo antes de limpeza da unidade sintética. Segurança de rede, agente comercial, UI, instalação e prova física independente pendentes; complementar cancelamento/acréscimos conforme planejamento 41.5.5; etapa 42 preservada.
+
+Histórico deslocado do cabeçalho de `backend/README.md` (preservado):
+
+- @history 2026-12-28 | 1.19.45 | Matheus Rodrigues | FIX | Protected lab PKI / PKI de laboratório protegida
+
+
 
 ## 41.5.2 — Primeiro incremento do Print Agent: vínculo e leitura local (28/12/2026)
 
