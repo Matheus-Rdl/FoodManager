@@ -7,10 +7,11 @@
  * @created 2026-12-27
  * @lastModified 2026-12-28
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.5
+ * @version 0.1.6
  * @status Development
  * @scope Test
  * @erpCore Specific
+ * @history 2026-12-28 | 0.1.6 | Matheus Rodrigues | FEAT | Bounded integrated physical proof / Prova física integrada delimitada
  * @history 2026-12-28 | 0.1.5 | Matheus Rodrigues | FEAT | Integrated simulated agent / Agente simulado integrado
  * @history 2026-12-28 | 0.1.4 | Matheus Rodrigues | TEST | Bounded native physical lab / Laboratório físico nativo delimitado
  * @history 2026-12-28 | 0.1.3 | Matheus Rodrigues | TEST | Explicit simulated print worker / Worker de impressão simulado explícito
@@ -49,11 +50,12 @@ export async function authorizeSecondBrowser(a,b,owner,operator){
 }
 async function main(){
   if(!process.stdout.isTTY)throw Error('Terminal interativo obrigatório.');
-  const args=process.argv.slice(2),agentMode=args.length===1&&args[0]==='--printing-agent-integrated';
-  if(!agentMode&&args.includes('--printing-agent-integrated'))throw Error('Modo integrado exclusivo.');
+  const args=process.argv.slice(2),agentPhysical=args.length===1&&args[0]==='--printing-agent-integrated-physical',agentMode=agentPhysical||args.length===1&&args[0]==='--printing-agent-integrated';
+  if(!agentMode&&args.some(a=>['--printing-agent-integrated','--printing-agent-integrated-physical'].includes(a)))throw Error('Modo integrado exclusivo.');
   const {mode,gateway:gatewayArgs}=parsePrintingLabArgs(agentMode?[]:args),simulate=mode==='simulated',native=mode==='native';
   const options=parseOrdersGatewayOptions(gatewayArgs),tls=options?await readGatewayTls(options):null;
   let physical;
+  if(agentPhysical&&process.platform!=='win32')throw Error('Windows obrigatório.');
   if(native){
     if(process.platform!=='win32'||!process.stdin.isTTY)throw Error('Prova física exige Windows e terminal interativo.');
     const rl=createInterface({input:process.stdin,output:process.stdout});let confirmation;
@@ -89,13 +91,14 @@ async function main(){
       console.log('Duas janelas independentes autenticadas: PC (proprietário QA) e tablet simulado (recepção QA).');
     }
     if(agentMode){
-      phase='Iniciar agente independente simulado';
-      agentLab=await startIntegratedAgentLab(lab.printing,{onFailure:()=>{console.error('QA41.5.5: conciliação interrompida; sem reenvio.');process.exitCode=1;stop();}});
-      const announce=({origin,activation})=>{console.log('Endereço do agente: '+origin);console.log('Código temporário de vínculo (NÃO ENVIE NO CHAT): '+activation);};
+      phase='Iniciar canal independente';
+      agentLab=await startIntegratedAgentLab(lab.printing,{physical:agentPhysical,onFailure:()=>{console.error('QA41.5.5: conciliação interrompida; sem reenvio.');process.exitCode=1;stop();}});
+      const announce=({origin,activation,physicalKey})=>{console.log('Endereço do agente: '+origin);console.log('Código temporário de vínculo (NÃO ENVIE NO CHAT): '+activation);if(physicalKey)console.log('Chave de prova física (SOMENTE terminal do agente; NÃO ENVIE NO CHAT): '+physicalKey);};
       announce(agentLab.connection);
-      console.log('QA41.5.5: somente simulação. Agente continua sem navegador; sessão até 15 minutos. Digite VINCULAR neste terminal após encerrar o agente anterior para revogar e criar novo vínculo na mesma unidade. Ctrl+C encerra o laboratório.');
-      agentInput=createLineInterface({input:process.stdin,output:process.stdout,terminal:false});
-      agentInput.on('line',async line=>{if(line.trim()!=='VINCULAR'||stopped)return;try{announce(await agentLab.rotate());}catch{console.error('QA41.5.5: novo vínculo não autorizado.');}});
+      if(agentPhysical)console.log('QA41.5.7.1: canal físico sintético, até seis tentativas, sem rotação de vínculo; somente agente possui spooler. Ctrl+C encerra.');
+      else console.log('QA41.5.5: somente simulação. Agente continua sem navegador; sessão até 15 minutos. Digite VINCULAR neste terminal após encerrar o agente anterior para revogar e criar novo vínculo na mesma unidade. Ctrl+C encerra o laboratório.');
+      if(!agentPhysical)agentInput=createLineInterface({input:process.stdin,output:process.stdout,terminal:false});
+      agentInput?.on('line',async line=>{if(line.trim()!=='VINCULAR'||stopped)return;try{announce(await agentLab.rotate());}catch{console.error('QA41.5.5: novo vínculo não autorizado.');}});
     }
     if(simulate||native){
       const harness=lab.printing;let sequence=0,lastState='';const timestamp=new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',dateStyle:'short',timeStyle:'short'});
@@ -115,7 +118,7 @@ async function main(){
       }}).catch(()=>{console.error(label+': worker interrompido, sem reenvio; encerre após conferir a fila e o papel.');process.exitCode=1;if(native){physical.stop();printWorker.stop();}else stop();});
       console.log(native?'QA41 FÍSICO: somente unidade sintética nova, até seis tentativas; sem QZ, sem fallback.':'QA41 SIMULADO: print_jobs_v1 registra aceitação SIMULADA; nenhum acesso ao spooler.');
     }
-    console.log('QA integrado: pedidos persistidos na mesma unidade sintética. Pagamentos fictícios; Delivery e produção bloqueados.'+(native?' Impressão física de laboratório autorizada.':' Impressão física bloqueada.'));
+    console.log('QA integrado: pedidos persistidos na mesma unidade sintética. Pagamentos fictícios; Delivery e produção bloqueados.'+(native||agentPhysical?' Impressão física de laboratório autorizada sob confirmação.':' Impressão física bloqueada.'));
     console.log('Compass: foodmanager_test_alpha / orders_v1'+(simulate||native||agentMode?' e print_jobs_v1':''));
     console.log('Filter: '+JSON.stringify({company:scope.company,unit:scope.unit,labUnit:scope.unit}));
     console.log('Ctrl+C encerra e limpa apenas os dados sintéticos desta execução.');await wait;

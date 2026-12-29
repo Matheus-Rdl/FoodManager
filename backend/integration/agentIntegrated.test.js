@@ -7,10 +7,11 @@
  * @created 2026-12-28
  * @lastModified 2026-12-28
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.1
+ * @version 0.1.2
  * @status Development
  * @scope Synthetic MongoDB only; no physical transport
  * @erpCore Specific
+ * @history 2026-12-28 | 0.1.2 | Matheus Rodrigues | FEAT | Bounded integrated physical proof / Prova física integrada delimitada
  * @history 2026-12-28 | 0.1.1 | Matheus Rodrigues | TEST | Monitor MongoDB projection / Projeção MongoDB do monitor
  * @history 2026-12-28 | 0.1.0 | Matheus Rodrigues | TEST | Integrated order proof / Prova de pedidos integrada
  */
@@ -22,6 +23,8 @@ import {setTimeout as delay} from 'node:timers/promises';
 import {startLab} from './lab27.js';
 import {startIntegratedAgentLab} from './agentIntegratedLab.js';
 import {createAgentStatusClient} from '../src/printing/agentStatusClient.js';
+import {createRuntime} from '../../print-agent/runtime.mjs';
+import {physicalConfirmation} from './nativePrintingLab.js';
 import {createAgentDispatch} from '../src/printing/agentDispatch.js';
 const auth='/api/v1/auth',pdv='/api/v1/pdv/workspaces',products='/api/v1/products',menuPath=products+'/menu';
 // EN: A fresh socket per request avoids stale pooled connections after lab restart.
@@ -72,11 +75,11 @@ const operation=(w,action,input,operationId=randomUUID())=>({operationId,expecte
 const orders='/api/v1/orders';
 
 async function waitFor(check){const deadline=Date.now()+30000;while(Date.now()<deadline){if(await check())return;await delay(100);}throw Error('Critério de integração não confirmado no prazo.');}
-test('41.5.5 • real HTTP PC/tablet, MongoDB outbox, independent agent and rotation; no physical send',{timeout:300000},async()=>{
-  let lab,other,channel,agent,run;const sent=[];
+for(const physical of [false,true])test(physical?'41.5.7.1 • real HTTP PC/tablet, MongoDB and physical UI runtime with injected native double; no paper':'41.5.5 • real HTTP PC/tablet, MongoDB outbox, independent agent and rotation; no physical send',{timeout:300000},async()=>{
+  let lab,other,channel,agent,run,runtime,old,fresh;const sent=[];
   try{
     lab=await startLab(null,{cashQa:true,printingQa:true});other=await startLab(null,{printingQa:true});
-    channel=await startIntegratedAgentLab(lab.printing,{intervalMs:250});
+    channel=await startIntegratedAgentLab(lab.printing,{intervalMs:250,physical});
     const a=client(lab.origin),b=client(lab.origin),owner=lab.accounts[0],attendant=lab.accounts[5];
     await post(a,auth+'/devices/activate',{username:owner.username,password:owner.password,code:lab.code});await login(a,owner);
     const categories=await post(a,'/api/v1/catalogs',{id:null,type:'product_category',revision:0,value:{name:'Categoria QA',description:'',active:true,color:'#013e34',position:1,parentId:'',expenseId:''}});
@@ -92,12 +95,13 @@ test('41.5.5 • real HTTP PC/tablet, MongoDB outbox, independent agent and rota
     await waitFor(async()=>{const rows=await lab.printing.inspectPrintJobs();return rows.length===2&&rows.every(r=>r.state==='pending');});
     async function connect(connection){const c=createAgentStatusClient(connection.origin,{allowIntegrated:true});await c.activate(connection.activation);return c;}
     const transport={probe:async()=>true,send:async({id,bytes})=>{assert.ok(Buffer.isBuffer(bytes));assert.ok(!sent.includes(id));sent.push(id);return {state:'accepted',jobId:sent.length};}};
-    const old=await connect(channel.connection);agent=createAgentDispatch({client:old,transport,integrated:true});run=agent.run({intervalMs:250});void run.catch(()=>{});
+    if(physical){runtime=createRuntime({physicalKey:channel.connection.physicalKey,confirmation:physicalConfirmation,platform:'win32',makeTransport:()=>transport,intervalMs:250});await runtime.connect(channel.connection.origin,channel.connection.activation);runtime.resume();}
+    else{old=await connect(channel.connection);agent=createAgentDispatch({client:old,transport,integrated:true});run=agent.run({intervalMs:250});void run.catch(()=>{});}
     const accepted=async n=>{const rows=await lab.printing.inspectPrintJobs();return rows.length===n&&rows.every(r=>r.state==='accepted');};
     await waitFor(()=>accepted(2));
     await post(b,orders+'/confirm',second,201);await post(a,orders+'/confirm',first,201);await waitFor(()=>accepted(4));
     // EN: Agent offline, financial changes and payment through real HTTP. PT: Agente offline, alterações e pagamento via HTTP real.
-    agent.stop();await run;run=null;
+    if(physical){runtime.pause();await waitFor(()=>runtime.snapshot().phase==='paused');}else{agent.stop();await run;run=null;}
     const fp=orders+'/'+order.id+'/financial',cmd=(expectedRevision,action,input)=>({operationId:randomUUID(),expectedRevision,action,input});
     await post(a,fp,cmd(0,'receive',{methodId,terminalId:null,amountCents:1000,tenderCents:1000,confirmed:true}));
     const edit=cmd(1,'edit',{commands:[{action:'increase',input:{lineId:order.lines[0].id,qty:1}}],note:'QA',reason:'QA edição'});
@@ -105,12 +109,11 @@ test('41.5.5 • real HTTP PC/tablet, MongoDB outbox, independent agent and rota
     await post(a,fp,cmd(2,'cancel',{reason:'QA cancelamento'}));
     await logout(a);await logout(b);
     await waitFor(async()=>{const rows=await lab.printing.inspectPrintJobs();return rows.length===6&&rows.filter(r=>r.state==='pending').length===2;});
-    const rotated=await channel.rotate();await assert.rejects(old.status());const fresh=await connect(rotated);
-    agent=createAgentDispatch({client:fresh,transport,integrated:true});run=agent.run({intervalMs:250});void run.catch(()=>{});
-    await waitFor(()=>accepted(6));agent.stop();await run;run=null;
+    if(physical){await assert.rejects(channel.rotate());assert.equal(sent.length,4);runtime.resume();await waitFor(()=>runtime.snapshot().phase==='blocked'&&runtime.snapshot().counts.accepted===6);assert.equal(runtime.snapshot().physicalAttempts,6);}
+    else{const rotated=await channel.rotate();await assert.rejects(old.status());fresh=await connect(rotated);agent=createAgentDispatch({client:fresh,transport,integrated:true});run=agent.run({intervalMs:250});void run.catch(()=>{});await waitFor(()=>accepted(6));agent.stop();await run;run=null;}
     const jobs=await lab.printing.inspectPrintJobs();assert.equal(sent.length,6);assert.equal(new Set(sent).size,6);
     assert.deepEqual(jobs.map(j=>j.event+':'+j.via).sort(),['cancel:kitchen','change:kitchen','original:customer','original:customer','original:kitchen','original:kitchen']);
     assert.ok((await lab.cashQa.inspectOrders()).every(o=>o.printOutbox.length===0));assert.equal((await other.printing.inspectPrintJobs()).length,0);
-    assert.equal((await fresh.status()).counts.accepted,6);const monitor=await fresh.monitor();assert.equal(monitor.counts.accepted,6);assert.equal(monitor.rows.length,6);assert.equal(new Set(monitor.rows.map(r=>r.key)).size,6);assert.ok(monitor.rows.every(r=>Number.isSafeInteger(r.number)&&r.number>0&&Number.isSafeInteger(r.at)&&r.state==='accepted'&&!('payload' in r)));await channel.close();await assert.rejects(fresh.status());
-  }finally{agent?.stop();await run?.catch(()=>{});try{await channel?.close();}finally{try{await other?.close();}finally{await lab?.close();}}}
+    if(!physical)assert.equal((await fresh.status()).counts.accepted,6);const monitor=physical?runtime.snapshot():await fresh.monitor();assert.equal(monitor.counts.accepted,6);assert.equal(monitor.rows.length,6);assert.equal(new Set(monitor.rows.map(r=>r.key)).size,6);assert.ok(monitor.rows.every(r=>Number.isSafeInteger(r.number)&&r.number>0&&Number.isSafeInteger(r.at)&&r.state==='accepted'&&!('payload' in r)));await channel.close();if(physical)await waitFor(()=>runtime.snapshot().phase==='offline');else await assert.rejects(fresh.status());
+  }finally{await runtime?.close();agent?.stop();await run?.catch(()=>{});try{await channel?.close();}finally{try{await other?.close();}finally{await lab?.close();}}}
 });

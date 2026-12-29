@@ -7,10 +7,11 @@
  * @created 2026-12-28
  * @lastModified 2026-12-28
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.0
+ * @version 0.1.1
  * @status Development
  * @scope Synthetic lab only
  * @erpCore Adaptable
+ * @history 2026-12-28 | 0.1.1 | Matheus Rodrigues | FEAT | Bounded integrated physical proof / Prova física integrada delimitada
  * @history 2026-12-28 | 0.1.0 | Matheus Rodrigues | FIX | Hidden passphrase and local chain / Senha oculta e cadeia local
  */
 import {createInterface} from 'node:readline';
@@ -22,7 +23,7 @@ import {certificateSigner} from '../src/printing/stationService.js';
 
 // EN: No echo, history, argv, environment variable or file for the passphrase.
 // PT: Sem eco, histórico, argumento, variável de ambiente ou arquivo para a senha.
-export function readHiddenPassword({input=process.stdin,output=process.stdout,timeout=120000}={}){
+export function readHiddenPassword({input=process.stdin,output=process.stdout,timeout=120000,label='Senha da chave privada de laboratório (digitação oculta): '}={}){
   if(!input.isTTY||!output.isTTY||typeof input.setRawMode!=='function')return Promise.reject(Error('Terminal interativo obrigatório.'));
   return new Promise((resolve,reject)=>{
     const sink=new Writable({write(_chunk,_encoding,done){done();}});
@@ -40,7 +41,7 @@ export function readHiddenPassword({input=process.stdin,output=process.stdout,ti
     rl.once('close',()=>finish(Error('Entrada encerrada.')));
     rl.once('error',()=>finish(Error('Falha na entrada.')));
     timer=setTimeout(()=>finish(Error('Tempo de entrada esgotado.')),timeout);
-    output.write('Senha da chave privada de laboratório (digitação oculta): ');
+    output.write(label);
   });
 }
 

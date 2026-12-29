@@ -7,10 +7,11 @@
  * @created 2026-12-28
  * @lastModified 2026-12-28
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.0
+ * @version 0.1.1
  * @status Development
- * @scope Synthetic laboratory; simulated dispatch only
+ * @scope Synthetic laboratory; explicit bounded physical integration; no production
  * @erpCore Adaptable
+ * @history 2026-12-28 | 0.1.1 | Matheus Rodrigues | FEAT | Bounded integrated physical proof / Prova física integrada delimitada
  * @history 2026-12-28 | 0.1.0 | Matheus Rodrigues | INIT | Redacted monitor contract / Contrato de monitor sem dados sensíveis
  */
 import {createHash} from 'node:crypto';
@@ -24,7 +25,7 @@ export function projectMonitorRows(rows){
   const result=rows.map(r=>{if(typeof r?._id!=='string'||r._id.length>1024)fail();const row={key:createHash('sha256').update(r._id).digest('hex'),number:r.payload?.number,via:r.via,event:r.event,state:r.state,at:r.history?.at(-1)?.at??r.createdAt};if(!validRow(row))fail();return row;});
   if(new Set(result.map(r=>r.key)).size!==result.length)fail();return result.sort((a,b)=>b.at-a.at||a.key.localeCompare(b.key));
 }
-export function validateMonitor(d){
-  if(!d||Object.keys(d).length!==6||d.mode!=='synthetic-dispatch-integrated'||d.company!=='alpha'||!/^lab_[a-f0-9]{24}$/.test(d.unit)||!/^station-[a-f0-9]{24}$/.test(d.station)||!Array.isArray(d.rows)||d.rows.length>1000||!d.rows.every(validRow)||new Set(d.rows.map(r=>r.key)).size!==d.rows.length||Object.keys(d.counts??{}).length!==7||!monitorStates.every(s=>integer(d.counts[s],0,1000)&&d.counts[s]===d.rows.filter(r=>r.state===s).length))fail();
+export function validateMonitor(d,mode='synthetic-dispatch-integrated'){
+  if(!d||Object.keys(d).length!==6||d.mode!==mode||d.company!=='alpha'||!/^lab_[a-f0-9]{24}$/.test(d.unit)||!/^station-[a-f0-9]{24}$/.test(d.station)||!Array.isArray(d.rows)||d.rows.length>1000||!d.rows.every(validRow)||new Set(d.rows.map(r=>r.key)).size!==d.rows.length||Object.keys(d.counts??{}).length!==7||!monitorStates.every(s=>integer(d.counts[s],0,1000)&&d.counts[s]===d.rows.filter(r=>r.state===s).length))fail();
   return {mode:d.mode,company:d.company,unit:d.unit,station:d.station,counts:Object.fromEntries(monitorStates.map(s=>[s,d.counts[s]])),rows:d.rows.map(r=>Object.fromEntries(rowKeys.map(k=>[k,r[k]])))};
 }

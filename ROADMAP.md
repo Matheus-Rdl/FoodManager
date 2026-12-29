@@ -7,10 +7,11 @@
 @created 2026-12-15
 @lastModified 2026-12-28
 @modifiedBy Matheus Rodrigues
-@version 1.0.62
+@version 1.0.63
 @status Development
 @scope Documentação do produto / Product documentation
 @erpCore Adaptable
+@history 2026-12-28 | 1.0.63 | Matheus Rodrigues | FEAT | Bounded integrated physical proof / Prova física integrada delimitada
 @history 2026-12-28 | 1.0.62 | Matheus Rodrigues | FEAT | Agent UI and QZ decision / Interface do agente e decisão QZ
 @history 2026-12-28 | 1.0.61 | Matheus Rodrigues | FEAT | Integrated simulated agent / Agente simulado integrado
 @history 2026-12-28 | 1.0.60 | Matheus Rodrigues | FEAT | Controlled independent native proof / Prova nativa independente controlada
@@ -19,6 +20,18 @@
 @history 2026-12-28 | 1.0.57 | Matheus Rodrigues | FIX | Kitchen receipt typography / Tipografia da via de produção
 @history 2026-12-28 | 1.0.56 | Matheus Rodrigues | TEST | Controlled physical lab / Laboratório físico controlado
 -->
+
+## 41.5.7.1 — Integração física controlada da interface (28/12/2026)
+
+Base local confirmada por Matheus: `debb96d1ed7fa8a1a3a05ddb1f334312860cad5a`, main, árvore limpa; 41.5.6 commit local (21 arquivos, 434 inserções/35 remoções), QA local 213/213, MongoDB 1/1, Chromium 1/1 e manual 10/10. Base reconstruída por arquivos anteriores: 444/444 hashes brutos coincidentes; HEAD real somente verificado pelo aplicador local. Versão 0.21.0; 0.22.0 prevista. Autorização expressa para 41.5.7, primeiro integração física da interface; instalador fica para entrega posterior (41.5.7.2 proposta). QZ descontinuado oficialmente; históricos e código legado preservados. Sem acesso remoto, produção, alterações financeiras, templates ou DanceManager.
+
+**Contrato:** modo `synthetic-dispatch-integrated-physical` isolado, opt-in em dois processos loopback, unidade sintética nova, chave aleatória de 32 bytes fora do canal, entrada oculta no terminal do agente, confirmação `IMPRIMIR QA`; código temporário de vínculo separado, UI começa pausada, retomar explícito. HMAC-SHA256 autentica status, monitor projetado, tarefa pronta (evento/via/ticket/bytes/hash/deadline) e liquidação; escopo/estação ligados à prova. Nenhum segredo de prova ou bytes no HTTP local da UI; sem alteração da ponte existente. Transporte real somente Windows, Elgin i9 FULL 2(USB) USB001, perfil e PowerShell nativo existentes, probe sem bytes, sem fallback QZ. Máximo seis tentativas no agente e seis liberações no controlador, gate persistente, sem rotação física de vínculo, sem reenvio automático de resultado incerto; pausa antes da reserva, espera por ciclo iniciado, sem cancelamento do spooler. Fila vazia sem sondagem automática nativa; diagnóstico manual somente consulta. Original duas vias, alteração/cancelamento produção, pagamento nenhuma; renderizador inalterado. Aceite spooler não prova papel; driver pode não detectar falta de papel; não forçar envio sem papel nem repetir após dúvida. Simulação permanece padrão e separada. Histórico e indicadores distinguem aceite do spooler de simulação, orçamento e bloqueio visíveis. Encerrar agente e servidor após conferência; não reiniciar para contornar limite.
+
+**QA de engenharia:** Linux Node 22.16.0, 223/223 (213 regressões + 10 novos), npm run check código 0. HTTP local real, fila em memória, transporte nativo dublê (sem spooler físico), gate Windows/confirmação/chave, pausa, indisponibilidade/recuperação, assinatura de evento/bytes/monitor, replay, incerteza, limite seis e servidor independente. Testes integrados MongoDB e Chromium estendidos para modo físico com transporte injetado (esperado 2/2 em cada); execução bloqueada por ERR_MODULE_NOT_FOUND mongodb/playwright, nenhum cenário real executado aqui. QA Windows e impressão em papel pendentes. Node abaixo da faixa declarada. Não declarar prontidão comercial: identidade persistente, TLS, distribuição, assinatura do instalador, recuperação/reimpressão 42, homologação final e gates de produção pendentes.
+
+**Execução local:** `npm run test:printing:agent`, `npm run check`, `npm run test:printing:agent:mongodb`, `npm run test:printing:agent:ui`. Terminal 1 `npm run lab:qa:printing:agent-integrated-physical`; terminal 2 `npm run lab:qa:printing:agent-ui-physical` (chave de prova em entrada oculta, depois IMPRIMIR QA); abrir URL completa local do segundo sem compartilhar; Configurações vincular com endereço/código do primeiro, diagnóstico, retomar. Somente laboratório e papel suficiente, fila vazia, sem outros trabalhos ou agentes ativos. Confirmar um pedido PC, outro tablet, alterar um e cancelar um, pagar outro: seis vias totais (4 produção, 2 cliente). Conferir papel, estados e IDs nativos; ao atingir seis o agente bloqueia novas reservas; se falha/incerteza, parar e conferir fila/papel, nunca repetir cegamente. Falta de papel apenas diagnóstico antes de enviar; não retirar papel durante trabalho. Sem novo vínculo físico na mesma execução. Encerrar agente primeiro, depois servidor; guardar contagens sem credenciais. 41.5.7.2 instalador, janela/bandeja e configuração persistente ainda não implementados.
+
+
 
 ## 41.5.6 — Interface funcional do FoodManager Print Agent (28/12/2026)
 
