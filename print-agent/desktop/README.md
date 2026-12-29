@@ -5,14 +5,55 @@
 @description EN: Windows QA build and validation / PT: Compilação e validação QA no Windows
 @author Matheus Rodrigues
 @created 2026-12-28
-@lastModified 2026-12-28
+@lastModified 2026-12-29
 @modifiedBy Matheus Rodrigues
-@version 0.1.0
+@version 0.2.0
 @status Development
-@scope QA simulation only; no publication or production
+@scope QA simulation and explicitly authorized physical mode; no production
 @erpCore Adaptable
+@history 2026-12-29 | 0.2.0 | Matheus Rodrigues | FEAT | Desktop physical guide / Guia físico desktop
 @history 2026-12-28 | 0.1.0 | Matheus Rodrigues | INIT | Desktop build guide / Guia de compilação desktop
 -->
+
+# FoodManager Print Agent QA — Windows x64 · 0.2.0
+
+Etapa 41.5.8, candidata de laboratório. Modo simulado padrão; físico somente por autorização explícita antes de qualquer tentativa de vínculo. Não é liberação comercial. Encerrar todos os agentes antes de instalar/atualizar; não alterar proteções do Windows. Use apenas Elgin USB e pedidos sintéticos.
+
+## Compilação e verificação
+
+Preservar `package-lock.json` auditado e overrides; somente metadados de versão 0.2.0 mudaram, sem novas dependências. Node 24/26 conforme engines. Executar na pasta `print-agent/desktop` em Windows, após preflight e aplicação:
+
+```powershell
+npm run check
+if ($LASTEXITCODE -ne 0) { throw 'Sintaxe falhou' }
+npm test
+if ($LASTEXITCODE -ne 0) { throw 'QA desktop falhou' }
+npm audit --audit-level=low
+if ($LASTEXITCODE -ne 0) { throw 'Auditoria exige revisão' }
+npm ci --engine-strict
+if ($LASTEXITCODE -ne 0) { throw 'Dependências não instaladas' }
+npm run dist:win
+if ($LASTEXITCODE -ne 0) { throw 'Build não concluído' }
+Get-FileHash .\dist\FoodManager_Print_Agent_Setup.exe -Algorithm SHA256
+Get-AuthenticodeSignature .\dist\FoodManager_Print_Agent_Setup.exe | Select-Object Status,StatusMessage
+```
+
+Estágio de 20 arquivos, sem dependências do backend, dados, QZ ou segredos. NSIS por usuário, mesmo appId, mesma pasta de preferências e nome; versão do executável 0.2.0. ASAR desabilitado para preservar caminho físico do script PowerShell; pendência de hardening comercial. Instalador sem assinatura comercial; se houver bloqueio, registrar e não desativar proteções. Não commitar dist/.stage/node_modules. Testes adicionais em `backend`: `npm run test:printing:agent`, `npm run check`, `npm run test:printing:agent:mongodb` (2 casos), `npm run test:printing:agent:ui` (3 casos); nenhum imprime papel.
+
+## Prova física controlada no aplicativo instalado
+
+1. Conferir papel e fila Windows vazia, encerrar outros agentes e laboratórios. Instalar somente o novo executável de origem local verificada e abrir pelo atalho. A versão 0.2.0 começa simulada, sem vínculo; autostart não autoriza físico.
+2. Iniciar `npm run lab:qa:printing:agent-integrated-physical` na pasta backend. O servidor fornece endereço loopback, código de vínculo e chave de prova temporária (até 15 minutos). Nunca compartilhar segredos; não iniciar o agente por outro terminal.
+3. Em Configurações, antes de vincular, inserir chave de prova, digitar IMPRIMIR QA e clicar Solicitar autorização física. Confirmar diálogo nativo somente se preparado; cancelar mantém simulação. O formulário é ocultado após seleção. O app ainda não tem vínculo nem imprime. Inserir endereço e código; vincular. Conferir modo Físico (QA), estado pausado, diagnóstico e zero tentativas. Retomar explicitamente.
+4. Pedido novo PC (duas vias); fechar janela pelo X, confirmar outro pedido tablet (duas vias), verificar papel e reabrir pela bandeja; alteração (produção), cancelamento (produção), pagamento (zero). Total seis tentativas, não criar pedidos adicionais para testar limite físico. Conferir bloqueio ao atingir seis, ausência de duplicidade, resultados incertos/falhas, papel e fila. Aceite do spooler não confirma papel; observar saída. Não retirar papel em andamento. Para testar recuperação sem gasto de papel, usar os testes automatizados com dublê.
+5. Encerrar agente pelo menu da bandeja, depois servidor físico. Reabrir: simulação, não vinculado, sem credenciais restauradas. Nenhuma rotação física. Se houver dúvida sobre envio, parar e conferir fila/papel antes de novo laboratório; não repetir automaticamente. Para simulação, iniciar laboratório sem sufixo physical e vincular diretamente sem selecionar físico. Preservar evidências e não compartilhar endereço completo com fragmento, chave ou código.
+
+A prova física e a confirmação nativa real são pendentes nesta candidata; não declarar etapa 41 encerrada antes do aceite e commit. Gestão de estações comercial, TLS remoto, assinatura, revisão de ASAR, recuperação/reimpressão autorizada (42) e gates 63/65/66 permanecem. QZ não é necessário; laboratório histórico e componentes compartilhados preservados, sem exclusão nesta entrega.
+
+---
+
+## Guia histórico 41.5.7.2 (0.1.0) — não usar como instrução vigente
+
 # FoodManager Print Agent QA — Windows x64
 
 Etapa 41.5.7.2. Aplicativo candidato de homologação em **simulação exclusivamente**. Núcleo, ponte HTTP local e interface da 41.5.7.1 reaproveitados. O executável não aceita configuração de transporte físico nesta entrega. O laboratório físico anterior permanece intacto. Nenhuma publicação, alteração de produção ou QZ Tray necessária.

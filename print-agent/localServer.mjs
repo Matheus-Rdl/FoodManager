@@ -5,12 +5,13 @@
  * @description EN: Local interface bridge / PT: Ponte local da interface
  * @author Matheus Rodrigues
  * @created 2026-12-28
- * @lastModified 2026-12-28
+ * @lastModified 2026-12-29
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.0
+ * @version 0.1.1
  * @status Development
- * @scope Synthetic laboratory; simulated dispatch only
+ * @scope Synthetic laboratory; optional desktop physical authorization
  * @erpCore Adaptable
+ * @history 2026-12-29 | 0.1.1 | Matheus Rodrigues | FEAT | Desktop physical QA consolidation / Consolidação QA físico desktop
  * @history 2026-12-28 | 0.1.0 | Matheus Rodrigues | INIT | Local interface bridge / Ponte local da interface
  */
 import {createServer} from 'node:http';
@@ -32,6 +33,7 @@ export async function startLocalUi(runtime){
       if(req.method!=='POST'||req.headers.origin!==origin)return send(403,{error:'denied'});
       const d=await readBody(req);if(closing)throw Error();const keys=Object.keys(d);
       if(req.url==='/api/connect'&&keys.length===2&&keys.includes('origin')&&keys.includes('code'))await runtime.connect(d.origin,d.code);
+      else if(req.url==='/api/physical'&&typeof runtime.activatePhysical==='function'&&keys.length===2&&keys.includes('key')&&keys.includes('confirmation'))await runtime.activatePhysical(d.key,d.confirmation);
       else if(req.url==='/api/pause'&&!keys.length)runtime.pause();
       else if(req.url==='/api/resume'&&!keys.length)runtime.resume();
       else if(req.url==='/api/configure'&&keys.length===1&&keys[0]==='intervalMs')runtime.configure(d.intervalMs);

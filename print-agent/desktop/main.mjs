@@ -5,19 +5,20 @@
  * @description EN: Isolated Windows desktop shell / PT: Interface desktop Windows isolada
  * @author Matheus Rodrigues
  * @created 2026-12-28
- * @lastModified 2026-12-28
+ * @lastModified 2026-12-29
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.0
+ * @version 0.2.0
  * @status Development
- * @scope QA simulation only; no production or physical send
+ * @scope QA simulation and explicit bounded physical mode; no production
  * @erpCore Adaptable
+ * @history 2026-12-29 | 0.2.0 | Matheus Rodrigues | FEAT | Desktop physical QA consolidation / Consolidação QA físico desktop
  * @history 2026-12-28 | 0.1.0 | Matheus Rodrigues | INIT | Windows desktop shell / Janela desktop Windows
  */
 import {app,BrowserWindow,Menu,Tray,session,dialog} from 'electron';
 import path from 'node:path';
 import {mkdirSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
-import {createRuntime} from '../print-agent/runtime.mjs';
+import {createDesktopRuntime} from './physicalMode.mjs';
 import {startLocalUi} from '../print-agent/localServer.mjs';
 import {readPreferences,withPreferences} from './preferences.mjs';
 import {allowedRequest,windowOptions,createLifecycle,loginSettings,changeLogin} from './lifecycle.mjs';
@@ -39,11 +40,11 @@ if(!locked)app.quit();else{
     if(!tray||tray.isDestroyed())return;
     const s=runtime.snapshot();const installed=app.isPackaged&&process.platform==='win32';
     let auto=false;try{if(installed)auto=app.getLoginItemSettings(loginSettings(app,process.execPath)).openAtLogin;}catch{}
-    const key=[s.phase,auto,installed,lifecycle.exiting].join('|');if(!force&&key===menuState)return;menuState=key;
+    const key=[s.phase,s.mode,auto,installed,lifecycle.exiting].join('|');if(!force&&key===menuState)return;menuState=key;
     tray.setToolTip('FoodManager Print Agent QA — '+({running:'Em execução',paused:'Pausado',blocked:'Bloqueado',offline:'Desconectado',unbound:'Não vinculado',pausing:'Pausando'}[s.phase]??'Encerrando'));
     const action=fn=>()=>{try{fn();}catch{error('Operação não confirmada. Confira o estado do agente.');}menu(true);};
     tray.setContextMenu(Menu.buildFromTemplate([
-      {label:'FoodManager Print Agent QA — Simulação',enabled:false},
+      {label:'FoodManager Print Agent QA — '+(s.mode==='physical'?'Físico autorizado (QA)':'Simulação'),enabled:false},
       {label:'Abrir agente',click:show},
       {label:s.phase==='running'?'Pausar agente':'Retomar agente',enabled:!lifecycle.exiting&&['running','paused'].includes(s.phase),click:action(()=>runtime.snapshot().phase==='running'?runtime.pause():runtime.resume())},
       {type:'separator'},
@@ -56,9 +57,13 @@ if(!locked)app.quit();else{
     if(process.platform!=='win32'||process.arch!=='x64')throw Error('Windows x64 obrigatório.');
     app.setAppUserModelId(appId);Menu.setApplicationMenu(null);
     const file=path.join(app.getPath('userData'),'preferences.json');const prefs=readPreferences(file);
-    // EN: This build never supplies a physical key or transport; it cannot send paper.
-    // PT: Esta compilação nunca fornece chave ou transporte físico; não envia papel.
-    runtime=withPreferences(createRuntime({intervalMs:prefs.value.intervalMs}),file);
+    // EN: Physical authorization is interactive, never restored or accepted via command line.
+    // PT: Autorização física interativa, nunca restaurada ou recebida por argumentos.
+    runtime=withPreferences(createDesktopRuntime({intervalMs:prefs.value.intervalMs,confirmPhysical:async()=>{
+      if(!win||win.isDestroyed()||!win.isVisible()||!win.isFocused()||lifecycle?.exiting)return false;
+      const answer=await dialog.showMessageBox(win,{type:'warning',title:'Autorizar impressão física QA',message:'Autorizar até seis tentativas físicas de pedidos fictícios?',detail:'Confira papel e fila da ELGIN i9 FULL 2(USB). O agente ainda iniciará pausado e exigirá vínculo válido. Não utilize produção.',buttons:['Cancelar','Autorizar QA físico'],defaultId:0,cancelId:0,noLink:true});
+      return answer.response===1&&!lifecycle?.exiting;
+    }}),file);
     ui=await startLocalUi(runtime);
     lifecycle=createLifecycle({close:async()=>{clearInterval(timer);await ui.close();if(tray&&!tray.isDestroyed())tray.destroy();},hide:()=>win?.hide(),quit:()=>app.quit(),onError:()=>error('Encerramento não confirmado. Não reinicie nem repita tarefas sem conferir a fila.')});
     const isolated=session.fromPartition('foodmanager-qa-desktop',{cache:false});

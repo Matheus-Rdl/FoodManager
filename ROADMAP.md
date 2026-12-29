@@ -5,20 +5,32 @@
 @description EN: Complete implementation and maintenance roadmap / PT: Roadmap permanente — FoodManager
 @author ERP Company (elaboração assistida; responsável pela aprovação: Cedeck Sylvain)
 @created 2026-12-15
-@lastModified 2026-12-28
+@lastModified 2026-12-29
 @modifiedBy Matheus Rodrigues
-@version 1.0.64
+@version 1.0.65
 @status Development
 @scope Documentação do produto / Product documentation
 @erpCore Adaptable
+@history 2026-12-29 | 1.0.65 | Matheus Rodrigues | FEAT | Desktop physical QA consolidation / Consolidação QA físico desktop
 @history 2026-12-28 | 1.0.64 | Matheus Rodrigues | FEAT | Windows QA desktop packaging / Empacotamento desktop QA Windows
 @history 2026-12-28 | 1.0.63 | Matheus Rodrigues | FEAT | Bounded integrated physical proof / Prova física integrada delimitada
 @history 2026-12-28 | 1.0.62 | Matheus Rodrigues | FEAT | Agent UI and QZ decision / Interface do agente e decisão QZ
 @history 2026-12-28 | 1.0.61 | Matheus Rodrigues | FEAT | Integrated simulated agent / Agente simulado integrado
 @history 2026-12-28 | 1.0.60 | Matheus Rodrigues | FEAT | Controlled independent native proof / Prova nativa independente controlada
 @history 2026-12-28 | 1.0.59 | Matheus Rodrigues | FEAT | Simulated independent dispatch / Despacho independente simulado
-@history 2026-12-28 | 1.0.58 | Matheus Rodrigues | FEAT | Agent read-only foundation and history recovery / Base de leitura do agente e recuperação histórica
 -->
+
+## 41.5.8 — Consolidação física do aplicativo Windows QA (29/12/2026)
+
+Base confirmada por Matheus: `0924c2616f893ebf8c8b2cb0add33bed3e9566a9`, main, árvore limpa; 41.5.7.2 homologada 14/14 em simulação, QA desktop 9/9, compilação NSIS x64, instalação e desinstalação aprovadas. Commit 17 arquivos (12 novos/5 modificados), 3949 inserções/13 remoções; lockfile local preservado, npm audit 0 reportado após overrides de tar 8.2.3, minimatch 11.0.28, semver 7.8.6, node-gyp 13.2.0. Electron 45.8.2 e Builder 26.18.0 mantidos. 41.5.7.1: prova em papel 6/6 aceita pelo spooler e sucesso relatado; físico com janela fechada adiado. Autorização expressa de 29/12 para 41.5.8, somente QA sintético; sem produção/remoto.
+
+**Entrega candidata:** desktop QA 0.2.0 (FoodManager 0.21.0, próxima 0.22.0 não lançada). Nova seleção física em Configurações, antes de qualquer tentativa de vínculo, chave temporária com formato estrito, frase IMPRIMIR QA e confirmação modal nativa com cancelamento padrão, janela visível e focada. Seleção serializada, sem troca após vínculo (inclusive tentativa falha), sem ativação por argumento/autostart, sem persistir chave, código, token ou endereço. Inicialização sempre simulada e não vinculada; física começa sem vínculo, depois pausada, exige servidor sintético loopback autenticado e HMAC, retoma somente por ação explícita. Rota POST física opcional na ponte local, schema exato, capability e origem; laboratório anterior sem a rota operacional. Campo de chave apagado após submissão, não aparece em snapshot ou logs; chave em memória durante a sessão (não alegar zeroização de strings JavaScript). Preferência de intervalo preservada; bandeja identifica transporte. Fechar janela mantém processamento; encerrar bloqueia novas operações e aguarda núcleo. Sem novo transporte ou mudança em contrato backend, spooler, templates, outbox, finanças ou banco. Teto de seis tentativas independente no cliente e servidor, sem reenvio incerto, sem reconexão automática após perda de sessão. Aceite do spooler não prova papel.
+
+**Empacotamento e segurança:** 20 arquivos no estágio (17 fonte/3 gerados), lista explícita; sem servidor de pedidos, MongoDB, credenciais, QZ ou dependências npm de build. Lockfile original do commit exportado e recuperado; somente campos de versão do pacote raiz alterados, versões/integridades resolvidas preservadas. Auditoria atual e build/assinatura precisam de evidência Windows; zero ocorrências anteriores não prova ausência de vulnerabilidades futuras. ASAR continua desabilitado no QA para preservar caminho físico do helper .ps1, risco de integridade de arquivos locais registrado; revisar antes da distribuição comercial e não desabilitar proteções do Windows. Identidade comercial persistente/TLS remoto, assinatura digital, proteção de arquivos instalados, autorização/expiração e recuperação definitivas seguem gates 63/65/66/69–71. Sem DPAPI nesta entrega porque não há credenciais persistentes.
+
+**Revisão QZ:** execução direta QZ restrita a `backend/integration/printingStationLab.js` (`lab:qa:printing:station`, manual e explicitamente ativado), com biblioteca fornecida externamente e PKI de laboratório. `stationService.js` contém identidade compartilhada usada pelo servidor do agente e assinador histórico; `printingStationPki.js` ainda fornece leitura oculta usada pelo laboratório físico anterior. Testes históricos e evidências PRN preservados. QZ não é dependência do desktop nem do fluxo automático independente; não apagar legado/identidade/PKI sem autorização específica e revisão de dependências. Não alegar antirreplay do QZ: solução oficial é agente nativo independente.
+
+**QA de engenharia:** Linux Node 22.16.0 abaixo da faixa ^24/^26 de build, npm 10.9.2. Desktop 15/15 (9 regressões e 6 novos); impressão 223/223; sintaxe backend/desktop aprovada; estágio real e HTTP autenticado com transporte nativo por dublê, sem papel. Testes de autorização, corrida de encerramento, tentativa de vínculo, ponte, segredo não persistido, modo oculto, limite, prova incorreta, indisponibilidade e resultado incerto. MongoDB/Playwright Node ausentes (ERR_MODULE_NOT_FOUND); tentativa adicional de Chromium via Python bloqueada por política local; novo teste Chromium preparado, não aprovado aqui. Build NSIS, confirmação nativa real e papel no aplicativo instalado pendentes. Nenhuma execução física ou banco real nesta entrega. Consulte `print-agent/desktop/README.md` para build/teste. Aplicação, homologação e commit pendentes; 40/71 etapas principais, 8/9 marcos anteriores do agente, demonstração 04/01/2027 risco alto. Etapa 42 permanece recuperação e reimpressão autorizada; 43–47 Delivery, 48–50 fechamento (contrato mínimo 51 antes/junto de 50); demais etapas preservadas.
 
 ## 41.5.7.2 — Aplicativo Windows QA e empacotamento NSIS (28/12/2026)
 
