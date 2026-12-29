@@ -7,10 +7,11 @@
  * @created 2026-12-28
  * @lastModified 2026-12-28
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.2
+ * @version 0.1.3
  * @status Development
  * @scope Synthetic loopback only; physical proof opt-in, not commercial
  * @erpCore Adaptable
+ * @history 2026-12-28 | 0.1.3 | Matheus Rodrigues | FEAT | Pause gate / Bloqueio de pausa
  * @history 2026-12-28 | 0.1.2 | Matheus Rodrigues | FEAT | Integrated simulated agent / Agente simulado integrado
  * @history 2026-12-28 | 0.1.1 | Matheus Rodrigues | FEAT | Authenticated physical proof / Prova física autenticada
  * @history 2026-12-28 | 0.1.0 | Matheus Rodrigues | FEAT | Lease-bound agent dispatch / Despacho do agente vinculado ao lease
@@ -85,9 +86,9 @@ export function createAgentDispatchController({identity,queue,store,render,recon
 }
 // EN: Transport is explicit; physical mode requires a separate key, exact two-copy plan and signed responses.
 // PT: Transporte explícito; modo físico exige chave separada, plano de duas vias e respostas autenticadas.
-export function createAgentDispatch({client,transport,now=Date.now,physicalKey,integrated=false}={}){
+export function createAgentDispatch({client,transport,now=Date.now,physicalKey,integrated=false,canReserve=()=>true}={}){
   if(!['status','next','settle'].every(k=>typeof client?.[k]==='function')||typeof transport?.probe!=='function'||typeof transport?.send!=='function')fail();
-  const physical=physicalKey!==undefined;if(physical&&(!validPhysicalKey(physicalKey)||integrated)||typeof integrated!=='boolean')fail();
+  const physical=physicalKey!==undefined;if(physical&&(!validPhysicalKey(physicalKey)||integrated)||typeof integrated!=='boolean'||typeof canReserve!=='function')fail();
   let stopped=false,busy=false,context,looping=false;const seen=new Set(),abort=new AbortController();
   const stop=()=>{stopped=true;abort.abort();};
   async function cycle(){
@@ -100,6 +101,8 @@ export function createAgentDispatch({client,transport,now=Date.now,physicalKey,i
         context={station:status.station,unit:status.unit,company:status.company};
       }
       if(await transport.probe()!==true||stopped)return {state:'unavailable'};
+      // EN: Pause gate before reservation. PT: Bloqueio de pausa antes da reserva.
+      if(canReserve()!==true)return {state:'paused'};
       const job=await client.next();if(physical&&(!verifyPhysicalProof(physicalKey,'next',context,job)||job.via!==['kitchen','customer'][seen.size]))fail();
       if(job?.state==='idle'&&Object.keys(job).length===1)return job;
       if(job?.state!=='ready'||typeof job.id!=='string'||job.id.length>1024||!job.id||seen.has(job.id)||seen.size>=1000||!['kitchen','customer'].includes(job.via)||!(/^[A-Za-z0-9_-]{43}$/).test(job.ticket??'')||typeof job.bytes!=='string'||job.bytes.length>349528||!Number.isSafeInteger(job.deadline)||job.deadline-now()>12000||job.deadline-now()<1000)fail();

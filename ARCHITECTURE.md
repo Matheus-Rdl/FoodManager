@@ -5,18 +5,31 @@
 @description EN: Approved architecture and implementation boundaries / PT: Arquitetura técnica e integração futura
 @author ERP Company (elaboração assistida; responsável pela aprovação: Cedeck Sylvain)
 @created 2026-12-15
-@lastModified 2026-12-15
-@modifiedBy ERP Company (elaboração assistida)
-@version 1.0.1
+@lastModified 2026-12-28
+@modifiedBy Matheus Rodrigues
+@version 1.0.2
 @status Development
 @scope Documentação do produto / Product documentation
 @erpCore Adaptable
+@history 2026-12-28 | 1.0.2 | Matheus Rodrigues | FEAT | Agent UI and QZ decision / Interface do agente e decisão QZ
 @history 2026-12-15 | 1.0.1 | ERP Company | DOCS | Commit 19 status / Registro do Commit 19
 @history 2026-12-15 | 1.0.0 | ERP Company | DOCS | Initial release / Primeira entrega documental
 -->
+
+## 41.5.6 — Interface funcional do FoodManager Print Agent (28/12/2026)
+
+Base `8ef6f31f379447d57cafae1bae4ce2a84b75a037`, main, 434 caminhos: 434/434 hashes SHA-256 brutos coincidentes com manifesto 41.5.5 na réplica; equivalência ao HEAD local somente no preflight. 41.5.5 commit local confirmado, árvore limpa, 13 arquivos, 366 inserções/38 remoções, QA Windows 205/205 (4,145037 s), MongoDB real sintético 1/1 (15,493009 s), manual 5/5 e seis vias aceitas em simulação; resumo final do laboratório manual não recebido. 41.5.4 físico 10/10 permanece válido no escopo da prova anterior. Software 0.21.0, release 0.22.0 prevista, produção não autorizada.
+
+**Decisão expressa de Matheus:** descontinuar QZ Tray como solução oficial de impressão FoodManager, preservar históricos, PoCs, PKI de laboratório, templates ESC/POS e componentes reutilizáveis; nenhum arquivo QZ removido nem revogação/desinstalação realizada. FoodManager Print Agent independente é a solução oficial a desenvolver; auditoria/limpeza controlada posterior na 41.5.8 sob autorização. Esta decisão substitui o caminho QZ como arquitetura futura, sem eliminar os gates de segurança/antirreplay, sem alteração no DanceManager e sem autorizar produção.
+
+Autorização 41.5.6 expressa, somente laboratório simulado. Nova pasta `print-agent/` independente, núcleo Node, ponte HTTP local com capability aleatória temporária em fragmento de URL e cabeçalho, interface HTML/CSS/JS local inspirada na prévia aprovada por captura (HTML original não disponível na base); sem dependência adicional. Janela em navegador nesta entrega, não instalador nem aplicativo Windows definitivo. Sem acesso direto ao banco, sem expor token de autorização interno, bytes, ticket, ID bruto, lease, dados de cliente, produtos ou valores à UI. Contrato `/v1/monitor` exclusivo do canal integrado sintético autenticado, dados de pedido numérico/via/evento/estado/horário e chave hash, 1000 registros máximo, contadores coerentes; projeção MongoDB delimitada na unidade sintética. Consulta serial pelo runtime, atualização da UI local, conexão explícita com código temporário mascarado, sem persistência de credenciais e sem acesso remoto; loopback e Host/Origin/capability restritos, CSP e sem CORS. Capabilities são locais e não devem ser compartilhadas. Configuração de intervalo 250–10000 ms em pausa; estação e impressora fixa exibidas, troca de estação exige novo vínculo com encerramento anterior. Início pausado, retomada explícita; pausa barra reserva antes de next e aguarda ciclo já iniciado, sem cancelamento de trabalho aceito; incerteza/lease pendente ou falha de protocolo bloqueia novos envios. Fechar navegador não encerra runtime. Desconexão sinaliza snapshot desatualizado, requer novo vínculo; sem reconexão automática cega. Diagnóstico do adaptador Windows por probe sem bytes; fora do Windows não suportado. Nenhuma chamada de envio físico pelo runtime, botão testar impressão desabilitado, aceites rotulados simulação. Histórico mostra estado persistido atual de tarefas terminais (não histórico completo de transições), fila filtrável, visão geral e diagnóstico; sem reimpressão, gestão definitiva ou configuração livre de impressora. 42 preservada. Não altera regras financeiras, templates, frontend web, dependências ou coleções.
+
+QA engenharia Linux Node 22.16.0: 213/213 na execução final (205 regressões + 8 novos; 4,113563312 s após revisão de cabeçalhos), npm run check código 0. Novos testes: projeção sem dados privados, contrato/contagem, autenticação HTTP, pausa pré-reserva, ciclo pausado/retomado sem duplicidade, incerteza/lease, desconexão e segurança da ponte. Falha inicial do dublê de liquidação (assinatura incorreta), corrigida e reexecutada. Teste real MongoDB com extensão de projeção não executou cenário: ERR_MODULE_NOT_FOUND mongodb; teste Chromium Node não executou cenário: ERR_MODULE_NOT_FOUND playwright. Tentativa independente Python Playwright/Chromium bloqueada pela política local (ERR_BLOCKED_BY_ADMINISTRATOR). Não afirmar aceite visual, QA Windows, diagnóstico nativo ou integração MongoDB desta versão. Node abaixo da faixa declarada ^24/^26. Teste de UI Chromium e teste real MongoDB preparados para Windows. QA local: `npm run test:printing:agent`, `npm run check`, `npm run test:printing:agent:mongodb`, `npm run test:printing:agent:ui`. Terminal 1 `npm run lab:qa:printing:agent-integrated`; Terminal 2 `npm run lab:qa:printing:agent-ui`; abrir endereço local completo apresentado pelo segundo (não compartilhar fragmento). Configurações: preencher endereço do primeiro e código mascarado, vincular, começar pausado, retomar e confirmar pedido fictício; observar contadores, fila, filtros, pausa/retomada e diagnóstico sem papel; fechar/reabrir a janela sem encerrar terminal. Encerrar agente e depois servidor. 41.5.7 instalador/bandeja, 41.5.8 consolidação ainda propostas, TLS comercial, identidade persistente, manutenção/atualização, 42 recuperação/reimpressão e segurança final pendentes. Não repetir prova física nesta entrega.
+
+
 # Arquitetura técnica e integração futura
 
-**ERP Company · FoodManager | Versão documental 1.0.1 | 15/12/2026**  
+**ERP Company · FoodManager | Versão documental 1.0.2 | 28/12/2026**
 **Marco:** Commit 18 aplicado por confirmação do responsável (hash e testes pós-aplicação pendentes); Commit 19 autorizado, implementação inicial entregue, instalação e validação HTTP pendentes. A versão documental não é a versão 1.0.0 do software.
 
 ## 1. Decisão de arquitetura

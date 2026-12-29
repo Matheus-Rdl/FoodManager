@@ -7,16 +7,18 @@
  * @created 2026-12-28
  * @lastModified 2026-12-28
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.3
+ * @version 0.1.4
  * @status Development
  * @scope Synthetic loopback; explicit physical laboratory only
  * @erpCore Adaptable
+ * @history 2026-12-28 | 0.1.4 | Matheus Rodrigues | FEAT | Limited monitor / Monitor delimitado
  * @history 2026-12-28 | 0.1.3 | Matheus Rodrigues | FEAT | Integrated simulated agent / Agente simulado integrado
  * @history 2026-12-28 | 0.1.2 | Matheus Rodrigues | FEAT | Authenticated physical mode / Modo físico autenticado
  * @history 2026-12-28 | 0.1.1 | Matheus Rodrigues | FEAT | Opt-in simulated dispatch / Despacho simulado explícito
  * @history 2026-12-28 | 0.1.0 | Matheus Rodrigues | FEAT | Read-only agent channel / Canal de agente somente leitura
  */
 import {createServer} from 'node:http';
+import {projectMonitorRows} from './agentMonitor.js';
 import {physicalMode,simulatedMode,integratedMode,physicalProof,validPhysicalKey} from './agentDispatch.js';
 import {createStationIdentity} from './stationService.js';
 const states=['pending','reserved','sending','accepted','failed','uncertain','cancelled'];
@@ -54,9 +56,10 @@ export async function startAgentStatusServer({scope,inspect,now=Date.now,lifetim
           try{const data=await body(req);if(Object.keys(data).length!==1||!validSecret(data.code))throw refusal();const code=data.code;if(closing)throw refusal();const token=identity.activate(code);return reply(200,{token});}catch{failedAttempts++;return reply(403,{error:'denied'});}
         }
         const statusRoute=req.method==='GET'&&req.url==='/v1/status';
+        const monitorRoute=integrated&&req.method==='GET'&&req.url==='/v1/monitor';
         const dispatchRoute=dispatch&&req.method==='POST'&&['/v1/dispatch/next','/v1/dispatch/settle'].includes(req.url);
-        if(!statusRoute&&!dispatchRoute)return reply(404,{error:'not_found'});
-        if(statusRoute&&(req.headers['transfer-encoding']||Number(req.headers['content-length']??0)!==0))return reply(403,{error:'denied'});
+        if(!statusRoute&&!monitorRoute&&!dispatchRoute)return reply(404,{error:'not_found'});
+        if((statusRoute||monitorRoute)&&(req.headers['transfer-encoding']||Number(req.headers['content-length']??0)!==0))return reply(403,{error:'denied'});
         const token=/^Bearer ([A-Za-z0-9_-]{43})$/.exec(req.headers.authorization??'')?.[1];
         if(!validSecret(token))return reply(403,{error:'denied'});
         try{identity.authenticate(token);}catch{return reply(403,{error:'denied'});}
@@ -79,6 +82,7 @@ export async function startAgentStatusServer({scope,inspect,now=Date.now,lifetim
         if(!Array.isArray(rows)||rows.length>1000)throw refusal();
         const counts=Object.fromEntries(states.map(s=>[s,0]));
         for(const row of rows){if(!states.includes(row?.state))throw refusal();counts[row.state]++;}
+        if(monitorRoute)return reply(200,{...context,mode:integratedMode,counts,rows:projectMonitorRows(rows)});
         return reply(200,sign('status',{mode:dispatch?(physical?physicalMode:integrated?integratedMode:simulatedMode):'synthetic-read-only',...context,counts,dispatchEnabled:!!dispatch}));
       }finally{active=false;done();}
     }catch{return reply(503,{error:'unavailable'});}

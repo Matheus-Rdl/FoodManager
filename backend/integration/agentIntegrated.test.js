@@ -7,10 +7,11 @@
  * @created 2026-12-28
  * @lastModified 2026-12-28
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.0
+ * @version 0.1.1
  * @status Development
  * @scope Synthetic MongoDB only; no physical transport
  * @erpCore Specific
+ * @history 2026-12-28 | 0.1.1 | Matheus Rodrigues | TEST | Monitor MongoDB projection / Projeção MongoDB do monitor
  * @history 2026-12-28 | 0.1.0 | Matheus Rodrigues | TEST | Integrated order proof / Prova de pedidos integrada
  */
 import test from 'node:test';
@@ -110,6 +111,6 @@ test('41.5.5 • real HTTP PC/tablet, MongoDB outbox, independent agent and rota
     const jobs=await lab.printing.inspectPrintJobs();assert.equal(sent.length,6);assert.equal(new Set(sent).size,6);
     assert.deepEqual(jobs.map(j=>j.event+':'+j.via).sort(),['cancel:kitchen','change:kitchen','original:customer','original:customer','original:kitchen','original:kitchen']);
     assert.ok((await lab.cashQa.inspectOrders()).every(o=>o.printOutbox.length===0));assert.equal((await other.printing.inspectPrintJobs()).length,0);
-    assert.equal((await fresh.status()).counts.accepted,6);await channel.close();await assert.rejects(fresh.status());
+    assert.equal((await fresh.status()).counts.accepted,6);const monitor=await fresh.monitor();assert.equal(monitor.counts.accepted,6);assert.equal(monitor.rows.length,6);assert.equal(new Set(monitor.rows.map(r=>r.key)).size,6);assert.ok(monitor.rows.every(r=>Number.isSafeInteger(r.number)&&r.number>0&&Number.isSafeInteger(r.at)&&r.state==='accepted'&&!('payload' in r)));await channel.close();await assert.rejects(fresh.status());
   }finally{agent?.stop();await run?.catch(()=>{});try{await channel?.close();}finally{try{await other?.close();}finally{await lab?.close();}}}
 });
