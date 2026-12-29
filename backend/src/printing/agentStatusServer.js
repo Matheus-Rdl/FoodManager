@@ -7,10 +7,11 @@
  * @created 2026-12-28
  * @lastModified 2026-12-29
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.6
+ * @version 0.1.7
  * @status Development
  * @scope Synthetic loopback; explicit physical laboratory only
  * @erpCore Adaptable
+ * @history 2026-12-29 | 0.1.7 | Matheus Rodrigues | FEAT | Bounded physical recovery QA / QA físico delimitado de recuperação
  * @history 2026-12-29 | 0.1.6 | Matheus Rodrigues | FEAT | Authorized simulated recovery / Recuperação simulada autorizada
  * @history 2026-12-28 | 0.1.5 | Matheus Rodrigues | FEAT | Bounded integrated physical proof / Prova física integrada delimitada
  * @history 2026-12-28 | 0.1.4 | Matheus Rodrigues | FEAT | Limited monitor / Monitor delimitado
@@ -36,8 +37,8 @@ async function body(req){
 }
 // EN: Separate opt-in loopback listener; never mount in the normal app. Dispatch only by explicit factory.
 // PT: Listener loopback separado e explícito; nunca montar no app normal. Despacho somente por fábrica explícita.
-export async function startAgentStatusServer({scope,inspect,now=Date.now,lifetime=15*60*1000,dispatchFactory,physicalKey,integrated=false,integratedPhysical=false}={}){
-  const physical=physicalKey!==undefined;if(typeof integratedPhysical!=='boolean'||integratedPhysical&&(!integrated||!physical)||typeof integrated!=='boolean'||integrated&&(physical&&!integratedPhysical||typeof dispatchFactory!=='function')||typeof inspect!=='function'||physical&&(!validPhysicalKey(physicalKey)||typeof dispatchFactory!=='function'))throw refusal();
+export async function startAgentStatusServer({scope,inspect,now=Date.now,lifetime=15*60*1000,dispatchFactory,physicalKey,integrated=false,integratedPhysical=false,physicalLedger}={}){
+  const physical=physicalKey!==undefined,finalPhysical=physicalLedger!==undefined;if(finalPhysical&&(!integratedPhysical||!(physicalLedger instanceof Set)||physicalLedger.size>6))throw refusal();if(typeof integratedPhysical!=='boolean'||integratedPhysical&&(!integrated||!physical)||typeof integrated!=='boolean'||integrated&&(physical&&!integratedPhysical||typeof dispatchFactory!=='function')||typeof inspect!=='function'||physical&&(!validPhysicalKey(physicalKey)||typeof dispatchFactory!=='function'))throw refusal();
   const identity=createStationIdentity({scope,now,lifetime});
   const expires=now()+lifetime;
   const context={company:identity.scope.company,unit:identity.scope.unit,station:identity.station};
@@ -82,11 +83,11 @@ export async function startAgentStatusServer({scope,inspect,now=Date.now,lifetim
         if(closing)return reply(403,{error:'denied'});
         try{identity.authenticate(token);}catch{return reply(403,{error:'denied'});}
         if(!Array.isArray(rows)||rows.length>1000)throw refusal();
-        const allowed=integrated&&!physical&&rows.some(r=>r.state==='resolved')?[...states,'resolved']:states;
+        const allowed=integrated&&(finalPhysical||!physical&&rows.some(r=>r.state==='resolved'))?[...states,'resolved']:states;
         const counts=Object.fromEntries(allowed.map(s=>[s,0]));
         for(const row of rows){if(!allowed.includes(row?.state))throw refusal();counts[row.state]++;}
-        if(monitorRoute)return reply(200,sign('monitor',{...context,mode:integratedPhysical?integratedPhysicalMode:integratedMode,counts,rows:projectMonitorRows(rows)}));
-        return reply(200,sign('status',{mode:dispatch?(integratedPhysical?integratedPhysicalMode:physical?physicalMode:integrated?integratedMode:simulatedMode):'synthetic-read-only',...context,counts,dispatchEnabled:!!dispatch}));
+        if(monitorRoute)return reply(200,sign('monitor',{...context,mode:integratedPhysical?integratedPhysicalMode:integratedMode,counts,...(finalPhysical?{physicalAttempts:physicalLedger.size}:{}),rows:projectMonitorRows(rows)}));
+        return reply(200,sign('status',{mode:dispatch?(integratedPhysical?integratedPhysicalMode:physical?physicalMode:integrated?integratedMode:simulatedMode):'synthetic-read-only',...context,counts,dispatchEnabled:!!dispatch,...(finalPhysical?{physicalAttempts:physicalLedger.size}:{})}));
       }finally{active=false;done();}
     }catch{return reply(503,{error:'unavailable'});}
   });

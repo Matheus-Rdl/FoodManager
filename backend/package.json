@@ -79,6 +79,7 @@
     "test:printing:agent": "node --test tests/agentUi.test.js tests/agentDispatch.test.js tests/agentStatus.test.js tests/nativePrintingLab.test.js tests/windowsSpooler.test.js tests/printQueue.test.js tests/printingStation.test.js tests/orders.test.js tests/pdvCart.test.js tests/printing.test.js",
     "lab:qa:printing:agent-server": "node integration/agentStatusLab.js",
     "lab:qa:printing:agent-client": "node integration/agentStatusCli.js",
+    "lab:qa:printing:agent-final-physical": "node integration/ordersIntegratedLab.js --printing-agent-final-physical",
     "lab:qa:printing:agent-integrated-physical": "node integration/ordersIntegratedLab.js --printing-agent-integrated-physical",
     "lab:qa:printing:agent-integrated": "node integration/ordersIntegratedLab.js --printing-agent-integrated",
     "test:printing:agent:mongodb": "node --test integration/agentIntegrated.test.js",

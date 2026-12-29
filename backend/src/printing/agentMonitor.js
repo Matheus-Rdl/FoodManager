@@ -7,10 +7,11 @@
  * @created 2026-12-28
  * @lastModified 2026-12-29
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.3
+ * @version 0.1.4
  * @status Development
  * @scope Synthetic laboratory; explicit bounded physical integration; no production
  * @erpCore Adaptable
+ * @history 2026-12-29 | 0.1.4 | Matheus Rodrigues | FEAT | Bounded physical recovery QA / QA físico delimitado de recuperação
  * @history 2026-12-29 | 0.1.3 | Matheus Rodrigues | FEAT | Authorized simulated recovery / Recuperação simulada autorizada
  * @history 2026-12-29 | 0.1.2 | Matheus Rodrigues | FEAT | Simulated manual print integration / Integração simulada da impressão manual
  * @history 2026-12-28 | 0.1.1 | Matheus Rodrigues | FEAT | Bounded integrated physical proof / Prova física integrada delimitada
@@ -28,7 +29,9 @@ export function projectMonitorRows(rows){
   if(new Set(result.map(r=>r.key)).size!==result.length)fail();return result.sort((a,b)=>b.at-a.at||a.key.localeCompare(b.key));
 }
 export function validateMonitor(d,mode='synthetic-dispatch-integrated'){
-  const states=d?.mode==='synthetic-dispatch-integrated'&&Object.hasOwn(d?.counts??{},'resolved')?[...monitorStates,'resolved']:monitorStates;
-  if(!d||Object.keys(d).length!==6||d.mode!==mode||d.company!=='alpha'||!/^lab_[a-f0-9]{24}$/.test(d.unit)||!/^station-[a-f0-9]{24}$/.test(d.station)||!Array.isArray(d.rows)||d.rows.length>1000||!d.rows.every(r=>validRow(r)&&states.includes(r.state))||new Set(d.rows.map(r=>r.key)).size!==d.rows.length||Object.keys(d.counts??{}).length!==states.length||!states.every(s=>integer(d.counts[s],0,1000)&&d.counts[s]===d.rows.filter(r=>r.state===s).length))fail();
-  return {mode:d.mode,company:d.company,unit:d.unit,station:d.station,counts:Object.fromEntries(states.map(s=>[s,d.counts[s]])),rows:d.rows.map(r=>Object.fromEntries(rowKeys.map(k=>[k,r[k]])))};
+  const finalPhysical=d?.mode==='synthetic-dispatch-integrated-physical'&&Object.hasOwn(d,'physicalAttempts');
+  if(finalPhysical&&!integer(d.physicalAttempts,0,6))fail();
+  const states=(finalPhysical||d?.mode==='synthetic-dispatch-integrated')&&Object.hasOwn(d?.counts??{},'resolved')?[...monitorStates,'resolved']:monitorStates;
+  if(!d||Object.keys(d).length!==(finalPhysical?7:6)||finalPhysical&&!states.includes('resolved')||d.mode!==mode||d.company!=='alpha'||!/^lab_[a-f0-9]{24}$/.test(d.unit)||!/^station-[a-f0-9]{24}$/.test(d.station)||!Array.isArray(d.rows)||d.rows.length>1000||!d.rows.every(r=>validRow(r)&&states.includes(r.state))||new Set(d.rows.map(r=>r.key)).size!==d.rows.length||Object.keys(d.counts??{}).length!==states.length||!states.every(s=>integer(d.counts[s],0,1000)&&d.counts[s]===d.rows.filter(r=>r.state===s).length))fail();
+  return {mode:d.mode,company:d.company,unit:d.unit,station:d.station,...(finalPhysical?{physicalAttempts:d.physicalAttempts}:{}),counts:Object.fromEntries(states.map(s=>[s,d.counts[s]])),rows:d.rows.map(r=>Object.fromEntries(rowKeys.map(k=>[k,r[k]])))};
 }

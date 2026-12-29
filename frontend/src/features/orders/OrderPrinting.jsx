@@ -7,10 +7,11 @@
  * @created 2026-12-29
  * @lastModified 2026-12-29
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.2
+ * @version 0.1.3
  * @status Development
  * @scope Synthetic current shift; simulation only
  * @erpCore Specific
+ * @history 2026-12-29 | 0.1.3 | Matheus Rodrigues | FIX | Non-disruptive background reads / Leituras em segundo plano sem interromper digitação
  * @history 2026-12-29 | 0.1.2 | Matheus Rodrigues | FEAT | Authorized simulated recovery / Recuperação simulada autorizada
  * @history 2026-12-29 | 0.1.1 | Matheus Rodrigues | FIX | Stable print history during refresh / Histórico de impressão estável durante consulta
  * @history 2026-12-29 | 0.1.0 | Matheus Rodrigues | FEAT | Manual print dialogue / Diálogo de impressão manual
@@ -22,7 +23,7 @@ const labels={original:'Pedido original',change:'Alteração',cancel:'Cancelamen
 const states={pendingIntegration:'Aguardando integração',pending:'Na fila',reserved:'Reservada',sending:'Enviando',accepted:'Aceita pelo transporte',failed:'Falha confirmada',uncertain:'Resultado incerto',cancelled:'Tarefa cancelada',notRequested:'Não solicitada',confirmedFound:'Via localizada pelo operador'}
 const key=e=>JSON.stringify([e.event,e.eventRevision])
 const date=n=>new Date(n).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})
-export default function OrderPrinting({order,blocked,onClose}){
+export default function OrderPrinting({order,blocked,mutationBlocked=blocked,onClose}){
   const ref=useRef(null),[api]=useState(()=>createOrdersApi()),flight=useRef(false),alive=useRef(false),read=useRef(null),write=useRef(null),pendingRef=useRef(null)
   const [recovery,setRecovery]=useState(null),[decision,setDecision]=useState(''),[observation,setObservation]=useState('');
   const [data,setData]=useState(null),[selection,setSelection]=useState(''),[selected,setSelected]=useState([]),[reason,setReason]=useState(''),[pending,setPending]=useState(null),[busy,setBusy]=useState(false),[notice,setNotice]=useState(''),[failed,setFailed]=useState(false),[refresh,setRefresh]=useState(0)
@@ -33,7 +34,7 @@ export default function OrderPrinting({order,blocked,onClose}){
     return()=>{active=false;clearTimeout(first);clearInterval(timer);read.current?.abort()}
   },[api,order.id,blocked,refresh])
   const current=!blocked&&data?.orderRevision===order.revision,choices=data?printingChoices(data):[],chosen=selection?choices.find(e=>key(e)===selection):choices[0],available=chosen?.vias.filter(v=>v.enabled).map(v=>v.via)??[]
-  const valid=current&&!recovery&&!busy&&!pending&&data.canRequest&&selected.length>0&&selected.every(v=>available.includes(v))&&reason.trim().length>0&&reason.trim().length<=250&&!/\p{Cc}/u.test(reason.trim())
+  const valid=current&&!mutationBlocked&&!recovery&&!busy&&!pending&&data.canRequest&&selected.length>0&&selected.every(v=>available.includes(v))&&reason.trim().length>0&&reason.trim().length<=250&&!/\p{Cc}/u.test(reason.trim())
   const submit=async()=>{
     if(!valid||!chosen||navigator.onLine===false)return
     if(flight.current){setNotice('Aguarde a consulta em andamento antes de solicitar a via.');return}
@@ -42,7 +43,7 @@ export default function OrderPrinting({order,blocked,onClose}){
     try{await api.print(order.id,request,controller.signal);if(alive.current){pendingRef.current=null;setPending(null);setData(null);setSelected([]);setReason('');setNotice('Solicitação registrada. Acompanhe o estado no histórico.')}}catch{if(alive.current){setNotice('Solicitação não confirmada. Consulte o histórico antes de qualquer nova impressão.');setData(null)}}finally{flight.current=false;write.current=null;if(alive.current){setBusy(false);setRefresh(x=>x+1)}}
   }
   const target=recovery&&chosen?.vias.find(v=>v.via===recovery.via&&v.targetOperationId===recovery.targetOperationId&&v.state===recovery.state&&v.recoverable&&key(chosen)===recovery.eventKey);
-  const recoveryValid=current&&target&&!busy&&!pending&&!!decision&&observation.trim().length>0&&observation.trim().length<=250&&!/\p{Cc}/u.test(observation.trim());
+  const recoveryValid=current&&!mutationBlocked&&target&&!busy&&!pending&&!!decision&&observation.trim().length>0&&observation.trim().length<=250&&!/\p{Cc}/u.test(observation.trim());
   const submitRecovery=async()=>{
     if(!recoveryValid||!chosen||navigator.onLine===false)return;
     if(flight.current){setNotice('Aguarde a consulta em andamento.');return;}

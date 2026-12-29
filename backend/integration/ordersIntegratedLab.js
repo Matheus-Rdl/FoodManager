@@ -7,10 +7,11 @@
  * @created 2026-12-27
  * @lastModified 2026-12-29
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.7
+ * @version 0.1.8
  * @status Development
  * @scope Test
  * @erpCore Specific
+ * @history 2026-12-29 | 0.1.8 | Matheus Rodrigues | FEAT | Bounded physical recovery QA / QA físico delimitado de recuperação
  * @history 2026-12-29 | 0.1.7 | Matheus Rodrigues | FEAT | Authorized simulated recovery / Recuperação simulada autorizada
  * @history 2026-12-28 | 0.1.6 | Matheus Rodrigues | FEAT | Bounded integrated physical proof / Prova física integrada delimitada
  * @history 2026-12-28 | 0.1.5 | Matheus Rodrigues | FEAT | Integrated simulated agent / Agente simulado integrado
@@ -50,8 +51,8 @@ export async function authorizeSecondBrowser(a,b,owner,operator){
 }
 async function main(){
   if(!process.stdout.isTTY)throw Error('Terminal interativo obrigatório.');
-  const args=process.argv.slice(2),agentPhysical=args.length===1&&args[0]==='--printing-agent-integrated-physical',agentMode=agentPhysical||args.length===1&&args[0]==='--printing-agent-integrated';
-  if(!agentMode&&args.some(a=>['--printing-agent-integrated','--printing-agent-integrated-physical'].includes(a)))throw Error('Modo integrado exclusivo.');
+  const args=process.argv.slice(2),finalPhysical=args.length===1&&args[0]==='--printing-agent-final-physical',agentPhysical=finalPhysical||args.length===1&&args[0]==='--printing-agent-integrated-physical',agentMode=agentPhysical||args.length===1&&args[0]==='--printing-agent-integrated';
+  if(!agentMode&&args.some(a=>['--printing-agent-integrated','--printing-agent-integrated-physical','--printing-agent-final-physical'].includes(a)))throw Error('Modo integrado exclusivo.');
   const {mode,gateway:gatewayArgs}=parsePrintingLabArgs(agentMode?[]:args),simulate=mode==='simulated',native=mode==='native';
   const options=parseOrdersGatewayOptions(gatewayArgs),tls=options?await readGatewayTls(options):null;
   let physical;
@@ -92,13 +93,14 @@ async function main(){
     }
     if(agentMode){
       phase='Iniciar canal independente';
-      agentLab=await startIntegratedAgentLab(lab.printing,{physical:agentPhysical,onFailure:()=>{console.error('QA41.5.5: conciliação interrompida; sem reenvio.');process.exitCode=1;stop();}});
+      agentLab=await startIntegratedAgentLab(lab.printing,{physical:agentPhysical,finalPhysical,onFailure:()=>{console.error('QA41.5.5: conciliação interrompida; sem reenvio.');process.exitCode=1;stop();}});
       const announce=({origin,activation,physicalKey})=>{console.log('Endereço do agente: '+origin);console.log('Código temporário de vínculo (NÃO ENVIE NO CHAT): '+activation);if(physicalKey)console.log('Chave de prova física (SOMENTE terminal do agente; NÃO ENVIE NO CHAT): '+physicalKey);};
       announce(agentLab.connection);
-      if(agentPhysical)console.log('QA41.5.7.1: canal físico sintético, até seis tentativas, sem rotação de vínculo; somente agente possui spooler. Ctrl+C encerra.');
+      if(finalPhysical)console.log('QA42.5: canal físico fictício; até seis liberações no servidor, inclusive entre sessões. Encerre o agente anterior e confira a fila antes de VINCULAR. Sem injeção sintética. Ctrl+C encerra.');
+      else if(agentPhysical)console.log('QA41.5.7.1: canal físico sintético, até seis tentativas, sem rotação de vínculo; somente agente possui spooler. Ctrl+C encerra.');
       else console.log('QA41.5.5: somente simulação. Agente continua sem navegador; sessão até 15 minutos. Digite VINCULAR após encerrar o agente anterior. Para QA42.4, encerre o agente, crie uma tarefa pendente e use SIMULAR INCERTEZA ou SIMULAR FALHA (até seis injeções, sem papel); depois confira no pedido e vincule nova sessão. Ctrl+C encerra.');
-      if(!agentPhysical)agentInput=createLineInterface({input:process.stdin,output:process.stdout,terminal:false});
-      agentInput?.on('line',async line=>{if(stopped)return;const command=line.trim();if(command==='VINCULAR'){try{announce(await agentLab.rotate());}catch{console.error('QA41.5.5: novo vínculo não autorizado.');}}else if(['SIMULAR INCERTEZA','SIMULAR FALHA'].includes(command)){try{const result=await agentLab.injectQaOutcome(command==='SIMULAR INCERTEZA'?'uncertain':'failed');console.log('QA42.4: resultado sintético '+result.state+' · '+result.via+'; nenhum envio físico. Confira no pedido. VINCULAR cria nova sessão.');}catch{console.error('QA42.4: injeção não confirmada; confira a fila antes de nova intervenção.');}}});
+      if(!agentPhysical||finalPhysical)agentInput=createLineInterface({input:process.stdin,output:process.stdout,terminal:false});
+      agentInput?.on('line',async line=>{if(stopped)return;const command=line.trim();if(command==='VINCULAR'){try{announce(await agentLab.rotate());}catch{console.error('QA41.5.5: novo vínculo não autorizado.');}}else if(!agentPhysical&&['SIMULAR INCERTEZA','SIMULAR FALHA'].includes(command)){try{const result=await agentLab.injectQaOutcome(command==='SIMULAR INCERTEZA'?'uncertain':'failed');console.log('QA42.4: resultado sintético '+result.state+' · '+result.via+'; nenhum envio físico. Confira no pedido. VINCULAR cria nova sessão.');}catch{console.error('QA42.4: injeção não confirmada; confira a fila antes de nova intervenção.');}}});
     }
     if(simulate||native){
       const harness=lab.printing;let sequence=0,lastState='';const timestamp=new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',dateStyle:'short',timeStyle:'short'});

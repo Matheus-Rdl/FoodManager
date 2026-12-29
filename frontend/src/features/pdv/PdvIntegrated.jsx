@@ -5,12 +5,13 @@
  * @description EN: Integrated cart / PT: Carrinho integrado
  * @author Matheus Rodrigues
  * @created 2026-12-24
- * @lastModified 2026-12-27
+ * @lastModified 2026-12-29
  * @modifiedBy Matheus Rodrigues
- * @version 0.2.3
+ * @version 0.2.4
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-29 | 0.2.4 | Matheus Rodrigues | FIX | Non-disruptive background reads / Leituras em segundo plano sem interromper digitação
  * @history 2026-12-27 | 0.2.3 | Matheus Rodrigues | FEAT | Integrated payments / Pagamentos integrados
  * @history 2026-12-27 | 0.2.2 | Matheus Rodrigues | FEAT | Confirm persistent orders in QA / Confirmar pedidos persistentes em QA
  * @history 2026-12-24 | 0.2.1 | Matheus Rodrigues | STYLE | Stable pending feedback / Retorno de espera sem deslocamento
@@ -41,7 +42,10 @@ export default function PdvIntegrated({catalog,error,busy,narrow,onRefresh,contr
   useEffect(()=>{if(wasSheet.current&&!sheetOpen)cartTrigger.current?.focus();wasSheet.current=sheetOpen},[sheetOpen])
   const visibleWorkspace=s.visible?s.workspace:null
   const d=visibleWorkspace?.drafts.find(x=>x.id===s.active),data=s.contacts[d?.id]??{}
-  const blocked=!visible||gate===null||s.busy||busy||!s.verified||!!s.pending||s.lost||s.denied||s.workspace?.catalogRevision!==gate
+  // EN: Keep local typing available during passive reads only; server writes retain the original gate.
+  // PT: Manter digitação local durante leituras passivas; gravações mantêm o bloqueio original.
+  const localBlocked=!visible||gate===null||(s.busy&&!s.refreshing)||!s.verified||!!s.pending||s.lost||s.denied||s.workspace?.catalogRevision!==gate
+  const blocked=localBlocked||s.busy||busy
   const canStart=visible&&gate!==null&&!s.busy&&!busy&&!s.pending&&!s.lost&&!s.denied&&(!s.workspace||s.workspace.closed||!blocked)
   const dirty=!!s.pending||!!s.workspace&&!s.workspace.closed
   const block=useBlocker(useCallback(({currentLocation,nextLocation})=>dirty&&currentLocation.pathname!==nextLocation.pathname,[dirty]))
@@ -56,7 +60,7 @@ export default function PdvIntegrated({catalog,error,busy,narrow,onRefresh,contr
   const {catalogView,catalogPastTop,topButton}=usePdvCatalog({products:catalog?.products??[],tabletUI:narrow,narrow,blocked:blocked||!d,readOnly:false,showAvailability:true,footer,onAdd:productId=>void act('add',{productId,qty:1,extras:[],removal:'',note:''}),onPersonalize:id=>setDialog({kind:'add',id,draftId:d.id})})
   const line=dialog?.kind==='edit'?d?.lines.find(l=>l.id===dialog.id):null
   const product=catalog?.products.find(p=>p.id===(line?.productId??dialog?.id))
-  const field=(key,label,multi=false)=><label>{label}{multi?<textarea disabled={blocked} value={data[key]??''} maxLength={contactFields[key]} onChange={e=>controller.contact(d.id,key,e.target.value)}/>:<input disabled={blocked} value={data[key]??''} maxLength={contactFields[key]} onChange={e=>controller.contact(d.id,key,e.target.value)}/>}</label>
+  const field=(key,label,multi=false)=><label>{label}{multi?<textarea disabled={localBlocked} value={data[key]??''} maxLength={contactFields[key]} onChange={e=>controller.contact(d.id,key,e.target.value)}/>:<input disabled={localBlocked} value={data[key]??''} maxLength={contactFields[key]} onChange={e=>controller.contact(d.id,key,e.target.value)}/>}</label>
   const missingDelivery=d?.mode==='delivery'&&!['name','phone','address','number','district'].every(k=>data[k]?.trim())
   const allowed=visibleWorkspace?.allowedModes??[]
   // EN: A pending command is normal while in flight; an unresolved result still requires explicit recovery.
@@ -85,7 +89,7 @@ export default function PdvIntegrated({catalog,error,busy,narrow,onRefresh,contr
     <div className="pdv-draft-bar"><span className="pdv-draft-label">Rascunhos ({visibleWorkspace?.drafts.length??0})</span><nav className="pdv-tabs" aria-label="Rascunhos">{visibleWorkspace?.drafts.map((x,i)=><button key={x.id} aria-pressed={x.id===d?.id} onClick={()=>{controller.select(x.id);setTab('items');setDialog(null)}}><span className="pdv-draft-number">Rascunho {i+1} · {modeLabels[x.mode]}</span><span className="pdv-draft-count">{units(x)} un.</span></button>)}</nav><button className="pdv-new-draft" disabled={!canStart||(s.workspace?.drafts.length??0)>=10} onClick={()=>{setTab('items');void controller.newDraft()}}><FiPlus/> Novo pedido</button></div>
     <div className="pdv-columns">{catalog?catalogView:<section className="pdv-card pdv-integrated-empty" aria-label="Catálogo PDV"><h2>Produtos</h2><p role={error?'alert':'status'}>{error||'Aguardando confirmação do servidor.'}</p></section>}{sheetOpen?<TabletSheet onClose={close} closeRef={sheetClose}>{cart}</TabletSheet>:cart}</div>
     {narrow&&<div className="pdv-tablet-bottom" hidden={sheetOpen}><button ref={cartTrigger} hidden={sheetOpen} className="pdv-cart-trigger pdv-primary" aria-expanded={sheetOpen} aria-controls="pdv-current-order" onClick={()=>{setExpanded(false);setPanel(true)}}><FiShoppingCart/> {units(d)} unidades · {d?money(d.itemsSubtotalCents):'—'} · Ver carrinho</button>{catalogPastTop&&!sheetOpen&&topButton}</div>}
-    {dialog&&d&&dialog.draftId===d.id&&((dialog.kind==='add'&&product)||(dialog.kind==='edit'&&line))&&<IntegratedPersonalize key={dialog.kind+dialog.id} product={product} line={line} extras={extras} blocked={blocked} onClose={()=>setDialog(null)} onSave={values=>{void act(line?'personalize':'add',{...values,...(line?{lineId:line.id}:{productId:product.id})});setDialog(null)}}/>}
+    {dialog&&d&&dialog.draftId===d.id&&((dialog.kind==='add'&&product)||(dialog.kind==='edit'&&line))&&<IntegratedPersonalize key={dialog.kind+dialog.id} product={product} line={line} extras={extras} blocked={blocked} localBlocked={localBlocked} onClose={()=>setDialog(null)} onSave={values=>{void act(line?'personalize':'add',{...values,...(line?{lineId:line.id}:{productId:product.id})});setDialog(null)}}/>}
     {dialog&&d&&dialog.draftId===d.id&&['clear','discard'].includes(dialog?.kind)&&<CashDialog title={dialog.kind==='clear'?'Limpar carrinho?':'Descartar rascunho?'} onClose={()=>setDialog(null)}><p>Somente este rascunho será alterado.</p><button onClick={()=>setDialog(null)}>Cancelar</button><button disabled={blocked} onClick={()=>{void act(dialog.kind==='clear'?'clear':'deleteDraft');setDialog(null)}}>Confirmar</button></CashDialog>}
     {block.state==='blocked'&&<CashDialog title="Sair do PDV?" onClose={()=>block.reset()}><p>Os rascunhos em memória serão descartados.</p><button onClick={()=>block.reset()}>Permanecer</button><button onClick={async()=>{if(await controller.discard())block.proceed()}}>Sair e descartar</button></CashDialog>}
   </>

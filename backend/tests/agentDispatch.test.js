@@ -7,10 +7,11 @@
  * @created 2026-12-28
  * @lastModified 2026-12-29
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.5
+ * @version 0.1.6
  * @status Development
  * @scope Synthetic tests; no hardware or MongoDB
  * @erpCore Adaptable
+ * @history 2026-12-29 | 0.1.6 | Matheus Rodrigues | TEST | Final physical QA / QA físico final
  * @history 2026-12-29 | 0.1.5 | Matheus Rodrigues | FEAT | Authorized simulated recovery / Recuperação simulada autorizada
  * @history 2026-12-29 | 0.1.4 | Matheus Rodrigues | FEAT | Simulated manual print integration / Integração simulada da impressão manual
  * @history 2026-12-28 | 0.1.3 | Matheus Rodrigues | FEAT | Bounded integrated physical proof / Prova física integrada delimitada
@@ -227,4 +228,32 @@ test('42.4 • synthetic injection revokes old channel, reserves and settles wit
   const f=fixture({manualSimulation:true}),h=harness417(f);h.printHarness=(now,manualSimulation)=>{const q=createPrintQueue({storeFor:()=>f.store,now,manualSimulation,authorize:async()=>true});return {...q,recover:async()=>0,reconcile:async()=>({events:0,jobs:0})}};
   const lab=await startIntegratedAgentLab(h,{intervalMs:250});t.after(()=>lab.close());const c=createAgentStatusClient(lab.connection.origin,{allowIntegrated:true});await c.activate(lab.connection.activation);
   assert.deepEqual(await lab.injectQaOutcome('uncertain'),{state:'uncertain',via:'kitchen'});await assert.rejects(c.status());assert.equal(f.sends,0);assert.equal(f.rows[0].state,'uncertain');assert.equal(f.rows[1].state,'pending');await assert.rejects(lab.injectQaOutcome('failed'));assert.equal(f.rows[1].attempts,0);
+});
+
+// QA42.5 — Authenticated HTTP, no spooler: one server ledger spans key rotation.
+// QA42.5 — HTTP autenticado, sem spooler: uma cota do servidor atravessa a rotação de chaves.
+async function final425(t,f){
+ const h=harness417(f);h.agentQueue=(identity,manualSimulation)=>createPrintQueue({storeFor:()=>f.store,manualSimulation,authorize:(...a)=>identity.authorize(...a)});
+ const lab=await startIntegratedAgentLab(h,{intervalMs:250,physical:true,finalPhysical:true});t.after(()=>lab.close());return lab;
+}
+async function bind425(c){const client=createAgentStatusClient(c.origin,{allowIntegrated:true,integratedPhysicalKey:c.physicalKey});await client.activate(c.activation);return client;}
+function manual425(f,source=f.rows[0]){const request={operationId:randomUUID(),event:'original',eventRevision:0,at:f.now(),actor:'qa',reason:'QA manual'};const job=makeManualJob(f.row,request,{via:source.via,kind:'reprint',sourceId:source._id,sourceHash:source.hash},source);f.rows.push(job);return job;}
+test('42.5 • physical manual events, uncertain recovery and shared six-release cap across explicit sessions',async t=>{
+ const f=fixture(),lab=await final425(t,f);await assert.rejects(lab.injectQaOutcome('uncertain'));const c=await bind425(lab.connection),key=lab.connection.physicalKey;
+ const a=createAgentDispatch({client:c,transport:f.transport,integrated:true,integratedPhysical:true,physicalKey:key});assert.equal((await a.cycle()).via,'kitchen');assert.equal((await a.cycle()).via,'customer');assert.equal((await c.status()).physicalAttempts,2);
+ const manual=manual425(f);const other=manual425(f,f.rows[1]);const bad=createAgentDispatch({client:c,transport:{...f.transport,send:async()=>{throw Error('native double uncertain');}},integrated:true,integratedPhysical:true,physicalKey:key});assert.equal((await bad.cycle()).state,'uncertain');assert.equal(manual.state,'uncertain');assert.equal((await c.status()).physicalAttempts,3);await assert.rejects(bad.cycle());await assert.rejects(lab.rotate());await assert.rejects(c.status());
+ // Resolution recorded by the authorized service in its own tests; use its durable shape here.
+ manual.resolution={operationId:randomUUID(),decision:'found',targetState:'uncertain',actor:'qa',at:f.now()};
+ const fresh=await lab.rotate();assert.notEqual(fresh.physicalKey,key);const n=await bind425(fresh);const monitor=await n.monitor();assert.equal(monitor.physicalAttempts,3);assert.equal(monitor.counts.resolved,1);assert.equal(monitor.rows.find(x=>x.state==='resolved').event,'manual');
+ const b=createAgentDispatch({client:n,transport:f.transport,integrated:true,integratedPhysical:true,physicalKey:fresh.physicalKey});assert.equal((await b.cycle()).id,other._id);manual425(f);manual425(f);const seventh=manual425(f);assert.equal((await b.cycle()).event,'manual');assert.equal((await b.cycle()).event,'manual');assert.equal((await n.status()).physicalAttempts,6);await assert.rejects(b.cycle());await assert.rejects(n.next());await assert.rejects(lab.rotate());assert.equal(seventh.state,'pending');assert.equal(manual.state,'uncertain');assert.equal(f.sends,5);assert.equal((await lab.summary()).released,6);
+});
+test('42.5 • signed status budget and resolved count reject tampering, no transport',async t=>{
+ const f=fixture(),lab=await final425(t,f),c=await bind425(lab.connection);const status=await c.status();assert.equal(verifyPhysicalProof(lab.connection.physicalKey,'status',status,status),true);for(const altered of [{...status,physicalAttempts:1},{...status,counts:{...status.counts,resolved:1}}])assert.equal(verifyPhysicalProof(lab.connection.physicalKey,'status',status,altered),false);
+ const m=await c.monitor();assert.equal(m.physicalAttempts,0);assert.equal(m.counts.resolved,0);const a=createAgentDispatch({client:{...c,status:async()=>({...status,physicalAttempts:1})},transport:f.transport,integrated:true,integratedPhysical:true,physicalKey:lab.connection.physicalKey});await assert.rejects(a.cycle());assert.equal(f.sends,0);assert.deepEqual(states(f),['pending','pending']);
+});
+test('42.5 • outstanding ready ticket blocks new session; after expiry no auto-resend',async t=>{
+ const f=fixture(),lab=await final425(t,f),c=await bind425(lab.connection);await c.status();const j=await c.next();assert.equal(j.state,'ready');assert.equal((await c.status()).physicalAttempts,1);await assert.rejects(lab.rotate());await assert.rejects(c.settle(j.ticket,'accepted'));assert.equal(f.rows[0].state,'sending');assert.equal(f.rows[1].state,'pending');assert.equal(f.sends,0);
+});
+test('42.5 • runtime reconnect starts paused with prior signed budget and never replays resolved attempt',async t=>{
+ const f=fixture(),lab=await final425(t,f);const a=createRuntime(options417(lab,f,{makeTransport:()=>({...f.transport,send:async()=>{throw Error('QA double uncertainty');}})}));t.after(()=>a.close());await a.connect(lab.connection.origin,lab.connection.activation);a.resume();await wait417(()=>a.snapshot().phase==='blocked'&&a.snapshot().counts.uncertain===1);assert.equal(a.snapshot().physicalAttempts,1);await a.close();const target=f.rows[0];target.resolution={operationId:randomUUID(),decision:'found',targetState:'uncertain',actor:'qa',at:f.now()};const fresh=await lab.rotate();const b=createRuntime(options417({connection:fresh},f));t.after(()=>b.close());await b.connect(fresh.origin,fresh.activation);assert.equal(b.snapshot().phase,'paused');assert.equal(b.snapshot().physicalAttempts,1);assert.equal(b.snapshot().counts.resolved,1);assert.equal(f.sends,0);b.resume();await wait417(()=>b.snapshot().counts.accepted===1);assert.equal(b.snapshot().physicalAttempts,2);assert.equal(target.state,'uncertain');assert.equal(f.sends,1);await b.close();
 });

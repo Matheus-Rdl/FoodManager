@@ -7,10 +7,11 @@
  * @created 2026-12-28
  * @lastModified 2026-12-29
  * @modifiedBy Matheus Rodrigues
- * @version 0.2.0
+ * @version 0.2.1
  * @status Development
  * @scope Local QA, no native send
  * @erpCore Adaptable
+ * @history 2026-12-29 | 0.2.1 | Matheus Rodrigues | TEST | Final physical QA / QA físico final
  * @history 2026-12-29 | 0.2.0 | Matheus Rodrigues | FEAT | Desktop physical QA consolidation / Consolidação QA físico desktop
  * @history 2026-12-28 | 0.1.0 | Matheus Rodrigues | INIT | Desktop tests / Testes desktop
  */
@@ -19,7 +20,7 @@ import {stage,sourceRoot,allowlist,generated} from './stage.mjs';import {readPre
 import {fixture,row} from '../../backend/tests/agentUiFixture.js';
 function tmp(t){const p=fs.mkdtempSync(path.join(os.tmpdir(),'fm-desktop-'));t.after(()=>fs.rmSync(p,{recursive:true,force:true}));return p;}
 function list(dir,prefix=''){return fs.readdirSync(dir,{withFileTypes:true}).flatMap(d=>d.isDirectory()?list(path.join(dir,d.name),prefix+d.name+'/'):[prefix+d.name]).sort();}
-test('41.5.7.2 • exact stage allowlist; copied bytes and no server, credentials or dependencies',t=>{const target=path.join(tmp(t),'stage');assert.equal(stage(sourceRoot,target),20);assert.deepEqual(list(target),[...Object.keys(allowlist),...Object.keys(generated)].sort());for(const [dest,src] of Object.entries(allowlist))assert.deepEqual(fs.readFileSync(path.join(target,dest)),fs.readFileSync(path.join(sourceRoot,src)));const pkg=JSON.parse(fs.readFileSync(path.join(target,'package.json')));assert.equal(pkg.main,'desktop/main.mjs');assert.equal(pkg.dependencies,undefined);assert.equal(stage(sourceRoot,target),20);});
+test('41.5.7.2 • exact stage allowlist; copied bytes and no server, credentials or dependencies',t=>{const target=path.join(tmp(t),'stage');assert.equal(stage(sourceRoot,target),20);assert.deepEqual(list(target),[...Object.keys(allowlist),...Object.keys(generated)].sort());for(const [dest,src] of Object.entries(allowlist))assert.deepEqual(fs.readFileSync(path.join(target,dest)),fs.readFileSync(path.join(sourceRoot,src)));const pkg=JSON.parse(fs.readFileSync(path.join(target,'package.json')));assert.equal(pkg.main,'desktop/main.mjs');assert.equal(pkg.version,'0.3.0');assert.equal(pkg.dependencies,undefined);assert.equal(stage(sourceRoot,target),20);});
 test('41.5.7.2 • stage refuses unmarked or unexpected files without deletion',t=>{const target=path.join(tmp(t),'stage');fs.mkdirSync(target);const unrelated=path.join(target,'keep.txt');fs.writeFileSync(unrelated,'keep');assert.throws(()=>stage(sourceRoot,target));assert.equal(fs.readFileSync(unrelated,'utf8'),'keep');const target2=path.join(path.dirname(target),'stage2');stage(sourceRoot,target2);fs.writeFileSync(path.join(target2,'keep.txt'),'keep');assert.throws(()=>stage(sourceRoot,target2));assert.equal(fs.readFileSync(path.join(target2,'keep.txt'),'utf8'),'keep');});
 test('41.5.7.2 • strict preference schema, atomic persistence and corruption fallback',t=>{const f=path.join(tmp(t),'preferences.json');assert.deepEqual(readPreferences(f),{value:defaultPreferences,warning:false});savePreferences(f,{schema:1,intervalMs:1500});assert.deepEqual(readPreferences(f),{value:{schema:1,intervalMs:1500},warning:false});assert.throws(()=>savePreferences(f,{schema:1,intervalMs:1500,token:'SECRET'}));assert.throws(()=>savePreferences(f,{schema:1,intervalMs:1}));assert.equal(readPreferences(f).value.intervalMs,1500);fs.writeFileSync(f,'{"token":"SECRET"}');assert.deepEqual(readPreferences(f),{value:defaultPreferences,warning:true});});
 test('41.5.7.2 • configure rolls back runtime if preference persistence fails',t=>{let n=1000;const rt={snapshot:()=>({intervalMs:n}),configure:v=>({intervalMs:n=v})};const file=path.join(tmp(t),'directory');fs.mkdirSync(file);const p=withPreferences(rt,file);assert.throws(()=>p.configure(250));assert.equal(n,1000);});

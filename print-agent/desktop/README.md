@@ -7,13 +7,40 @@
 @created 2026-12-28
 @lastModified 2026-12-29
 @modifiedBy Matheus Rodrigues
-@version 0.2.0
+@version 0.3.0
 @status Development
 @scope QA simulation and explicitly authorized physical mode; no production
 @erpCore Adaptable
+@history 2026-12-29 | 0.3.0 | Matheus Rodrigues | FEAT | Final bounded physical QA / QA físico final delimitado
 @history 2026-12-29 | 0.2.0 | Matheus Rodrigues | FEAT | Desktop physical guide / Guia físico desktop
 @history 2026-12-28 | 0.1.0 | Matheus Rodrigues | INIT | Desktop build guide / Guia de compilação desktop
 -->
+
+# FoodManager Print Agent QA — 0.3.0 (candidata 42.5)
+
+Use o roteiro desta seção e preserve o guia 0.2.0 abaixo apenas como histórico. Windows x64, Node 24/26, laboratório fictício; não publicar. Dependências/overrides preservados.
+
+```powershell
+npm run check
+if ($LASTEXITCODE -ne 0) { throw "Sintaxe falhou" }
+npm test
+if ($LASTEXITCODE -ne 0) { throw "QA desktop falhou" }
+npm audit --audit-level=low
+if ($LASTEXITCODE -ne 0) { throw "Auditoria exige revisão" }
+npm ci --engine-strict
+if ($LASTEXITCODE -ne 0) { throw "Instalação de dependências falhou" }
+npm run dist:win
+if ($LASTEXITCODE -ne 0) { throw "Build falhou" }
+Get-FileHash .\dist\FoodManager_Print_Agent_Setup.exe -Algorithm SHA256
+Get-AuthenticodeSignature .\dist\FoodManager_Print_Agent_Setup.exe | Select-Object Status,StatusMessage
+(Get-Item .\dist\FoodManager_Print_Agent_Setup.exe).VersionInfo | Select-Object ProductVersion,FileVersion
+```
+
+Encerrar agente anterior; instalar apenas executável de origem local verificada 0.3.0. Não desabilitar proteções. Iniciar `npm run lab:qa:printing:agent-final-physical` no backend; vincular após seleção física explícita com chave, frase IMPRIMIR QA e diálogo nativo. Conferir fila/papel, retomar. Cota de 6 liberações acumulada no servidor durante a execução do laboratório, inclusive novo vínculo. Planejar duas vias originais, duas manuais, fechar agente explicitamente, VINCULAR, reabrir e autorizar com chave nova, duas manuais. Se houver resultado incerto, interromper plano, conferir papel/fila, registrar resultado genuíno no pedido; jamais injetar falha no físico nem reenviar sem confirmação. Se não ocorrer falha real, recuperação de incerteza fica provada por transporte dublê (QA automatizado) e simulação 42.4, não por papel. Reabrir ao final em simulação sem vínculo. Nenhum novo envio acima da cota. Não commitar dist/.stage/node_modules.
+
+---
+
+## Guia histórico 41.5.8 — 0.2.0
 
 # FoodManager Print Agent QA — Windows x64 · 0.2.0
 

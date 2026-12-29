@@ -5,19 +5,19 @@
  * @description EN: Persistent cash interface / PT: Interface persistente do Caixa
  * @author Matheus Rodrigues
  * @created 2026-12-23
- * @lastModified 2026-12-27
+ * @lastModified 2026-12-29
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.6
+ * @version 0.1.7
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-29 | 0.1.7 | Matheus Rodrigues | FIX | Non-disruptive background reads / Leituras em segundo plano sem interromper digitação
  * @history 2026-12-27 | 0.1.6 | Matheus Rodrigues | FIX | Use explicit device profile / Usar perfil explícito do dispositivo
  * @history 2026-12-27 | 0.1.5 | Matheus Rodrigues | FEAT | Integrated payments / Pagamentos integrados
  * @history 2026-12-27 | 0.1.4 | Matheus Rodrigues | FEAT | Shared persistent PDV and Orders in QA / PDV e Pedidos persistentes em QA
  * @history 2026-12-24 | 0.1.3 | Matheus Rodrigues | FEAT | Integrate authorized cart / Integrar carrinho autorizado
  * @history 2026-12-24 | 0.1.2 | Matheus Rodrigues | FEAT | Integrated read-only PDV / PDV integrado somente leitura
  * @history 2026-12-23 | 0.1.1 | Matheus Rodrigues | FIX | Defer initial cash refresh and cancel on cleanup / Adiar consulta inicial e cancelar na desmontagem
- * @history 2026-12-23 | 0.1.0 | Matheus Rodrigues | FEAT | Persistent cash interface / Interface persistente do Caixa
  */
 import {useCallback,useContext,useEffect,useEffectEvent,useRef,useState} from 'react'
 import {FiMaximize,FiMinimize} from 'react-icons/fi'
@@ -128,7 +128,7 @@ export default function CashIntegrated(){
       {view.status==='checking'&&<p role="status" className="fc-notice">Caixa em conferência. Novas vendas bloqueadas.</p>}
       {integrated?(<>{ordersLab&&<small role="status">QA integrado · unidade e dados fictícios · sem cobrança ou impressão real</small>}
         <div className="orders-lab-pdv" hidden={!!showOrders}>{cart?<PdvIntegrated controller={cart} cashOpen={integrated} accessDenied={accessDenied} onExpired={()=>lock?.(true)} catalog={catalog} error={menuError} busy={busy} narrow={narrow} onRefresh={()=>operate()} ordersEnabled={ordersLab} ordersReady={orderReady} visible={!showOrders} onConfirmed={orderSync.confirmed} onConfirmReceive={ordersLab?openReceive:undefined}/>:<p role="alert">Carrinho indisponível.</p>}</div>
-        {ordersLab&&<>{orderState.error&&<p role="alert" className="pdv-warning">{orderState.error} <button disabled={orderState.busy} onClick={orderSync.refresh}>Consultar pedidos</button></p>}{showOrders&&!orderState.verified&&!orderState.error&&<p role="status">Consultando pedidos…</p>}<OrdersCenter persistent paymentsLab selectedModes={selectedModes} defaultModes={defaults} onModesChange={setSelectedModes} onPay={openFromOrder} onEdit={id=>openFromOrder(id,'edit')} clockOffset={orderState.clockOffset} orders={orderRows} visible={!!showOrders} blocked={!orderReady||orderState.busy} onStage={orderSync.change} sound={orderSync.sound} onSound={orderSync.toggleSound}/></>}
+        {ordersLab&&<>{orderState.error&&<p role="alert" className="pdv-warning">{orderState.error} <button disabled={orderState.busy} onClick={orderSync.refresh}>Consultar pedidos</button></p>}{showOrders&&!orderState.verified&&!orderState.error&&<p role="status">Consultando pedidos…</p>}<OrdersCenter persistent paymentsLab selectedModes={selectedModes} defaultModes={defaults} onModesChange={setSelectedModes} onPay={openFromOrder} onEdit={id=>openFromOrder(id,'edit')} clockOffset={orderState.clockOffset} orders={orderRows} visible={!!showOrders} blocked={!orderReady||orderState.busy} printingBlocked={!orderReady} onStage={orderSync.change} sound={orderSync.sound} onSound={orderSync.toggleSound}/></>}
       </>):<section className="fc-card fc-closed"><h2>Atendimento bloqueado</h2><p>Aguarde a liberação do Caixa.</p><button disabled>Finalização bloqueada</button></section>}
     </>}
     {dialog?.action==='details'&&view?.detail&&<ShiftDetails integrated view={view} onClose={()=>setDialog(null)} receipts={ordersLab&&integrated&&orderReady?<CashReceipts shift={orderState.shift} onExpired={()=>lock?.(true)}/>:null}/>}

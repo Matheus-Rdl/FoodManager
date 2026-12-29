@@ -7,10 +7,11 @@
  * @created 2026-12-28
  * @lastModified 2026-12-29
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.5
+ * @version 0.1.6
  * @status Development
  * @scope Synthetic loopback only; physical proof opt-in, not commercial
  * @erpCore Adaptable
+ * @history 2026-12-29 | 0.1.6 | Matheus Rodrigues | FEAT | Bounded physical recovery QA / QA físico delimitado de recuperação
  * @history 2026-12-29 | 0.1.5 | Matheus Rodrigues | FEAT | Simulated manual print integration / Integração simulada da impressão manual
  * @history 2026-12-28 | 0.1.4 | Matheus Rodrigues | FEAT | Bounded integrated physical proof / Prova física integrada delimitada
  * @history 2026-12-28 | 0.1.3 | Matheus Rodrigues | FEAT | Pause gate / Bloqueio de pausa
@@ -36,6 +37,7 @@ const countStates=['pending','reserved','sending','accepted','failed','uncertain
 export function physicalProof(key,kind,context,value){
   if(!validPhysicalKey(key)||!['status','next','settle','monitor'].includes(kind))fail();
   const fields=kind==='status'?[value.mode,value.dispatchEnabled,...countStates.map(k=>value.counts?.[k])]:kind==='monitor'?[value.mode,...countStates.map(k=>value.counts?.[k]),value.rows]:kind==='next'?[value.state,value.id,value.via,value.ticket,value.deadline,value.hash,value.bytes,...(value.event===undefined?[]:[value.event]) ]:[value.state,value.id];
+  if((kind==='status'||kind==='monitor')&&Object.hasOwn(value,'physicalAttempts'))fields.push('QA42.5',value.physicalAttempts,value.counts?.resolved);
   return createHmac('sha256',Buffer.from(key,'base64url')).update(JSON.stringify(['FoodManager-QA41.5.4',kind,context.company,context.unit,context.station,...fields])).digest('hex');
 }
 export function verifyPhysicalProof(key,kind,context,value){
@@ -45,13 +47,14 @@ export function verifyPhysicalProof(key,kind,context,value){
 export function physicalCounts(status,accepted){return status?.mode===physicalMode&&status.dispatchEnabled===true&&countStates.every(k=>status.counts?.[k]===(k==='pending'?2-accepted:k==='accepted'?accepted:0));}
 // EN: Server owns leases and bytes; a single outstanding ticket, consumed before settlement.
 // PT: Servidor detém leases e bytes; um ticket em aberto, consumido antes da liquidação.
-export function createAgentDispatchController({identity,queue,store,render,reconcile,expires,now=Date.now,physicalJobs,integratedPhysical=false,manualSimulation=false}={}){
+export function createAgentDispatchController({identity,queue,store,render,reconcile,expires,now=Date.now,physicalJobs,integratedPhysical=false,manualSimulation=false,physicalLedger}={}){
   const ctx=identity?.scope,station=identity?.station;
   if(!queueEnabled(ctx)||!['reserve','start','settle'].every(k=>typeof queue?.[k]==='function')||typeof store?.get!=='function'||typeof render!=='function'||typeof reconcile!=='function'||!Number.isSafeInteger(expires))fail();
-  const physical=physicalJobs!==undefined;
+  const physical=physicalJobs!==undefined,finalPhysical=physicalLedger!==undefined;
+  if(finalPhysical&&(!integratedPhysical||!(physicalLedger instanceof Set)||physicalLedger.size>integratedPhysicalBudget))fail();
   if(typeof integratedPhysical!=='boolean'||typeof manualSimulation!=='boolean'||physical&&integratedPhysical||manualSimulation&&(physical||integratedPhysical))fail();
   if(physical&&(!Array.isArray(physicalJobs)||physicalJobs.length!==2||new Set(physicalJobs.map(j=>j.id)).size!==2||physicalJobs.some((j,i)=>typeof j.id!=='string'||j.via!==['kitchen','customer'][i])))fail();
-  const allowed=physical?new Map(physicalJobs.map(j=>[j.id,j.via])):null,released=new Set();
+  const allowed=physical?new Map(physicalJobs.map(j=>[j.id,j.via])):null,released=physicalLedger??new Set();
   let ticket=null,busy=false,stopped=false;
   const guard=async(token,action)=>{identity.authenticate(token);if(stopped||now()>=expires||await identity.authorize(ctx,action,station)!==true)fail();identity.authenticate(token);};
   async function exclusive(fn){if(busy||stopped)fail();busy=true;try{return await fn();}finally{busy=false;}}
@@ -66,12 +69,13 @@ export function createAgentDispatchController({identity,queue,store,render,recon
         await guard(token,'start');const job=await queue.start(ctx,station,reserved.id,reserved.token);
         const row=await store.get(job.id);await guard(token,'start');
         if(!row||row.company!==ctx.company||row.unit!==ctx.unit||row.labUnit!==ctx.labUnit||row.station!==station||row.state!=='sending'||job.id!==reserved.id||job.token!==reserved.token||row.token!==job.token||row.leaseUntil!==job.leaseUntil||row.hash!==queueHash(row.payload)||JSON.stringify(stationJob(row))!==JSON.stringify(job)||!Number.isSafeInteger(job.leaseUntil)||!['kitchen','customer'].includes(job.via))fail();
-        if(job.event==='manual'&&!manualSimulation)fail();
+        if(job.event==='manual'&&!manualSimulation&&!finalPhysical)fail();
         if(physical&&(allowed.get(job.id)!==job.via||released.has(job.id)||job.event!=='original'||job.revision!==0||job.via!==['kitchen','customer'][released.size]))fail();
-        if(integratedPhysical&&(!['original','change','cancel'].includes(job.event)||job.event!=='original'&&job.via!=='kitchen'||released.has(job.id)))fail();
+        if(integratedPhysical&&(!['original','change','cancel',...(finalPhysical?['manual']:[])].includes(job.event)||['change','cancel'].includes(job.event)&&job.via!=='kitchen'||released.has(job.id)))fail();
         const bytes=render(job);const deadline=Math.min(job.leaseUntil-3000,expires-3000,now()+12000);
         if(!validBytes(bytes)||deadline-now()<10000)fail();
         await guard(token,'start');if(deadline-now()<1000)fail();
+        if(integratedPhysical&&(released.size>=integratedPhysicalBudget||released.has(job.id)))fail();
         if(physical||integratedPhysical)released.add(job.id);
         ticket={id:job.id,lease:job.token,key:randomBytes(32).toString('base64url'),deadline};
         return {state:'ready',id:job.id,via:job.via,ticket:ticket.key,deadline,bytes:bytes.toString('base64'),hash:digest(bytes),...(integratedPhysical?{event:job.event}:{})};
@@ -96,7 +100,7 @@ export function createAgentDispatchController({identity,queue,store,render,recon
 export function createAgentDispatch({client,transport,now=Date.now,physicalKey,integrated=false,integratedPhysical=false,canReserve=()=>true}={}){
   if(!['status','next','settle'].every(k=>typeof client?.[k]==='function')||typeof transport?.probe!=='function'||typeof transport?.send!=='function')fail();
   const physical=physicalKey!==undefined;if(typeof integratedPhysical!=='boolean'||integratedPhysical&&(!physical||!integrated)||physical&&(!validPhysicalKey(physicalKey)||integrated&&!integratedPhysical)||typeof integrated!=='boolean'||typeof canReserve!=='function')fail();
-  let stopped=false,busy=false,context,looping=false;const seen=new Set(),abort=new AbortController();
+  let stopped=false,busy=false,context,looping=false,baseline;const seen=new Set(),abort=new AbortController();
   const stop=()=>{stopped=true;abort.abort();};
   async function cycle(){
     if(stopped||busy)fail();busy=true;
@@ -104,7 +108,9 @@ export function createAgentDispatch({client,transport,now=Date.now,physicalKey,i
       const status=await client.status();if(status?.mode!==(integratedPhysical?integratedPhysicalMode:physical?physicalMode:integrated?integratedMode:simulatedMode)||status.dispatchEnabled!==true)fail();
       if(integrated&&status.counts?.uncertain!==0)fail();
       if(physical){
-        if((integratedPhysical?seen.size>=integratedPhysicalBudget||status.counts?.reserved!==0||status.counts?.sending!==0||status.counts?.accepted!==seen.size||status.counts?.failed!==0:seen.size>=2||!physicalCounts(status,seen.size))||!verifyPhysicalProof(physicalKey,'status',status,status)||context&&(context.station!==status.station||context.unit!==status.unit||context.company!==status.company))fail();
+        const finalPhysical=integratedPhysical&&Object.hasOwn(status,'physicalAttempts');
+        if(finalPhysical){if(!Number.isSafeInteger(status.physicalAttempts)||status.physicalAttempts<0||status.physicalAttempts>=integratedPhysicalBudget||!Number.isSafeInteger(status.counts?.resolved)||status.counts.resolved<0)fail();if(baseline===undefined){if(seen.size!==0)fail();baseline=status.physicalAttempts;}if(status.physicalAttempts!==baseline+seen.size)fail();}else if(baseline!==undefined)fail();
+        if((integratedPhysical?seen.size>=integratedPhysicalBudget||status.counts?.reserved!==0||status.counts?.sending!==0||(!finalPhysical&&status.counts?.accepted!==seen.size)||status.counts?.failed!==0:seen.size>=2||!physicalCounts(status,seen.size))||!verifyPhysicalProof(physicalKey,'status',status,status)||context&&(context.station!==status.station||context.unit!==status.unit||context.company!==status.company))fail();
         context={station:status.station,unit:status.unit,company:status.company};
       }
       if(await transport.probe()!==true||stopped)return {state:'unavailable'};
@@ -112,7 +118,7 @@ export function createAgentDispatch({client,transport,now=Date.now,physicalKey,i
       if(canReserve()!==true)return {state:'paused'};
       const job=await client.next();if(physical&&!verifyPhysicalProof(physicalKey,'next',context,job))fail();
       if(job?.state==='idle'&&(!physical||integratedPhysical)&&Object.keys(job).length===(physical?2:1))return {state:'idle'};
-      if(physical&&(integratedPhysical?(!['original','change','cancel'].includes(job.event)||job.event!=='original'&&job.via!=='kitchen'):job.via!==['kitchen','customer'][seen.size]))fail();
+      if(physical&&(integratedPhysical?(!['original','change','cancel',...(baseline!==undefined?['manual']:[])].includes(job.event)||['change','cancel'].includes(job.event)&&job.via!=='kitchen'):job.via!==['kitchen','customer'][seen.size]))fail();
       if(job?.state!=='ready'||typeof job.id!=='string'||job.id.length>1024||!job.id||seen.has(job.id)||seen.size>=1000||!['kitchen','customer'].includes(job.via)||!(/^[A-Za-z0-9_-]{43}$/).test(job.ticket??'')||typeof job.bytes!=='string'||job.bytes.length>349528||!Number.isSafeInteger(job.deadline)||job.deadline-now()>12000||job.deadline-now()<1000)fail();
       const bytes=Buffer.from(job.bytes,'base64');if(!validBytes(bytes)||bytes.toString('base64')!==job.bytes||digest(bytes)!==job.hash)fail();
       seen.add(job.id);let outcome='uncertain',nativeJobId;

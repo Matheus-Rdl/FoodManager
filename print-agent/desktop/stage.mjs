@@ -7,10 +7,11 @@
  * @created 2026-12-28
  * @lastModified 2026-12-29
  * @modifiedBy Matheus Rodrigues
- * @version 0.2.0
+ * @version 0.3.0
  * @status Development
  * @scope Local QA build; no publication or secrets
  * @erpCore Adaptable
+ * @history 2026-12-29 | 0.3.0 | Matheus Rodrigues | FEAT | Bounded physical recovery QA / QA físico delimitado de recuperação
  * @history 2026-12-29 | 0.2.0 | Matheus Rodrigues | FEAT | Desktop physical QA consolidation / Consolidação QA físico desktop
  * @history 2026-12-28 | 0.1.0 | Matheus Rodrigues | INIT | Build allowlist / Lista de empacotamento
  */
@@ -27,7 +28,7 @@ export const allowlist=Object.freeze(Object.fromEntries([
   ['desktop/icon.ico','print-agent/desktop/build/icon.ico']
 ]));
 const marker='foodmanager-qa-stage-v1\n';
-export const generated=Object.freeze({'package.json':JSON.stringify({name:'foodmanager-print-agent-qa',productName:'FoodManager Print Agent QA',version:'0.2.0',description:'FoodManager Print Agent — laboratório simulado e físico autorizado',author:'Matheus Rodrigues',private:true,type:'module',main:'desktop/main.mjs'},null,2)+'\n','backend/package.json':'{"type":"module","private":true}\n','.fm-stage':marker});
+export const generated=Object.freeze({'package.json':JSON.stringify({name:'foodmanager-print-agent-qa',productName:'FoodManager Print Agent QA',version:'0.3.0',description:'FoodManager Print Agent — laboratório simulado e físico autorizado',author:'Matheus Rodrigues',private:true,type:'module',main:'desktop/main.mjs'},null,2)+'\n','backend/package.json':'{"type":"module","private":true}\n','.fm-stage':marker});
 export function stage(root,target){
   root=fs.realpathSync(root);target=path.resolve(target);const parent=path.dirname(target);if(fs.realpathSync(parent)!==parent&&process.platform!=='win32')throw Error('Diretório de estágio inválido.');
   if(fs.existsSync(target)){const s=fs.lstatSync(target);if(!s.isDirectory()||s.isSymbolicLink())throw Error('Destino não regular.');const found=fs.lstatSync(path.join(target,'.fm-stage'));if(!found.isFile()||found.isSymbolicLink()||fs.readFileSync(path.join(target,'.fm-stage'),'utf8')!==marker)throw Error('Estágio sem marca válida.');const expected=new Set([...Object.keys(allowlist),...Object.keys(generated)]);

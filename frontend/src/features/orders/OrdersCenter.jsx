@@ -7,17 +7,17 @@
  * @created 2026-12-27
  * @lastModified 2026-12-29
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.10
+ * @version 0.1.11
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-29 | 0.1.11 | Matheus Rodrigues | FIX | Non-disruptive background reads / Leituras em segundo plano sem interromper digitação
  * @history 2026-12-29 | 0.1.10 | Matheus Rodrigues | FEAT | Simulated manual print integration / Integração simulada da impressão manual
  * @history 2026-12-27 | 0.1.9 | Matheus Rodrigues | FIX | Order menu shortcuts / Atalhos nas ações do pedido
  * @history 2026-12-27 | 0.1.8 | Matheus Rodrigues | FEAT | Integrated payments / Pagamentos integrados
  * @history 2026-12-27 | 0.1.7 | Matheus Rodrigues | FEAT | Unified QA and order editing / QA unificado e edição de pedidos
  * @history 2026-12-27 | 0.1.6 | Matheus Rodrigues | FIX | Independent detail status / Situações independentes nos detalhes
  * @history 2026-12-27 | 0.1.4 | Matheus Rodrigues | FEAT | Payments visual QA / QA visual de Pagamentos
- * @history 2026-12-27 | 0.1.3 | Matheus Rodrigues | FEAT | Use server rights and saved display preferences / Usar direitos do servidor e preferências visuais
  */
 import {useEffect,useRef,useState} from 'react'
 import {FiShoppingBag,FiTruck,FiCoffee,FiX} from 'react-icons/fi'
@@ -41,7 +41,7 @@ const quantity=o=>o.items.reduce((n,l)=>n+l.qty,0)
 const quantityLabel=o=>`${quantity(o)} ${quantity(o)===1?'item':'itens'}`
 const PaymentTag=({o,onPay})=>{const c='fm-order-pay '+(o.payment==='Pago'||o.payment==='Regularizado'?'paid':o.payment==='Parcial'?'partial':o.payment==='Devolução pendente'?'refund':'pending');return onPay&&o.canViewPayment?<button type="button" className={c+' fm-pay-link'} aria-label={'Pagamentos do pedido '+numberLabel(o.number)+' · '+paymentLabel[o.payment]} onClick={()=>onPay(o.id)}>{paymentLabel[o.payment]}</button>:<span className={c}>{paymentLabel[o.payment]}</span>}
 function Modality({o}){const Icon=icons[o.mode];return <span className="fm-order-mode">{Icon&&<Icon aria-hidden="true"/>}{modalities[o.mode]}</span>}
-function OrderDetails({order:o,onClose,onStage,onEdit,onPay,blocked,paymentsLab=false,persistent=false}){
+function OrderDetails({order:o,onClose,onStage,onEdit,onPay,blocked,printingBlocked=blocked,paymentsLab=false,persistent=false}){
   const ref=useRef(null),[printing,setPrinting]=useState(false)
   useEffect(()=>{const d=ref.current;d.showModal();return()=>{if(d.open)d.close()}},[])
   const action=nextAction(o)
@@ -56,12 +56,14 @@ function OrderDetails({order:o,onClose,onStage,onEdit,onPay,blocked,paymentsLab=
       {!paymentsLab&&o.canPay&&<button disabled={blocked} onClick={()=>onPay(o.id)}>Receber (simulação)</button>}
       {paymentsLab&&o.financialActions&&<div className="fm-pay-details-actions">{o.financialActions.discount&&<button onClick={()=>onPay(o.id,'discount')}>Desconto / cortesia</button>}{o.financialActions.cancel&&<button disabled={blocked} className="fm-order-cancel-action" onClick={()=>onPay(o.id,'cancel')}>Cancelar pedido</button>}{o.financialActions.refund&&<button onClick={()=>onPay(o.id,'refund')}>Registrar devolução</button>}</div>}{persistent&&o.printingAccess&&<button disabled={blocked} onClick={()=>setPrinting(true)}>Reimpressão</button>}<button onClick={onClose}>Voltar aos pedidos</button>
     </section>
-    {printing&&o.printingAccess&&<OrderPrinting key={o.id} order={o} blocked={blocked} onClose={()=>setPrinting(false)}/>}
+    {printing&&o.printingAccess&&<OrderPrinting key={o.id} order={o} blocked={printingBlocked} mutationBlocked={blocked} onClose={()=>setPrinting(false)}/>}
   </dialog>
 }
-export default function OrdersCenter({orders,blocked,onStage,onEdit,onPay,onArrival,sound,onSound,visible=true,persistent=false,clockOffset=0,paymentsLab=false,selectedModes,defaultModes=[],onModesChange}){
+export default function OrdersCenter({orders,blocked,printingBlocked=blocked,onStage,onEdit,onPay,onArrival,sound,onSound,visible=true,persistent=false,clockOffset=0,paymentsLab=false,selectedModes,defaultModes=[],onModesChange}){
   const [f,setF]=useState(()=>({...initialFilters,sort:persistent?preference('sort',['old','new','wait','stage'],'old'):'old'})),[view,setView]=useState(()=>persistent?preference('view',['cards','list','compact'],'cards'):'cards'),[expanded,setExpanded]=useState(false),[selected,setSelected]=useState(null),[now,setNow]=useState(()=>Date.now())
-  useEffect(()=>{const timer=setInterval(()=>setNow(Date.now()),1000);return()=>clearInterval(timer)},[])
+  // EN: Do not render the hidden order board every second while the operator uses the PDV.
+  // PT: Não renderizar a central oculta a cada segundo durante o atendimento no PDV.
+  useEffect(()=>{if(!visible)return;const timer=setInterval(()=>{if(document.visibilityState==='visible')setNow(Date.now())},1000);return()=>clearInterval(timer)},[visible])
   const set=(k,v)=>setF(old=>({...old,[k]:v})),scoped=scopeModalities(orders,selectedModes),counts=metrics(scoped),rows=selectOrders(scoped,f,now+clockOffset),detail=orders.find(o=>o.id===selected)
   const multi=selectedModes!==undefined,changedModes=multi&&(selectedModes.length!==defaultModes.length||defaultModes.some(m=>!selectedModes.includes(m)))
   const toggleMode=v=>onModesChange(selectedModes.includes(v)?selectedModes.filter(m=>m!==v):[...selectedModes,v])
@@ -88,6 +90,6 @@ export default function OrdersCenter({orders,blocked,onStage,onEdit,onPay,onArri
       </article>})}
       {!rows.length&&<p className="fm-orders-empty">{multi&&!selectedModes.length?'Nenhuma modalidade selecionada. Abra os filtros ou restaure o padrão.':'Nenhum pedido encontrado. Altere os filtros.'}</p>}
     </div></div>
-    {visible&&detail&&<OrderDetails key={detail.id} order={detail} blocked={blocked} onClose={()=>setSelected(null)} onStage={onStage} onEdit={id=>{if(persistent)setSelected(null);onEdit(id)}} paymentsLab={paymentsLab} persistent={persistent} onPay={(id,kind)=>{setSelected(null);onPay(id,kind)}}/>}
+    {visible&&detail&&<OrderDetails key={detail.id} order={detail} blocked={blocked} printingBlocked={printingBlocked} onClose={()=>setSelected(null)} onStage={onStage} onEdit={id=>{if(persistent)setSelected(null);onEdit(id)}} paymentsLab={paymentsLab} persistent={persistent} onPay={(id,kind)=>{setSelected(null);onPay(id,kind)}}/>}
   </section>
 }

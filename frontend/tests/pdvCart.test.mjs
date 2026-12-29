@@ -5,12 +5,13 @@
  * @description EN: Cart transport and lifecycle tests / PT: Testes de transporte e ciclo do carrinho
  * @author Matheus Rodrigues
  * @created 2026-12-24
- * @lastModified 2026-12-24
+ * @lastModified 2026-12-29
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.0
+ * @version 0.1.1
  * @status Development
  * @scope Test
  * @erpCore Specific
+ * @history 2026-12-29 | 0.1.1 | Matheus Rodrigues | FIX | Non-disruptive background reads / Leituras em segundo plano sem interromper digitação
  * @history 2026-12-24 | 0.1.0 | Matheus Rodrigues | TEST | Cart client contracts / Contratos do cliente de carrinho
  */
 import test from 'node:test'
@@ -79,3 +80,15 @@ test('35.2 • API exact HTTP paths, same-origin, commands without money or scop
 test('35.2 • malformed projection and forged totals rejected; no false commercial release',async()=>{
   const l=lab(),c=l.controller;await c.newDraft();await add(c);const w=l.view();for(const change of [{salesEnabled:true},{catalogRevision:-1},{drafts:[{...w.drafts[0],itemsSubtotalCents:1}]},{drafts:[{...w.drafts[0],deliveryFeeCents:0}]}])assert.throws(()=>validateWorkspace({...w,...change}));let n=0;await assert.rejects(createCartApi(async()=>{n++;throw new Error('offline')}).create(randomUUID()));assert.equal(n,1)
 })
+
+test('42.5 • passive verified read preserves local typing but blocks server commands',async()=>{
+  const l=lab(),c=l.controller;await c.newDraft();await add(c);const id=selected(c).id;c.contact(id,'name','Cliente ');
+  const snapshot=l.view();let release;l.api.read=()=>new Promise(r=>release=r);const task=c.refresh();
+  assert.equal(c.getSnapshot().refreshing,true);assert.equal(c.getSnapshot().busy,true);
+  c.contact(id,'name','Cliente fictício');c.contact(id,'note','Digitando durante a consulta');assert.equal(c.getSnapshot().contacts[id].name,'Cliente fictício');assert.equal(await add(c),false);assert.equal(await c.confirmDraft(),false);
+  release(snapshot);await task;assert.equal(c.getSnapshot().refreshing,false);assert.equal(c.getSnapshot().contacts[id].note,'Digitando durante a consulta');assert.equal(c.getSnapshot().contacts[id].name,'Cliente fictício');assert.equal(c.getSnapshot().verified,true);
+});
+test('42.5 • a changed gate, denial or unresolved mutation never permits local edits',async()=>{
+  const l=lab(),c=l.controller;await c.newDraft();const id=selected(c).id;c.contact(id,'name','Original');let release;l.api.read=()=>new Promise(r=>release=r);const task=c.refresh();c.setGate(2);c.contact(id,'name','Bloqueado');assert.equal(c.getSnapshot().contacts[id].name,'Original');c.deny();release(l.view());await task;assert.deepEqual(c.getSnapshot().contacts,{});assert.equal(c.getSnapshot().refreshing,false);assert.equal(c.getSnapshot().verified,false);
+  const other=lab(),o=other.controller;await o.newDraft();const otherId=selected(o).id;o.contact(otherId,'name','Original');other.faults.command=true;await add(o);o.contact(otherId,'name','Bloqueado');assert.equal(o.getSnapshot().contacts[otherId].name,'Original');assert.equal(o.getSnapshot().refreshing,false);
+});

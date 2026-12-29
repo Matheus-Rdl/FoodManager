@@ -7,18 +7,44 @@
 @created 2026-12-15
 @lastModified 2026-12-29
 @modifiedBy Matheus Rodrigues
-@version 1.19.61
+@version 1.19.63
 @status Development
 @scope MVP
 @erpCore Adaptable
+@history 2026-12-29 | 1.19.63 | Matheus Rodrigues | FIX | Non-disruptive background reads / Leituras em segundo plano sem interromper digitação
+@history 2026-12-29 | 1.19.62 | Matheus Rodrigues | FEAT | Final bounded physical QA / QA físico final delimitado
 @history 2026-12-29 | 1.19.61 | Matheus Rodrigues | FEAT | Authorized simulated recovery / Recuperação simulada autorizada
 @history 2026-12-29 | 1.19.60 | Matheus Rodrigues | FEAT | Simulated manual print integration / Integração simulada da impressão manual
 @history 2026-12-29 | 1.19.59 | Matheus Rodrigues | FEAT | Manual print intent backend / Backend de solicitações manuais de impressão
 @history 2026-12-29 | 1.19.58 | Matheus Rodrigues | FEAT | Desktop physical QA consolidation / Consolidação QA físico desktop
 @history 2026-12-28 | 1.19.57 | Matheus Rodrigues | FEAT | Windows QA desktop packaging / Empacotamento desktop QA Windows
-@history 2026-12-28 | 1.19.56 | Matheus Rodrigues | FEAT | Bounded integrated physical proof / Prova física integrada delimitada
-@history 2026-12-28 | 1.19.55 | Matheus Rodrigues | FEAT | Agent UI and QZ decision / Interface do agente e decisão QZ
 -->
+
+## 42.5 — Correção complementar de fluidez (29/12/2026)
+
+Matheus Rodrigues confirmou homologação manual original 14/14, atualização 0.2.0 → 0.3.0 e vinculação física; relatou perda de foco durante digitação, percebida como intervalo de 1000 ms. Autorizou correção complementar em ambiente isolado, sem produção. Não foi comprovado que o agente físico causa o sintoma; duas causas de interface verificadas no código: `orderState.busy` da consulta de 3 s desmontava o formulário de reimpressão; `busy` de Caixa/menu e revalidação do carrinho desabilitavam campos locais durante GETs. O contador visual de 1 s da Central continuava ativo mesmo oculto.
+
+Separar bloqueio de escrita de leitura passiva. `cartController` marca `refreshing` somente para consulta de workspace confirmado sem pendência, com gate válido; contatos locais podem ser digitados durante essa leitura, preservados na publicação seguinte. Mutações continuam bloqueadas durante leitura, revisão incompatível, recusa, perda de conexão e resultado incerto. `PdvIntegrated` mantém campos locais de contato e personalização editáveis durante leitura normal, sem liberar gravação. `OrdersCenter` preserva formulário de impressão em consulta normal; `OrderPrinting` mantém bloqueio de submissão durante sincronização de pedidos e a validação de revisão/direitos, e oculta projeção em caso de recusa/falha real. Timer visual não roda quando a Central está oculta ou a aba não está visível. Não reduzir intervalos de sincronização nem mudar backend operacional, transporte, cota, assinatura, fila, valores financeiros, dependências ou desktop 0.3.0. Nenhuma nova impressão física necessária para esta correção de UI, salvo regressão observada.
+
+QA engenharia: 80/80 testes direcionados frontend (inclui dois novos casos de leitura passiva e bloqueio por revisão/recusa/pendência); 55/55 integração de pedidos/gateway, com sobreposição de casos. Browser ampliado com GET retido e verificação de identidade do nó/foco/texto (nome, observação, personalização, pesquisa tablet, pagamento e reimpressão), preservando testes anteriores. Execução de navegador e fluidez real ainda pendentes; sem extrapolar testes de controlador para prova visual. 42.5 ainda sem commit: base HEAD de00e4a, 23 caminhos modificados da candidata original, 459 hashes antes da correção. Lint global anterior continua pendente antes de 0.22.0. Sem produção. Após QA local direcionado, confirmar commit conjunto e consolidar Fontes preservando DanceManager e históricos.
+
+
+
+## 42.5 — Candidata de homologação física final (29/12/2026)
+
+**Base e autorização:** Matheus Rodrigues autorizou integralmente 42.5, sem produção, com correção visual do cancelamento, reimpressão/recuperação física delimitada e instalador QA 0.3.0. Etapa 42.4 aplicada localmente 31/31, QA local 247/247 impressão, 55/55 pedidos/gateway, 2/2 MongoDB agente, 1/1 navegador pedidos, 4/4 navegador agente, 15/15 desktop; 324 execuções com possíveis sobreposições, sintaxe/lint direcionado/build aprovados, homologação manual 12/12 (segundo checklist corrige o anterior 0/12). Commit `de00e4a8ed70532ce7221a62aceee7880f214640`, main limpa, 31 caminhos, 422 inserções/97 remoções. Base reconstruída 459/459 exatos. FoodManager 0.21.0; 0.22.0 planejada; Print Agent instalado 0.2.0. Até aceite e commit da candidata 42.5, 41/71 etapas encerradas (57,7% nominal); 42.1–42.4 encerradas. Demonstração 04/01/2027, risco alto.
+
+**Fronteira:** comando adicional `npm run lab:qa:printing:agent-final-physical`, somente Windows, ambiente fictício, loopback e banco de teste; o modo físico legado continua sem eventos manuais e sem rotação. Canal final permite conciliar o mesmo outbox manual/recovery somente no laboratório explicitamente autorizado, não em modo padrão. Direitos 70/71 e financeiro, escopo, revisão, CAS, auditoria, identidade por tarefa, hashes e snapshots da 42.2–42.4 preservados. Nenhum endpoint comercial novo, migração, dependência ou alteração financeira. QZ Tray descontinuado como transporte oficial, componentes históricos preservados.
+
+**Segurança:** cota conservadora de seis liberações de bytes assinados (cada liberação consome uma tentativa mesmo se resposta ou envio falhar), controlada pelo orquestrador do servidor em memória por execução da unidade sintética, compartilhada entre sessões, além do limite nativo já existente. Não se trata de cota persistente comercial. Não retomar uma unidade anterior após reinício de laboratório; CLI cria unidade fictícia nova. Status e monitor HMAC incluem cota e contagem resolved no contrato final; assinatura, chave temporária nova, contexto da estação, ticket de uso único, prazo e bytes exatos mantidos. A versão anterior não entende o HMAC ampliado. `VINCULAR` revoga e drena o canal anterior, concilia e só cria outro se não há estado sending/reserved/uncertain/failed sem resolução nem cota esgotada. O agente anterior deve ser encerrado; nova sessão começa pausada, exige confirmação física novamente. Falha incerta interrompe; somente conferência autorizada e durável pode liberar nova sessão. `found` sem nova tarefa, `missing` nova tarefa única, `unknown` bloqueio. Histórico original não é reescrito, `resolved` é projeção separada. Não fazer injeção de falha no físico; comandos sintéticos continuam exclusivos da simulação. Não fabricar falha física nem repetir resultado duvidoso; prova real de recuperação somente se ocorrer falha genuína, senão distinguir prova automatizada com dublê de prova de papel pendente.
+
+**Interface:** CSS em `paymentsQa.css`, seletor restrito ao botão Cancelar pedido do painel, largura total, flex-basis 100%, min-height 40px, texto centralizado; mesma ação e permissões, sem correção de regra funcional de cancelamento. Teste Playwright mede x/largura/altura em PC/tablet. Runtime não publica estado bloqueado antes da atualização da contagem após tentativa incerta. UI indica tentativas/liberações QA; aceite não confirma papel.
+
+**Desktop:** versão 0.3.0 no package e lock raiz e estágio gerado; dependências e overrides idênticos; lista de 20 arquivos do estágio preservada, modo simulado padrão, confirmação nativa antes de vínculo, sem credenciais persistidas; NSIS Windows x64 por usuário, mesmo appId, sem publicação. Instalador não compilado neste ambiente Linux/Node 22.16.0; gerar em Windows Node 24/26 após auditoria, conferir hash/versão e status de assinatura, não desativar proteção. Assinatura digital e ASAR/hardening comercial pendentes.
+
+**QA de engenharia:** impressão 251/251 final (247 anteriores + 4 testes de canal final com transporte dublê, incluindo rotação, limite, assinatura, lease e runtime); pedidos/gateway 55/55; desktop 15/15; sintaxe backend/desktop aprovada. Uma execução intermediária 249/250: estado blocked publicado antes do refresh de monitor, corrigido e reexecutado. MongoDB/Playwright indisponíveis (ERR_MODULE_NOT_FOUND), Vite/ESLint/Electron Builder não instalados; integração real ampliada (3 testes MongoDB agente), browser PC/tablet e build/instalador Windows não confirmados. Nenhum envio físico, acesso remoto ou produção em engenharia. QA local e manual pendentes nesta candidata.
+
+**Continuidade:** aplicar com preflight 459/459 e backup; executar QA local indicado na entrega; gerar e instalar 0.3.0 localmente; homologar modo físico com até seis liberações e verificar papéis/ausência de duplicação, sem fabricar falhas. Após aceites e commit, consolidar 41/42 nas Fontes e avançar para 43 (Delivery). Lint global anterior (5 erros, 4 avisos) obrigatório antes de 0.22.0, correção separada autorizada depois; margens/economia de papel adiadas (revisão proposta 66), assinatura, identidade permanente, ASAR, fiscal, MAT/TEC, tablet físico HTTPS e segurança comercial preservados. Não confundir demonstração com produção.
 
 ## 42.4 — Recuperação autorizada de falhas (29/12/2026)
 
