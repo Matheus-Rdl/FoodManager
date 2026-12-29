@@ -1,0 +1,30 @@
+{
+  "name": "foodmanager-print-agent-desktop-build",
+  "version": "0.1.0",
+  "private": true,
+  "description": "FoodManager Print Agent - Windows QA build tools (ERP Company)",
+  "author": "Matheus Rodrigues",
+  "type": "module",
+  "engines": {
+    "node": "^24.0.0 || ^26.0.0"
+  },
+  "scripts": {
+    "test": "node --test desktop.test.mjs",
+    "check": "node --check main.mjs && node --check lifecycle.mjs && node --check preferences.mjs && node --check stage.mjs && node --check desktop.test.mjs",
+    "stage": "node stage.mjs",
+    "start": "npm run stage && electron .stage",
+    "dist:win": "npm run stage && electron-builder --config builder.json --win nsis --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "overrides": {
+    "tar": "8.2.3",
+    "minimatch@>=7.0.0 <11.0.8": "11.0.28",
+    "semver@7": "7.8.6",
+    "@electron/rebuild": {
+      "node-gyp": "13.2.0"
+    }
+  }
+}

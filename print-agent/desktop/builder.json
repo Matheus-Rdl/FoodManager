@@ -1,0 +1,25 @@
+{
+  "appId": "com.erpcompany.foodmanager.printagent.qa",
+  "productName": "FoodManager Print Agent QA",
+  "electronVersion": "45.8.2",
+  "directories": { "app": ".stage", "buildResources": "build", "output": "dist" },
+  "files": ["package.json", "desktop/**/*", "print-agent/**/*", "backend/**/*"],
+  "asar": false,
+  "npmRebuild": false,
+  "publish": null,
+  "win": {
+    "target": [{ "target": "nsis", "arch": ["x64"] }],
+    "icon": "build/icon.ico",
+    "artifactName": "FoodManager_Print_Agent_Setup.exe"
+  },
+  "nsis": {
+    "oneClick": true,
+    "perMachine": false,
+    "createDesktopShortcut": true,
+    "createStartMenuShortcut": true,
+    "shortcutName": "FoodManager Print Agent QA",
+    "runAfterFinish": false,
+    "deleteAppDataOnUninstall": false,
+    "include": "build/installer.nsh"
+  }
+}

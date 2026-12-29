@@ -7,19 +7,47 @@
 @created 2026-12-15
 @lastModified 2026-12-28
 @modifiedBy Matheus Rodrigues
-@version 1.3.64
+@version 1.3.65
 @status Development
 @scope Documentação do produto / Product documentation
 @erpCore Adaptable
+@history 2026-12-28 | 1.3.65 | Matheus Rodrigues | FEAT | Windows QA desktop packaging / Empacotamento desktop QA Windows
 @history 2026-12-28 | 1.3.64 | Matheus Rodrigues | FEAT | Bounded integrated physical proof / Prova física integrada delimitada
 @history 2026-12-28 | 1.3.63 | Matheus Rodrigues | FEAT | Agent UI and QZ decision / Interface do agente e decisão QZ
 @history 2026-12-28 | 1.3.62 | Matheus Rodrigues | FEAT | Integrated simulated agent / Agente simulado integrado
 @history 2026-12-28 | 1.3.61 | Matheus Rodrigues | FEAT | Controlled independent native proof / Prova nativa independente controlada
 @history 2026-12-28 | 1.3.60 | Matheus Rodrigues | FEAT | Simulated independent dispatch / Despacho independente simulado
 @history 2026-12-28 | 1.3.59 | Matheus Rodrigues | FEAT | Agent read-only foundation and history recovery / Base de leitura do agente e recuperação histórica
-@history 2026-12-28 | 1.3.58 | Matheus Rodrigues | FIX | Kitchen receipt typography / Tipografia da via de produção
-@history 2026-12-28 | 1.3.57 | Matheus Rodrigues | TEST | Controlled physical lab / Laboratório físico controlado
 -->
+
+## 41.5.7.2 — Aplicativo Windows QA e empacotamento NSIS (28/12/2026)
+
+Base confirmada por Matheus: `a705646f3571cb35c27f191adba6500f1616e2a6`, main, árvore limpa. 41.5.7.1: 21 arquivos, 265 inserções/103 remoções; QA local 223/223, MongoDB 2/2, Chromium 2/2 (duas execuções, sem somar casos repetidos). Prova física integrada relatada com sucesso, interface mostrou 6/6 aceites pelo spooler, zero pendências/incertas/falhas e bloqueio por limite. Teste físico com janela fechada adiado expressamente, sem aprovação presumida. QZ descontinuado como solução oficial, legado preservado. Autorização expressa para 41.5.7.2 Electron + Electron Builder + NSIS, sem impressão física nem produção. FoodManager 0.21.0; próxima release 0.22.0 não lançada; agente desktop QA 0.1.0 (versão independente do ERP). Etapas principais 40/71, 56,3% nominal.
+
+**Entrega candidata:** projeto em `print-agent/desktop/`; janela Electron própria com interface aprovada, núcleo e ponte existentes, bandeja, instância única por perfil, fechar oculta, sair aguarda núcleo, autostart pós-login opt-in e desinstalador NSIS por usuário. Electron 45.8.2 e Builder 26.18.0 fixados como dependências de desenvolvimento; sem dependência Node no runtime distribuído. Estágio explícito 19 arquivos (16 fonte/3 gerados), sem servidor, MongoDB, segredos, dados comerciais ou testes. `asar:false` para diagnóstico PowerShell em caminho real; instalador QA sem assinatura comercial prevista. Restrições do renderer: sandbox, isolamento de contexto, Node desabilitado, navegação/requests externas, downloads, permissões e webview bloqueados. Sem IPC genérico. Preferência de intervalo validada e persistida atomicamente; autostart no Windows. Nenhum código de vínculo, token, chave física ou endereço temporário persistido; DPAPI reservado à identidade comercial quando existente. Inicia não vinculado, pausado após vínculo; somente simulação no desktop. Laboratório físico 41.5.7.1 continua intacto; integrar autorização física ao app instalado na 41.5.8, com prova em papel e janela fechada, sem retirar limites. Não alterar templates, finanças, banco, remoto, DanceManager ou produção.
+
+**QA de engenharia:** Linux Node 22.16.0 (abaixo da faixa ^24/^26), desktop 9/9, backend regressão 223/223, ambas verificações sintáticas aprovadas. Estágio real 19 arquivos e cópias conferidas; ciclo de vida/registro de login por dublês, runtime do estágio com HTTP real e fila de teste em memória (sem spooler). Não executou Electron/NSIS/Windows; DNS `EAI_AGAIN` no npm, `electron-builder: not found` no build (127). Lockfile não gerado; gerar e auditar no Windows antes de `npm ci`; não inventar hashes de dependências ou binário. MongoDB e Chromium da 41.5.7.1 já aprovados localmente; núcleo não modificado, não repetidos nesta rodada de engenharia. QA desktop Windows real, instalação, desinstalação, autostart, build e segurança das dependências pendentes. Não confundir projeto de compilação com instalador gerado. Sem impressão física.
+
+**Comandos e aceite:** consultar `print-agent/desktop/README.md` (QA, lockfile, auditoria, build, hash, assinatura, instalação e teste simulado). Compilar em Windows x64 com Node 24/26; `npm run check`, `npm test`, `npm install --package-lock-only --ignore-scripts`, `npm audit --audit-level=high`, `npm ci`, `npm run dist:win` somente após cada passo aprovado. Saída esperada `print-agent/desktop/dist/FoodManager_Print_Agent_Setup.exe`, não existente no ambiente de engenharia. Preservar lockfile local no commit, não incluir node_modules/dist/.stage. Encerrar agente antes de desinstalar; não desabilitar SmartScreen ou proteções. Confirmar janela, atalhos, bandeja, segundo pedido com janela fechada em simulação, persistência de intervalo, instância única, login, desinstalação e independência QZ. Pendências 41.5.8: físico no app instalado, TLS e identidade persistente comercial conforme gates, auditoria de legado QZ, assinatura/distribuição e homologação. Etapa 42 recuperação/reimpressão permanece. Demonstração 04/01/2027, risco alto; produção não autorizada.
+
+**Inventário desta entrega:** 5 documentos modificados, 11 arquivos novos, nenhum excluído ou renomeado. Lockfile a gerar localmente, fora do ZIP.
+
+- `ARCHITECTURE.md`
+- `CHANGELOG.md`
+- `FILE_REGISTRY.md`
+- `ROADMAP.md`
+- `backend/README.md`
+- `print-agent/desktop/.gitignore`
+- `print-agent/desktop/README.md`
+- `print-agent/desktop/build/icon.ico`
+- `print-agent/desktop/build/installer.nsh`
+- `print-agent/desktop/builder.json`
+- `print-agent/desktop/desktop.test.mjs`
+- `print-agent/desktop/lifecycle.mjs`
+- `print-agent/desktop/main.mjs`
+- `print-agent/desktop/package.json`
+- `print-agent/desktop/preferences.mjs`
+- `print-agent/desktop/stage.mjs`
 
 ## 41.5.7.1 — Integração física controlada da interface (28/12/2026)
 
