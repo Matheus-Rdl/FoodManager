@@ -5,12 +5,13 @@
  * @description EN: Validated order transport / PT: Transporte validado de pedidos
  * @author Matheus Rodrigues
  * @created 2026-12-27
- * @lastModified 2026-12-27
+ * @lastModified 2026-12-29
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.2
+ * @version 0.1.3
  * @status Development
  * @scope Test
  * @erpCore Specific
+ * @history 2026-12-29 | 0.1.3 | Matheus Rodrigues | FEAT | Simulated manual print integration / Integração simulada da impressão manual
  * @history 2026-12-27 | 0.1.2 | Matheus Rodrigues | FIX | Project server cancellation right / Projetar direito de cancelamento do servidor
  * @history 2026-12-27 | 0.1.1 | Matheus Rodrigues | FEAT | Integrated payments / Pagamentos integrados
  * @history 2026-12-27 | 0.1.0 | Matheus Rodrigues | FEAT | Persistent order API / API de pedidos persistentes
@@ -31,8 +32,15 @@ export function projectOrder(o){
   const financial=own(o,'totalCents'),discount=o.discountCents??0;check(!financial||int(o.totalCents)&&int(o.receivedCents)&&int(discount)&&(o.payment==='refundPending'?o.receivedCents>o.totalCents:o.payment==='paid'?o.receivedCents===o.totalCents:o.payment==='partial'?o.receivedCents>0&&o.receivedCents<o.totalCents:o.receivedCents===0&&o.totalCents>0));check(o.paymentAccess!==true||financial)
   const items=o.lines.map(l=>{check(l&&id(l.id)&&int(l.qty)&&l.qty>0&&text(l.name)&&text(l.note)&&text(l.removal)&&Array.isArray(l.extras)&&(!financial||int(l.lineCents)));return {id:l.id,qty:l.qty,name:l.name,note:l.note,removal:l.removal,totalCents:financial?l.lineCents:null,extras:l.extras.map(e=>{check(e&&id(e.id)&&int(e.qty)&&e.qty>0&&text(e.name));return {id:e.id,qty:e.qty,name:e.name}})}})
   check(new Set(items.map(l=>l.id)).size===items.length&&(!financial||(o.state==='cancelled'?o.totalCents===0:items.reduce((sum,l)=>sum+l.totalCents,0)-discount===o.totalCents)))
-  return {id:o.id,number:o.number,shift:o.shift,date:o.date,mode:modes[o.mode],stage:states[o.state],payment:(o.state==='cancelled'||financial&&o.totalCents===0)&&o.payment==='paid'?'Regularizado':payments[o.payment],settled:o.payment==='paid',confirmedAt:o.createdAt,revision:o.revision,customer:o.customerName,note:o.note??'',items,totalCents:financial?o.totalCents:null,rights:{start:o.rights.start,ready:o.rights.ready,complete:o.rights.complete},canEdit:o.financialEdit===true&&o.paymentAccess===true,canPay:false,canViewPayment:o.paymentAccess===true,financialActions:{cancel:o.paymentAccess===true&&o.financialCancel===true&&o.state!=='cancelled'},freshAt:0}
+  return {id:o.id,number:o.number,shift:o.shift,date:o.date,mode:modes[o.mode],stage:states[o.state],payment:(o.state==='cancelled'||financial&&o.totalCents===0)&&o.payment==='paid'?'Regularizado':payments[o.payment],settled:o.payment==='paid',confirmedAt:o.createdAt,revision:o.revision,customer:o.customerName,note:o.note??'',items,totalCents:financial?o.totalCents:null,rights:{start:o.rights.start,ready:o.rights.ready,complete:o.rights.complete},canEdit:o.financialEdit===true&&o.paymentAccess===true,canPay:false,printingAccess:o.printingAccess===true,canViewPayment:o.paymentAccess===true,financialActions:{cancel:o.paymentAccess===true&&o.financialCancel===true&&o.state!=='cancelled'},freshAt:0}
 }
+const printEvents=['original','change','cancel'],printVias=['kitchen','customer'],printStates=['pendingIntegration','pending','reserved','sending','accepted','failed','uncertain','cancelled'];
+const eventValid=r=>r&&printEvents.includes(r.event)&&int(r.eventRevision);
+const validManual=r=>eventValid(r)&&id(r.operationId)&&int(r.at)&&typeof r.actor==='string'&&(r.reason===undefined||text(r.reason))&&Array.isArray(r.items)&&r.items.length>0&&r.items.length<=2&&new Set(r.items.map(i=>i.via)).size===r.items.length&&r.items.every(i=>printVias.includes(i.via)&&['firstManual','reprint'].includes(i.kind)&&printStates.includes(i.state));
+export function projectPrinting(p,orderId){check(p&&p.orderId===orderId&&int(p.orderRevision)&&typeof p.canRequest==='boolean'&&p.canRecover===false&&typeof p.canCustomer==='boolean'&&Array.isArray(p.automatic)&&p.automatic.length<=200&&p.automatic.every(j=>eventValid(j)&&printVias.includes(j.via)&&printStates.includes(j.state)&&int(j.attempts)&&int(j.createdAt))&&Array.isArray(p.outbox)&&p.outbox.every(j=>eventValid(j)&&Array.isArray(j.vias)&&j.vias.every(v=>printVias.includes(v)))&&Array.isArray(p.manual)&&p.manual.length<=100&&p.manual.every(validManual)&&new Set(p.manual.map(r=>r.operationId)).size===p.manual.length);check(p.canCustomer||!p.automatic.some(j=>j.via==='customer')&&!p.manual.some(r=>r.items.some(i=>i.via==='customer'))&&!p.outbox.some(j=>j.vias.includes('customer')));return p}
+// EN: Eligibility is only a UI hint; the server rechecks all rights and durable states.
+// PT: Elegibilidade é apenas indicação visual; servidor revalida direitos e estados duráveis.
+export function printingChoices(p){const key=r=>JSON.stringify([r.event,r.eventRevision]),events=new Map();for(const r of [...p.automatic,...p.outbox,...p.manual])events.set(key(r),{event:r.event,eventRevision:r.eventRevision});return [...events.values()].sort((a,b)=>b.eventRevision-a.eventRevision).map(e=>({...e,vias:printVias.filter(v=>v==='kitchen'||p.canCustomer).map(v=>{const auto=p.automatic.find(j=>key(j)===key(e)&&j.via===v),last=p.manual.filter(j=>key(j)===key(e)&&j.items.some(i=>i.via===v)).at(-1),pending=p.outbox.some(j=>key(j)===key(e));const state=last?.items.find(i=>i.via===v).state??auto?.state??(pending?'pendingIntegration':'notRequested');const first=v==='customer'&&e.event!=='original'&&p.automatic.some(j=>key(j)===key(e)&&j.via==='kitchen');return {via:v,state,enabled:p.canRequest&&!pending&&(state==='accepted'||state==='notRequested'&&first)}})}))}
 export function createOrdersApi(send=(...args)=>fetch(...args)){
   async function request(path,method,body,signal,status=200){
     const response=await send(root+path,{method,credentials:'same-origin',mode:'same-origin',cache:'no-store',redirect:'error',signal:signal?AbortSignal.any([signal,AbortSignal.timeout(15000)]):AbortSignal.timeout(15000),...(body===undefined?{}:{headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})})
@@ -52,6 +60,8 @@ export function createOrdersApi(send=(...args)=>fetch(...args)){
       }
       throw Error('Limite de consulta excedido; atualização não confirmada.')
     },
+    async printing(orderId,signal){check(id(orderId));const p=await request('/'+orderId+'/printing','GET',undefined,signal);return projectPrinting(p,orderId)},
+    async print(orderId,b,signal){check(id(orderId)&&id(b.operationId)&&int(b.expectedRevision)&&printEvents.includes(b.event)&&int(b.eventRevision)&&Array.isArray(b.vias)&&b.vias.length>0&&b.vias.length<=2&&new Set(b.vias).size===b.vias.length&&b.vias.every(v=>printVias.includes(v))&&text(b.reason)&&b.reason.trim()&&b.reason.length<=250);const p=await request('/'+orderId+'/printing','POST',{operationId:b.operationId,expectedRevision:b.expectedRevision,event:b.event,eventRevision:b.eventRevision,vias:b.vias,reason:b.reason},signal);check(validManual(p)&&p.operationId===b.operationId&&p.event===b.event&&p.eventRevision===b.eventRevision&&p.items.length===b.vias.length&&b.vias.every(v=>p.items.some(i=>i.via===v)));return p},
     async confirm(b,signal){check(b&&id(b.workspaceId)&&id(b.draftId)&&id(b.operationId)&&int(b.expectedRevision)&&text(b.customerName)&&b.customerName.length<=128&&(!own(b,'note')||text(b.note)));const o=projectOrder((await request('/confirm','POST',{workspaceId:b.workspaceId,draftId:b.draftId,operationId:b.operationId,expectedRevision:b.expectedRevision,customerName:b.customerName,...(b.note?{note:b.note}:{})},signal,201)).order);check(o.id===b.draftId);return o},
     async receipt(draftId,signal){check(id(draftId));const o=projectOrder(await request('/confirmation/'+draftId,'GET',undefined,signal));check(o.id===draftId);return o},
     async command(o,stage,operationId,signal){const action=orderAction(stage);check(id(o.id)&&int(o.revision)&&id(operationId)&&action&&o.rights[action]);const data=await request('/'+o.id+'/commands','POST',{operationId,expectedRevision:o.revision,action},signal);const result=projectOrder(data.order);check(result.id===o.id&&int(data.appliedRevision)&&data.appliedRevision===o.revision+1&&result.revision>=data.appliedRevision);return result}

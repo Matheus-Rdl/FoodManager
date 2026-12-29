@@ -7,18 +7,110 @@
 @created 2026-12-15
 @lastModified 2026-12-29
 @modifiedBy Matheus Rodrigues
-@version 1.3.67
+@version 1.3.70
 @status Development
 @scope Documentação do produto / Product documentation
 @erpCore Adaptable
+@history 2026-12-29 | 1.3.70 | Matheus Rodrigues | FIX | Synchronize QA history failure / Sincronizar falha de histórico no QA
+@history 2026-12-29 | 1.3.69 | Matheus Rodrigues | FIX | Stable manual print history / Histórico de impressão manual estável
+@history 2026-12-29 | 1.3.68 | Matheus Rodrigues | FEAT | Simulated manual print integration / Integração simulada da impressão manual
 @history 2026-12-29 | 1.3.67 | Matheus Rodrigues | FEAT | Manual print intent backend / Backend de solicitações manuais de impressão
 @history 2026-12-29 | 1.3.66 | Matheus Rodrigues | FEAT | Desktop physical QA consolidation / Consolidação QA físico desktop
 @history 2026-12-28 | 1.3.65 | Matheus Rodrigues | FEAT | Windows QA desktop packaging / Empacotamento desktop QA Windows
 @history 2026-12-28 | 1.3.64 | Matheus Rodrigues | FEAT | Bounded integrated physical proof / Prova física integrada delimitada
-@history 2026-12-28 | 1.3.63 | Matheus Rodrigues | FEAT | Agent UI and QZ decision / Interface do agente e decisão QZ
-@history 2026-12-28 | 1.3.62 | Matheus Rodrigues | FEAT | Integrated simulated agent / Agente simulado integrado
-@history 2026-12-28 | 1.3.61 | Matheus Rodrigues | FEAT | Controlled independent native proof / Prova nativa independente controlada
 -->
+
+## 42.3 — Sincronização do QA do histórico (29/12/2026)
+
+**42.3 — segunda execução do navegador (29/12/2026):** lint direcionado (`OrderPrinting.jsx`, `OrdersCenter.jsx`, `ordersApi.js`) sem mensagens; build de QA concluído. Navegador 0/1, linha 67: `failedReads` observado 0 quando esperado 1. O estado de indisponibilidade também ocorre em atualizações normais; a asserção podia avançar antes da resposta 503 injetada. Correção exclusivamente no teste: sincronizar por resposta HTTP 503 específica de GET de impressão, exigir uma única falha injetada e estado de consulta não confirmada, reter leituras seguintes até verificar expansão e ausência de linhas antigas; liberar em `finally`, verificar recuperação, seleção, motivo, solicitação única, estado aceito e abertura/reabertura. Código de produto, segurança, financeiro e agente inalterados. QA navegador ainda pendente no Windows; não afirmar homologação. Débito lint global permanece (5 erros/4 avisos).
+
+| Caminho | Versão |
+|---|---|
+| `backend/integration/ordersIntegratedUi.test.js` | 0.1.3 → 0.1.4 |
+| `CHANGELOG.md` | 1.0.68 → 1.0.69 |
+| `ROADMAP.md` | 1.0.68 → 1.0.69 |
+| `FILE_REGISTRY.md` | 1.3.69 → 1.3.70 |
+
+Metadados históricos excedentes (preservados integralmente):
+
+- `CHANGELOG.md`: `@history 2026-12-28 | 1.0.62 | Matheus Rodrigues | FEAT | Agent UI and QZ decision / Interface do agente e decisão QZ`
+- `CHANGELOG.md`: `@history 2026-12-28 | 1.0.61 | Matheus Rodrigues | FEAT | Integrated simulated agent / Agente simulado integrado`
+- `ROADMAP.md`: `@history 2026-12-28 | 1.0.62 | Matheus Rodrigues | FEAT | Agent UI and QZ decision / Interface do agente e decisão QZ`
+- `ROADMAP.md`: `@history 2026-12-28 | 1.0.61 | Matheus Rodrigues | FEAT | Integrated simulated agent / Agente simulado integrado`
+- `FILE_REGISTRY.md`: `@history 2026-12-28 | 1.3.63 | Matheus Rodrigues | FEAT | Agent UI and QZ decision / Interface do agente e decisão QZ`
+- `FILE_REGISTRY.md`: `@history 2026-12-28 | 1.3.62 | Matheus Rodrigues | FEAT | Integrated simulated agent / Agente simulado integrado`
+
+## 42.3 — Correção do histórico e QA local (29/12/2026)
+
+**42.3 — correção direcionada (29/12/2026):** aplicação Windows informada 28/28, 459 arquivos conferidos; 239/239 impressão, 53/53 pedidos/gateway (há sobreposição), 2/2 pedidos MongoDB, 2/2 agente MongoDB, 15/15 desktop, sintaxe e build aprovados. Navegador 0/1: registro manual aceito pelo transporte encontrado oculto, timeout 30 s. Causa candidata: o elemento `details` era desmontado quando a consulta deixava de estar atual (inclusive após limpar dados no envio); expansão nativa perdida. Correção autorizada: manter `details` montado, esconder todos os registros quando dados não confirmados, sem alterar seleção/motivo, permissões, pedidos, fila, despacho ou financeiro. Teste integrado ampliado para abrir antes de solicitar, falhar uma leitura GET de propósito, verificar ausência de linhas antigas, recuperação da seleção/motivo, expansão mantida após envio e recolhimento/reabertura explícitos; uma única solicitação persistida. Não habilitar impressão física. QA Windows da correção pendente, não commitada; HEAD `a529a214dc5dcce29a1fe4c3374653acde68a233`.
+
+**Débito de lint anterior à 42.3 (comparação de arquivos, sem execução comparativa):** AuthContext.jsx 2 avisos de dependências (`restore`, `lock`); CashIntegrated.jsx 2 erros set-state-in-effect e 1 aviso `onExpired`; PaymentsIntegrated.jsx 2 erros (refs durante render e set-state-in-effect) e 1 aviso `consult`; PdvPreview.jsx 1 erro de pureza (`Date.now`). Total 5 erros/4 avisos; arquivos, config e dependências inalterados na 42.3. Corrigir separadamente antes da release 0.22.0, mediante autorização, sem desativar regras; regressões de autenticação, caixa, pagamentos e PDV indispensáveis. Build aprovado com aviso de chunk >500 kB; otimização separada. Manter cancelamento e economia de papel pendentes. Não declarar lint global aprovado.
+
+| Caminho | Versão |
+|---|---|
+| `frontend/src/features/orders/OrderPrinting.jsx` | 0.1.0 → 0.1.1 |
+| `backend/integration/ordersIntegratedUi.test.js` | 0.1.2 → 0.1.3 |
+| `CHANGELOG.md` | 1.0.67 → 1.0.68 |
+| `ROADMAP.md` | 1.0.67 → 1.0.68 |
+| `FILE_REGISTRY.md` | 1.3.68 → 1.3.69 |
+
+## 42.3 — Integração de impressão manual (29/12/2026)
+
+**Inventário incremental:** 28 caminhos; 1 novo, 27 modificados, sem exclusão/renomeação. Manifests e lockfiles de dependências preservados.
+
+| Caminho | Versão |
+|---|---|
+| `ARCHITECTURE.md` | 1.0.6 → 1.0.7 |
+| `CHANGELOG.md` | 1.0.66 → 1.0.67 |
+| `FILE_REGISTRY.md` | 1.3.67 → 1.3.68 |
+| `ROADMAP.md` | 1.0.66 → 1.0.67 |
+| `backend/README.md` | 1.19.59 → 1.19.60 |
+| `backend/integration/agentIntegrated.test.js` | 0.1.2 → 0.1.3 |
+| `backend/integration/agentIntegratedLab.js` | 0.1.1 → 0.1.2 |
+| `backend/integration/lab27.js` | 0.19.12 → 0.19.13 |
+| `backend/integration/ordersGateway.js` | 0.1.1 → 0.1.2 |
+| `backend/integration/ordersGateway.test.js` | 0.1.1 → 0.1.2 |
+| `backend/integration/ordersIntegratedUi.test.js` | 0.1.1 → 0.1.2 |
+| `backend/src/orders/model.js` | 0.1.5 → 0.1.6 |
+| `backend/src/orders/repository.js` | 0.1.3 → 0.1.4 |
+| `backend/src/printing/agentDispatch.js` | 0.1.4 → 0.1.5 |
+| `backend/src/printing/agentMonitor.js` | 0.1.1 → 0.1.2 |
+| `backend/src/printing/manualService.js` | 0.1.0 → 0.1.1 |
+| `backend/src/printing/queueModel.js` | 0.1.0 → 0.1.1 |
+| `backend/src/printing/queueReceipt.js` | 0.1.2 → 0.1.3 |
+| `backend/src/printing/queueRepository.js` | 0.1.1 → 0.1.2 |
+| `backend/src/printing/queueService.js` | 0.1.0 → 0.1.1 |
+| `backend/tests/agentDispatch.test.js` | 0.1.3 → 0.1.4 |
+| `backend/tests/printQueue.test.js` | 0.1.5 → 0.1.6 |
+| `frontend/src/features/orders/OrderPrinting.jsx` | novo — 0.1.0 |
+| `frontend/src/features/orders/OrdersCenter.jsx` | 0.1.9 → 0.1.10 |
+| `frontend/src/features/orders/orders.css` | 0.1.3 → 0.1.4 |
+| `frontend/src/features/orders/ordersApi.js` | 0.1.2 → 0.1.3 |
+| `frontend/tests/ordersIntegrated.test.mjs` | 0.1.0 → 0.1.1 |
+| `print-agent/ui/app.js` | 0.1.2 → 0.1.3 |
+
+**Históricos de metadados excedentes preservados:**
+
+- `backend/integration/lab27.js`:  * @history 2026-12-27 | 0.19.6 | Matheus Rodrigues | FEAT | Clean synthetic orders only / Limpar somente pedidos sintéticos
+- `frontend/src/features/orders/OrdersCenter.jsx`:  * @history 2026-12-27 | 0.1.2 | Matheus Rodrigues | FIX | Independent metrics and advanced filters / Indicadores e filtros avançados independentes
+- `ARCHITECTURE.md`: @history 2026-12-15 | 1.0.0 | ERP Company | DOCS | Initial release / Primeira entrega documental
+- `CHANGELOG.md`: @history 2026-12-28 | 1.0.60 | Matheus Rodrigues | FEAT | Controlled independent native proof / Prova nativa independente controlada
+- `FILE_REGISTRY.md`: @history 2026-12-28 | 1.3.61 | Matheus Rodrigues | FEAT | Controlled independent native proof / Prova nativa independente controlada
+- `ROADMAP.md`: @history 2026-12-28 | 1.0.60 | Matheus Rodrigues | FEAT | Controlled independent native proof / Prova nativa independente controlada
+- `backend/README.md`: @history 2026-12-28 | 1.19.53 | Matheus Rodrigues | FEAT | Controlled independent native proof / Prova nativa independente controlada
+
+
+**Base e autorização:** HEAD local informado `a529a214dc5dcce29a1fe4c3374653acde68a233`, main, árvore limpa; 42.2 commitada (16 caminhos, 278 inserções/42 remoções), 319/319 execuções locais aprovadas (231 impressão, 86 segurança, 2 HTTP/MongoDB), check aprovado. 42.1 compacta aprovada. Matheus autorizou expressamente integração 42.3 sem produção e somente simulação. Réplica reconstruída da 42.2: 458/458 SHA-256 exatos contra manifesto; HEAD real verificado apenas no aplicador local. FoodManager 0.21.0, próxima release 0.22.0, Print Agent instalado 0.2.0. 41/71 etapas encerradas (57,7% nominal), 42.1–42.2 encerradas; 42.3 candidata, não aplicada ou homologada.
+
+**Interface:** botão Reimpressão imediatamente antes de Voltar aos pedidos, somente em pedidos persistentes de escopo sintético com direito efetivo de consulta e reimpressão/recuperação. Diálogo próprio compacto, mantém cards/lista/compacto, eventos e revisões explícitos, uma ou duas vias, justificativa, consulta de estados reais e histórico expansível. Via cliente depende do direito financeiro; vetos, modalidade, sessão/dispositivo e caixa corrente continuam validados pelo backend. A solicitação usa UUID e revisão do pedido, sem POST automático/reenvio cego após falha; consulta identifica recibo já gravado; tentativa não localizada bloqueia novo envio na mesma janela. Após perda de resposta, encerrar/reabrir somente depois de conferir estado e histórico. A seleção não muda silenciosamente para novo evento durante atualização. Impressão aceita pelo transporte não prova papel. Ação de recuperação após falha/incerto bloqueada, reservada à 42.4. Sem modificação das ações de pagamento/cancelamento existentes; defeito de cancelamento previamente relatado continua pendente e deve ser investigado separadamente (priorizar se financeiro). Configurações/margens/economia de papel adiadas conforme aceite.
+
+**Persistência:** `orders_v1.manualPrintRequests` permanece histórico imutável; novas operações escrevem também `manualPrintOutbox` atomicamente no CAS técnico já existente, sem alterar revisão comercial, ledger, valores, itens ou status. Índice parcial `manual_print_outbox_pending` apenas no banco sintético. Não varrer intenções 42.2 antigas sem outbox; elas permanecem bloqueadas até tratamento explícito. Conciliação opt-in simulação: conferir intenção idêntica à gravada no histórico e referência automática exata, hash do payload original e escopo; criar tarefa `event:manual` por UUID de solicitação/via em `print_jobs_v1`; `payload.event` continua o evento histórico original/change/cancel, `payload.manual` identifica motivo, tipo e operação; não alterar snapshot original. Remover outbox somente depois de todas as vias duráveis; duplicidade de chave somente reconhecida com hash/identidade/metadados coincidentes. Perda de insert/ack, concorrência e reinício não produzem novas identidades. Histórico manual projeta estado real da tarefa; 100 solicitações por pedido, até 200 automáticas + 200 manuais na consulta; excesso bloqueia, paginação/retenção posterior. Repetição com nova operação só após última via equivalente aceita; bloquear pendente, reserva, envio, falha, cancelamento ou incerto. Idempotência original do UUID mantém recibo estável. Nenhuma nova coleção ou dependência.
+
+**Transporte e templates:** opção `manualSimulation` falsa por padrão; habilitada exclusivamente no laboratório integrado simulado, worker e controller; fila padrão/física exclui `manual` na reserva, início e liquidação, controlador também impede manual se não explicitamente simulado e proíbe habilitação manual+física. Proteções de identidade, lease, tickets, bytes, prova física e limite de seis preservadas. Monitor redigido aceita evento manual, sem payload/hash/token; rótulo Via manual. O desktop instalado 0.2.0 não foi recompilado e seu monitor antigo pode recusar o novo evento; usar `npm run lab:qa:printing:agent-ui` (código atualizado) em segundo terminal, sem `--physical`, junto a `npm run lab:qa:printing:agent-integrated` em primeiro. Recompilar desktop no fechamento 42.5, não agora. Primeira via manual de cliente em alteração/cancelamento mantém o evento e delta/aviso; reimpressão de original usa template reprint, de alteração/cancelamento conserva o tipo e instruções do evento, com marcador explícito REIMPRESSÃO e aviso de conferência no motivo. Não imprimir comanda integral de alteração/cancelamento; não expor valores na produção/códigos na via cliente. Não alterar os templates ESC/POS existentes; nova projeção somente para evento manual. Não produzir papel nesta rodada, inclusive QA com dublê de transporte físico.
+
+**QA de engenharia:** Linux Node 22.16.0, fora da faixa oficial ^24/^26. `npm run test:printing:agent` 239/239 finais (231 anteriores + 8 novos; falhas iniciais em 26 cenários do dublê antigo devido a filtro `$ne` não implementado; dublê corrigido sem retirar guardas; reruns aprovados). `npm run test:orders:integrated` 53/53, contém regressão de pedidos também presente na outra suíte; não somar como casos únicos. `npm test` desktop 15/15 com área de empacotamento e HTTP/dublê; sem NSIS/Windows real. Prova HTTP autenticada manual com dublê aprovada, filtro de modo padrão, monitor, persistência simulada e renderização. `npm run check` aprovado; TypeScript transpileModule verificou sintaxe JSX de dois componentes, não é build React. `npm run test:printing:agent:mongodb` e `npm run test:orders:mongodb` bloqueados na carga por ausência de mongodb; `npm run test:orders:integrated:ui` bloqueado na carga por ausência de playwright; lint/build frontend bloqueados por falta de eslint/vite. Cenários reais preparados no teste integrado (simulação de 10 vias, físico com dublê sem tarefas manuais, navegador solicita e acompanha via), não executados aqui. Executar localmente antes do commit; nenhuma prova em papel, produção, remoto ou cliente.
+
+**Continuidade:** 42.4 recuperação e conferência humana explícita sem reenvio incerto automático; 42.5 homologação e novo instalador; 43–47 Delivery, 48–50 fechamento (contrato financeiro mínimo 51 antes/junto de 50), 51–57 financeiro/compras, 58–63 gestão/admin, 64–68 integração/segurança/homologação, 69–71 implantação. Demonstração 04/01/2027 risco alto. Pendências fiscal, identidade comercial, assinatura digital, ASAR, tablet físico HTTPS, MAT/TEC, QA automatizado local final 41.5.8 ainda sem logs e fontes centrais a consolidar preservando DanceManager. Sem autorização de produção.
 
 ## 42.2 — Backend de impressão manual (29/12/2026)
 

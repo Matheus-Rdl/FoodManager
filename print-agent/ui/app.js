@@ -7,10 +7,11 @@
  * @created 2026-12-28
  * @lastModified 2026-12-29
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.2
+ * @version 0.1.3
  * @status Development
  * @scope Synthetic laboratory; explicit bounded physical integration; no production
  * @erpCore Adaptable
+ * @history 2026-12-29 | 0.1.3 | Matheus Rodrigues | FEAT | Simulated manual print integration / Integração simulada da impressão manual
  * @history 2026-12-29 | 0.1.2 | Matheus Rodrigues | FEAT | Desktop physical QA consolidation / Consolidação QA físico desktop
  * @history 2026-12-28 | 0.1.1 | Matheus Rodrigues | FEAT | Bounded integrated physical proof / Prova física integrada delimitada
  * @history 2026-12-28 | 0.1.0 | Matheus Rodrigues | INIT | Local display and bounded controls / Exibição local e controles delimitados
@@ -18,7 +19,7 @@
 'use strict';
 const $=id=>document.getElementById(id),key=location.hash.slice(1);let model=null,working=false,requesting=false,revision=0,page='overview';
 const names={pending:'Aguardando',reserved:'Reservada',sending:'Enviando',accepted:'Aceita em simulação',failed:'Falha',uncertain:'Resultado incerto',cancelled:'Cancelada'},phases={unbound:'Não vinculada',paused:'Pausado',pausing:'Pausando',running:'Em execução',blocked:'Bloqueado',offline:'Desconectado',closed:'Encerrado'},diagnostics={not_checked:'Não verificado',available:'Disponível (consulta)',unavailable:'Indisponível ou ocupado',not_supported:'Somente Windows'};
-const via={kitchen:'Produção',customer:'Cliente'},eventNames={original:'Original',change:'Alteração',cancel:'Cancelamento'};
+const via={kitchen:'Produção',customer:'Cliente'},eventNames={original:'Original',change:'Alteração',cancel:'Cancelamento',manual:'Via manual'};
 const date=n=>n==null?'—':new Date(n).toLocaleString('pt-BR');
 function note(s){$('notice').hidden=!s;$('notice').textContent=s;}
 async function api(path,body){const response=await fetch('/api/'+path,{cache:'no-store',headers:{'X-Agent-UI':key,...(body?{'Content-Type':'application/json'}:{})},...(body?{method:'POST',body:JSON.stringify(body)}:{})});if(!response.ok)throw Error('Operação não confirmada. Confira o estado do agente.');return response.json();}

@@ -5,17 +5,18 @@
  * @description EN: Internal reconciliation and safe print state machine / PT: Conciliação interna e estados seguros
  * @author Matheus Rodrigues
  * @created 2026-12-28
- * @lastModified 2026-12-28
+ * @lastModified 2026-12-29
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.0
+ * @version 0.1.1
  * @status Development
  * @scope MVP — no transport or HTTP route
  * @erpCore Adaptable
+ * @history 2026-12-29 | 0.1.1 | Matheus Rodrigues | FEAT | Simulated manual print integration / Integração simulada da impressão manual
  * @history 2026-12-28 | 0.1.0 | Matheus Rodrigues | FEAT | Recoverable print queue / Fila recuperável
  */
 import {randomUUID} from 'node:crypto';
 import {check} from '../orders/model.js';
-import {makePrintJobs,queueEnabled,queueScope,stationJob} from './queueModel.js';
+import {makePrintJobs,makeManualJob,queueHash,queueEnabled,queueScope,stationJob} from './queueModel.js';
 const leaseMs=30000,maxReservations=10;
 const stationId=s=>typeof s==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(s);
 const jobId=id=>typeof id==='string'&&id.length>0&&id.length<=1024;
@@ -23,8 +24,8 @@ const validToken=t=>typeof t==='string'&&/^[a-f0-9-]{36}$/.test(t);
 const publicState=j=>({id:j._id,state:j.state,via:j.via,attempts:j.attempts});
 // EN: Internal service only. Trusted verifier is injected by future station integration; no default grant.
 // PT: Serviço exclusivamente interno. Verificador confiável será injetado pela estação; sem concessão padrão.
-export function createPrintQueue({storeFor,authorize,now=Date.now}){
-  check(typeof storeFor==='function'&&typeof authorize==='function',403);
+export function createPrintQueue({storeFor,authorize,now=Date.now,manualSimulation=false}){
+  check(typeof storeFor==='function'&&typeof authorize==='function'&&typeof manualSimulation==='boolean',403);
   function access(ctx,action,station){
     check(queueEnabled(ctx)&&stationId(station),403);const s=Object.freeze(queueScope(ctx));
     const guard=async()=>{check(await authorize(s,action,station)===true,403);};
@@ -40,6 +41,14 @@ export function createPrintQueue({storeFor,authorize,now=Date.now}){
         await store.acknowledge(row._id,intent.id,guard);events++;
       }
     }
+    if(manualSimulation)for(const row of await store.pendingManualOrders(25)){
+      for(const request of row.manualPrintOutbox.slice(0,25)){
+        const recorded=row.manualPrintRequests?.find(r=>r.operationId===request.operationId);check(recorded&&queueHash(recorded)===queueHash(request),409);
+        check(Array.isArray(request.items)&&request.items.length>=1&&request.items.length<=2&&new Set(request.items.map(i=>i.via)).size===request.items.length,409);
+        for(const item of request.items){const source=await store.get(item.sourceId);await store.put(makeManualJob(row,request,item,source),guard);jobs++;}
+        await store.acknowledgeManual(row._id,request.operationId,guard);events++;
+      }
+    }
     return {events,jobs};
   }
   async function recover(ctx,worker){
@@ -53,16 +62,16 @@ export function createPrintQueue({storeFor,authorize,now=Date.now}){
   }
   async function reserve(ctx,station){
     const {store,guard}=access(ctx,'reserve',station);await guard();const at=now();
-    const job=await store.reserve(station,randomUUID(),at,at+leaseMs,guard);await guard();return job?{...publicState(job),token:job.token,leaseUntil:job.leaseUntil}:null;
+    const job=await store.reserve(station,randomUUID(),at,at+leaseMs,guard,manualSimulation);await guard();return job?{...publicState(job),token:job.token,leaseUntil:job.leaseUntil}:null;
   }
   async function start(ctx,station,id,token){
     check(jobId(id)&&validToken(token));const {store,guard}=access(ctx,'start',station);await guard();const at=now();
-    const j=await store.transition(id,{state:'reserved',station,token,leaseUntil:{$gt:at}},{state:'sending',leaseUntil:at+leaseMs},{state:'sending',at,actor:station},guard);
+    const j=await store.transition(id,{state:'reserved',station,token,leaseUntil:{$gt:at},...(manualSimulation?{}:{event:{$ne:'manual'}})},{state:'sending',leaseUntil:at+leaseMs},{state:'sending',at,actor:station},guard);
     check(j,409);await guard();return stationJob(j);
   }
   async function settle(ctx,station,id,token,outcome){
     check(jobId(id)&&validToken(token)&&['accepted','failed','uncertain'].includes(outcome));const {store,guard}=access(ctx,'settle',station);await guard();const at=now();
-    const j=await store.transition(id,{state:'sending',station,token,leaseUntil:{$gt:at}},{state:outcome,station:null,token:null,leaseUntil:null},{state:outcome,at,actor:station,reason:{accepted:'transportAccepted',failed:'definitiveFailure',uncertain:'resultUnknown'}[outcome]},guard);
+    const j=await store.transition(id,{state:'sending',station,token,leaseUntil:{$gt:at},...(manualSimulation?{}:{event:{$ne:'manual'}})},{state:outcome,station:null,token:null,leaseUntil:null},{state:outcome,at,actor:station,reason:{accepted:'transportAccepted',failed:'definitiveFailure',uncertain:'resultUnknown'}[outcome]},guard);
     check(j,409);return publicState(j);
   }
   async function cancelPending(ctx,actor,id,reason){check(jobId(id)&&typeof reason==='string'&&reason.trim().length>0&&reason.length<=500&&!/\p{Cc}/u.test(reason));const {store,guard}=access(ctx,'cancelPending',actor);await guard();const j=await store.transition(id,{state:'pending'},{state:'cancelled'},{state:'cancelled',at:now(),actor,reason:reason.trim()},guard);check(j,409);return publicState(j);}

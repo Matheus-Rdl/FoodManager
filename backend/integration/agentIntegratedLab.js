@@ -5,12 +5,13 @@
  * @description EN: Independent simulated order agent channel / PT: Canal simulado independente de pedidos
  * @author Matheus Rodrigues
  * @created 2026-12-28
- * @lastModified 2026-12-28
+ * @lastModified 2026-12-29
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.1
+ * @version 0.1.2
  * @status Development
  * @scope Synthetic loopback only; no physical transport
  * @erpCore Specific
+ * @history 2026-12-29 | 0.1.2 | Matheus Rodrigues | FEAT | Simulated manual print integration / Integração simulada da impressão manual
  * @history 2026-12-28 | 0.1.1 | Matheus Rodrigues | FEAT | Bounded integrated physical proof / Prova física integrada delimitada
  * @history 2026-12-28 | 0.1.0 | Matheus Rodrigues | FEAT | Integrated agent proof / Prova integrada do agente
  */
@@ -25,7 +26,7 @@ import {summarizePhysicalJobs} from './nativePrintingLab.js';
 export async function startIntegratedAgentLab(h,{intervalMs=1000,onFailure=()=>{},physical=false}={}){
   if(typeof physical!=='boolean')throw Error('Modo inválido.');
   const physicalKey=physical?randomBytes(32).toString('base64url'):undefined;
-  const processor=createQueueProcessor({scope:h.printScope,worker:'qa-worker',queue:h.printHarness(Date.now),intervalMs});
+  const processor=createQueueProcessor({scope:h.printScope,worker:'qa-worker',queue:h.printHarness(Date.now,!physical),intervalMs});
   const timestamp=new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',dateStyle:'short',timeStyle:'short'});
   let server,closed=false,failed=false,rotating=null,closePromise;
   const reconciliation=processor.run().catch(()=>{failed=true;onFailure();});
@@ -33,7 +34,7 @@ export async function startIntegratedAgentLab(h,{intervalMs=1000,onFailure=()=>{
     if(closed||failed||rotating||physical&&server)throw Error('Canal integrado indisponível.');
     rotating=(async()=>{
       await server?.close();if(closed||failed)throw Error('Canal encerrado.');
-      server=await startAgentStatusServer({scope:h.printScope,inspect:h.inspectPrintJobs,integrated:true,integratedPhysical:physical,physicalKey,dispatchFactory:({identity,now,expires})=>createAgentDispatchController({identity,now,expires,integratedPhysical:physical,queue:h.agentQueue(identity),store:h.printStore(),render:j=>renderQueueEvent(j,{businessName:'QA FICTÍCIO',displayDate:timestamp.format(j.payload.at)}),reconcile:async()=>{
+      server=await startAgentStatusServer({scope:h.printScope,inspect:h.inspectPrintJobs,integrated:true,integratedPhysical:physical,physicalKey,dispatchFactory:({identity,now,expires})=>createAgentDispatchController({identity,now,expires,integratedPhysical:physical,manualSimulation:!physical,queue:h.agentQueue(identity,!physical),store:h.printStore(),render:j=>renderQueueEvent(j,{businessName:'QA FICTÍCIO',displayDate:timestamp.format(j.payload.at)}),reconcile:async()=>{
         if(closed||failed)throw Error('Conciliação indisponível.');
         await processor.cycle();const rows=await h.inspectPrintJobs();
         if(closed||failed||rows.length>1000||physical&&(rows.filter(r=>r.state==='accepted').length>=integratedPhysicalBudget||rows.some(r=>r.state==='failed'))||rows.some(r=>['uncertain','sending','reserved'].includes(r.state)))throw Error('Resultado incerto; bloquear novos envios.');

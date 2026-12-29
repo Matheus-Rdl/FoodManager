@@ -5,18 +5,19 @@
  * @description EN: Order client transport and synchronization safety / PT: Segurança de transporte e sincronização de pedidos
  * @author Matheus Rodrigues
  * @created 2026-12-27
- * @lastModified 2026-12-27
+ * @lastModified 2026-12-29
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.0
+ * @version 0.1.1
  * @status Development
  * @scope Test
  * @erpCore Specific
+ * @history 2026-12-29 | 0.1.1 | Matheus Rodrigues | FEAT | Simulated manual print integration / Integração simulada da impressão manual
  * @history 2026-12-27 | 0.1.0 | Matheus Rodrigues | TEST | Persistent client contracts / Contratos do cliente persistente
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {randomUUID} from 'node:crypto'
-import {createOrdersApi,projectOrder} from '../src/features/orders/ordersApi.js'
+import {createOrdersApi,projectOrder,printingChoices,projectPrinting} from '../src/features/orders/ordersApi.js'
 import {createOrdersSync} from '../src/features/orders/ordersSync.js'
 import {createCartController} from '../src/features/pdv/cartController.js'
 import {applyCommand,project} from '../../backend/src/pdv/model.js'
@@ -71,3 +72,6 @@ test('36.3 • definitive conflict releases same draft only after reconciliation
 test('36.3 • delivery and empty drafts cannot use confirm and scope changes reset data',async()=>{
   const l=cartLab(),c=l.c;await c.newDraft();assert.equal(await c.confirmDraft(),false);const draftId=await l.add();await c.command('changeMode',{draftId,mode:'delivery'});assert.equal(await c.confirmDraft(),false);assert.equal(l.attempts.length,0);c.bind({...scope,unit:'other'});assert.equal(c.getSnapshot().workspace,null);
 })
+
+test('42.3 • print API exact request, redaction and explicit operation identity',async()=>{const orderId=uuid(),operationId=uuid(),b={operationId,expectedRevision:0,event:'original',eventRevision:0,vias:['kitchen'],reason:'QA'},receipt={operationId,event:'original',eventRevision:0,at:1000,actor:'qa',items:[{via:'kitchen',kind:'reprint',state:'pendingIntegration'}]},calls=[];const p={orderId,orderRevision:0,canRequest:true,canRecover:false,canCustomer:false,automatic:[{event:'original',eventRevision:0,via:'kitchen',state:'accepted',attempts:1,createdAt:1000}],outbox:[],manual:[]};const api=createOrdersApi(async(path,opts)=>{calls.push({path,opts});return envelope(opts.method==='POST'?receipt:p)});assert.deepEqual(await api.printing(orderId),p);assert.equal(printingChoices(p)[0].vias[0].enabled,true);assert.deepEqual(await api.print(orderId,b),receipt);assert.deepEqual(JSON.parse(calls[1].opts.body),b);assert.throws(()=>projectPrinting({...p,automatic:[{...p.automatic[0],via:'customer'}]},orderId));assert.equal(projectOrder(raw(1,{printingAccess:true})).printingAccess,true);});
+test('42.3 • choices block in-flight, uncertain, outbox, missing original and unauthorized; accepted repeat available',()=>{const orderId=uuid(),base={orderId,orderRevision:1,canRequest:true,canRecover:false,canCustomer:true,automatic:[{event:'change',eventRevision:1,via:'kitchen',state:'accepted',attempts:1,createdAt:1000}],manual:[],outbox:[]};assert.equal(printingChoices(base)[0].vias[1].enabled,true);for(const state of ['pendingIntegration','pending','reserved','sending','failed','uncertain','cancelled','accepted']){const p={...base,manual:[{operationId:uuid(),event:'change',eventRevision:1,at:1000,actor:'qa',items:[{via:'customer',kind:'firstManual',state}]}]};assert.equal(printingChoices(p)[0].vias[1].enabled,state==='accepted')}assert.ok(printingChoices({...base,canRequest:false})[0].vias.every(v=>!v.enabled));assert.ok(printingChoices({...base,outbox:[{event:'change',eventRevision:1,vias:['kitchen']}]})[0].vias.every(v=>!v.enabled));});

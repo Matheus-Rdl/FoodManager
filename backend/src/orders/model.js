@@ -5,12 +5,13 @@
  * @description EN: Persistent order invariants / PT: Invariantes de pedidos persistentes
  * @author Matheus Rodrigues
  * @created 2026-12-27
- * @lastModified 2026-12-28
+ * @lastModified 2026-12-29
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.5
+ * @version 0.1.6
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-29 | 0.1.6 | Matheus Rodrigues | FEAT | Simulated manual print integration / Integração simulada da impressão manual
  * @history 2026-12-28 | 0.1.5 | Matheus Rodrigues | FEAT | Persistent print queue / Fila persistente de impressão
  * @history 2026-12-27 | 0.1.4 | Matheus Rodrigues | FIX | Expose authorized cancellation action / Expor ação de cancelamento autorizada
  * @history 2026-12-27 | 0.1.3 | Matheus Rodrigues | FEAT | Integrated payments / Pagamentos integrados
@@ -64,5 +65,5 @@ export function view(row,ctx){
   const paymentAccess=financial&&operational&&ctx.allow('payment.view')===true;
   const time=action=>row.history.find(h=>h.action===action)?.at??null;
   const lines=row.lines.map(({id,productId,code,name,productKind,qty,extras,removal,note,baseCents,unitCents,lineCents})=>({id,productId,code,name,productKind,qty,extras:extras.map(({id,name,qty,priceCents})=>({id,name,qty,...(financial?{priceCents}:{})})),removal,note,...(financial?{baseCents,unitCents,lineCents}:{})}));
-  return {id:row.id,number:row.number,date:row.date,shift:row.shift,mode:row.mode,customerName:row.customerName,note:row.note??'',createdAt:row.createdAt,updatedAt:row.updatedAt,startedAt:time('start'),readyAt:time('ready'),completedAt:time('complete'),state:row.state,revision:row.revision,payment:row.payment,active:!['completed','cancelled'].includes(row.state)||row.payment!=='paid',lines,...(financial?{totalCents:row.totalCents,receivedCents:row.receivedCents,discountCents:row.discountCents??0}:{}),paymentAccess,financialCancel:paymentAccess&&row.state!=='cancelled'&&ctx.allow(cancelRight(row))===true,financialEdit:paymentAccess&&row.state!=='cancelled'&&ctx.allow('order.edit')&&(!['ready','completed'].includes(row.state)||ctx.allow('order.editExceptional')),rights:{start:operational&&ctx.allow('order.ready')&&row.state==='awaiting',ready:operational&&ctx.allow('order.ready')&&['awaiting','preparing'].includes(row.state),complete:operational&&ctx.allow('order.complete')&&row.state==='ready'&&row.mode!=='delivery'}};
+  return {id:row.id,number:row.number,date:row.date,shift:row.shift,mode:row.mode,customerName:row.customerName,note:row.note??'',createdAt:row.createdAt,updatedAt:row.updatedAt,startedAt:time('start'),readyAt:time('ready'),completedAt:time('complete'),state:row.state,revision:row.revision,payment:row.payment,active:!['completed','cancelled'].includes(row.state)||row.payment!=='paid',lines,...(financial?{totalCents:row.totalCents,receivedCents:row.receivedCents,discountCents:row.discountCents??0}:{}),paymentAccess,printingAccess:operational&&enabled(ctx)&&(ctx.allow('order.reprint')===true||ctx.allow('order.printRecover')===true),financialCancel:paymentAccess&&row.state!=='cancelled'&&ctx.allow(cancelRight(row))===true,financialEdit:paymentAccess&&row.state!=='cancelled'&&ctx.allow('order.edit')&&(!['ready','completed'].includes(row.state)||ctx.allow('order.editExceptional')),rights:{start:operational&&ctx.allow('order.ready')&&row.state==='awaiting',ready:operational&&ctx.allow('order.ready')&&['awaiting','preparing'].includes(row.state),complete:operational&&ctx.allow('order.complete')&&row.state==='ready'&&row.mode!=='delivery'}};
 }

@@ -7,17 +7,17 @@
  * @created 2026-12-17
  * @lastModified 2026-12-29
  * @modifiedBy Matheus Rodrigues
- * @version 0.19.12
+ * @version 0.19.13
  * @status Development
  * @scope Test
  * @erpCore Specific
+ * @history 2026-12-29 | 0.19.13 | Matheus Rodrigues | FEAT | Simulated manual print integration / Integração simulada da impressão manual
  * @history 2026-12-29 | 0.19.12 | Matheus Rodrigues | FEAT | Manual print intent backend / Backend de solicitações manuais de impressão
  * @history 2026-12-28 | 0.19.11 | Matheus Rodrigues | FEAT | Limited monitor projection / Projeção delimitada do monitor
  * @history 2026-12-28 | 0.19.10 | Matheus Rodrigues | FEAT | Scoped agent authorization / Autorização delimitada do agente
  * @history 2026-12-28 | 0.19.9 | Matheus Rodrigues | TEST | Scoped printing harness / Controle de impressão delimitado
  * @history 2026-12-28 | 0.19.8 | Matheus Rodrigues | FEAT | Persistent print queue / Fila persistente de impressão
  * @history 2026-12-27 | 0.19.7 | Matheus Rodrigues | FIX | Scoped financial inspection / Inspeção financeira delimitada
- * @history 2026-12-27 | 0.19.6 | Matheus Rodrigues | FEAT | Clean synthetic orders only / Limpar somente pedidos sintéticos
  */
 
 import { randomBytes, randomUUID, createHash } from 'node:crypto';
@@ -130,10 +130,10 @@ export async function startLab(webRoot = fileURLToPath(new URL('../../frontend/d
     // PT: Controle sintético exclusivo de Node; nunca montado como rota HTTP.
     const printScope={...scope,labUnit:unit};
     const printAuthorize=async(c,action,station)=>!closing&&c.company===company&&c.unit===unit&&c.labUnit===unit&&['qa-worker','qa-pc','qa-tablet'].includes(station)&&['recover','reconcile','reserve','start','settle','inspect','cancelPending'].includes(action);
-    const printHarness=clock=>createPrintQueue({storeFor:c=>printQueueStore(connections,c),now:clock,authorize:printAuthorize});
+    const printHarness=(clock,manualSimulation=false)=>createPrintQueue({storeFor:c=>printQueueStore(connections,c),now:clock,authorize:printAuthorize,manualSimulation});
     // EN: Dynamic identity grants only queue operations in this synthetic unit.
     // PT: Identidade dinâmica concede somente operações da fila nesta unidade sintética.
-    const agentQueue=identity=>createPrintQueue({storeFor:c=>printQueueStore(connections,c),authorize:async(c,action,station)=>!closing&&c.company===company&&c.unit===unit&&c.labUnit===unit&&['reserve','start','settle'].includes(action)&&await identity.authorize(c,action,station)});
+    const agentQueue=(identity,manualSimulation=false)=>createPrintQueue({storeFor:c=>printQueueStore(connections,c),manualSimulation,authorize:async(c,action,station)=>!closing&&c.company===company&&c.unit===unit&&c.labUnit===unit&&['reserve','start','settle'].includes(action)&&await identity.authorize(c,action,station)});
     const printing={printHarness,printScope,printAuthorize,agentQueue,printStore:()=>printQueueStore(connections,printScope),inspectPrintJobs:()=>db.collection('print_jobs_v1').find(printScope,{projection:{_id:1,orderId:1,event:1,via:1,state:1,eventRevision:1,createdAt:1,'payload.number':1,'history.at':1}}).toArray()};
     return { origin: 'http://127.0.0.1:' + port, accounts, code, close,
       ...(printingQa===true?{printing}:{}),

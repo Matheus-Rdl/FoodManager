@@ -5,12 +5,13 @@
  * @description EN: Redacted monitor contract / PT: Contrato de monitor sem dados sensíveis
  * @author Matheus Rodrigues
  * @created 2026-12-28
- * @lastModified 2026-12-28
+ * @lastModified 2026-12-29
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.1
+ * @version 0.1.2
  * @status Development
  * @scope Synthetic laboratory; explicit bounded physical integration; no production
  * @erpCore Adaptable
+ * @history 2026-12-29 | 0.1.2 | Matheus Rodrigues | FEAT | Simulated manual print integration / Integração simulada da impressão manual
  * @history 2026-12-28 | 0.1.1 | Matheus Rodrigues | FEAT | Bounded integrated physical proof / Prova física integrada delimitada
  * @history 2026-12-28 | 0.1.0 | Matheus Rodrigues | INIT | Redacted monitor contract / Contrato de monitor sem dados sensíveis
  */
@@ -19,7 +20,7 @@ export const monitorStates=['pending','reserved','sending','accepted','failed','
 const fail=()=>{throw Error('Monitor do agente inválido.');};
 const integer=(v,min,max)=>Number.isSafeInteger(v)&&v>=min&&v<=max;
 const rowKeys=['key','number','via','event','state','at'];
-const validRow=r=>r&&Object.keys(r).length===rowKeys.length&&rowKeys.every(k=>Object.hasOwn(r,k))&&/^[a-f0-9]{64}$/.test(r.key)&&integer(r.number,1,Number.MAX_SAFE_INTEGER)&&['kitchen','customer'].includes(r.via)&&['original','change','cancel'].includes(r.event)&&monitorStates.includes(r.state)&&integer(r.at,0,8640000000000000);
+const validRow=r=>r&&Object.keys(r).length===rowKeys.length&&rowKeys.every(k=>Object.hasOwn(r,k))&&/^[a-f0-9]{64}$/.test(r.key)&&integer(r.number,1,Number.MAX_SAFE_INTEGER)&&['kitchen','customer'].includes(r.via)&&['original','change','cancel','manual'].includes(r.event)&&monitorStates.includes(r.state)&&integer(r.at,0,8640000000000000);
 export function projectMonitorRows(rows){
   if(!Array.isArray(rows)||rows.length>1000)fail();
   const result=rows.map(r=>{if(typeof r?._id!=='string'||r._id.length>1024)fail();const row={key:createHash('sha256').update(r._id).digest('hex'),number:r.payload?.number,via:r.via,event:r.event,state:r.state,at:r.history?.at(-1)?.at??r.createdAt};if(!validRow(row))fail();return row;});

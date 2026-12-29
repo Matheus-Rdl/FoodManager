@@ -5,24 +5,25 @@
  * @description EN: Responsive reusable order center / PT: Central responsiva reutilizável de pedidos
  * @author Matheus Rodrigues
  * @created 2026-12-27
- * @lastModified 2026-12-27
+ * @lastModified 2026-12-29
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.9
+ * @version 0.1.10
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-29 | 0.1.10 | Matheus Rodrigues | FEAT | Simulated manual print integration / Integração simulada da impressão manual
  * @history 2026-12-27 | 0.1.9 | Matheus Rodrigues | FIX | Order menu shortcuts / Atalhos nas ações do pedido
  * @history 2026-12-27 | 0.1.8 | Matheus Rodrigues | FEAT | Integrated payments / Pagamentos integrados
  * @history 2026-12-27 | 0.1.7 | Matheus Rodrigues | FEAT | Unified QA and order editing / QA unificado e edição de pedidos
  * @history 2026-12-27 | 0.1.6 | Matheus Rodrigues | FIX | Independent detail status / Situações independentes nos detalhes
  * @history 2026-12-27 | 0.1.4 | Matheus Rodrigues | FEAT | Payments visual QA / QA visual de Pagamentos
  * @history 2026-12-27 | 0.1.3 | Matheus Rodrigues | FEAT | Use server rights and saved display preferences / Usar direitos do servidor e preferências visuais
- * @history 2026-12-27 | 0.1.2 | Matheus Rodrigues | FIX | Independent metrics and advanced filters / Indicadores e filtros avançados independentes
  */
 import {useEffect,useRef,useState} from 'react'
 import {FiShoppingBag,FiTruck,FiCoffee,FiX} from 'react-icons/fi'
 import {money} from '../products/productDisplay.js'
 import {orderAction} from './ordersApi.js'
+import OrderPrinting from './OrderPrinting.jsx'
 import {isActive,inQueue,metrics,modalities,scopeModalities,nextAction,numberLabel,selectOrders,stages,waiting} from './ordersView.js'
 import './orders.css'
 
@@ -41,7 +42,7 @@ const quantityLabel=o=>`${quantity(o)} ${quantity(o)===1?'item':'itens'}`
 const PaymentTag=({o,onPay})=>{const c='fm-order-pay '+(o.payment==='Pago'||o.payment==='Regularizado'?'paid':o.payment==='Parcial'?'partial':o.payment==='Devolução pendente'?'refund':'pending');return onPay&&o.canViewPayment?<button type="button" className={c+' fm-pay-link'} aria-label={'Pagamentos do pedido '+numberLabel(o.number)+' · '+paymentLabel[o.payment]} onClick={()=>onPay(o.id)}>{paymentLabel[o.payment]}</button>:<span className={c}>{paymentLabel[o.payment]}</span>}
 function Modality({o}){const Icon=icons[o.mode];return <span className="fm-order-mode">{Icon&&<Icon aria-hidden="true"/>}{modalities[o.mode]}</span>}
 function OrderDetails({order:o,onClose,onStage,onEdit,onPay,blocked,paymentsLab=false,persistent=false}){
-  const ref=useRef(null)
+  const ref=useRef(null),[printing,setPrinting]=useState(false)
   useEffect(()=>{const d=ref.current;d.showModal();return()=>{if(d.open)d.close()}},[])
   const action=nextAction(o)
   return <dialog className="fm-orders-detail" ref={ref} aria-label={'Pedido '+numberLabel(o.number)} onCancel={e=>{e.preventDefault();onClose()}} onClick={e=>{if(e.target===e.currentTarget){const b=e.currentTarget.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)onClose()}}}>
@@ -53,8 +54,9 @@ function OrderDetails({order:o,onClose,onStage,onEdit,onPay,blocked,paymentsLab=
       {o.stage==='Aguardando preparo'&&<button disabled={blocked||!permitted(o,'Pronto')} onClick={()=>onStage(o.id,'Pronto')}>Marcar diretamente como pronto</button>}
       {o.canEdit&&<button disabled={blocked} onClick={()=>onEdit(o.id)}>Editar pedido</button>}{persistent&&paymentsLab&&o.canEdit&&<button disabled={blocked} onClick={()=>onPay(o.id,'add')}>Adicionar produto</button>}
       {!paymentsLab&&o.canPay&&<button disabled={blocked} onClick={()=>onPay(o.id)}>Receber (simulação)</button>}
-      {paymentsLab&&o.financialActions&&<div className="fm-pay-details-actions">{o.financialActions.discount&&<button onClick={()=>onPay(o.id,'discount')}>Desconto / cortesia</button>}{o.financialActions.cancel&&<button disabled={blocked} className="fm-order-cancel-action" onClick={()=>onPay(o.id,'cancel')}>Cancelar pedido</button>}{o.financialActions.refund&&<button onClick={()=>onPay(o.id,'refund')}>Registrar devolução</button>}</div>}<button onClick={onClose}>Voltar aos pedidos</button>
+      {paymentsLab&&o.financialActions&&<div className="fm-pay-details-actions">{o.financialActions.discount&&<button onClick={()=>onPay(o.id,'discount')}>Desconto / cortesia</button>}{o.financialActions.cancel&&<button disabled={blocked} className="fm-order-cancel-action" onClick={()=>onPay(o.id,'cancel')}>Cancelar pedido</button>}{o.financialActions.refund&&<button onClick={()=>onPay(o.id,'refund')}>Registrar devolução</button>}</div>}{persistent&&o.printingAccess&&<button disabled={blocked} onClick={()=>setPrinting(true)}>Reimpressão</button>}<button onClick={onClose}>Voltar aos pedidos</button>
     </section>
+    {printing&&o.printingAccess&&<OrderPrinting key={o.id} order={o} blocked={blocked} onClose={()=>setPrinting(false)}/>}
   </dialog>
 }
 export default function OrdersCenter({orders,blocked,onStage,onEdit,onPay,onArrival,sound,onSound,visible=true,persistent=false,clockOffset=0,paymentsLab=false,selectedModes,defaultModes=[],onModesChange}){

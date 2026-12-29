@@ -5,12 +5,13 @@
  * @description EN: Real loopback dispatch and queue contract double / PT: Despacho loopback real e dublê de fila
  * @author Matheus Rodrigues
  * @created 2026-12-28
- * @lastModified 2026-12-28
+ * @lastModified 2026-12-29
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.3
+ * @version 0.1.4
  * @status Development
  * @scope Synthetic tests; no hardware or MongoDB
  * @erpCore Adaptable
+ * @history 2026-12-29 | 0.1.4 | Matheus Rodrigues | FEAT | Simulated manual print integration / Integração simulada da impressão manual
  * @history 2026-12-28 | 0.1.3 | Matheus Rodrigues | FEAT | Bounded integrated physical proof / Prova física integrada delimitada
  * @history 2026-12-28 | 0.1.2 | Matheus Rodrigues | TEST | Continuous simulation / Simulação contínua
  * @history 2026-12-28 | 0.1.1 | Matheus Rodrigues | TEST | Physical mode gates / Bloqueios do modo físico
@@ -30,16 +31,16 @@ import {setTimeout as delay} from 'node:timers/promises';
 import {EventEmitter} from 'node:events';
 import {PassThrough} from 'node:stream';
 import {createPrintQueue} from '../src/printing/queueService.js';
-import {capturePrintEvent,makePrintJobs} from '../src/printing/queueModel.js';
+import {capturePrintEvent,makePrintJobs,makeManualJob} from '../src/printing/queueModel.js';
 import {renderQueueEvent} from '../src/printing/queueReceipt.js';
 const scope={company:'alpha',unit:'lab_'+'a'.repeat(24),labUnit:'lab_'+'a'.repeat(24)};
 const clone=structuredClone;
-function fixture(){
+function fixture({manualSimulation=false}={}){
   let clock=Date.now(),sends=0,revoked=false,failSettlement=false;const now=()=>clock;
   const row={...scope,id:randomUUID(),number:27,date:'2026-12-28',shift:'qa',mode:'takeaway',customerName:'QA',note:'',totalCents:1200,lines:[{id:'qa',productId:'qa',code:'001',name:'Pastel',productKind:'prepared',qty:1,baseCents:1200,extras:[],lineCents:1200}]};
   const rows=makePrintJobs(row,capturePrintEvent(row,{event:'original',revision:0,at:now(),actor:'qa'}));
-  const store={get:async id=>clone(rows.find(r=>r._id===id)??null),async reserve(station,token,at,leaseUntil,guard){await guard();const r=rows.find(r=>r.state==='pending');if(!r)return null;Object.assign(r,{state:'reserved',station,token,leaseUntil,attempts:r.attempts+1});return clone(r);},async transition(id,filter,set,event,guard){await guard();const r=rows.find(r=>r._id===id&&Object.entries(filter).every(([k,v])=>typeof v==='object'&&v!==null&&'$gt'in v?r[k]>v.$gt:r[k]===v));if(!r)return null;Object.assign(r,set);r.history.push(event);if(failSettlement&&event.state==='accepted')throw Error('Lost settlement response');return clone(r);},async expired(state,at){return clone(rows.filter(r=>r.state===state&&r.leaseUntil<=at));}};
-  const factory=({identity,expires,physicalJobs,integratedPhysical})=>createAgentDispatchController({identity,expires,now,store,queue:createPrintQueue({storeFor:()=>store,now,authorize:async(...args)=>!revoked&&await identity.authorize(...args)}),render:j=>renderQueueEvent(j,{businessName:'QA FICTÍCIO',displayDate:'28/12/2026 18:00'}),reconcile:async()=>{},physicalJobs,integratedPhysical});
+  const store={get:async id=>clone(rows.find(r=>r._id===id)??null),async reserve(station,token,at,leaseUntil,guard,manual=false){await guard();const r=rows.find(r=>r.state==='pending'&&(manual||r.event!=='manual'));if(!r)return null;Object.assign(r,{state:'reserved',station,token,leaseUntil,attempts:r.attempts+1});return clone(r);},async transition(id,filter,set,event,guard){await guard();const r=rows.find(r=>r._id===id&&Object.entries(filter).every(([k,v])=>typeof v==='object'&&v!==null&&'$gt'in v?r[k]>v.$gt:typeof v==='object'&&v!==null&&'$ne'in v?r[k]!==v.$ne:r[k]===v));if(!r)return null;Object.assign(r,set);r.history.push(event);if(failSettlement&&event.state==='accepted')throw Error('Lost settlement response');return clone(r);},async expired(state,at){return clone(rows.filter(r=>r.state===state&&r.leaseUntil<=at));}};
+  const factory=({identity,expires,physicalJobs,integratedPhysical})=>createAgentDispatchController({identity,expires,now,store,queue:createPrintQueue({manualSimulation,storeFor:()=>store,now,authorize:async(...args)=>!revoked&&await identity.authorize(...args)}),render:j=>renderQueueEvent(j,{businessName:'QA FICTÍCIO',displayDate:'28/12/2026 18:00'}),reconcile:async()=>{},physicalJobs,integratedPhysical,manualSimulation});
   const transport={probe:async()=>true,send:async()=>({state:'accepted',jobId:++sends})};
   const recover=()=>createPrintQueue({storeFor:()=>store,now,authorize:async()=>true}).recover(scope,'qa-worker');
   return {row,rows,store,now,factory,transport,recover,get sends(){return sends;},advance:n=>{clock+=n;},revoke:()=>{revoked=true;},loseSettlement:()=>{failSettlement=true;}};
@@ -198,3 +199,12 @@ test('41.5.7.1 • server hard cap independent of client runtime',async t=>{cons
 
 test('41.5.7.1 • signed idle and repeated ready response do not emit another copy',async t=>{const f=fixture(),lab=await physical417(t,f),c=await client417(lab);let saved;const a=createAgentDispatch({client:{...c,next:async()=>saved??=await c.next()},transport:f.transport,integrated:true,integratedPhysical:true,physicalKey:lab.connection.physicalKey});assert.equal((await a.cycle()).state,'accepted');await assert.rejects(a.cycle());assert.equal(f.sends,1);const g=fixture();g.rows.splice(0);const l=await physical417(t,g),d=await client417(l),b=createAgentDispatch({client:d,transport:g.transport,integrated:true,integratedPhysical:true,physicalKey:l.connection.physicalKey});assert.deepEqual(await b.cycle(),{state:'idle'});assert.equal(g.sends,0);});
 test('41.5.7.1 • monitor signature binds redacted rows and context',async t=>{const f=fixture(),lab=await physical417(t,f);const activation=await fetch(lab.connection.origin+'/v1/activate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:lab.connection.activation})});const {token}=await activation.json();const m=await (await fetch(lab.connection.origin+'/v1/monitor',{headers:{Authorization:'Bearer '+token}})).json();assert.equal(m.mode,integratedPhysicalMode);assert.equal(verifyPhysicalProof(lab.connection.physicalKey,'monitor',m,m),true);assert.equal(verifyPhysicalProof(lab.connection.physicalKey,'monitor',m,{...m,rows:m.rows.map(x=>({...x,number:x.number+1}))}),false);assert.equal(verifyPhysicalProof(lab.connection.physicalKey,'monitor',{...m,station:'station-'+'f'.repeat(24)},m),false);});
+
+test('42.3 • real authenticated HTTP, manual event accepted only by explicit simulated channel, monitor redacted',async t=>{
+  for(const manualSimulation of [false,true]){
+    const f=fixture({manualSimulation});for(const row of f.rows)row.state='accepted';
+    const request={operationId:randomUUID(),event:'original',eventRevision:0,at:f.now(),actor:'qa',reason:'QA manual'};
+    const source=f.rows[0],item={via:'kitchen',kind:'reprint',sourceId:source._id,sourceHash:source.hash};f.rows.push(makeManualJob(f.row,request,item,source));
+    const {agent,client}=await integratedBoot(t,f);const result=await agent.cycle();assert.equal(result.state,manualSimulation?'accepted':'idle');assert.equal(f.sends,Number(manualSimulation));assert.equal((await agent.cycle()).state,'idle');const monitor=await client.monitor();assert.equal(monitor.rows.find(r=>r.event==='manual').state,manualSimulation?'accepted':'pending');assert.ok(!JSON.stringify(monitor).includes('QA manual'));assert.ok(!JSON.stringify(monitor).includes(source.hash));
+  }
+});

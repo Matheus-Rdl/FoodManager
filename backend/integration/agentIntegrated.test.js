@@ -5,12 +5,13 @@
  * @description EN: HTTP orders and independent simulated agent / PT: Pedidos HTTP e agente simulado independente
  * @author Matheus Rodrigues
  * @created 2026-12-28
- * @lastModified 2026-12-28
+ * @lastModified 2026-12-29
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.2
+ * @version 0.1.3
  * @status Development
  * @scope Synthetic MongoDB only; no physical transport
  * @erpCore Specific
+ * @history 2026-12-29 | 0.1.3 | Matheus Rodrigues | FEAT | Simulated manual print integration / Integração simulada da impressão manual
  * @history 2026-12-28 | 0.1.2 | Matheus Rodrigues | FEAT | Bounded integrated physical proof / Prova física integrada delimitada
  * @history 2026-12-28 | 0.1.1 | Matheus Rodrigues | TEST | Monitor MongoDB projection / Projeção MongoDB do monitor
  * @history 2026-12-28 | 0.1.0 | Matheus Rodrigues | TEST | Integrated order proof / Prova de pedidos integrada
@@ -100,6 +101,7 @@ for(const physical of [false,true])test(physical?'41.5.7.1 • real HTTP PC/tabl
     const accepted=async n=>{const rows=await lab.printing.inspectPrintJobs();return rows.length===n&&rows.every(r=>r.state==='accepted');};
     await waitFor(()=>accepted(2));
     await post(b,orders+'/confirm',second,201);await post(a,orders+'/confirm',first,201);await waitFor(()=>accepted(4));
+    if(physical){const body={operationId:randomUUID(),expectedRevision:0,event:'original',eventRevision:0,vias:['kitchen'],reason:'QA bloqueio físico'};await post(a,orders+'/'+order.id+'/printing',body);}
     // EN: Agent offline, financial changes and payment through real HTTP. PT: Agente offline, alterações e pagamento via HTTP real.
     if(physical){runtime.pause();await waitFor(()=>runtime.snapshot().phase==='paused');}else{agent.stop();await run;run=null;}
     const fp=orders+'/'+order.id+'/financial',cmd=(expectedRevision,action,input)=>({operationId:randomUUID(),expectedRevision,action,input});
@@ -113,7 +115,17 @@ for(const physical of [false,true])test(physical?'41.5.7.1 • real HTTP PC/tabl
     else{const rotated=await channel.rotate();await assert.rejects(old.status());fresh=await connect(rotated);agent=createAgentDispatch({client:fresh,transport,integrated:true});run=agent.run({intervalMs:250});void run.catch(()=>{});await waitFor(()=>accepted(6));agent.stop();await run;run=null;}
     const jobs=await lab.printing.inspectPrintJobs();assert.equal(sent.length,6);assert.equal(new Set(sent).size,6);
     assert.deepEqual(jobs.map(j=>j.event+':'+j.via).sort(),['cancel:kitchen','change:kitchen','original:customer','original:customer','original:kitchen','original:kitchen']);
-    assert.ok((await lab.cashQa.inspectOrders()).every(o=>o.printOutbox.length===0));assert.equal((await other.printing.inspectPrintJobs()).length,0);
-    if(!physical)assert.equal((await fresh.status()).counts.accepted,6);const monitor=physical?runtime.snapshot():await fresh.monitor();assert.equal(monitor.counts.accepted,6);assert.equal(monitor.rows.length,6);assert.equal(new Set(monitor.rows.map(r=>r.key)).size,6);assert.ok(monitor.rows.every(r=>Number.isSafeInteger(r.number)&&r.number>0&&Number.isSafeInteger(r.at)&&r.state==='accepted'&&!('payload' in r)));await channel.close();if(physical)await waitFor(()=>runtime.snapshot().phase==='offline');else await assert.rejects(fresh.status());
+    assert.ok((await lab.cashQa.inspectOrders()).every(o=>o.printOutbox.length===0));if(physical)assert.equal((await lab.cashQa.inspectOrders()).find(o=>o.id===order.id).manualPrintRequests.length,1);assert.equal((await other.printing.inspectPrintJobs()).length,0);
+    if(!physical)assert.equal((await fresh.status()).counts.accepted,6);const monitor=physical?runtime.snapshot():await fresh.monitor();assert.equal(monitor.counts.accepted,6);assert.equal(monitor.rows.length,6);assert.equal(new Set(monitor.rows.map(r=>r.key)).size,6);assert.ok(monitor.rows.every(r=>Number.isSafeInteger(r.number)&&r.number>0&&Number.isSafeInteger(r.at)&&r.state==='accepted'&&!('payload' in r)));if(!physical){
+      await login(a,owner);const before=(await lab.cashQa.inspectOrders()).find(o=>o.id===order.id),path=orders+'/'+order.id+'/printing';
+      const request={operationId:randomUUID(),expectedRevision:before.revision,event:'original',eventRevision:0,vias:['kitchen','customer'],reason:'QA nova via'};
+      await post(a,path,request);await post(a,path,request);await post(a,path,{...request,operationId:randomUUID()},409);
+      const firstManual={...request,operationId:randomUUID(),event:'cancel',eventRevision:before.revision,vias:['customer']};await post(a,path,firstManual);
+      agent=createAgentDispatch({client:fresh,transport,integrated:true});run=agent.run({intervalMs:250});void run.catch(()=>{});await waitFor(()=>accepted(9));
+      let history=await a(path);assert.equal(history.automatic.length,4);assert.equal(history.manual.length,2);assert.ok(history.manual.every(r=>r.items.every(i=>i.state==='accepted')));assert.equal(history.manual[1].items[0].kind,'firstManual');
+      await post(a,path,{...request,operationId:randomUUID(),vias:['kitchen']});await logout(a);await waitFor(()=>accepted(10));agent.stop();await run;run=null;
+      const after=(await lab.cashQa.inspectOrders()).find(o=>o.id===order.id);assert.equal(after.revision,before.revision);assert.equal(after.totalCents,before.totalCents);assert.deepEqual(after.ledger,before.ledger);assert.equal(after.manualPrintRequests.length,3);assert.equal(sent.length,10);assert.equal(new Set(sent).size,10);assert.equal((await fresh.monitor()).rows.filter(r=>r.event==='manual').length,4);
+    }
+    await channel.close();if(physical)await waitFor(()=>runtime.snapshot().phase==='offline');else await assert.rejects(fresh.status());
   }finally{await runtime?.close();agent?.stop();await run?.catch(()=>{});try{await channel?.close();}finally{try{await other?.close();}finally{await lab?.close();}}}
 });

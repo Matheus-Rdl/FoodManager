@@ -5,12 +5,13 @@
  * @description EN: Independent bounded dispatch / PT: Despacho independente delimitado
  * @author Matheus Rodrigues
  * @created 2026-12-28
- * @lastModified 2026-12-28
+ * @lastModified 2026-12-29
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.4
+ * @version 0.1.5
  * @status Development
  * @scope Synthetic loopback only; physical proof opt-in, not commercial
  * @erpCore Adaptable
+ * @history 2026-12-29 | 0.1.5 | Matheus Rodrigues | FEAT | Simulated manual print integration / Integração simulada da impressão manual
  * @history 2026-12-28 | 0.1.4 | Matheus Rodrigues | FEAT | Bounded integrated physical proof / Prova física integrada delimitada
  * @history 2026-12-28 | 0.1.3 | Matheus Rodrigues | FEAT | Pause gate / Bloqueio de pausa
  * @history 2026-12-28 | 0.1.2 | Matheus Rodrigues | FEAT | Integrated simulated agent / Agente simulado integrado
@@ -44,11 +45,11 @@ export function verifyPhysicalProof(key,kind,context,value){
 export function physicalCounts(status,accepted){return status?.mode===physicalMode&&status.dispatchEnabled===true&&countStates.every(k=>status.counts?.[k]===(k==='pending'?2-accepted:k==='accepted'?accepted:0));}
 // EN: Server owns leases and bytes; a single outstanding ticket, consumed before settlement.
 // PT: Servidor detém leases e bytes; um ticket em aberto, consumido antes da liquidação.
-export function createAgentDispatchController({identity,queue,store,render,reconcile,expires,now=Date.now,physicalJobs,integratedPhysical=false}={}){
+export function createAgentDispatchController({identity,queue,store,render,reconcile,expires,now=Date.now,physicalJobs,integratedPhysical=false,manualSimulation=false}={}){
   const ctx=identity?.scope,station=identity?.station;
   if(!queueEnabled(ctx)||!['reserve','start','settle'].every(k=>typeof queue?.[k]==='function')||typeof store?.get!=='function'||typeof render!=='function'||typeof reconcile!=='function'||!Number.isSafeInteger(expires))fail();
   const physical=physicalJobs!==undefined;
-  if(typeof integratedPhysical!=='boolean'||physical&&integratedPhysical)fail();
+  if(typeof integratedPhysical!=='boolean'||typeof manualSimulation!=='boolean'||physical&&integratedPhysical||manualSimulation&&(physical||integratedPhysical))fail();
   if(physical&&(!Array.isArray(physicalJobs)||physicalJobs.length!==2||new Set(physicalJobs.map(j=>j.id)).size!==2||physicalJobs.some((j,i)=>typeof j.id!=='string'||j.via!==['kitchen','customer'][i])))fail();
   const allowed=physical?new Map(physicalJobs.map(j=>[j.id,j.via])):null,released=new Set();
   let ticket=null,busy=false,stopped=false;
@@ -65,6 +66,7 @@ export function createAgentDispatchController({identity,queue,store,render,recon
         await guard(token,'start');const job=await queue.start(ctx,station,reserved.id,reserved.token);
         const row=await store.get(job.id);await guard(token,'start');
         if(!row||row.company!==ctx.company||row.unit!==ctx.unit||row.labUnit!==ctx.labUnit||row.station!==station||row.state!=='sending'||job.id!==reserved.id||job.token!==reserved.token||row.token!==job.token||row.leaseUntil!==job.leaseUntil||row.hash!==queueHash(row.payload)||JSON.stringify(stationJob(row))!==JSON.stringify(job)||!Number.isSafeInteger(job.leaseUntil)||!['kitchen','customer'].includes(job.via))fail();
+        if(job.event==='manual'&&!manualSimulation)fail();
         if(physical&&(allowed.get(job.id)!==job.via||released.has(job.id)||job.event!=='original'||job.revision!==0||job.via!==['kitchen','customer'][released.size]))fail();
         if(integratedPhysical&&(!['original','change','cancel'].includes(job.event)||job.event!=='original'&&job.via!=='kitchen'||released.has(job.id)))fail();
         const bytes=render(job);const deadline=Math.min(job.leaseUntil-3000,expires-3000,now()+12000);
