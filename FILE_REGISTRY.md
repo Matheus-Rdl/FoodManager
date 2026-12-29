@@ -7,18 +7,65 @@
 @created 2026-12-15
 @lastModified 2026-12-29
 @modifiedBy Matheus Rodrigues
-@version 1.3.66
+@version 1.3.67
 @status Development
 @scope Documentação do produto / Product documentation
 @erpCore Adaptable
+@history 2026-12-29 | 1.3.67 | Matheus Rodrigues | FEAT | Manual print intent backend / Backend de solicitações manuais de impressão
 @history 2026-12-29 | 1.3.66 | Matheus Rodrigues | FEAT | Desktop physical QA consolidation / Consolidação QA físico desktop
 @history 2026-12-28 | 1.3.65 | Matheus Rodrigues | FEAT | Windows QA desktop packaging / Empacotamento desktop QA Windows
 @history 2026-12-28 | 1.3.64 | Matheus Rodrigues | FEAT | Bounded integrated physical proof / Prova física integrada delimitada
 @history 2026-12-28 | 1.3.63 | Matheus Rodrigues | FEAT | Agent UI and QZ decision / Interface do agente e decisão QZ
 @history 2026-12-28 | 1.3.62 | Matheus Rodrigues | FEAT | Integrated simulated agent / Agente simulado integrado
 @history 2026-12-28 | 1.3.61 | Matheus Rodrigues | FEAT | Controlled independent native proof / Prova nativa independente controlada
-@history 2026-12-28 | 1.3.60 | Matheus Rodrigues | FEAT | Simulated independent dispatch / Despacho independente simulado
 -->
+
+## 42.2 — Backend de impressão manual (29/12/2026)
+
+**Inventário incremental:** 16 caminhos; 1 novo, demais modificados, sem exclusão/renomeação. `backend/package.json` apenas script de sintaxe (JSON sem comentários); lockfile preservado.
+
+- `ARCHITECTURE.md`
+- `CHANGELOG.md`
+- `FILE_REGISTRY.md`
+- `ROADMAP.md`
+- `backend/README.md`
+- `backend/integration/lab27.js`
+- `backend/integration/orders.test.js`
+- `backend/package.json`
+- `backend/src/auth/permissions.js`
+- `backend/src/catalogs/jobRights.js`
+- `backend/src/core/audit/sanitizer.js`
+- `backend/src/orders/repository.js`
+- `backend/src/orders/routes.js`
+- `backend/src/printing/manualService.js`
+- `backend/src/printing/queueRepository.js`
+- `backend/tests/printQueue.test.js`
+
+**Históricos de metadados excedentes preservados:**
+
+- `backend/integration/orders.test.js`:  * @history 2026-12-27 | 0.1.0 | Matheus Rodrigues | TEST | Orders across sessions and restart / Pedidos entre sessões e reinício
+- `backend/integration/lab27.js`:  * @history 2026-12-24 | 0.19.5 | Matheus Rodrigues | TEST | HTTP-only lab without frontend build / Laboratório somente HTTP sem build do frontend
+- `backend/src/auth/permissions.js`:  * @history 2026-12-22 | 0.20.0 | Matheus Rodrigues | FEAT | Independent extra rights / Direitos independentes de acréscimos
+- `backend/src/auth/permissions.js`:  * @history 2026-12-21 | 0.19.1 | Matheus Rodrigues | FEAT | Product foundation / Fundação de produtos
+- `backend/src/catalogs/jobRights.js`:  * @history 2026-12-18 | 0.18.0-rc.2 | Matheus Rodrigues | FEAT | Permission selection and validation / Seleção e validação de permissões
+- `backend/src/catalogs/jobRights.js`:  * @history 2026-12-18 | 0.18.0-rc.1 | Matheus Rodrigues | FEAT | Account permission binding / Vinculação de permissões da conta
+- `backend/src/core/audit/sanitizer.js`:  * @history 2026-12-22 | 0.20.1 | Matheus Rodrigues | DOCS | Header history reconciliation / Conciliação do histórico do cabeçalho
+- `backend/src/core/audit/sanitizer.js`:  * @history 2026-12-22 | 0.20.0 | Matheus Rodrigues | FEAT | Extra audit allowlist / Lista permitida da auditoria de acréscimos
+- `CHANGELOG.md`: @history 2026-12-28 | 1.0.59 | Matheus Rodrigues | FEAT | Simulated independent dispatch / Despacho independente simulado
+- `FILE_REGISTRY.md`: @history 2026-12-28 | 1.3.60 | Matheus Rodrigues | FEAT | Simulated independent dispatch / Despacho independente simulado
+- `ROADMAP.md`: @history 2026-12-28 | 1.0.59 | Matheus Rodrigues | FEAT | Simulated independent dispatch / Despacho independente simulado
+- `backend/README.md`: @history 2026-12-28 | 1.19.52 | Matheus Rodrigues | FEAT | Simulated independent dispatch / Despacho independente simulado
+
+
+**Base:** Matheus confirmou `c86c1db0aafdf5cfef060af26c9cc71da4e97dee`, main, status limpo, 17 arquivos (300 inserções/55 remoções), homologação física 41.5.8 14/14 por relato. Logs automatizados locais finais não recebidos; 41 encerrada no escopo funcional de laboratório e commit. Print Agent 0.2.0, FoodManager 0.21.0, release 0.22.0 futura. 41/71 etapas (57,7% nominal). 42.1 prévia compacta aprovada (botão Reimpressão antes de Voltar aos pedidos; detalhes em janela separada). 42.2 autorizada expressamente, sem produção ou remoto.
+
+**Contrato candidato:** GET e POST `/api/v1/orders/:orderId/printing`, sessão/dispositivo e guarda HTTP existentes, escopo alpha/unidade sintética/banco foodmanager_test_alpha; somente expediente atual aberto, inclusive pedidos cancelados/concluídos do expediente. Histórico de expedientes anteriores exige direito 49 e integração própria, não liberado. GET retorna estados automáticos, intenções automáticas ainda no outbox e solicitações manuais sem payload, tokens, hash ou chaves de fila; `canRecover:false`. POST exato: `operationId` UUID, `expectedRevision` do pedido, `event` original/change/cancel, `eventRevision` persistida, `vias` kitchen/customer únicas (1–2), `reason` texto não vazio até 250 caracteres. Direito 70 `order.reprint`, direito 71 `order.printRecover` independente (recuperação ainda bloqueada nesta etapa), padrões owner/manager/supervisor/reception; direitos explicitamente delegáveis por função, sem concessão automática, vetos preservados. Exigir consulta atual e modalidade; via cliente requer `order.financial` adicional, inclusive projeção de histórico. Razão livre não exposta na trilha técnica sanitizada; visibilidade de razão na janela restrita ao perfil financeiro. Revalidar sessão, direitos, escopo e caixa antes de persistir e responder.
+
+**Persistência e integridade:** intenção manual `manualPrintRequests` embutida no documento `orders_v1`, revisão técnica independente `manualPrintRevision`, lote único atômico com auditoria `order.printRequested`, CAS do pedido e da revisão técnica, majority/journal. Auditoria de intenção crítica antes da alteração; sucesso pendente no mesmo write e publicação via mecanismo atual. UUID/idempotência por pedido e ator, hash canônico dos campos; mesmo UUID e conteúdo retorna recibo, divergência 409, concorrência e perda de resposta não geram nova solicitação. Sem alterar revisão comercial, itens, valores, ledger, pagamentos, estoque ou estados do pedido. Máximo 100 solicitações por pedido, leitura de até 200 tarefas automáticas (excedente bloqueia; paginação/retenção futura), limite existente de 4 MiB na candidata de gravação. Novo índice não único `print_order_history` em `print_jobs_v1`, criado apenas no banco sintético; sem nova coleção, dependência ou migração manual. Origem imutável por identidade e SHA-256 do snapshot guardado na fila; nunca usar cardápio atual ou conteúdo de impressão vindo do cliente. Reimpressão de via já aceita, ou primeira via manual de cliente em alteração/cancelamento usando snapshot completo da produção. Outbox do evento não reconciliado, ausência de original, duplicidade, falha, cancelamento de tarefa, resultado incerto ou estado não aceito bloqueiam a reimpressão da mesma via; primeira via manual de cliente é independente da via produção, sem assumir que esta saiu em papel. Solicitação registra evento/revisão escolhidos, não confundir histórico com estado atual. A integração 42.3 deve sinalizar revisão anterior/identificar reimpressão, validar novamente a referência e materializar as intenções de forma idempotente, com ciclo de vida e proteção contra duplicidade entre solicitações/tarefas; não despachar históricos em massa.
+
+**Fronteira 42.2:** estado `pendingIntegration` ainda NÃO entra em `print_jobs_v1` nem em `printOutbox`; agente existente não consome a intenção. Mantém política automática original/alteração/cancelamento, renderizador e transporte sem alteração, não imprime papel. Sem integração UI/gateway, sem modificação desktop ou novo build NSIS. Recuperação após falha/incerto permanece 42.4, com conferência humana e nenhum reenvio cego. Acesso HTTP real e persistência MongoDB ainda a validar localmente. O cancelamento relatado como bug deve ser investigado separadamente; se houver impacto financeiro, priorizar correção antes de avançar. Economia de papel e configuração de margens/layout aprovadas como ideia futura, revisão proposta na 66; manter padrões físicos atuais.
+
+**QA engenharia:** Linux Node 22.16.0 (fora da faixa ^24/^26 do produto): `npm run test:printing:agent` 231/231, 223 regressões + 8 novos casos; `node --test tests/authorization.test.js tests/catalogs.test.js tests/audit.test.js tests/accountCreation.test.js tests/managedAccount.test.js` 86/86. Contrato Mongo simulado, não banco real. Sintaxe `npm run check` aprovada. `npm run test:orders:mongodb` bloqueado na carga por ausência de mongodb; dois casos HTTP/MongoDB existentes, primeiro ampliado para direitos, persistência após restart, idempotência, estado incerto e integridade financeira. Executar em Windows Node 24/26, banco sintético, sem papel. Não declarar QA local, homologação ou commit da 42.2 antes de evidência. Próximo: aplicar após gate 457 caminhos, validar e commit; 42.3 UI compacta e integração idempotente, 42.4 recuperação, 42.5 homologação. 43–47 Delivery, 48–50 fechamento (contrato mínimo 51 antes/junto de 50), 51–57 financeiro/compras, 58–63 gestão/admin, 64–68 integração/segurança/homologação, 69–71 implantação. Demonstração 04/01/2027 risco alto. Sem produção, fiscal/identidade comercial/TLS/assinatura/ASAR pendentes.
 
 ## 41.5.8 — Consolidação física do aplicativo Windows QA (29/12/2026)
 **Inventário incremental 41.5.8:** 17 caminhos; 1 novo(s), demais modificados, sem exclusão/renomeação.

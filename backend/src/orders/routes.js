@@ -5,12 +5,13 @@
  * @description EN: Lab-only authenticated order API / PT: API autenticada de Pedidos restrita ao laboratório
  * @author Matheus Rodrigues
  * @created 2026-12-27
- * @lastModified 2026-12-27
+ * @lastModified 2026-12-29
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.3
+ * @version 0.1.4
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-29 | 0.1.4 | Matheus Rodrigues | FEAT | Manual print intent backend / Backend de solicitações manuais de impressão
  * @history 2026-12-27 | 0.1.3 | Matheus Rodrigues | FEAT | Integrated payments / Pagamentos integrados
  * @history 2026-12-27 | 0.1.2 | Matheus Rodrigues | FEAT | Financial backend and targeted QA / Backend financeiro e QA direcionado
  * @history 2026-12-27 | 0.1.1 | Matheus Rodrigues | FEAT | Accept optional validated general note / Aceitar observação geral opcional validada
@@ -25,6 +26,8 @@ import {orderStore} from './repository.js';
 import {createOrderService} from './service.js';
 import {createPaymentService} from '../payments/service.js';
 import {catalogStore} from '../catalogs/repository.js';
+import {createManualPrintService,manualRules} from '../printing/manualService.js';
+import {printQueueStore} from '../printing/queueRepository.js';
 import {menuStore} from '../products/repository.js';
 export function mountOrders(app,{auth,connections,guard,handle,readToken,pdv}){
   const service=createOrderService({pdv,readCash:ctx=>cashStore(connections,ctx).load(),storeFor:ctx=>orderStore(connections,ctx)});
@@ -32,6 +35,7 @@ export function mountOrders(app,{auth,connections,guard,handle,readToken,pdv}){
     const [methods,terminals]=await Promise.all(['payments','terminals'].map(kind=>catalogStore(connections,ctx,kind).load(undefined,{level:'majority'})));
     return {methods:methods.entries,terminals:terminals.entries,revisions:[methods.revision,terminals.revision]};
   }});
+  const manual=createManualPrintService({readCash:ctx=>cashStore(connections,ctx).load(),storeFor:ctx=>orderStore(connections,ctx),jobsFor:ctx=>printQueueStore(connections,ctx)});
   const root='/api/v1/orders';
   const run=(fn,status=200)=>handle(async(req,res)=>{
     if(req.method==='GET'&&req.body!==undefined)throw new HttpProblem(400);
@@ -45,6 +49,8 @@ export function mountOrders(app,{auth,connections,guard,handle,readToken,pdv}){
   app.get(root+'/confirmation/:draftId',guard,run((verify,req)=>service.receipt(verify,req.params.draftId)));
   app.get(root+'/current/:after',guard,run((verify,req)=>{if(!/^(0|[1-9]\d{0,15})$/.test(req.params.after))throw new HttpProblem(422);return service.list(verify,Number(req.params.after));}));
   app.get(root+'/:orderId',guard,run((verify,req)=>service.detail(verify,req.params.orderId)));
+  app.get(root+'/:orderId/printing',guard,run((verify,req)=>manual.list(verify,req.params.orderId)));
+  app.post(root+'/:orderId/printing',guard,validateBody(manualRules),run((verify,req,input)=>manual.request(verify,req.params.orderId,input)));
   app.get(root+'/:orderId/financial',guard,run((verify,req)=>payments.detail(verify,req.params.orderId)));
   app.get(root+'/:orderId/payment-options',guard,run((verify,req)=>payments.options(verify,req.params.orderId)));
   app.post(root+'/:orderId/financial',guard,validateBody({operationId:id,expectedRevision:revision,action:v=>typeof v==='string'&&v.length<=32,input:v=>v!==null&&typeof v==='object'&&!Array.isArray(v)}),run((verify,req,input)=>payments.command(verify,req.params.orderId,input)));

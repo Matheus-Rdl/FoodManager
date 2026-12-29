@@ -5,12 +5,13 @@
  * @description EN: Scoped durable queue and atomic leases / PT: Fila durável delimitada e reservas atômicas
  * @author Matheus Rodrigues
  * @created 2026-12-28
- * @lastModified 2026-12-28
+ * @lastModified 2026-12-29
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.0
+ * @version 0.1.1
  * @status Development
  * @scope MVP — synthetic only
  * @erpCore Adaptable
+ * @history 2026-12-29 | 0.1.1 | Matheus Rodrigues | FEAT | Manual print intent backend / Backend de solicitações manuais de impressão
  * @history 2026-12-28 | 0.1.0 | Matheus Rodrigues | FEAT | Persistent print jobs / Tarefas persistentes
  */
 import {queueEnabled,queueScope,queueHash} from './queueModel.js';
@@ -23,6 +24,7 @@ async function ensureIndexes(db){
   if(!indexed.has(db))indexed.set(db,(async()=>{
     const jobs=db.collection(queueCollection);
     await jobs.createIndex({company:1,unit:1,labUnit:1,state:1,...fifo},{name:'print_fifo'});
+    await jobs.createIndex({company:1,unit:1,labUnit:1,orderId:1,eventRevision:1,viaOrder:1},{name:'print_order_history'});
     await jobs.createIndex({company:1,unit:1,labUnit:1,state:1,leaseUntil:1},{name:'print_lease'});
     await db.collection('orders_v1').createIndex({company:1,unit:1,labUnit:1,createdAt:1,_id:1},{name:'print_outbox_pending',partialFilterExpression:{'printOutbox.0':{$exists:true}}});
   })().catch(e=>{indexed.delete(db);throw e;}));
@@ -44,5 +46,6 @@ export function printQueueStore(connections,ctx){
   async function reserve(station,token,at,leaseUntil,guard){const {jobs}=await collections();await guard();return jobs.findOneAndUpdate({...s,state:'pending'},{$set:{state:'reserved',station,token,leaseUntil},$inc:{attempts:1},$push:{history:{state:'reserved',at,actor:station}}},{sort:fifo,returnDocument:'after',writeConcern});}
   async function transition(id,filter,patch,entry,guard){const {jobs}=await collections();await guard();return jobs.findOneAndUpdate({...s,_id:id,...filter},{$set:patch,$push:{history:entry}},{returnDocument:'after',writeConcern});}
   async function expired(state,at,limit){return (await collections()).jobs.find({...s,state,leaseUntil:{$lte:at}},{readConcern,projection:{_id:1,state:1,station:1,token:1,leaseUntil:1,attempts:1}}).sort({leaseUntil:1,_id:1}).limit(limit).toArray();}
-  return {pendingOrders,put,acknowledge,get,reserve,transition,expired};
+  async function forOrder(orderId){const {jobs}=await collections();const rows=await jobs.find({...s,orderId},{readConcern,projection:{_id:0,event:1,eventRevision:1,via:1,state:1,attempts:1,createdAt:1}}).sort({eventRevision:1,viaOrder:1,_id:1}).limit(201).toArray();check(rows.length<=200,409);return rows;}
+  return {pendingOrders,put,acknowledge,get,reserve,transition,expired,forOrder};
 }

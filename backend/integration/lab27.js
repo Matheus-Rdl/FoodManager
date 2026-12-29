@@ -5,19 +5,19 @@
  * @description EN: Isolated login lab / PT: Laboratório de acesso isolado
  * @author Matheus Rodrigues
  * @created 2026-12-17
- * @lastModified 2026-12-28
+ * @lastModified 2026-12-29
  * @modifiedBy Matheus Rodrigues
- * @version 0.19.11
+ * @version 0.19.12
  * @status Development
  * @scope Test
  * @erpCore Specific
+ * @history 2026-12-29 | 0.19.12 | Matheus Rodrigues | FEAT | Manual print intent backend / Backend de solicitações manuais de impressão
  * @history 2026-12-28 | 0.19.11 | Matheus Rodrigues | FEAT | Limited monitor projection / Projeção delimitada do monitor
  * @history 2026-12-28 | 0.19.10 | Matheus Rodrigues | FEAT | Scoped agent authorization / Autorização delimitada do agente
  * @history 2026-12-28 | 0.19.9 | Matheus Rodrigues | TEST | Scoped printing harness / Controle de impressão delimitado
  * @history 2026-12-28 | 0.19.8 | Matheus Rodrigues | FEAT | Persistent print queue / Fila persistente de impressão
  * @history 2026-12-27 | 0.19.7 | Matheus Rodrigues | FIX | Scoped financial inspection / Inspeção financeira delimitada
  * @history 2026-12-27 | 0.19.6 | Matheus Rodrigues | FEAT | Clean synthetic orders only / Limpar somente pedidos sintéticos
- * @history 2026-12-24 | 0.19.5 | Matheus Rodrigues | TEST | HTTP-only lab without frontend build / Laboratório somente HTTP sem build do frontend
  */
 
 import { randomBytes, randomUUID, createHash } from 'node:crypto';
@@ -134,10 +134,10 @@ export async function startLab(webRoot = fileURLToPath(new URL('../../frontend/d
     // EN: Dynamic identity grants only queue operations in this synthetic unit.
     // PT: Identidade dinâmica concede somente operações da fila nesta unidade sintética.
     const agentQueue=identity=>createPrintQueue({storeFor:c=>printQueueStore(connections,c),authorize:async(c,action,station)=>!closing&&c.company===company&&c.unit===unit&&c.labUnit===unit&&['reserve','start','settle'].includes(action)&&await identity.authorize(c,action,station)});
-    const printing={printHarness,printScope,printAuthorize,agentQueue,printStore:()=>printQueueStore(connections,printScope),inspectPrintJobs:()=>db.collection('print_jobs_v1').find(printScope,{projection:{_id:1,event:1,via:1,state:1,eventRevision:1,createdAt:1,'payload.number':1,'history.at':1}}).toArray()};
+    const printing={printHarness,printScope,printAuthorize,agentQueue,printStore:()=>printQueueStore(connections,printScope),inspectPrintJobs:()=>db.collection('print_jobs_v1').find(printScope,{projection:{_id:1,orderId:1,event:1,via:1,state:1,eventRevision:1,createdAt:1,'payload.number':1,'history.at':1}}).toArray()};
     return { origin: 'http://127.0.0.1:' + port, accounts, code, close,
       ...(printingQa===true?{printing}:{}),
-      ...(qa?{cashQa:{setFault:qa.setFault,hits:qa.hits,sample:qa.sample,inspect:qa.inspect,inspectAudit:qa.inspectAudit,recoverAudit:()=>currentTrail.recover(),restartHttp,...printing,inspectOrders:()=>db.collection('orders_v1').find({...scope,labUnit:unit},{projection:{_id:0,id:1,number:1,state:1,payment:1,receivedCents:1,ledger:1,revision:1,printIntent:1,printOutbox:1,history:1,auditPending:1}}).sort({number:1}).toArray()}}:{}) };
+      ...(qa?{cashQa:{setFault:qa.setFault,hits:qa.hits,sample:qa.sample,inspect:qa.inspect,inspectAudit:qa.inspectAudit,recoverAudit:()=>currentTrail.recover(),restartHttp,...printing,inspectOrders:()=>db.collection('orders_v1').find({...scope,labUnit:unit},{projection:{_id:0,id:1,number:1,state:1,payment:1,totalCents:1,receivedCents:1,ledger:1,revision:1,printIntent:1,printOutbox:1,history:1,auditPending:1,manualPrintRequests:1,manualPrintRevision:1}}).sort({number:1}).toArray()}}:{}) };
   } catch (error) {
     await close();
     throw error;

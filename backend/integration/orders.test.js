@@ -5,19 +5,19 @@
  * @description EN: Real HTTP and MongoDB orders integration / PT: Integração HTTP e MongoDB de pedidos
  * @author Matheus Rodrigues
  * @created 2026-12-27
- * @lastModified 2026-12-28
+ * @lastModified 2026-12-29
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.6
+ * @version 0.1.7
  * @status Development
  * @scope Test
  * @erpCore Specific
+ * @history 2026-12-29 | 0.1.7 | Matheus Rodrigues | FEAT | Manual print intent backend / Backend de solicitações manuais de impressão
  * @history 2026-12-28 | 0.1.6 | Matheus Rodrigues | TEST | Dispatch simulation with real orders / Simulação de envio com pedidos reais de teste
  * @history 2026-12-28 | 0.1.5 | Matheus Rodrigues | TEST | Serial reconciliation / Conciliação serial
  * @history 2026-12-28 | 0.1.4 | Matheus Rodrigues | FEAT | Persistent print queue / Fila persistente de impressão
  * @history 2026-12-27 | 0.1.3 | Matheus Rodrigues | FIX | Verify persisted financial inspection / Verificar inspeção financeira persistida
  * @history 2026-12-27 | 0.1.2 | Matheus Rodrigues | FEAT | Integrated financial regression / Regressão financeira integrada
  * @history 2026-12-27 | 0.1.1 | Matheus Rodrigues | FEAT | Financial backend and targeted QA / Backend financeiro e QA direcionado
- * @history 2026-12-27 | 0.1.0 | Matheus Rodrigues | TEST | Orders across sessions and restart / Pedidos entre sessões e reinício
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -116,6 +116,16 @@ test('36.2 • HTTP/MongoDB: scoped concurrent orders, durable receipt, state an
   await lab.cashQa.restartHttp();const q2=lab.cashQa.printHarness(()=>clock);const restart=createQueueProcessor({scope:ps,worker:'qa-worker',queue:q2});t.after(()=>restart.stop());assert.equal((await restart.cycle()).recovered,1);
   assert.equal((await q2.inspect(ps,'qa-worker',j1.id)).state,'accepted');assert.equal((await q2.inspect(ps,'qa-worker',j2.id)).state,'uncertain');
   assert.equal((await q2.reconcile(ps,'qa-worker')).jobs,0);
+  // EN: Stage 42.2 persists requests but cannot dispatch them. PT: 42.2 persiste solicitações sem despachá-las.
+  const printJob=(await lab.cashQa.inspectPrintJobs()).find(j=>j._id===j1.id),uncertainJob=(await lab.cashQa.inspectPrintJobs()).find(j=>j._id===j2.id);
+  const printPath=orders+'/'+printJob.orderId+'/printing',uncertainPath=orders+'/'+uncertainJob.orderId+'/printing';
+  const persistedBefore=await lab.cashQa.inspectOrders(),printedOrder=persistedBefore.find(o=>o.id===printJob.orderId),uncertainOrder=persistedBefore.find(o=>o.id===uncertainJob.orderId);
+  const manual={operationId:randomUUID(),expectedRevision:printedOrder.revision,event:printJob.event,eventRevision:printJob.eventRevision,vias:[printJob.via],reason:'QA'};
+  await b(printPath,{status:403});await post(b,printPath,manual,403);
+  await post(a,uncertainPath,{...manual,operationId:randomUUID(),expectedRevision:uncertainOrder.revision,event:uncertainJob.event,eventRevision:uncertainJob.eventRevision,vias:[uncertainJob.via]},409);
+  const requested=await post(a,printPath,manual);assert.equal(requested.items[0].state,'pendingIntegration');assert.deepEqual(await post(a,printPath,manual),requested);await post(a,printPath,{...manual,operationId:randomUUID()},409);
+  await lab.cashQa.restartHttp();const printHistory=await a(printPath);assert.equal(printHistory.manual.length,1);assert.equal(printHistory.manual[0].operationId,manual.operationId);assert.equal((await lab.cashQa.inspectPrintJobs()).length,4);
+  const after=(await lab.cashQa.inspectOrders()).find(o=>o.id===printJob.orderId);assert.equal(after.revision,printedOrder.revision);assert.equal(after.totalCents,printedOrder.totalCents);assert.equal(after.payment,printedOrder.payment);assert.deepEqual(after.ledger,printedOrder.ledger);assert.equal(after.manualPrintRequests.length,1);assert.equal(after.manualPrintRevision,1);
   await post(a,auth+'/devices/revoke',{id:pending.id,reason:'QA',confirm:true});await b(orders+'/current/0',{status:401});
   await a('/api/v1/pdv/payments',{status:404});await logout(a);await a(orders+'/current/0',{status:401});
 });

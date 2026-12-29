@@ -6,20 +6,19 @@
  *              PT: Catálogo de permissões.
  * @author Matheus Rodrigues
  * @created 2026-12-17
- * @lastModified 2026-12-27
+ * @lastModified 2026-12-29
  * @modifiedBy Matheus Rodrigues
- * @version 0.23.2
+ * @version 0.23.3
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-29 | 0.23.3 | Matheus Rodrigues | FEAT | Manual print intent backend / Backend de solicitações manuais de impressão
  * @history 2026-12-27 | 0.23.2 | Matheus Rodrigues | FEAT | Financial backend and targeted QA / Backend financeiro e QA direcionado
  * @history 2026-12-27 | 0.23.1 | Matheus Rodrigues | FEAT | Independent operational order rights / Direitos operacionais independentes de pedidos
  * @history 2026-12-23 | 0.23.0 | Matheus Rodrigues | FEAT | Independent job rights 77 78 81 / Direitos independentes 77 78 81 por função
  * @history 2026-12-22 | 0.22.0 | Matheus Rodrigues | FEAT | Operational menu and availability / Cardápio operacional e disponibilidade
  * @history 2026-12-22 | 0.21.0 | Matheus Rodrigues | FEAT | Authorized atomic price changes / Alterações atômicas de preços autorizadas
  * @history 2026-12-22 | 0.20.1 | Matheus Rodrigues | DOCS | Header history reconciliation / Conciliação do histórico do cabeçalho
- * @history 2026-12-22 | 0.20.0 | Matheus Rodrigues | FEAT | Independent extra rights / Direitos independentes de acréscimos
- * @history 2026-12-21 | 0.19.1 | Matheus Rodrigues | FEAT | Product foundation / Fundação de produtos
  */
 
 // EN: Explicit defaults, no inheritance from another account. IDs refer to the product matrix.
@@ -71,6 +70,8 @@ const catalog = new Map([
   ['order.cancelPreparing', { id: 61, roles: leadership, delegate: true, jobOnly: true }],
   ['order.cancelReady', { id: 62, roles: management }],
   ['order.cancelPaid', { id: 63, roles: management }],
+  ['order.reprint', { id: 70, roles: reception, delegate: true, jobOnly: true }],
+  ['order.printRecover', { id: 71, roles: reception, delegate: true, jobOnly: true }],
   ['order.ready', { id: 72, roles: reception, delegate: true, jobOnly: true }],
   ['order.complete', { id: 73, roles: reception, delegate: true, jobOnly: true }],
   ['product.create', { id: 127, roles: management }],

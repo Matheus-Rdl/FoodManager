@@ -5,12 +5,13 @@
  * @description EN: Queue contract and fault injection / PT: Contrato da fila e injeção de falhas
  * @author Matheus Rodrigues
  * @created 2026-12-28
- * @lastModified 2026-12-28
+ * @lastModified 2026-12-29
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.4
+ * @version 0.1.5
  * @status Development
  * @scope Test — in-memory Mongo contract double
  * @erpCore Adaptable
+ * @history 2026-12-29 | 0.1.5 | Matheus Rodrigues | FEAT | Manual print intent backend / Backend de solicitações manuais de impressão
  * @history 2026-12-28 | 0.1.4 | Matheus Rodrigues | FIX | Kitchen code and note projection / Projeção de código e observação
  * @history 2026-12-28 | 0.1.3 | Matheus Rodrigues | TEST | Integrated event projections / Projeções integradas de eventos
  * @history 2026-12-28 | 0.1.2 | Matheus Rodrigues | TEST | Native dispatch / Despacho nativo
@@ -22,6 +23,12 @@ import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {capturePrintEvent,makePrintJobs} from '../src/printing/queueModel.js';
 import {printQueueStore,queueCollection} from '../src/printing/queueRepository.js';
+import {createManualPrintService} from '../src/printing/manualService.js';
+import {orderStore} from '../src/orders/repository.js';
+import {evaluate} from '../src/auth/authorization.js';
+import {permission} from '../src/auth/permissions.js';
+import {jobOptions} from '../src/catalogs/jobRights.js';
+import {entry} from '../src/core/audit/sanitizer.js';
 import {createPrintQueue} from '../src/printing/queueService.js';
 import {createNativeDispatcher} from '../src/printing/nativeDispatcher.js';
 import {renderQueueOriginal,renderQueueEvent,projectQueueChanges} from '../src/printing/queueReceipt.js';
@@ -41,7 +48,7 @@ function fixture(){const docs={orders_v1:new Map(),[queueCollection]:new Map()};
   const db={get databaseName(){return dbName;},collection(name){const map=docs[name];assert.ok(map);const find=f=>[...map.values()].filter(r=>matches(r,f));return {async createIndex(keys,opts){indexes.push({name,keys,opts});},async findOne(f){return clone(find(f)[0]??null);},find(f){let rows=find(f).map(clone);return {sort(s){rows=sorted(rows,s);return this;},limit(n){rows=rows.slice(0,n);return this;},async toArray(){return rows;}};},async insertOne(j){if(map.has(j._id))throw Object.assign(Error('duplicate'),{code:11000});if(fault==='beforeInsert'){fault=null;throw Error('before insert');}map.set(j._id,clone(j));if(fault==='afterInsert'){fault=null;throw Error('lost insert response');}return {acknowledged:true};},async updateOne(f,u){const r=find(f)[0];if(!r)return {matchedCount:0};if(fault==='beforeAck'){fault=null;throw Error('before ack');}apply(r,u);if(fault==='afterAck'){fault=null;throw Error('lost ack');}return {matchedCount:1};},async findOneAndUpdate(f,u,o){const r=sorted(find(f),o.sort)[0];if(!r)return null;apply(r,u);if(fault==='afterTransition'){fault=null;throw Error('lost transition');}return clone(r);}};}};
   const connections={getDatabase:async()=>db};const make=()=>createPrintQueue({storeFor:c=>printQueueStore(connections,c),authorize:async(_c,a,s)=>deny!==a&&s!=='forbidden',now:()=>now});
   const add=(c=scope)=>{const r=order(c);docs.orders_v1.set(r._id,r);return r;};
-  return {add,make,docs,indexes,advance:n=>{now+=n;},setFault:x=>{fault=x;},deny:a=>{deny=a;},dbName:n=>{dbName=n;}};
+  return {add,make,docs,indexes,connections,advance:n=>{now+=n;},setFault:x=>{fault=x;},deny:a=>{deny=a;},dbName:n=>{dbName=n;}};
 }
 const ready=async()=>{const f=fixture(),r=f.add(),q=f.make();await q.reconcile(scope,'worker');return {f,r,q};};
 test('39 • original two vias, edit/cancel kitchen only; snapshots immutable and legacy ignored',async()=>{const f=fixture(),r=f.add(),old=order();delete old.printOutbox;f.docs.orders_v1.set(old._id,old);const before=clone(r);r.lines[0].qty=3;r.totalCents=3600;r.printOutbox.push(capturePrintEvent(r,{event:'change',revision:2,at:1100,actor:'qa',reason:'Mais um',previous:before}));r.printOutbox.push(capturePrintEvent(r,{event:'cancel',revision:3,at:1200,actor:'qa',reason:'Cancelado',previous:r}));const q=f.make();assert.deepEqual(await q.reconcile(scope,'worker'),{events:3,jobs:4});const jobs=[...f.docs[queueCollection].values()];assert.deepEqual(jobs.map(j=>[j.event,j.via]),[['original','kitchen'],['original','customer'],['change','kitchen'],['cancel','kitchen']]);assert.equal(jobs[0].payload.snapshot.lines[0].qty,2);assert.equal(jobs[2].payload.before.lines[0].qty,2);assert.equal(jobs[2].payload.snapshot.lines[0].qty,3);assert.equal(r.printOutbox.length,0);assert.equal((await q.reconcile(scope,'worker')).jobs,0);});
@@ -129,3 +136,32 @@ test('41.3 • valid durable hash but divergent projected job cannot send',async
 
 // EN: Code is separate from actual notes, without mutation. PT: Código separado de observações reais, sem mutação.
 test('41.4 layout • product code separate, true notes and extras preserved',()=>{const before=order().printOutbox[0].snapshot,after=clone(before);after.lines[0].qty++;after.lines[0].note='Código: observação real';const input=clone({before,after});const changes=projectQueueChanges(before,after);assert.equal(changes.length,2);assert.equal(changes[0].code,'12');assert.equal(changes[1].code,'12');assert.equal(changes[0].note,'+ Queijo (1 por unidade)');assert.equal(changes[1].note,'+ Queijo (1 por unidade) / Obs. item: Código: observação real');assert.deepEqual({before,after},input);});
+
+// EN: Manual intents use the real repository contract; no dispatcher may consume them.
+// PT: Intenções manuais usam o contrato real do repositório; nenhum despachante pode consumi-las.
+async function manualFixture(){
+  const f=fixture(),row=f.add();Object.assign(row,{revision:0,state:'awaiting',payment:'unpaid',receivedCents:0,ledger:[],history:[],receipts:[]});
+  const q=f.make();await q.reconcile(scope,'worker');
+  const jobs=()=>[...f.docs[queueCollection].values()];for(const j of jobs())j.state='accepted';
+  let cash={status:'open',revision:1,shift:{id:'test',date:row.date}},denied=new Set(),actor='qa',scopeOverride={},rights='qa-rights',auditAvailable=true;
+  const trail={stage:async(_,event,facts)=>{if(!auditAvailable)throw Object.assign(Error('audit unavailable'),{status:503});return entry(scope.company,scope.unit,2000,event,facts);},publish:async()=>{}};
+  const verify=async()=>({...scope,...scopeOverride,actor,deviceId:'qa-pc',sessionKey:'qa-session',rights,allow:k=>!denied.has(k),trail});
+  const service=()=>createManualPrintService({storeFor:c=>orderStore(f.connections,c),jobsFor:c=>printQueueStore(f.connections,c),readCash:async()=>cash,now:()=>2000});
+  const body=(vias=['kitchen'],extra={})=>({operationId:randomUUID(),expectedRevision:row.revision,event:'original',eventRevision:0,vias,reason:'Conferência QA',...extra});
+  const ask=b=>service().request(verify,row.id,b),list=()=>service().list(verify,row.id);
+  const addEvent=async(event)=>{const before=clone(row);row.revision++;row.printOutbox.push(capturePrintEvent(row,{event,revision:row.revision,at:2000+row.revision,actor:'qa',reason:'QA',previous:before}));await q.reconcile(scope,'worker');for(const j of jobs())j.state='accepted';};
+  return {f,row,q,jobs,verify,service,body,ask,list,addEvent,deny:k=>denied.add(k),actor:a=>actor=a,scope:c=>scopeOverride=c,close:()=>cash={status:'closed'},audit:()=>auditAvailable=false,rights:r=>rights=r};
+}
+test('42.2 • independent rights 70/71, defaults, function delegation and veto',()=>{
+  const res={company:'alpha',unit:scope.unit};const a={actor:'qa',company:'alpha',active:true,member:true,units:[scope.unit],managedAccount:true,access:[{unit:scope.unit,roles:[],grants:[],denials:[],custom:[]}]};const b=a.access[0],allow=k=>evaluate(a,'alpha',scope.unit,k,res);
+  assert.equal(permission('order.reprint').id,70);assert.equal(permission('order.printRecover').id,71);
+  for(const role of ['owner','manager','supervisor','reception','attendant','courier','production']){b.roles=[role];for(const k of ['order.reprint','order.printRecover'])assert.equal(allow(k),['owner','manager','supervisor','reception'].includes(role)?'allow':'deny');}
+  b.roles=[];b.grants=['order.reprint'];assert.equal(allow('order.reprint'),'allow');assert.equal(allow('order.printRecover'),'deny');b.denials=['order.reprint'];assert.equal(allow('order.reprint'),'deny');assert.ok(jobOptions({manageJobs:true,allow:()=>true}).choices.some(x=>x.key==='order.printRecover'));
+});
+test('42.2 • both copies atomic, persisted audit and no business or automatic queue mutation',async()=>{const m=await manualFixture(),before=clone(m.row),jobs=clone(m.jobs());const b=m.body(['customer','kitchen']);const r=await m.ask(b);assert.deepEqual(r.items,[{via:'kitchen',kind:'reprint',state:'pendingIntegration'},{via:'customer',kind:'reprint',state:'pendingIntegration'}]);assert.equal(m.row.manualPrintRevision,1);assert.equal(m.row.auditPending[0].event,'order.printRequested');assert.equal(m.row.manualPrintRequests[0].items[0].sourceHash,jobs[0].hash);const {manualPrintRevision,manualPrintRequests,auditPending,...rest}=m.row;assert.deepEqual(rest,before);assert.deepEqual(m.jobs(),jobs);assert.equal(await m.q.reserve(scope,'worker'),null);assert.equal((await m.q.reconcile(scope,'worker')).jobs,0);assert.deepEqual(await m.ask({...b,vias:['kitchen','customer']}),r);assert.equal((await m.list()).manual.length,1);assert.ok(!JSON.stringify(await m.list()).includes('sourceHash'));});
+test('42.2 • concurrent operators and lost response: one batch only, replay exact',async()=>{const m=await manualFixture(),a=m.body(),b=m.body();const results=await Promise.allSettled([m.ask(a),m.ask(b)]);assert.equal(results.filter(x=>x.status==='fulfilled').length,1);assert.equal(m.row.manualPrintRequests.length,1);const winner=results[0].status==='fulfilled'?a:b;assert.equal((await m.ask(winner)).operationId,winner.operationId);await assert.rejects(m.ask({...winner,reason:'Outro'}),status(409));m.actor('other');await assert.rejects(m.ask(winner),status(409));const c=m.body(['customer']);m.f.setFault('afterAck');await assert.rejects(m.ask(c),status(503));assert.equal((await m.ask(c)).operationId,c.operationId);assert.equal(m.row.manualPrintRequests.length,2);});
+test('42.2 • first manual customer copy after change or cancel only, immutable references',async()=>{const m=await manualFixture();for(const event of ['change','cancel']){await m.addEvent(event);const b=m.body(['customer'],{event,eventRevision:m.row.revision});const r=await m.ask(b);assert.equal(r.items[0].kind,'firstManual');const s=m.row.manualPrintRequests.at(-1).items[0];assert.equal(m.jobs().find(j=>j._id===s.sourceId).via,'kitchen');await assert.rejects(m.ask({...b,operationId:randomUUID()}),status(409));}assert.equal(m.jobs().length,4);assert.equal(m.row.manualPrintRequests.length,2);});
+test('42.2 • pending, reserved, sending, failed, uncertain and cancelled jobs block new copies',async()=>{const m=await manualFixture(),j=m.jobs().find(x=>x.via==='customer');for(const state of ['pending','reserved','sending','failed','uncertain','cancelled']){j.state=state;await assert.rejects(m.ask(m.body(['kitchen','customer'])),status(409));assert.equal(m.row.manualPrintRequests,undefined);}j.state='accepted';await m.ask(m.body(['kitchen','customer']));});
+test('42.2 • incomplete outbox, missing original and corrupt snapshot blocked',async()=>{const m=await manualFixture();const j=m.jobs().find(x=>x.via==='kitchen');m.row.printOutbox.push(capturePrintEvent(m.row,{event:'original',revision:0,at:1000,actor:'qa'}));await assert.rejects(m.ask(m.body()),status(409));m.row.printOutbox=[];j.payload.snapshot.totalCents++;await assert.rejects(m.ask(m.body()),status(409));m.f.docs[queueCollection].delete(j._id);await assert.rejects(m.ask(m.body()),status(409));});
+test('42.2 • scope, financial right, mode, closed shift and production gates',async()=>{const m=await manualFixture();m.deny('order.financial');await assert.rejects(m.ask(m.body(['customer'])),status(403));assert.equal((await m.list()).automatic.length,1);await m.ask(m.body());m.deny('order.reprint');await assert.rejects(m.ask(m.body()),status(403));assert.equal((await m.list()).canRecover,false);m.deny('order.printRecover');await assert.rejects(m.list(),status(403));const x=await manualFixture();x.scope(other);await assert.rejects(x.list(),status(404));x.scope({company:'beta'});await assert.rejects(x.list(),status(403));const y=await manualFixture();y.deny('order.takeaway');await assert.rejects(y.list(),status(403));const z=await manualFixture();z.close();await assert.rejects(z.list(),status(404));const a=await manualFixture();a.f.dbName('production');await assert.rejects(a.list(),status(403));});
+test('42.2 • exact payload, revision, audit gate and revalidation before write',async()=>{const m=await manualFixture();for(const b of [m.body(['kitchen','kitchen']),m.body([]),m.body(['bad']),m.body(['kitchen'],{reason:' '}),m.body(['kitchen'],{event:'payment'}),{...m.body(),unit:scope.unit}])await assert.rejects(m.ask(b),status(422));await assert.rejects(m.ask(m.body(['kitchen'],{expectedRevision:1})),status(409));m.audit();await assert.rejects(m.ask(m.body()),status(503));assert.equal(m.row.manualPrintRequests,undefined);const n=await manualFixture();let calls=0;const verify=async()=>{if(++calls===4)n.rights('revoked');return n.verify();};await assert.rejects(n.service().request(verify,n.row.id,n.body()),status(403));assert.equal(n.row.manualPrintRequests,undefined);});

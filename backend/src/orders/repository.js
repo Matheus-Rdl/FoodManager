@@ -5,12 +5,13 @@
  * @description EN: Atomic orders and daily numbering / PT: Pedidos atômicos e numeração diária
  * @author Matheus Rodrigues
  * @created 2026-12-27
- * @lastModified 2026-12-28
+ * @lastModified 2026-12-29
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.2
+ * @version 0.1.3
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-29 | 0.1.3 | Matheus Rodrigues | FEAT | Manual print intent backend / Backend de solicitações manuais de impressão
  * @history 2026-12-28 | 0.1.2 | Matheus Rodrigues | FEAT | Persistent print queue / Fila persistente de impressão
  * @history 2026-12-27 | 0.1.1 | Matheus Rodrigues | FEAT | Financial backend and targeted QA / Backend financeiro e QA direcionado
  * @history 2026-12-27 | 0.1.0 | Matheus Rodrigues | FEAT | Atomic orders and daily numbering / Pedidos atômicos e numeração diária
@@ -71,7 +72,18 @@ export function orderStore(connections,ctx){
     if(result.matchedCount!==1)throw new HttpProblem(409);
     return candidate;
   }
+  // EN: Independent print CAS; never increment the business revision or mutate financial fields.
+  // PT: CAS independente de impressão; não incrementar revisão comercial nem alterar campos financeiros.
+  async function appendManualPrint(row,intent,audit,verify){
+    const coll=await collection(),printRevision=row.manualPrintRevision??0;
+    check(Number.isSafeInteger(printRevision)&&printRevision>=0&&printRevision<100,409);
+    check(Buffer.byteLength(JSON.stringify({...row,manualPrintRequests:[...(row.manualPrintRequests??[]),intent],auditPending:[...(row.auditPending??[]),audit]}))<=4*1024*1024,409);
+    await verify();let result;
+    try{result=await coll.updateOne({...s,_id:row._id,revision:row.revision,manualPrintRevision:row.manualPrintRevision===undefined?{$exists:false}:printRevision},{$inc:{manualPrintRevision:1},$push:{manualPrintRequests:intent,auditPending:audit}},{writeConcern});}
+    catch{throw new HttpProblem(503);}
+    check(result.matchedCount===1,409);
+  }
   async function list(shift,after,limit){return (await collection()).find({...s,shift,number:{$gt:after}},{readConcern}).sort({number:1}).limit(limit).toArray();}
   const financialRows=async shift=>(await collection()).find({...s,shift},{readConcern,projection:{_id:0,id:1,state:1,'lines.lineCents':1,discountCents:1,receivedCents:1,ledger:1}}).limit(1001).toArray();
-  return {get,byOperation,insert,change,changeFinancial,list,financialRows};
+  return {get,byOperation,insert,change,changeFinancial,appendManualPrint,list,financialRows};
 }
