@@ -5,19 +5,19 @@
  * @description EN: Two authenticated devices in synthetic lab / PT: Dois dispositivos autenticados no laboratório sintético
  * @author Matheus Rodrigues
  * @created 2026-12-27
- * @lastModified 2026-12-28
+ * @lastModified 2026-12-29
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.6
+ * @version 0.1.7
  * @status Development
  * @scope Test
  * @erpCore Specific
+ * @history 2026-12-29 | 0.1.7 | Matheus Rodrigues | FEAT | Authorized simulated recovery / Recuperação simulada autorizada
  * @history 2026-12-28 | 0.1.6 | Matheus Rodrigues | FEAT | Bounded integrated physical proof / Prova física integrada delimitada
  * @history 2026-12-28 | 0.1.5 | Matheus Rodrigues | FEAT | Integrated simulated agent / Agente simulado integrado
  * @history 2026-12-28 | 0.1.4 | Matheus Rodrigues | TEST | Bounded native physical lab / Laboratório físico nativo delimitado
  * @history 2026-12-28 | 0.1.3 | Matheus Rodrigues | TEST | Explicit simulated print worker / Worker de impressão simulado explícito
  * @history 2026-12-27 | 0.1.2 | Matheus Rodrigues | FIX | Scoped navigation and safe startup diagnostics / Navegação delimitada e diagnóstico seguro de inicialização
  * @history 2026-12-27 | 0.1.1 | Matheus Rodrigues | FEAT | Integrated payments / Pagamentos integrados
- * @history 2026-12-27 | 0.1.0 | Matheus Rodrigues | TEST | Shared order lab / Laboratório compartilhado de pedidos
  */
 import {mkdtemp,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
@@ -96,9 +96,9 @@ async function main(){
       const announce=({origin,activation,physicalKey})=>{console.log('Endereço do agente: '+origin);console.log('Código temporário de vínculo (NÃO ENVIE NO CHAT): '+activation);if(physicalKey)console.log('Chave de prova física (SOMENTE terminal do agente; NÃO ENVIE NO CHAT): '+physicalKey);};
       announce(agentLab.connection);
       if(agentPhysical)console.log('QA41.5.7.1: canal físico sintético, até seis tentativas, sem rotação de vínculo; somente agente possui spooler. Ctrl+C encerra.');
-      else console.log('QA41.5.5: somente simulação. Agente continua sem navegador; sessão até 15 minutos. Digite VINCULAR neste terminal após encerrar o agente anterior para revogar e criar novo vínculo na mesma unidade. Ctrl+C encerra o laboratório.');
+      else console.log('QA41.5.5: somente simulação. Agente continua sem navegador; sessão até 15 minutos. Digite VINCULAR após encerrar o agente anterior. Para QA42.4, encerre o agente, crie uma tarefa pendente e use SIMULAR INCERTEZA ou SIMULAR FALHA (até seis injeções, sem papel); depois confira no pedido e vincule nova sessão. Ctrl+C encerra.');
       if(!agentPhysical)agentInput=createLineInterface({input:process.stdin,output:process.stdout,terminal:false});
-      agentInput?.on('line',async line=>{if(line.trim()!=='VINCULAR'||stopped)return;try{announce(await agentLab.rotate());}catch{console.error('QA41.5.5: novo vínculo não autorizado.');}});
+      agentInput?.on('line',async line=>{if(stopped)return;const command=line.trim();if(command==='VINCULAR'){try{announce(await agentLab.rotate());}catch{console.error('QA41.5.5: novo vínculo não autorizado.');}}else if(['SIMULAR INCERTEZA','SIMULAR FALHA'].includes(command)){try{const result=await agentLab.injectQaOutcome(command==='SIMULAR INCERTEZA'?'uncertain':'failed');console.log('QA42.4: resultado sintético '+result.state+' · '+result.via+'; nenhum envio físico. Confira no pedido. VINCULAR cria nova sessão.');}catch{console.error('QA42.4: injeção não confirmada; confira a fila antes de nova intervenção.');}}});
     }
     if(simulate||native){
       const harness=lab.printing;let sequence=0,lastState='';const timestamp=new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',dateStyle:'short',timeStyle:'short'});

@@ -7,10 +7,11 @@
  * @created 2026-12-27
  * @lastModified 2026-12-29
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.4
+ * @version 0.1.5
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-29 | 0.1.5 | Matheus Rodrigues | FEAT | Authorized simulated recovery / Recuperação simulada autorizada
  * @history 2026-12-29 | 0.1.4 | Matheus Rodrigues | FEAT | Simulated manual print integration / Integração simulada da impressão manual
  * @history 2026-12-29 | 0.1.3 | Matheus Rodrigues | FEAT | Manual print intent backend / Backend de solicitações manuais de impressão
  * @history 2026-12-28 | 0.1.2 | Matheus Rodrigues | FEAT | Persistent print queue / Fila persistente de impressão
@@ -75,12 +76,12 @@ export function orderStore(connections,ctx){
   }
   // EN: Independent print CAS; never increment the business revision or mutate financial fields.
   // PT: CAS independente de impressão; não incrementar revisão comercial nem alterar campos financeiros.
-  async function appendManualPrint(row,intent,audit,verify){
+  async function appendManualPrint(row,intent,audit,verify,schedule=true){
     const coll=await collection(),printRevision=row.manualPrintRevision??0;
     check(Number.isSafeInteger(printRevision)&&printRevision>=0&&printRevision<100,409);
     check(Buffer.byteLength(JSON.stringify({...row,manualPrintRequests:[...(row.manualPrintRequests??[]),intent],manualPrintOutbox:[...(row.manualPrintOutbox??[]),intent],auditPending:[...(row.auditPending??[]),audit]}))<=4*1024*1024,409);
     await verify();let result;
-    try{result=await coll.updateOne({...s,_id:row._id,revision:row.revision,manualPrintRevision:row.manualPrintRevision===undefined?{$exists:false}:printRevision},{$inc:{manualPrintRevision:1},$push:{manualPrintRequests:intent,manualPrintOutbox:intent,auditPending:audit}},{writeConcern});}
+    try{result=await coll.updateOne({...s,_id:row._id,revision:row.revision,manualPrintRevision:row.manualPrintRevision===undefined?{$exists:false}:printRevision},{$inc:{manualPrintRevision:1},$push:{manualPrintRequests:intent,...(schedule?{manualPrintOutbox:intent}:{}),auditPending:audit}},{writeConcern});}
     catch{throw new HttpProblem(503);}
     check(result.matchedCount===1,409);
   }

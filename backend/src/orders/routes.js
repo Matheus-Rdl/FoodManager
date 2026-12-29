@@ -7,10 +7,11 @@
  * @created 2026-12-27
  * @lastModified 2026-12-29
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.4
+ * @version 0.1.5
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-29 | 0.1.5 | Matheus Rodrigues | FEAT | Authorized simulated recovery / Recuperação simulada autorizada
  * @history 2026-12-29 | 0.1.4 | Matheus Rodrigues | FEAT | Manual print intent backend / Backend de solicitações manuais de impressão
  * @history 2026-12-27 | 0.1.3 | Matheus Rodrigues | FEAT | Integrated payments / Pagamentos integrados
  * @history 2026-12-27 | 0.1.2 | Matheus Rodrigues | FEAT | Financial backend and targeted QA / Backend financeiro e QA direcionado
@@ -26,7 +27,7 @@ import {orderStore} from './repository.js';
 import {createOrderService} from './service.js';
 import {createPaymentService} from '../payments/service.js';
 import {catalogStore} from '../catalogs/repository.js';
-import {createManualPrintService,manualRules} from '../printing/manualService.js';
+import {createManualPrintService,manualRules,recoveryRules} from '../printing/manualService.js';
 import {printQueueStore} from '../printing/queueRepository.js';
 import {menuStore} from '../products/repository.js';
 export function mountOrders(app,{auth,connections,guard,handle,readToken,pdv}){
@@ -51,6 +52,7 @@ export function mountOrders(app,{auth,connections,guard,handle,readToken,pdv}){
   app.get(root+'/:orderId',guard,run((verify,req)=>service.detail(verify,req.params.orderId)));
   app.get(root+'/:orderId/printing',guard,run((verify,req)=>manual.list(verify,req.params.orderId)));
   app.post(root+'/:orderId/printing',guard,validateBody(manualRules),run((verify,req,input)=>manual.request(verify,req.params.orderId,input)));
+  app.post(root+'/:orderId/printing/recovery',guard,validateBody(recoveryRules),run((verify,req,input)=>manual.recover(verify,req.params.orderId,input)));
   app.get(root+'/:orderId/financial',guard,run((verify,req)=>payments.detail(verify,req.params.orderId)));
   app.get(root+'/:orderId/payment-options',guard,run((verify,req)=>payments.options(verify,req.params.orderId)));
   app.post(root+'/:orderId/financial',guard,validateBody({operationId:id,expectedRevision:revision,action:v=>typeof v==='string'&&v.length<=32,input:v=>v!==null&&typeof v==='object'&&!Array.isArray(v)}),run((verify,req,input)=>payments.command(verify,req.params.orderId,input)));

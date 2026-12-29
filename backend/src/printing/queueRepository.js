@@ -7,10 +7,11 @@
  * @created 2026-12-28
  * @lastModified 2026-12-29
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.2
+ * @version 0.1.3
  * @status Development
  * @scope MVP — synthetic only
  * @erpCore Adaptable
+ * @history 2026-12-29 | 0.1.3 | Matheus Rodrigues | FEAT | Authorized simulated recovery / Recuperação simulada autorizada
  * @history 2026-12-29 | 0.1.2 | Matheus Rodrigues | FEAT | Simulated manual print integration / Integração simulada da impressão manual
  * @history 2026-12-29 | 0.1.1 | Matheus Rodrigues | FEAT | Manual print intent backend / Backend de solicitações manuais de impressão
  * @history 2026-12-28 | 0.1.0 | Matheus Rodrigues | FEAT | Persistent print jobs / Tarefas persistentes
@@ -50,6 +51,6 @@ export function printQueueStore(connections,ctx){
   async function reserve(station,token,at,leaseUntil,guard,manual=false){const {jobs}=await collections();await guard();return jobs.findOneAndUpdate({...s,state:'pending',...(manual?{}:{event:{$ne:'manual'}})},{$set:{state:'reserved',station,token,leaseUntil},$inc:{attempts:1},$push:{history:{state:'reserved',at,actor:station}}},{sort:fifo,returnDocument:'after',writeConcern});}
   async function transition(id,filter,patch,entry,guard){const {jobs}=await collections();await guard();return jobs.findOneAndUpdate({...s,_id:id,...filter},{$set:patch,$push:{history:entry}},{returnDocument:'after',writeConcern});}
   async function expired(state,at,limit){return (await collections()).jobs.find({...s,state,leaseUntil:{$lte:at}},{readConcern,projection:{_id:1,state:1,station:1,token:1,leaseUntil:1,attempts:1}}).sort({leaseUntil:1,_id:1}).limit(limit).toArray();}
-  async function forOrder(orderId){const {jobs}=await collections();const rows=await jobs.find({...s,orderId},{readConcern,projection:{_id:0,event:1,eventRevision:1,operationId:1,via:1,state:1,attempts:1,createdAt:1}}).sort({eventRevision:1,viaOrder:1,_id:1}).limit(401).toArray();check(rows.length<=400&&rows.filter(j=>j.event!=='manual').length<=200,409);return rows;}
+  async function forOrder(orderId){const {jobs}=await collections();const rows=await jobs.find({...s,orderId},{readConcern,projection:{_id:0,event:1,eventRevision:1,operationId:1,via:1,state:1,attempts:1,createdAt:1,resolution:1}}).sort({eventRevision:1,viaOrder:1,_id:1}).limit(401).toArray();check(rows.length<=400&&rows.filter(j=>j.event!=='manual').length<=200,409);return rows;}
   return {pendingOrders,pendingManualOrders,put,acknowledge,acknowledgeManual,get,reserve,transition,expired,forOrder};
 }

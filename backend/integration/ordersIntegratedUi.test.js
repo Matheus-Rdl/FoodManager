@@ -7,10 +7,11 @@
  * @created 2026-12-27
  * @lastModified 2026-12-29
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.4
+ * @version 0.1.5
  * @status Development
  * @scope Test
  * @erpCore Specific
+ * @history 2026-12-29 | 0.1.5 | Matheus Rodrigues | FEAT | Authorized simulated recovery / Recuperação simulada autorizada
  * @history 2026-12-29 | 0.1.4 | Matheus Rodrigues | FIX | Synchronize injected history failure / Sincronizar falha injetada do histórico
  * @history 2026-12-29 | 0.1.3 | Matheus Rodrigues | FIX | History remains open on failed read and submit / Histórico permanece aberto durante falha de consulta e solicitação
  * @history 2026-12-29 | 0.1.2 | Matheus Rodrigues | FEAT | Simulated manual print integration / Integração simulada da impressão manual
@@ -85,5 +86,13 @@ test('36.3 • React/MongoDB: independent devices, confirmation recovery, operat
   await manual.getByText(/Aceita pelo transporte/).waitFor({timeout:30000});assert.equal(await history.evaluate(el=>el.open),true);
   // EN: Close and reopen explicitly after refresh. PT: Recolher e reabrir explicitamente após atualização.
   await summary.click();assert.equal(await history.evaluate(el=>el.open),false);await summary.click();await manual.getByText(/Aceita pelo transporte/).waitFor();
-  await print.getByRole('button',{name:'Voltar ao pedido'}).click();await pcDetail.getByRole('button',{name:'Fechar detalhes'}).click();assert.equal((await lab.cashQa.inspectOrders())[0].manualPrintRequests.length,1);assert.deepEqual(errors,[]);
+  await print.getByRole('button',{name:'Voltar ao pedido'}).click();await pcDetail.getByRole('button',{name:'Fechar detalhes'}).click();assert.equal((await lab.cashQa.inspectOrders())[0].manualPrintRequests.length,1);
+  await runtime.close();await pcRow.getByRole('button',{name:'Detalhes do pedido #001'}).click();await pcDetail.getByRole('button',{name:'Reimpressão',exact:true}).click();
+  await print.getByRole('checkbox',{name:/Via de produção/}).check({timeout:30000});await print.getByRole('textbox',{name:'Motivo da reimpressão'}).fill('QA tentativa incerta');await print.getByRole('button',{name:'Solicitar impressão',exact:true}).click();await print.getByText('Solicitação registrada. Acompanhe o estado no histórico.',{exact:true}).waitFor();
+  // Wait for actual persistent queue row, not the outbox placeholder.
+  const end=Date.now()+30000;while(!(await lab.printing.inspectPrintJobs()).some(j=>j.state==='pending')){assert.ok(Date.now()<end,'Tarefa pendente não materializada');await new Promise(r=>setTimeout(r,100));}
+  assert.equal((await channel.injectQaOutcome('uncertain')).via,'kitchen');await print.getByRole('button',{name:'Recuperar — Via de produção',exact:true}).click({timeout:30000});
+  await print.getByRole('radio',{name:'Não consegui confirmar'}).check();await print.getByRole('textbox',{name:'Observação obrigatória'}).fill('QA sem confirmação');await print.getByRole('button',{name:'Registrar conferência',exact:true}).click();await print.getByText('Conferência registrada. Nenhuma nova impressão solicitada.',{exact:true}).waitFor();
+  await print.getByRole('button',{name:'Recuperar — Via de produção',exact:true}).click({timeout:30000});await print.getByRole('radio',{name:'Localizei a via impressa'}).check();await print.getByRole('textbox',{name:'Observação obrigatória'}).fill('QA via localizada em simulação');await print.getByRole('button',{name:'Registrar conferência',exact:true}).click();await print.getByText('Via localizada pelo operador',{exact:true}).waitFor({timeout:30000});
+  const rows=await lab.printing.inspectPrintJobs();assert.equal(rows.length,4);assert.equal(rows.filter(j=>j.state==='uncertain'&&j.resolution?.decision==='found').length,1);const renewed=await channel.rotate();runtime=createRuntime({intervalMs:250});await runtime.connect(renewed.origin,renewed.activation);runtime.resume();assert.equal(runtime.snapshot().counts.resolved,1);assert.equal((await lab.cashQa.inspectOrders())[0].manualPrintRequests.length,4);assert.deepEqual(errors,[]);
 });

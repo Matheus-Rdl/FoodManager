@@ -5,12 +5,13 @@
  * @description EN: Local agent channel / PT: Canal local do agente
  * @author Matheus Rodrigues
  * @created 2026-12-28
- * @lastModified 2026-12-28
+ * @lastModified 2026-12-29
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.5
+ * @version 0.1.6
  * @status Development
  * @scope Synthetic loopback; explicit physical laboratory only
  * @erpCore Adaptable
+ * @history 2026-12-29 | 0.1.6 | Matheus Rodrigues | FEAT | Authorized simulated recovery / Recuperação simulada autorizada
  * @history 2026-12-28 | 0.1.5 | Matheus Rodrigues | FEAT | Bounded integrated physical proof / Prova física integrada delimitada
  * @history 2026-12-28 | 0.1.4 | Matheus Rodrigues | FEAT | Limited monitor / Monitor delimitado
  * @history 2026-12-28 | 0.1.3 | Matheus Rodrigues | FEAT | Integrated simulated agent / Agente simulado integrado
@@ -81,8 +82,9 @@ export async function startAgentStatusServer({scope,inspect,now=Date.now,lifetim
         if(closing)return reply(403,{error:'denied'});
         try{identity.authenticate(token);}catch{return reply(403,{error:'denied'});}
         if(!Array.isArray(rows)||rows.length>1000)throw refusal();
-        const counts=Object.fromEntries(states.map(s=>[s,0]));
-        for(const row of rows){if(!states.includes(row?.state))throw refusal();counts[row.state]++;}
+        const allowed=integrated&&!physical&&rows.some(r=>r.state==='resolved')?[...states,'resolved']:states;
+        const counts=Object.fromEntries(allowed.map(s=>[s,0]));
+        for(const row of rows){if(!allowed.includes(row?.state))throw refusal();counts[row.state]++;}
         if(monitorRoute)return reply(200,sign('monitor',{...context,mode:integratedPhysical?integratedPhysicalMode:integratedMode,counts,rows:projectMonitorRows(rows)}));
         return reply(200,sign('status',{mode:dispatch?(integratedPhysical?integratedPhysicalMode:physical?physicalMode:integrated?integratedMode:simulatedMode):'synthetic-read-only',...context,counts,dispatchEnabled:!!dispatch}));
       }finally{active=false;done();}

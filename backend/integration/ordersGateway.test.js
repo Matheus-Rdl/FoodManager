@@ -7,10 +7,11 @@
  * @created 2026-12-27
  * @lastModified 2026-12-29
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.2
+ * @version 0.1.3
  * @status Development
  * @scope Test
  * @erpCore Specific
+ * @history 2026-12-29 | 0.1.3 | Matheus Rodrigues | FEAT | Authorized simulated recovery / Recuperação simulada autorizada
  * @history 2026-12-29 | 0.1.2 | Matheus Rodrigues | FEAT | Simulated manual print integration / Integração simulada da impressão manual
  * @history 2026-12-27 | 0.1.1 | Matheus Rodrigues | FEAT | Integrated financial regression / Regressão financeira integrada
  * @history 2026-12-27 | 0.1.0 | Matheus Rodrigues | TEST | TLS, origin and route guards / Guardas TLS, origem e rotas
@@ -30,3 +31,5 @@ test('36.3 • bounded JSON bodies and no transfer encoding',()=>{assert.equal(g
 test('37.5 • allow only exact financial endpoints under existing TLS guard',()=>{const id=randomUUID();for(const path of ['/api/v1/orders/'+id+'/financial','/api/v1/orders/'+id+'/payment-options','/api/v1/cash/receipts/current'])assert.equal(gatewayPolicy(req(path),options),200,path);for(const path of ['/api/v1/orders/'+id+'/financial','/api/v1/orders/'+id+'/financial/preview'])assert.equal(gatewayPolicy(req(path,'POST'),options),200,path);for(const path of ['/api/v1/catalogs/payments','/api/v1/orders/'+id+'/financial/extra','/api/v1/orders/'+id+'/payment-options?mode=dineIn'])assert.equal(gatewayPolicy(req(path),options),404,path);});
 
 test('42.3 • exact manual-print endpoint under TLS guard only',()=>{const id=randomUUID(),path='/api/v1/orders/'+id+'/printing';assert.equal(gatewayPolicy(req(path),options),200);assert.equal(gatewayPolicy(req(path,'POST'),options),200);assert.equal(gatewayPolicy(req(path,'POST',{origin:undefined}),options),403);assert.equal(gatewayPolicy(req(path+'/recover','POST'),options),404);assert.equal(gatewayPolicy(req(path+'?unit=other'),options),404);});
+
+test('42.4 • only exact authenticated recovery POST under TLS guard',()=>{const path='/api/v1/orders/'+randomUUID()+'/printing/recovery';assert.equal(gatewayPolicy(req(path,'POST'),options),200);assert.equal(gatewayPolicy(req(path),options),404);assert.equal(gatewayPolicy(req(path,'POST',{origin:undefined}),options),403);assert.equal(gatewayPolicy(req(path+'/extra','POST'),options),404);});

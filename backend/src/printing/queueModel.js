@@ -7,10 +7,11 @@
  * @created 2026-12-28
  * @lastModified 2026-12-29
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.1
+ * @version 0.1.2
  * @status Development
  * @scope MVP — stage 39, synthetic only
  * @erpCore Adaptable
+ * @history 2026-12-29 | 0.1.2 | Matheus Rodrigues | FEAT | Authorized simulated recovery / Recuperação simulada autorizada
  * @history 2026-12-29 | 0.1.1 | Matheus Rodrigues | FEAT | Simulated manual print integration / Integração simulada da impressão manual
  * @history 2026-12-28 | 0.1.0 | Matheus Rodrigues | FEAT | Durable print intents / Intenções duráveis de impressão
  */
@@ -52,10 +53,24 @@ export const automaticId=(row,event,rev,via)=>JSON.stringify([row.company,row.un
 export const manualId=(row,operationId,via)=>JSON.stringify([row.company,row.unit,row.labUnit,row.id,'manual',operationId,via]);
 export function makeManualJob(row,request,item,source){
   const fail=()=>{throw Error('Referência manual inválida.');};
-  if(!queueEnabled(row)||!request||!item||!source||!['original','change','cancel'].includes(request.event)||!['kitchen','customer'].includes(item.via)||!['firstManual','reprint'].includes(item.kind)||!Number.isSafeInteger(request.eventRevision)||request.eventRevision<0||!Number.isSafeInteger(request.at)||!/^([a-f0-9]{8}-)([a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(request.operationId)||typeof request.reason!=='string'||!request.reason.trim()||request.reason.length>250||/\p{Cc}/u.test(request.reason))fail();
+  if(!queueEnabled(row)||!request||!item||!source||!['original','change','cancel'].includes(request.event)||!['kitchen','customer'].includes(item.via)||!['firstManual','reprint','recovery'].includes(item.kind)||!Number.isSafeInteger(request.eventRevision)||request.eventRevision<0||!Number.isSafeInteger(request.at)||!/^([a-f0-9]{8}-)([a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(request.operationId)||typeof request.reason!=='string'||!request.reason.trim()||request.reason.length>250||/\p{Cc}/u.test(request.reason))fail();
   const sourceVia=request.event!=='original'&&item.via==='customer'?'kitchen':item.via;
   const p=source.payload;
-  if(item.kind==='firstManual'&&(item.via!=='customer'||request.event==='original')||source._id!==automaticId(row,request.event,request.eventRevision,sourceVia)||source._id!==item.sourceId||source.hash!==item.sourceHash||source.company!==row.company||source.unit!==row.unit||source.labUnit!==row.labUnit||source.orderId!==row.id||source.event!==request.event||source.eventRevision!==request.eventRevision||source.via!==sourceVia||p?.format!==1||p.id!==JSON.stringify([request.event,request.eventRevision])||p.event!==request.event||p.revision!==request.eventRevision||p.orderId!==row.id||p.number!==row.number||p.date!==row.date||p.shift!==row.shift||queueHash(p)!==source.hash||item.kind==='reprint'&&sourceVia===item.via&&source.state!=='accepted')fail();
+  if(item.kind==='firstManual'&&(item.via!=='customer'||request.event==='original')||source._id!==automaticId(row,request.event,request.eventRevision,sourceVia)||source._id!==item.sourceId||source.hash!==item.sourceHash||source.company!==row.company||source.unit!==row.unit||source.labUnit!==row.labUnit||source.orderId!==row.id||source.event!==request.event||source.eventRevision!==request.eventRevision||source.via!==sourceVia||p?.format!==1||p.id!==JSON.stringify([request.event,request.eventRevision])||p.event!==request.event||p.revision!==request.eventRevision||p.orderId!==row.id||p.number!==row.number||p.date!==row.date||p.shift!==row.shift||queueHash(p)!==source.hash||item.kind==='reprint'&&sourceVia===item.via&&source.state!=='accepted'&&!resolvedAttempt(source))fail();
   const payload={...structuredClone(p),manual:{operationId:request.operationId,kind:item.kind,reason:request.reason,requestedAt:request.at}};
   return {_id:manualId(row,request.operationId,item.via),...queueScope(row),orderId:row.id,event:'manual',eventRevision:request.eventRevision,operationId:request.operationId,via:item.via,viaOrder:item.via==='kitchen'?0:1,createdAt:request.at,hash:queueHash(payload),payload,state:'pending',attempts:0,history:[{state:'pending',at:request.at,actor:request.actor}]};
+}
+
+// EN: Resolution is distinct from transport result; never rewrite acceptance or uncertainty.
+// PT: Conferência distinta do resultado do transporte; nunca reescrever aceite ou incerteza.
+export function resolvedAttempt(job){const r=job?.resolution;return ['failed','uncertain'].includes(job?.state)&&r?.targetState===job.state&&['found','missing'].includes(r.decision)&&typeof r.operationId==='string'&&/^([a-f0-9]{8}-)([a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(r.operationId)&&typeof r.actor==='string'&&r.actor.length>0&&Number.isSafeInteger(r.at)&&r.at>=0;}
+export const foundAttempt=job=>resolvedAttempt(job)&&job.resolution.decision==='found';
+export function recoveryTarget(row,request,item,source,target){
+  const r=request.recovery,fail=()=>{throw Error('Referência de recuperação inválida.');};
+  if(!r||!['found','missing'].includes(r.decision)||!['failed','uncertain'].includes(r.targetState)||item.kind!==(r.decision==='missing'?'recovery':'conference')||r.targetOperationId!==null&&typeof r.targetOperationId!=='string'||!target||target._id!==r.targetId||target.hash!==r.targetHash||queueHash(target.payload)!==r.targetHash||target.state!==r.targetState||target.company!==row.company||target.unit!==row.unit||target.labUnit!==row.labUnit||target.orderId!==row.id||target.via!==item.via||target.eventRevision!==request.eventRevision||target.token!=null||target.station!=null||target.leaseUntil!=null)fail();
+  if(r.targetOperationId===null){if(target._id!==automaticId(row,request.event,request.eventRevision,item.via)||target._id!==source._id)fail();}
+  else {const prior=row.manualPrintRequests?.find(x=>x.operationId===r.targetOperationId),previous=prior?.items.find(i=>i.via===item.via);if(!prior||!previous||previous.kind==='conference'||prior.event!==request.event||prior.eventRevision!==request.eventRevision||target.event!=='manual'||target.operationId!==prior.operationId||makeManualJob(row,prior,previous,source).hash!==target.hash||target._id!==manualId(row,prior.operationId,item.via))fail();}
+  const resolution={operationId:request.operationId,decision:r.decision,targetState:r.targetState,actor:request.actor,at:request.at};
+  if(target.resolution&&queueHash(target.resolution)!==queueHash(resolution))fail();
+  return resolution;
 }

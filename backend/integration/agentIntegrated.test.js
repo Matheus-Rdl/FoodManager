@@ -7,10 +7,11 @@
  * @created 2026-12-28
  * @lastModified 2026-12-29
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.3
+ * @version 0.1.4
  * @status Development
  * @scope Synthetic MongoDB only; no physical transport
  * @erpCore Specific
+ * @history 2026-12-29 | 0.1.4 | Matheus Rodrigues | FEAT | Authorized simulated recovery / Recuperação simulada autorizada
  * @history 2026-12-29 | 0.1.3 | Matheus Rodrigues | FEAT | Simulated manual print integration / Integração simulada da impressão manual
  * @history 2026-12-28 | 0.1.2 | Matheus Rodrigues | FEAT | Bounded integrated physical proof / Prova física integrada delimitada
  * @history 2026-12-28 | 0.1.1 | Matheus Rodrigues | TEST | Monitor MongoDB projection / Projeção MongoDB do monitor
@@ -125,6 +126,17 @@ for(const physical of [false,true])test(physical?'41.5.7.1 • real HTTP PC/tabl
       let history=await a(path);assert.equal(history.automatic.length,4);assert.equal(history.manual.length,2);assert.ok(history.manual.every(r=>r.items.every(i=>i.state==='accepted')));assert.equal(history.manual[1].items[0].kind,'firstManual');
       await post(a,path,{...request,operationId:randomUUID(),vias:['kitchen']});await logout(a);await waitFor(()=>accepted(10));agent.stop();await run;run=null;
       const after=(await lab.cashQa.inspectOrders()).find(o=>o.id===order.id);assert.equal(after.revision,before.revision);assert.equal(after.totalCents,before.totalCents);assert.deepEqual(after.ledger,before.ledger);assert.equal(after.manualPrintRequests.length,3);assert.equal(sent.length,10);assert.equal(new Set(sent).size,10);assert.equal((await fresh.monitor()).rows.filter(r=>r.event==='manual').length,4);
+      // EN: Real durable recovery, old session revoked, no physical send. PT: Recuperação durável real, vínculo anterior revogado, sem papel.
+      await login(a,owner);const failedRequest={...request,operationId:randomUUID(),vias:['kitchen']};await post(a,path,failedRequest);
+      await waitFor(async()=> (await lab.printing.inspectPrintJobs()).some(r=>r.state==='pending'));
+      const injected=await channel.injectQaOutcome('uncertain');assert.equal(injected.via,'kitchen');await assert.rejects(fresh.status());
+      const recovery={operationId:randomUUID(),expectedRevision:before.revision,event:'original',eventRevision:0,via:'kitchen',targetOperationId:failedRequest.operationId,expectedState:'uncertain',decision:'unknown',reason:'QA sem confirmação'};
+      await post(a,path+'/recovery',recovery);const blocked=await connect(await channel.rotate());assert.equal((await blocked.status()).counts.uncertain,1);const stopped=createAgentDispatch({client:blocked,transport,integrated:true});await assert.rejects(stopped.cycle());
+      const missing={...recovery,operationId:randomUUID(),decision:'missing',reason:'QA via ausente'};await post(a,path+'/recovery',missing);await post(a,path+'/recovery',missing);await post(a,path+'/recovery',{...missing,operationId:randomUUID()},409);
+      await waitFor(async()=> (await lab.printing.inspectPrintJobs()).some(r=>r.resolution?.decision==='missing'));
+      const prior=await blocked.monitor();assert.equal(prior.counts.resolved,1);assert.equal(prior.counts.uncertain,0);await assert.rejects(stopped.cycle());fresh=await connect(await channel.rotate());await assert.rejects(blocked.status());agent=createAgentDispatch({client:fresh,transport,integrated:true});assert.equal((await agent.cycle()).state,'accepted');assert.equal((await agent.cycle()).state,'idle');assert.equal(sent.length,11);assert.equal(new Set(sent).size,11);
+      const finalHistory=await a(path);assert.equal(finalHistory.manual.find(r=>r.operationId===failedRequest.operationId).items[0].state,'uncertain');assert.equal(finalHistory.manual.find(r=>r.operationId===missing.operationId).items[0].state,'accepted');assert.equal(finalHistory.manual.find(r=>r.operationId===recovery.operationId).decision,'unknown');const finalOrder=(await lab.cashQa.inspectOrders()).find(o=>o.id===order.id);assert.equal(finalOrder.revision,before.revision);assert.equal(finalOrder.totalCents,before.totalCents);assert.deepEqual(finalOrder.ledger,before.ledger);
+
     }
     await channel.close();if(physical)await waitFor(()=>runtime.snapshot().phase==='offline');else await assert.rejects(fresh.status());
   }finally{await runtime?.close();agent?.stop();await run?.catch(()=>{});try{await channel?.close();}finally{try{await other?.close();}finally{await lab?.close();}}}

@@ -7,10 +7,11 @@
  * @created 2026-12-28
  * @lastModified 2026-12-29
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.3
+ * @version 0.1.4
  * @status Development
  * @scope Dine-in/takeaway; synthetic lab
  * @erpCore Adaptable
+ * @history 2026-12-29 | 0.1.4 | Matheus Rodrigues | FEAT | Authorized simulated recovery / Recuperação simulada autorizada
  * @history 2026-12-29 | 0.1.3 | Matheus Rodrigues | FEAT | Simulated manual print integration / Integração simulada da impressão manual
  * @history 2026-12-28 | 0.1.2 | Matheus Rodrigues | FIX | Separate product code from operational notes / Separa código de observações operacionais
  * @history 2026-12-28 | 0.1.1 | Matheus Rodrigues | FEAT | Event projection / Projeção de eventos
@@ -69,15 +70,15 @@ export function renderQueueEvent(job,options={}){
   const p=job?.payload,s=p?.snapshot;
   if(job?.event==='original')return renderQueueOriginal(job,options);
   if(job?.event==='manual'){
-    const m=p?.manual;if(!m||!['firstManual','reprint'].includes(m.kind)||!['kitchen','customer'].includes(job.via)||!['dineIn','takeaway'].includes(s?.mode)||!['original','change','cancel'].includes(p.event))throw Error('Via manual inválida.');
+    const m=p?.manual;if(!m||!['firstManual','reprint','recovery'].includes(m.kind)||!['kitchen','customer'].includes(job.via)||!['dineIn','takeaway'].includes(s?.mode)||!['original','change','cancel'].includes(p.event))throw Error('Via manual inválida.');
     if(m.kind==='firstManual'&&(job.via!=='customer'||p.event==='original'))throw Error('Primeira via inválida.');
     const reason=text(m.reason);if(!reason||reason.length>250)throw Error('Motivo inválido.');
-    if(p.event==='original')return renderFull(job,options,'reprint',reason);
+    if(p.event==='original')return renderFull(job,options,'reprint',m.kind==='recovery'?'RECUPERAÇÃO - CONFERIR VIA ANTERIOR. '+reason:reason);
     if(p.before?.mode!==s.mode)throw Error('Evento manual inválido.');
     const changes=p.event==='change'?projectQueueChanges(p.before,s,job.via==='customer'):[];
     // EN: Preserve event-specific instructions; never render a cancellation as a full order.
     // PT: Preservar instruções do evento; nunca renderizar cancelamento como pedido integral.
-    const why=m.kind==='reprint'?'REIMPRESSÃO - NÃO PRODUZIR NOVAMENTE SEM CONFERIR. '+reason:'VIA MANUAL - '+reason;
+    const why=m.kind==='recovery'?'RECUPERAÇÃO - CONFERIR VIA ANTERIOR. '+reason:m.kind==='reprint'?'REIMPRESSÃO - NÃO PRODUZIR NOVAMENTE SEM CONFERIR. '+reason:'VIA MANUAL - '+reason;
     return renderReceipt({...s,lines:[],businessName:options.businessName,number:p.number,displayDate:options.displayDate},{via:job.via,event:p.event,reason:why,changes});
   }
   if(!['change','cancel'].includes(job?.event)||job.via!=='kitchen'||p?.event!==job.event||!['dineIn','takeaway'].includes(s?.mode)||p.before?.mode!==s.mode)throw Error('Evento não suportado.');

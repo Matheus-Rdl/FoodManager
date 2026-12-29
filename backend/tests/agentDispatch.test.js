@@ -7,10 +7,11 @@
  * @created 2026-12-28
  * @lastModified 2026-12-29
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.4
+ * @version 0.1.5
  * @status Development
  * @scope Synthetic tests; no hardware or MongoDB
  * @erpCore Adaptable
+ * @history 2026-12-29 | 0.1.5 | Matheus Rodrigues | FEAT | Authorized simulated recovery / Recuperação simulada autorizada
  * @history 2026-12-29 | 0.1.4 | Matheus Rodrigues | FEAT | Simulated manual print integration / Integração simulada da impressão manual
  * @history 2026-12-28 | 0.1.3 | Matheus Rodrigues | FEAT | Bounded integrated physical proof / Prova física integrada delimitada
  * @history 2026-12-28 | 0.1.2 | Matheus Rodrigues | TEST | Continuous simulation / Simulação contínua
@@ -207,4 +208,23 @@ test('42.3 • real authenticated HTTP, manual event accepted only by explicit s
     const source=f.rows[0],item={via:'kitchen',kind:'reprint',sourceId:source._id,sourceHash:source.hash};f.rows.push(makeManualJob(f.row,request,item,source));
     const {agent,client}=await integratedBoot(t,f);const result=await agent.cycle();assert.equal(result.state,manualSimulation?'accepted':'idle');assert.equal(f.sends,Number(manualSimulation));assert.equal((await agent.cycle()).state,'idle');const monitor=await client.monitor();assert.equal(monitor.rows.find(r=>r.event==='manual').state,manualSimulation?'accepted':'pending');assert.ok(!JSON.stringify(monitor).includes('QA manual'));assert.ok(!JSON.stringify(monitor).includes(source.hash));
   }
+});
+
+test('42.4 • authenticated channel stays stopped after uncertainty; explicit new session resumes only other pending copy',async t=>{
+  const f=fixture({manualSimulation:true}),h=harness417(f),lab=await startIntegratedAgentLab(h,{intervalMs:250});t.after(()=>lab.close());
+  const first=createAgentStatusClient(lab.connection.origin,{allowIntegrated:true});await first.activate(lab.connection.activation);
+  const a=createAgentDispatch({client:first,transport:{...f.transport,send:async()=>{throw Error('synthetic unknown');}},integrated:true});assert.equal((await a.cycle()).state,'uncertain');assert.equal((await first.status()).counts.uncertain,1);
+  const target=f.rows[0];target.resolution={operationId:randomUUID(),decision:'found',targetState:'uncertain',actor:'qa',at:f.now()};
+  const projected=await first.monitor();assert.equal(projected.counts.resolved,1);assert.equal(projected.counts.uncertain,0);assert.equal(projected.rows.find(r=>r.via==='kitchen').state,'resolved');assert.equal(target.state,'uncertain');assert.ok(!JSON.stringify(projected).includes(target.resolution.operationId));
+  await assert.rejects(a.cycle());await assert.rejects(first.next());assert.equal(f.sends,0);
+  const next=await lab.rotate();await assert.rejects(first.status());const fresh=createAgentStatusClient(next.origin,{allowIntegrated:true});await fresh.activate(next.activation);const b=createAgentDispatch({client:fresh,transport:f.transport,integrated:true});assert.equal((await b.cycle()).via,'customer');assert.equal((await b.cycle()).state,'idle');assert.equal(f.sends,1);assert.equal((await fresh.status()).counts.resolved,1);
+});
+test('42.4 • resolution is never a physical status bypass; synthetic injection refused in physical mode',async t=>{
+  const f=fixture(),target=f.rows[0];target.state='uncertain';target.resolution={operationId:randomUUID(),decision:'found',targetState:'uncertain',actor:'qa',at:f.now()};const lab=await physical417(t,f);await assert.rejects(lab.injectQaOutcome('failed'));const c=await client417(lab);const status=await c.status();assert.equal(status.counts.uncertain,1);assert.equal(status.counts.resolved,undefined);await assert.rejects(c.next());assert.equal(f.sends,0);
+});
+
+test('42.4 • synthetic injection revokes old channel, reserves and settles without render or transport',async t=>{
+  const f=fixture({manualSimulation:true}),h=harness417(f);h.printHarness=(now,manualSimulation)=>{const q=createPrintQueue({storeFor:()=>f.store,now,manualSimulation,authorize:async()=>true});return {...q,recover:async()=>0,reconcile:async()=>({events:0,jobs:0})}};
+  const lab=await startIntegratedAgentLab(h,{intervalMs:250});t.after(()=>lab.close());const c=createAgentStatusClient(lab.connection.origin,{allowIntegrated:true});await c.activate(lab.connection.activation);
+  assert.deepEqual(await lab.injectQaOutcome('uncertain'),{state:'uncertain',via:'kitchen'});await assert.rejects(c.status());assert.equal(f.sends,0);assert.equal(f.rows[0].state,'uncertain');assert.equal(f.rows[1].state,'pending');await assert.rejects(lab.injectQaOutcome('failed'));assert.equal(f.rows[1].attempts,0);
 });

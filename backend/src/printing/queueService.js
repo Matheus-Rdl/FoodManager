@@ -7,16 +7,17 @@
  * @created 2026-12-28
  * @lastModified 2026-12-29
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.1
+ * @version 0.1.2
  * @status Development
  * @scope MVP — no transport or HTTP route
  * @erpCore Adaptable
+ * @history 2026-12-29 | 0.1.2 | Matheus Rodrigues | FEAT | Authorized simulated recovery / Recuperação simulada autorizada
  * @history 2026-12-29 | 0.1.1 | Matheus Rodrigues | FEAT | Simulated manual print integration / Integração simulada da impressão manual
  * @history 2026-12-28 | 0.1.0 | Matheus Rodrigues | FEAT | Recoverable print queue / Fila recuperável
  */
 import {randomUUID} from 'node:crypto';
 import {check} from '../orders/model.js';
-import {makePrintJobs,makeManualJob,queueHash,queueEnabled,queueScope,stationJob} from './queueModel.js';
+import {makePrintJobs,makeManualJob,queueHash,queueEnabled,queueScope,stationJob,recoveryTarget} from './queueModel.js';
 const leaseMs=30000,maxReservations=10;
 const stationId=s=>typeof s==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(s);
 const jobId=id=>typeof id==='string'&&id.length>0&&id.length<=1024;
@@ -45,7 +46,18 @@ export function createPrintQueue({storeFor,authorize,now=Date.now,manualSimulati
       for(const request of row.manualPrintOutbox.slice(0,25)){
         const recorded=row.manualPrintRequests?.find(r=>r.operationId===request.operationId);check(recorded&&queueHash(recorded)===queueHash(request),409);
         check(Array.isArray(request.items)&&request.items.length>=1&&request.items.length<=2&&new Set(request.items.map(i=>i.via)).size===request.items.length,409);
-        for(const item of request.items){const source=await store.get(item.sourceId);await store.put(makeManualJob(row,request,item,source),guard);jobs++;}
+        for(const item of request.items){
+          const source=await store.get(item.sourceId);
+          if(request.recovery){
+            check(request.items.length===1,409);
+            const target=await store.get(request.recovery.targetId),resolution=recoveryTarget(row,request,item,source,target);
+            // Validate immutable source even for a non-printing conference.
+            const planned=makeManualJob(row,request,{...item,kind:'recovery'},source);
+            if(request.recovery.decision==='missing'){await store.put(planned,guard);jobs++;}
+            const changed=await store.transition(target._id,{state:target.state,hash:target.hash,resolution:{$exists:false}},{resolution},{state:target.state,at:request.at,actor:request.actor,reason:'operatorConference',decision:resolution.decision},guard);
+            const final=changed??await store.get(target._id);check(final?.state===target.state&&queueHash(final.resolution)===queueHash(resolution),409);
+          }else{check(item.kind!=='recovery'&&item.kind!=='conference',409);await store.put(makeManualJob(row,request,item,source),guard);jobs++;}
+        }
         await store.acknowledgeManual(row._id,request.operationId,guard);events++;
       }
     }
