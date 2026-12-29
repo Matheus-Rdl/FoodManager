@@ -5,20 +5,53 @@
 @description EN: Local web client and integrated testing / PT: Interface local e testes integrados
 @author ERP Company (elaboração assistida)
 @created 2026-12-18
-@lastModified 2026-12-23
+@lastModified 2026-12-29
 @modifiedBy Matheus Rodrigues
-@version 1.9.3
+@version 1.9.4
 @status Development
 @scope MVP
 @erpCore Adaptable
+@history 2026-12-29 | 1.9.4 | Matheus Rodrigues | FEAT | Administrative delivery frontend QA / Frontend administrativo Delivery QA
 @history 2026-12-23 | 1.9.3 | Matheus Rodrigues | DOCS | Release 0.21.0 candidate and cash QA records / Candidata 0.21.0 e registros de QA do Caixa
 @history 2026-12-22 | 1.9.2 | Matheus Rodrigues | DOCS | Release candidate and confirmed module acceptance / Candidata de versão e aceite confirmado do módulo
 @history 2026-12-22 | 1.9.1 | Matheus Rodrigues | DOCS | Header history reconciliation / Conciliação do histórico do cabeçalho
 @history 2026-12-21 | 1.9.0 | ERP Company | FEAT | Team and combined permissions / Equipe e permissões acumuladas
 @history 2026-12-19 | 1.8.0 | ERP Company | DOCS | Sticky profile / Navegação fixa do perfil
 @history 2026-12-19 | 1.7.0 | ERP Company | DOCS | Managed account consolidation / Consolidação de contas gerenciadas
-@history 2026-12-18 | 1.6.0 | ERP Company | DOCS | Job permissions / Permissões por função
 -->
+
+## 43.2 — Frontend administrativo de regiões e taxas (29/12/2026)
+
+Base local confirmada pelo responsável: `0aa2755282040520a83359bf5733b731d8cd1f01` (main, árvore limpa; 42.5 commitada, 30 arquivos, 462 inserções, 119 remoções). FoodManager 0.21.0, Print Agent QA 0.3.0; 0.22.0 planejada, não lançada. Etapas 01–42 encerradas no escopo documentado, 42/71 = 59,2% nominal. 43.1 concluída: cinco rodadas e opção A aprovadas, prévia 0.1.2 aceita. Matheus Rodrigues autorizou 43.2 frontend em laboratório, sem produção. Base de engenharia reconstruída de entregas incrementais, 459/459 hashes verificados com manifesto final 42.5; HEAD e estado da cópia Windows exigem preflight.
+
+Decisões: uma unidade operacional inicial, sem seletor; preservar futura separação empresa/unidade no servidor. Delivery administrativo no menu lateral (regiões, central, entregadores, controle de valores, prestação de contas); operação no Caixa/PDV terá somente Central de entregas (44) e Entregadores (45). Regiões por bairro/região, sub-região/rua opcional, cadastro manual, pesquisa, taxa automática selecionada no PDV (43.4), possibilidade de nome repetido com aviso e confirmação, sem exclusão; situação ativa/inativa e histórico. MAT-02 TAXAS ENTREGAS.ods recuperada em ZIP, conferência de registros reais pendente; nenhuma importação ou persistência real. Mínimo por empresa opcional (subtotal dos produtos como referência provisória, a validar). Suspensão geral do Delivery, estimativa de entrega, importador de planilha e controle de desperdício adiados.
+
+Opção A: registro de pedido incompleto somente após diálogo/lista de obrigatórios faltantes, asteriscos e destaque; preservar recebimentos antecipados conferidos sem duplicidade; bloquear ambas as vias e despacho enquanto incompleto. Após regularização, confirmar impressão das vias ainda não emitidas; pedido originalmente completo segue política automática, inclusive pagamento previsto na entrega. Via cozinha sem endereço/valores, controle interno de comanda; via cliente/entrega com endereço e valores, grampeada à embalagem. Troco previsto separado de recebimento efetivo e custódia do motoboy (46). Validar compatibilidade financeira e idempotência na 43.4; nenhuma destas regras de pedidos, pagamentos, impressão ou despacho foi implementada nesta candidata 43.2. Papel Delivery integrado pendente de equipamento; não repetir testes físicos anteriores sem razão.
+
+Implementação candidata: componente React administrativo, editor lateral nativo, validação em centavos inteiros, pesquisa normalizada, filtros, paginação, confirmação de duplicidade e mudança de taxa, status, mínimo e histórico local fictício. Cinco exemplos, descarte ao sair/recarregar; sem acesso comercial, rede, armazenamento, dados reais ou impressão. Rota `/delivery` reservada em `pendingModules` com capacidade `delivery-admin` ainda não emitida pelo servidor; preservar `/minhas-entregas`, sem conceder permissão real. Laboratório separado em `delivery-qa.html`, dev Vite modo `qa-delivery` e loopback 127.0.0.1, sem API/proxy, reutiliza App/menu/tema reais com capacidades sintéticas apenas nessa entrada; outros módulos são referências, não operações. Build normal não importa a UI simulada. Backend operacional, PDV, pagamentos, agente e dependências inalterados. Permissões efetivas 196–207, MongoDB, histórico durável e integração comercial são próximos escopos; sem alterar banco nesta subetapa. Não publicar o laboratório.
+
+QA engenharia Node 22.16.0: 65/65 execuções aprovadas (17 novas e 48 regressões de frontend/autorização); análise sintática de JS/JSX por TypeScript e node --check. Suíte completa de navegação bloqueada na importação de React, navegador bloqueado na importação de Playwright; build/lint real não executados por dependências ausentes. QA local em Node compatível, incluindo navegador e build normal, pendente. Não somar execuções repetidas. Sem aplicação local ou commit 43.2 confirmados. Risco da demonstração 04/01/2027 alto; não é autorização de implantação. Preservar lint global prévio, fiscal e demais pendências de 42.5; DanceManager inalterado.
+
+### QA local 43.2 (Windows, dependências já instaladas)
+
+```powershell
+Set-Location C:\Projetos\FoodManager\frontend
+node --test tests/deliveryRegions.test.mjs tests/navigation.test.mjs
+npm run build
+Set-Location C:\Projetos\FoodManager\backend
+node --test integration/deliveryRegionsUi.test.js
+Set-Location C:\Projetos\FoodManager\frontend
+npm run dev -- --config vite.delivery.config.mjs --mode qa-delivery
+```
+
+Abrir `http://127.0.0.1:4179/delivery-qa.html`. Usar somente exemplos fictícios. A saída ou recarga descarta alterações; as telas normais continuam protegidas e não exibem o cadastro fictício. Encerrar com Ctrl+C. Testar cadastro, campos vermelhos, pesquisa por rua/bairro, duplicidade, confirmação de taxa, inativação, mínimo, histórico, navegação e resoluções. Não usar esta tela para operação real. 43.3 requer autorização específica após aceite.
+
+**Histórico de metadados anterior preservado:**
+
+- @history 2026-12-18 | 1.6.0 | ERP Company | DOCS | Job permissions / Permissões por função
+
+---
+
 
 ## Atualização R42 — estado vigente
 

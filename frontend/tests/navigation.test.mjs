@@ -6,12 +6,13 @@
  *              PT: Testes de links de navegação.
  * @author Matheus Rodrigues
  * @created unknown / desconhecida
- * @lastModified 2026-12-21
+ * @lastModified 2026-12-29
  * @modifiedBy Matheus Rodrigues
- * @version 1.3.1
+ * @version 1.3.2
  * @status Development
  * @scope MVP
  * @erpCore Adaptable
+ * @history 2026-12-29 | 1.3.2 | Matheus Rodrigues | FEAT | Delivery reservation and denial regression / Regressão da reserva e recusa de Delivery
  * @history 2026-12-21 | 1.3.1 | Matheus Rodrigues | TEST | Integrated product navigation regression / Regressão da navegação integrada de produtos
  * @history 2026-12-18 | 1.3.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
  * @history 2026-12-17 | 1.2.0 | Matheus Rodrigues | FEAT | Scoped navigation / Rotas e menus por acesso
@@ -30,7 +31,7 @@ test('menu principal possui identificadores únicos', () => {
 
 test('todos os módulos com páginas estão habilitados, exceto a pesquisa', () => {
   const enabled = navigation.filter(({ disabled }) => !disabled).map(({ id }) => id)
-  assert.deepEqual(enabled, ['overview', 'people', 'sales', 'orders', 'deliveries', 'products', 'stock', 'reports', 'finance', 'settings'])
+  assert.deepEqual(enabled, ['overview', 'people', 'sales', 'delivery-admin', 'orders', 'deliveries', 'products', 'stock', 'reports', 'finance', 'settings'])
 })
 
 test('cada item habilitado aponta para uma rota cadastrada', () => {
@@ -81,7 +82,7 @@ test('30.1 • pessoas usa a rota estável e sai dos módulos pendentes', () => 
   assert.ok(!pendingModules.some(row => row.id === 'products'))
 })
 
-const expectedPending = { sales: '/vendas', orders: '/pedidos', deliveries: '/minhas-entregas', stock: '/estoque', reports: '/relatorios' }
+const expectedPending = { sales: '/vendas', 'delivery-admin': '/delivery', orders: '/pedidos', deliveries: '/minhas-entregas', stock: '/estoque', reports: '/relatorios' }
 
 test('módulos futuros têm páginas reservadas e URLs estáveis', () => {
   assert.deepEqual(pendingModules.map(({ id }) => id), Object.keys(expectedPending))
@@ -102,7 +103,7 @@ import { accountSession } from '../src/features/financial/data/accountSession.js
 test('27.1 • a mesma lista controla o menu e o acesso direto', () => {
   const pages = ['overview', 'orders']
   assert.deepEqual(visibleItems(navigation, pages).filter(i => !i.disabled).map(i => i.id), pages)
-  for (const id of ['finance', 'launches', 'settings', 'unknown', '__proto__']) assert.equal(mayOpen(pages, id), false)
+  for (const id of ['finance', 'launches', 'settings', 'delivery-admin', 'unknown', '__proto__']) assert.equal(mayOpen(pages, id), false)
   assert.equal(mayOpen(pages, 'orders'), true)
   assert.equal(mayOpen(pages, 'not-found'), true)
 })

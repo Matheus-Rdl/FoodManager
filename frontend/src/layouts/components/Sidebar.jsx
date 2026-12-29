@@ -6,12 +6,13 @@
  *              PT: Navegação lateral.
  * @author Matheus Rodrigues
  * @created unknown / desconhecida
- * @lastModified 2026-12-16
+ * @lastModified 2026-12-29
  * @modifiedBy Matheus Rodrigues
- * @version 1.2.0
+ * @version 1.2.1
  * @status Development
  * @scope MVP
  * @erpCore Adaptable
+ * @history 2026-12-29 | 1.2.1 | Matheus Rodrigues | FEAT | Delivery menu icon / Ícone do menu Delivery
  * @history 2026-12-17 | 1.2.0 | Matheus Rodrigues | FEAT | Scoped navigation / Rotas e menus por acesso
  * @history 2026-12-16 | unknown | Matheus Rodrigues | CHORE |
  *          Identify code owner / Identificar responsável pelo código
@@ -26,14 +27,14 @@ import { PiUsersThree, PiMoneyWavy } from 'react-icons/pi'
 import { IoSettingsOutline } from 'react-icons/io5'
 import { BiHome } from 'react-icons/bi'
 import { LuNewspaper } from 'react-icons/lu'
-import { FiShoppingCart, FiClipboard, FiPackage, FiCoffee, FiX } from 'react-icons/fi'
+import { FiShoppingCart, FiClipboard, FiPackage, FiCoffee, FiTruck, FiX } from 'react-icons/fi'
 import { financeItems, navigation } from './navigation.js'
 
 const icons = {
   search: IoMdSearch, home: BiHome, people: PiUsersThree,
   cart: FiShoppingCart, orders: FiClipboard, food: FiCoffee,
   stock: FiPackage, reports: LuNewspaper, wallet: PiMoneyWavy,
-  settings: IoSettingsOutline,
+  settings: IoSettingsOutline, delivery: FiTruck,
 }
 
 // Padrão visual e comportamento derivados do NavBar do DanceManager.
