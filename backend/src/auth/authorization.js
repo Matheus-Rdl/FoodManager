@@ -6,19 +6,19 @@
  *              PT: Decisões por escopo.
  * @author Matheus Rodrigues
  * @created 2026-12-17
- * @lastModified 2026-12-23
+ * @lastModified 2026-12-29
  * @modifiedBy Matheus Rodrigues
- * @version 0.17.0
+ * @version 0.17.1
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-29 | 0.17.1 | Matheus Rodrigues | FEAT | Persistent delivery administration / Administração persistente do Delivery
  * @history 2026-12-23 | 0.17.0 | Matheus Rodrigues | FEAT | Cash job rights and request veto / Direitos de Caixa por função e veto de solicitação
  * @history 2026-12-22 | 0.16.0 | Matheus Rodrigues | FEAT | Operational menu and availability / Cardápio operacional e disponibilidade
  * @history 2026-12-21 | 0.15.1 | Matheus Rodrigues | FIX | Product read authorization / Autorização de consulta de produtos
  * @history 2026-12-18 | 0.15.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
  * @history 2026-12-17 | 0.12.0 | Matheus Rodrigues | FEAT | Persistent settings / Configurações persistentes e CEP
  * @history 2026-12-17 | 0.10.0 | Matheus Rodrigues | FEAT | Scoped navigation / Rotas e menus por acesso
- * @history 2026-12-17 | 0.7.0 | Matheus Rodrigues | FEAT | Device authorization / Autorização de dispositivos
  */
 
 import { permission } from './permissions.js';
@@ -92,6 +92,7 @@ export function allowedPages(account, company, unit) {
   if (allow('order.current') || (allow('screen.kitchen') && !binding.denials.includes('order.current'))) {
     pages.push('orders');
   }
+  if (allow('delivery.region.read')) pages.push('delivery-admin');
   if (allow('screen.ownDeliveries')) pages.push('deliveries');
   // EN: Tab capabilities never grant administrative APIs. PT: Capacidades das abas não concedem APIs administrativas.
   const admin=allow('product.read'), menu=all('menu.read','menu.availability.read');

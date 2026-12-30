@@ -7,18 +7,107 @@
 @created 2026-12-15
 @lastModified 2026-12-29
 @modifiedBy Matheus Rodrigues
-@version 1.3.74
+@version 1.3.77
 @status Development
 @scope Documentação do produto / Product documentation
 @erpCore Adaptable
+@history 2026-12-29 | 1.3.77 | Matheus Rodrigues | FIX | Fresh HTTP sockets in delivery QA / Conexões HTTP novas no QA Delivery
+@history 2026-12-29 | 1.3.76 | Matheus Rodrigues | FIX | Separate QA components for Fast Refresh / Separação dos componentes QA para Fast Refresh
+@history 2026-12-29 | 1.3.75 | Matheus Rodrigues | FEAT | Persistent delivery administration / Administração persistente do Delivery
 @history 2026-12-29 | 1.3.74 | Matheus Rodrigues | FEAT | Administrative delivery frontend QA / Frontend administrativo Delivery QA
 @history 2026-12-29 | 1.3.73 | Matheus Rodrigues | FIX | Non-disruptive background reads / Leituras em segundo plano sem interromper digitação
 @history 2026-12-29 | 1.3.72 | Matheus Rodrigues | FEAT | Final bounded physical QA / QA físico final delimitado
 @history 2026-12-29 | 1.3.71 | Matheus Rodrigues | FEAT | Authorized simulated recovery / Recuperação simulada autorizada
 @history 2026-12-29 | 1.3.70 | Matheus Rodrigues | FIX | Synchronize QA history failure / Sincronizar falha de histórico no QA
 @history 2026-12-29 | 1.3.69 | Matheus Rodrigues | FIX | Stable manual print history / Histórico de impressão manual estável
-@history 2026-12-29 | 1.3.68 | Matheus Rodrigues | FEAT | Simulated manual print integration / Integração simulada da impressão manual
 -->
+
+## 43.3 — Correção do transporte HTTP do QA (29/12/2026)
+
+Base local `07fc0f263e7d07a7414e152a8c7c15071316e177`, 43.3 e correção de lint aplicadas sem commit, 477/477 arquivos verificados pelo aplicador. QA local reportado: frontend 40/40, build 5,45 s, lint direcionado sem saída de erros/avisos e regressão 18/18; backend 107/107; integrações 7/8 (MongoDB real, navegador integrado e laboratório React aprovados). Teste HTTP real falhou com ECONNRESET e reproduziu isoladamente. Não se comprova a etapa exata da falha no log original. Hipótese: reutilização de socket pelo fetch após restart na mesma porta. PDV e pedidos já utilizam conexão nova por requisição.
+
+Correção autorizada: o teste Delivery passa a usar adaptador local dedicado com node:http, agent:false e Connection: close, escopo loopback, rotas delimitadas, cookies preservados entre gerações do servidor, timeout e diagnóstico por número/método/rota/código sem dados sensíveis. Sem redirecionamento ou repetição de gravações; preserva respostas HTTP e todas as asserções originais. `lab27.js`, código comercial, banco, permissões, frontend, impressão e dependências inalterados. QA de engenharia Node 22.16.0: 20/20 execuções (15 domínio/API e 5 regressões de transporte com servidor TCP real em loopback, reinício na mesma porta, conexões distintas, interrupção, respostas HTTP, recusa de destino/redirecionamento e ausência de reenvio). Integração Delivery completa bloqueada na importação de mongodb ausente; a causa original e a correção no Windows ainda requerem validação local. Não é homologação comercial. Preservar resultados anteriores não afetados; não somar execuções sobrepostas.
+
+| Arquivo | Estado | Responsabilidade |
+|---|---|---|
+| `backend/integration/delivery.test.js` | Modificado | Cenário HTTP real; preserva asserções e usa transporte dedicado |
+| `backend/integration/deliveryHttpTransport.js` | Novo | Transporte HTTP exclusivo de teste, sem reutilização de sockets |
+| `backend/tests/deliveryHttpTransport.test.js` | Novo | Regressões de transporte em loopback sem dependência MongoDB |
+| `CHANGELOG.md` | Modificado | Evidências, diagnóstico e limites |
+| `FILE_REGISTRY.md` | Modificado | Inventário incremental |
+
+## 43.3 — Correção de lint do laboratório (29/12/2026)
+
+QA local informado: frontend 40/40 e build 5,45 s; três erros `react-refresh/only-export-components` em `deliveryQa.jsx`, sem avisos de lint direcionado. Correção autorizada antes do commit: três componentes extraídos e exportados em `DeliveryQaComponents.jsx`; entrada mantém inicialização, restrições QA e navegação. Sem desativar regras. `deliveryRegions.test.mjs` amplia a regressão estrutural. Backend, collections, permissões, PDV, impressão e dependências preservados. Lint real e regressão de navegador pendentes no ambiente local; nenhuma afirmação de aprovação antecipada. Commit permanece pendente na base `07fc0f263e7d07a7414e152a8c7c15071316e177`.
+
+## 43.3 — Administração persistente do Delivery (29/12/2026)
+
+Base confirmada localmente: `07fc0f263e7d07a7414e152a8c7c15071316e177` (main, limpa). 43.2 encerrada: 16 arquivos, 467/467 hashes após aplicação, QA local frontend 32/32, navegador 1/1, manual 10/10 e build 5,04 s. Autorização explícita da 43.3 sem produção. Candidata 43.3 não aplicada localmente nem commitada. FoodManager 0.21.0; 0.22.0 planejada, Print Agent 0.3.0 preservado. 42/71 etapas encerradas (59,2% nominal, não prontidão).
+
+- API autenticada GET/POST `/api/v1/delivery/regions` e POST `/api/v1/delivery/regions/minimum`; rota `/delivery` real protegida. `/minhas-entregas` preservada; laboratório 43.2 isolado permanece disponível. Nenhuma mudança no PDV, pedidos, pagamentos ou impressão.
+- `delivery_regions_v1`: sequência imutável por empresa/unidade/escopo QA. `delivery_settings_v1`: sequência de valor mínimo por empresa/escopo QA, unidade originadora auditada. Valores em centavos, revisão otimista por sequência com `_id_` único e escrita majority+j. Eventos `from/to` preservam cadastro, taxas e status. Sem exclusão, migração ou importação comercial. Auditoria reutiliza `security_audit_v1` e `security_pending_v1`; recuperação de auditoria pendente. API exibe até 100 eventos ao administrador, armazena todos. Reconstrução lê eventos da sequência, monitorar crescimento antes da escala; sem índice adicional nesta candidata.
+- Direitos 196–201 e 207: proprietário/gestor administram, gerente/recepção consultam conforme acesso efetivo. Consulta 201 pode ser atribuída apenas por função pelo mecanismo existente (`jobOnly`), sem concessão individual ou automática a novas funções; ações administrativas não delegáveis. Escopo resolvido pelo servidor, revisão/autorizações revalidadas antes da gravação, conflito 409, resultado incerto exige nova consulta. Sem transação distribuída com mudanças de autorização; manter verificações existentes.
+- Valor mínimo inicialmente desligado, zero; ao desligar preserva o último valor configurado. Critério de cálculo no pedido será validado na 43.4. Dados MAT-02 separados para conferência, não semeados. Duplicidade exige confirmação, não elimina registros. Usuário somente consulta não recebe histórico administrativo.
+- Engenharia: Node 22.16.0, 92/92 execuções focadas aprovadas, incluindo 15 novos testes backend e 4 novos API frontend. MongoDB/Playwright/React/Vite ausentes no ambiente: integrações reais, navegador, navegação completa e build/lint local pendentes. Teste HTTP com dublê corrigido; expectativa antiga da lista delegável em teste de catálogo alinhada à lista existente, sem remover direitos. Nenhuma dependência adicionada. Não contar execuções sobrepostas como casos únicos.
+- Próximo: aplicar com preflight, rodar QA MongoDB e navegador em laboratório sintético, homologar e confirmar commit. 43.4: endereço/taxa snapshot no pedido, regras de pendência e recebimento antecipado, opção A de bloqueio das duas vias até endereço completo e confirmação; não implementado na 43.3. 43.5: QA integrado e fechamento. Lint global, chunk Vite e fiscal permanecem pendentes; demonstração 04/01/2027 com risco alto, sem produção.
+
+### Inventário incremental 43.3
+
+| Arquivo | Estado |
+|---|---|
+| `ARCHITECTURE.md` | Modificado |
+| `CHANGELOG.md` | Modificado |
+| `FILE_REGISTRY.md` | Modificado |
+| `ROADMAP.md` | Modificado |
+| `backend/README.md` | Modificado |
+| `backend/integration/catalogs.test.js` | Modificado |
+| `backend/integration/delivery.test.js` | Novo |
+| `backend/integration/deliveryIntegratedUi.test.js` | Novo |
+| `backend/integration/deliveryRegionsUi.test.js` | Modificado |
+| `backend/integration/lab27.js` | Modificado |
+| `backend/integration/labQa.js` | Modificado |
+| `backend/src/auth/authorization.js` | Modificado |
+| `backend/src/auth/permissions.js` | Modificado |
+| `backend/src/auth/routes.js` | Modificado |
+| `backend/src/auth/service.js` | Modificado |
+| `backend/src/catalogs/jobRights.js` | Modificado |
+| `backend/src/core/audit/repository.js` | Modificado |
+| `backend/src/core/audit/sanitizer.js` | Modificado |
+| `backend/src/delivery/model.js` | Novo |
+| `backend/src/delivery/repository.js` | Novo |
+| `backend/src/delivery/routes.js` | Novo |
+| `backend/tests/authorization.test.js` | Modificado |
+| `backend/tests/delivery.test.js` | Novo |
+| `frontend/README.md` | Modificado |
+| `frontend/src/features/delivery/DeliveryIntegrated.jsx` | Novo |
+| `frontend/src/features/delivery/DeliveryRegions.jsx` | Modificado |
+| `frontend/src/features/delivery/deliveryApi.js` | Novo |
+| `frontend/src/features/delivery/deliveryQa.jsx` | Modificado |
+| `frontend/src/features/delivery/deliveryRegions.css` | Modificado |
+| `frontend/src/layouts/components/navigation.js` | Modificado |
+| `frontend/src/routes/router.jsx` | Modificado |
+| `frontend/tests/deliveryApi.test.mjs` | Novo |
+| `frontend/tests/deliveryRegions.test.mjs` | Modificado |
+| `frontend/tests/navigation.test.mjs` | Modificado |
+
+### Histórico de cabeçalhos arquivado (43.3)
+
+- `ARCHITECTURE.md`: @history 2026-12-29 | 1.0.5 | Matheus Rodrigues | FEAT | Desktop physical QA consolidation / Consolidação QA físico desktop
+- `CHANGELOG.md`: @history 2026-12-29 | 1.0.67 | Matheus Rodrigues | FEAT | Simulated manual print integration / Integração simulada da impressão manual
+- `FILE_REGISTRY.md`: @history 2026-12-29 | 1.3.68 | Matheus Rodrigues | FEAT | Simulated manual print integration / Integração simulada da impressão manual
+- `ROADMAP.md`: @history 2026-12-29 | 1.0.67 | Matheus Rodrigues | FEAT | Simulated manual print integration / Integração simulada da impressão manual
+- `backend/README.md`: @history 2026-12-28 | 1.19.57 | Matheus Rodrigues | FEAT | Windows QA desktop packaging / Empacotamento desktop QA Windows
+- `backend/integration/lab27.js`: * @history 2026-12-28 | 0.19.8 | Matheus Rodrigues | FEAT | Persistent print queue / Fila persistente de impressão
+- `backend/integration/labQa.js`: * @history 2026-12-22 | 0.20.0 | Matheus Rodrigues | TEST | Seed extra lab samples / Semear exemplos de acréscimos no laboratório
+- `backend/src/auth/authorization.js`: * @history 2026-12-17 | 0.7.0 | Matheus Rodrigues | FEAT | Device authorization / Autorização de dispositivos
+- `backend/src/auth/permissions.js`: * @history 2026-12-22 | 0.20.1 | Matheus Rodrigues | DOCS | Header history reconciliation / Conciliação do histórico do cabeçalho
+- `backend/src/auth/routes.js`: * @history 2026-12-18 | 0.15.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
+- `backend/src/auth/service.js`: * @history 2026-12-21 | 0.19.0-rc.1 | ERP Company | FEAT | Team and combined permissions / Equipe e permissões acumuladas
+- `backend/src/catalogs/jobRights.js`: * @history 2026-12-21 | 0.19.0-rc.1 | ERP Company | FEAT | Team and combined permissions / Equipe e permissões acumuladas
+- `backend/src/core/audit/repository.js`: * @history 2026-12-17 | 0.8.1 | Matheus Rodrigues | FEAT | Technical identity and MFA / Identidade técnica e MFA
+- `backend/src/core/audit/sanitizer.js`: * @history 2026-12-22 | 0.22.0 | Matheus Rodrigues | FEAT | Operational menu and availability / Cardápio operacional e disponibilidade
+- `frontend/README.md`: @history 2026-12-19 | 1.7.0 | ERP Company | DOCS | Managed account consolidation / Consolidação de contas gerenciadas
+- `frontend/src/routes/router.jsx`: * @history 2026-12-18 | 1.9.0 | Matheus Rodrigues | REFACTOR | Retire parameter center / Retirar central e sugestão de perfil
 
 ## 43.2 — Frontend administrativo de regiões e taxas (29/12/2026)
 

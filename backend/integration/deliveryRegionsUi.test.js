@@ -7,10 +7,11 @@
  * @created 2026-12-29
  * @lastModified 2026-12-29
  * @modifiedBy Matheus Rodrigues
- * @version 0.1.0
+ * @version 0.1.1
  * @status Development
  * @scope 43.2 — QA only
  * @erpCore Specific
+ * @history 2026-12-29 | 0.1.1 | Matheus Rodrigues | FEAT | Persistent delivery administration / Administração persistente do Delivery
  * @history 2026-12-29 | 0.1.0 | Matheus Rodrigues | INIT | Region browser verification / Verificação de regiões no navegador
  */
 import test from 'node:test';
@@ -36,6 +37,6 @@ test('43.2 • React regions, validation, history, responsive layout and isolate
   await root.getByRole('button',{name:'+ Nova região',exact:true}).click();await dialog.locator('[name=name]').fill('bairro exemplo sul');await dialog.locator('[name=sub]').fill('Rua QA distinta');await dialog.locator('[name=fee]').fill('12');assert.match(await dialog.innerText(),/Possível duplicidade/);await dialog.getByRole('button',{name:'Salvar região'}).click();await dialog.getByRole('button',{name:'Confirmar e salvar'}).click();await dialog.waitFor({state:'detached'});assert.equal(await rows.count(),7);
   await root.getByRole('checkbox',{name:'Valor mínimo para entrega'}).check();await root.getByRole('textbox',{name:'Valor mínimo (R$)'}).fill('0');await root.getByRole('button',{name:'Salvar configuração'}).click();assert.match(await root.getByRole('alert').innerText(),/maior que zero/);await root.getByRole('textbox',{name:'Valor mínimo (R$)'}).fill('35,20');await root.getByRole('button',{name:'Salvar configuração'}).click();assert.match(await root.locator('.fd-history').innerText(),/35,20/);
   for(const width of [1366,1024,768,390]){await page.setViewportSize({width,height:768});assert.equal(await page.locator('.fm-content').evaluate(n=>n.scrollWidth<=n.clientWidth+1),true,`overflow ${width}`);await root.getByRole('button',{name:'+ Nova região',exact:true}).click();assert.equal(await dialog.evaluate(n=>n.getBoundingClientRect().width<=window.innerWidth),true);await page.keyboard.press('Escape');await dialog.waitFor({state:'detached'});}
-  await page.setViewportSize({width:1366,height:768});await page.getByRole('button',{name:'Início',exact:true}).click();await root.waitFor({state:'detached'});await page.getByRole('button',{name:'Delivery — em desenvolvimento',exact:true}).click();await root.waitFor();assert.equal(await rows.count(),5);
+  await page.setViewportSize({width:1366,height:768});await page.getByRole('button',{name:'Início',exact:true}).click();await root.waitFor({state:'detached'});await page.getByRole('button',{name:'Delivery',exact:true}).click();await root.waitFor();assert.equal(await rows.count(),5);
   await page.reload();await root.waitFor();assert.equal(await rows.count(),5);assert.deepEqual(errors,[]);assert.deepEqual(apiRequests,[]);assert.deepEqual(external,[]);
 });

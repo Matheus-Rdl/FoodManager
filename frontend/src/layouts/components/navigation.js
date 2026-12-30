@@ -8,10 +8,11 @@
  * @created unknown / desconhecida
  * @lastModified 2026-12-29
  * @modifiedBy Matheus Rodrigues
- * @version 1.6.0
+ * @version 1.6.1
  * @status Development
  * @scope MVP
  * @erpCore Adaptable
+ * @history 2026-12-29 | 1.6.1 | Matheus Rodrigues | FEAT | Persistent delivery administration / Administração persistente do Delivery
  * @history 2026-12-29 | 1.6.0 | Matheus Rodrigues | FEAT | Reserve administrative delivery route / Reservar rota administrativa do Delivery
  * @history 2026-12-21 | 1.5.0 | Matheus Rodrigues | FEAT | Integrated product navigation / Navegação integrada de produtos
  * @history 2026-12-21 | 1.4.0 | ERP Company | FEAT | Team and combined permissions / Equipe e permissões acumuladas
@@ -38,7 +39,7 @@ export const navigation = [
   { id: 'overview', label: 'Início', icon: 'home' },
   { id: 'people', label: 'Equipe', icon: 'people' },
   { id: 'sales', label: 'Vendas / PDV', icon: 'cart', pending: true },
-  { id: 'delivery-admin', label: 'Delivery', icon: 'delivery', pending: true },
+  { id: 'delivery-admin', label: 'Delivery', icon: 'delivery' },
   { id: 'orders', label: 'Pedidos', icon: 'orders', pending: true },
   { id: 'deliveries', label: 'Minhas entregas', icon: 'orders', pending: true },
   { id: 'products', label: 'Produtos', icon: 'food' },

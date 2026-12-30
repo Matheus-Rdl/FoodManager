@@ -8,17 +8,17 @@
  * @created 2026-12-17
  * @lastModified 2026-12-29
  * @modifiedBy Matheus Rodrigues
- * @version 0.23.3
+ * @version 0.23.4
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-29 | 0.23.4 | Matheus Rodrigues | FEAT | Persistent delivery administration / Administração persistente do Delivery
  * @history 2026-12-29 | 0.23.3 | Matheus Rodrigues | FEAT | Manual print intent backend / Backend de solicitações manuais de impressão
  * @history 2026-12-27 | 0.23.2 | Matheus Rodrigues | FEAT | Financial backend and targeted QA / Backend financeiro e QA direcionado
  * @history 2026-12-27 | 0.23.1 | Matheus Rodrigues | FEAT | Independent operational order rights / Direitos operacionais independentes de pedidos
  * @history 2026-12-23 | 0.23.0 | Matheus Rodrigues | FEAT | Independent job rights 77 78 81 / Direitos independentes 77 78 81 por função
  * @history 2026-12-22 | 0.22.0 | Matheus Rodrigues | FEAT | Operational menu and availability / Cardápio operacional e disponibilidade
  * @history 2026-12-22 | 0.21.0 | Matheus Rodrigues | FEAT | Authorized atomic price changes / Alterações atômicas de preços autorizadas
- * @history 2026-12-22 | 0.20.1 | Matheus Rodrigues | DOCS | Header history reconciliation / Conciliação do histórico do cabeçalho
  */
 
 // EN: Explicit defaults, no inheritance from another account. IDs refer to the product matrix.
@@ -155,6 +155,13 @@ const catalog = new Map([
   ['sales.total', { id: 82, roles: leadership, delegate: true, blind: true }],
   ['sales.byPayment', { id: 83, roles: leadership, blind: true }],
   ['cash.expected', { id: 93, roles: management }],
+  ['delivery.region.create', { id: 196, roles: management }],
+  ['delivery.region.edit', { id: 197, roles: management }],
+  ['delivery.region.status', { id: 198, roles: management }],
+  ['delivery.region.initialFee', { id: 199, roles: management }],
+  ['delivery.region.fee', { id: 200, roles: management }],
+  ['delivery.region.read', { id: 201, roles: reception, delegate: true, jobOnly: true }],
+  ['delivery.minimum', { id: 207, roles: management }],
   ['delivery.fee', { id: 202, roles: reception }],
   ['delivery.free', { id: 203, roles: management, request: ['supervisor', 'reception'] }],
   ['finance.gross', { id: 297, roles: management, blind: true }],

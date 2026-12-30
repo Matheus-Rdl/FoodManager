@@ -5,12 +5,13 @@
  * @description EN: Unit categories and job functions / PT: Categorias e funções por unidade
  * @author Matheus Rodrigues
  * @created 2026-12-17
- * @lastModified 2026-12-24
+ * @lastModified 2026-12-29
  * @modifiedBy Matheus Rodrigues
- * @version 0.18.1
+ * @version 0.18.2
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-29 | 0.18.2 | Matheus Rodrigues | FEAT | Persistent delivery administration / Administração persistente do Delivery
  * @history 2026-12-24 | 0.18.1 | Matheus Rodrigues | TEST | Scoped catalog selectors and exact delegation assertions / Seletores de catálogo com escopo e verificação exata da delegação
  * @history 2026-12-22 | 0.18.0 | Matheus Rodrigues | TEST | Operational menu scenarios and fixtures / Cenários e exemplos do cardápio operacional
  * @history 2026-12-18 | 0.17.0 | Matheus Rodrigues | FEAT | Job permissions / Permissões por função
@@ -192,7 +193,9 @@ test('30.3.4 • conjuntos, revisão, acesso restrito, prévia e histórico',asy
   // EN: Check the approved explicit delegation set, not only the count.
   // PT: Conferir o conjunto aprovado de delegação, não apenas a contagem.
   const expectedEditable = [
-    'staff.create','order.dineIn','order.takeaway','order.delivery',
+    'staff.create','order.dineIn','order.takeaway','order.delivery','delivery.region.read',
+    'order.current','order.financial','payment.view','payment.receive','payment.mixed','payment.pix','payment.correct',
+    'order.edit','order.cancelAwaiting','order.cancelPreparing','order.reprint','order.printRecover','order.ready','order.complete',
     'cash.open','cash.request','cash.read','sales.total',
     'menu.read','menu.availability.read','product.availability.disable','product.availability.enable',
   ].sort();

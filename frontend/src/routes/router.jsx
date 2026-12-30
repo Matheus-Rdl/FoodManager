@@ -6,19 +6,19 @@
  *              PT: Rotas da aplicação.
  * @author Matheus Rodrigues
  * @created unknown / desconhecida
- * @lastModified 2026-12-23
+ * @lastModified 2026-12-29
  * @modifiedBy Matheus Rodrigues
- * @version 1.13.0
+ * @version 1.13.1
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-29 | 1.13.1 | Matheus Rodrigues | FEAT | Persistent delivery administration / Administração persistente do Delivery
  * @history 2026-12-23 | 1.13.0 | Matheus Rodrigues | TEST | Isolated PDV preview / Prévia isolada do PDV
  * @history 2026-12-23 | 1.12.0 | Matheus Rodrigues | FEAT | Integrated cash route and isolated preview / Rota de Caixa integrada e prévia isolada
  * @history 2026-12-23 | 1.11.2 | Matheus Rodrigues | TEST | Isolated cash preview route / Rota isolada da prévia do Caixa
  * @history 2026-12-22 | 1.11.1 | Matheus Rodrigues | DOCS | Header history reconciliation / Conciliação do histórico do cabeçalho
  * @history 2026-12-21 | 1.11.0 | Matheus Rodrigues | FEAT | Persistent product route and isolated preview / Rota persistente de produtos e prévia isolada
  * @history 2026-12-21 | 1.10.0 | Matheus Rodrigues | TEST | Isolated product preview / Prévia isolada de produtos
- * @history 2026-12-18 | 1.9.0 | Matheus Rodrigues | REFACTOR | Retire parameter center / Retirar central e sugestão de perfil
  */
 
 import { createBrowserRouter, Navigate } from 'react-router-dom'
@@ -63,6 +63,7 @@ export const router = createBrowserRouter([
         lazy: async () => ({ Component: productPreview
           ? (await import('../features/products/ProductsPreview.jsx')).default
           : (await import('../features/products/ProductsIntegrated.jsx')).default }) },
+      { path: routePaths['delivery-admin'], handle: { active: 'delivery-admin' }, lazy: async () => ({ Component: (await import('../features/delivery/DeliveryIntegrated.jsx')).default }) },
       ...cashRoute,
       ...pendingModules.filter(({ id }) => !cashRoute.length || id !== 'sales').map(({ id, label }) => ({
         path: routePaths[id],

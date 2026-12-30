@@ -7,18 +7,29 @@
 @created 2026-12-15
 @lastModified 2026-12-29
 @modifiedBy Matheus Rodrigues
-@version 1.0.73
+@version 1.0.74
 @status Development
 @scope Documentação do produto / Product documentation
 @erpCore Adaptable
+@history 2026-12-29 | 1.0.74 | Matheus Rodrigues | FEAT | Persistent delivery administration / Administração persistente do Delivery
 @history 2026-12-29 | 1.0.73 | Matheus Rodrigues | FEAT | Administrative delivery frontend QA / Frontend administrativo Delivery QA
 @history 2026-12-29 | 1.0.72 | Matheus Rodrigues | FIX | Non-disruptive background reads / Leituras em segundo plano sem interromper digitação
 @history 2026-12-29 | 1.0.71 | Matheus Rodrigues | FEAT | Final bounded physical QA / QA físico final delimitado
 @history 2026-12-29 | 1.0.70 | Matheus Rodrigues | FEAT | Authorized simulated recovery / Recuperação simulada autorizada
 @history 2026-12-29 | 1.0.69 | Matheus Rodrigues | FIX | Synchronize QA history failure / Sincronizar falha de histórico no QA
 @history 2026-12-29 | 1.0.68 | Matheus Rodrigues | FIX | Stable manual print history / Histórico de impressão manual estável
-@history 2026-12-29 | 1.0.67 | Matheus Rodrigues | FEAT | Simulated manual print integration / Integração simulada da impressão manual
 -->
+
+## 43.3 — Administração persistente do Delivery (29/12/2026)
+
+Base confirmada localmente: `07fc0f263e7d07a7414e152a8c7c15071316e177` (main, limpa). 43.2 encerrada: 16 arquivos, 467/467 hashes após aplicação, QA local frontend 32/32, navegador 1/1, manual 10/10 e build 5,04 s. Autorização explícita da 43.3 sem produção. Candidata 43.3 não aplicada localmente nem commitada. FoodManager 0.21.0; 0.22.0 planejada, Print Agent 0.3.0 preservado. 42/71 etapas encerradas (59,2% nominal, não prontidão).
+
+- API autenticada GET/POST `/api/v1/delivery/regions` e POST `/api/v1/delivery/regions/minimum`; rota `/delivery` real protegida. `/minhas-entregas` preservada; laboratório 43.2 isolado permanece disponível. Nenhuma mudança no PDV, pedidos, pagamentos ou impressão.
+- `delivery_regions_v1`: sequência imutável por empresa/unidade/escopo QA. `delivery_settings_v1`: sequência de valor mínimo por empresa/escopo QA, unidade originadora auditada. Valores em centavos, revisão otimista por sequência com `_id_` único e escrita majority+j. Eventos `from/to` preservam cadastro, taxas e status. Sem exclusão, migração ou importação comercial. Auditoria reutiliza `security_audit_v1` e `security_pending_v1`; recuperação de auditoria pendente. API exibe até 100 eventos ao administrador, armazena todos. Reconstrução lê eventos da sequência, monitorar crescimento antes da escala; sem índice adicional nesta candidata.
+- Direitos 196–201 e 207: proprietário/gestor administram, gerente/recepção consultam conforme acesso efetivo. Consulta 201 pode ser atribuída apenas por função pelo mecanismo existente (`jobOnly`), sem concessão individual ou automática a novas funções; ações administrativas não delegáveis. Escopo resolvido pelo servidor, revisão/autorizações revalidadas antes da gravação, conflito 409, resultado incerto exige nova consulta. Sem transação distribuída com mudanças de autorização; manter verificações existentes.
+- Valor mínimo inicialmente desligado, zero; ao desligar preserva o último valor configurado. Critério de cálculo no pedido será validado na 43.4. Dados MAT-02 separados para conferência, não semeados. Duplicidade exige confirmação, não elimina registros. Usuário somente consulta não recebe histórico administrativo.
+- Engenharia: Node 22.16.0, 92/92 execuções focadas aprovadas, incluindo 15 novos testes backend e 4 novos API frontend. MongoDB/Playwright/React/Vite ausentes no ambiente: integrações reais, navegador, navegação completa e build/lint local pendentes. Teste HTTP com dublê corrigido; expectativa antiga da lista delegável em teste de catálogo alinhada à lista existente, sem remover direitos. Nenhuma dependência adicionada. Não contar execuções sobrepostas como casos únicos.
+- Próximo: aplicar com preflight, rodar QA MongoDB e navegador em laboratório sintético, homologar e confirmar commit. 43.4: endereço/taxa snapshot no pedido, regras de pendência e recebimento antecipado, opção A de bloqueio das duas vias até endereço completo e confirmação; não implementado na 43.3. 43.5: QA integrado e fechamento. Lint global, chunk Vite e fiscal permanecem pendentes; demonstração 04/01/2027 com risco alto, sem produção.
 
 ## 43.2 — Frontend administrativo de regiões e taxas (29/12/2026)
 

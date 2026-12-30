@@ -6,19 +6,19 @@
  *              PT: Acesso local e middleware de sessão.
  * @author Matheus Rodrigues
  * @created 2026-12-16
- * @lastModified 2026-12-24
+ * @lastModified 2026-12-29
  * @modifiedBy Matheus Rodrigues
- * @version 0.20.1
+ * @version 0.20.2
  * @status Development
  * @scope MVP
  * @erpCore Adaptable
+ * @history 2026-12-29 | 0.20.2 | Matheus Rodrigues | FEAT | Persistent delivery administration / Administração persistente do Delivery
  * @history 2026-12-24 | 0.20.1 | Matheus Rodrigues | FEAT | Mount PDV routes and purge logout state / Montar rotas PDV e limpar estado na saída
  * @history 2026-12-23 | 0.20.0 | Matheus Rodrigues | FEAT | Mount authenticated cash routes / Montar rotas autenticadas de Caixa
  * @history 2026-12-22 | 0.19.2 | Matheus Rodrigues | DOCS | Header history reconciliation / Conciliação do histórico do cabeçalho
  * @history 2026-12-21 | 0.19.1 | Matheus Rodrigues | FEAT | Product foundation / Fundação de produtos
  * @history 2026-12-18 | 0.17.0-rc.3 | Matheus Rodrigues | REFACTOR | Retire parameter center / Retirar central e sugestão de perfil
  * @history 2026-12-18 | 0.17.0-rc.1 | Matheus Rodrigues | FEAT | Parameter API / API de parâmetros por função
- * @history 2026-12-18 | 0.15.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
  */
 
 import { mountDevices } from './deviceRoutes.js';
@@ -30,6 +30,7 @@ import { mountCatalogs } from '../catalogs/routes.js';
 import { mountPdv } from '../pdv/routes.js';
 import { mountCash } from '../cash/routes.js';
 import { mountProducts } from '../products/routes.js';
+import { mountDelivery } from '../delivery/routes.js';
 import { mountSettings } from '../settings/routes.js';
 
 const root = '/api/v1/auth';
@@ -123,6 +124,7 @@ export function mountAuth(app, auth, connections) {
   mountProducts(app, { connections, auth, guard, handle, readToken });
   mountCash(app, { connections, auth, guard, handle, readToken });
   const clearPdv = mountPdv(app, { connections, auth, guard, handle, readToken });
+  mountDelivery(app, { connections, auth, guard, handle, readToken });
   mountSettings(app, { connections, auth, guard, handle, readToken });
   mountDevices(app, { auth, root, guard, handle, run, readToken, field });
   const respond = (_req, res) => sendData(res, res.locals.session);

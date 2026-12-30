@@ -8,10 +8,11 @@
  * @created unknown / desconhecida
  * @lastModified 2026-12-29
  * @modifiedBy Matheus Rodrigues
- * @version 1.3.2
+ * @version 1.3.3
  * @status Development
  * @scope MVP
  * @erpCore Adaptable
+ * @history 2026-12-29 | 1.3.3 | Matheus Rodrigues | FEAT | Persistent delivery administration / Administração persistente do Delivery
  * @history 2026-12-29 | 1.3.2 | Matheus Rodrigues | FEAT | Delivery reservation and denial regression / Regressão da reserva e recusa de Delivery
  * @history 2026-12-21 | 1.3.1 | Matheus Rodrigues | TEST | Integrated product navigation regression / Regressão da navegação integrada de produtos
  * @history 2026-12-18 | 1.3.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
@@ -82,7 +83,7 @@ test('30.1 • pessoas usa a rota estável e sai dos módulos pendentes', () => 
   assert.ok(!pendingModules.some(row => row.id === 'products'))
 })
 
-const expectedPending = { sales: '/vendas', 'delivery-admin': '/delivery', orders: '/pedidos', deliveries: '/minhas-entregas', stock: '/estoque', reports: '/relatorios' }
+const expectedPending = { sales: '/vendas', orders: '/pedidos', deliveries: '/minhas-entregas', stock: '/estoque', reports: '/relatorios' }
 
 test('módulos futuros têm páginas reservadas e URLs estáveis', () => {
   assert.deepEqual(pendingModules.map(({ id }) => id), Object.keys(expectedPending))

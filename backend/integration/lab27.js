@@ -7,17 +7,17 @@
  * @created 2026-12-17
  * @lastModified 2026-12-29
  * @modifiedBy Matheus Rodrigues
- * @version 0.19.14
+ * @version 0.19.15
  * @status Development
  * @scope Test
  * @erpCore Specific
+ * @history 2026-12-29 | 0.19.15 | Matheus Rodrigues | FEAT | Persistent delivery administration / Administração persistente do Delivery
  * @history 2026-12-29 | 0.19.14 | Matheus Rodrigues | FEAT | Authorized simulated recovery / Recuperação simulada autorizada
  * @history 2026-12-29 | 0.19.13 | Matheus Rodrigues | FEAT | Simulated manual print integration / Integração simulada da impressão manual
  * @history 2026-12-29 | 0.19.12 | Matheus Rodrigues | FEAT | Manual print intent backend / Backend de solicitações manuais de impressão
  * @history 2026-12-28 | 0.19.11 | Matheus Rodrigues | FEAT | Limited monitor projection / Projeção delimitada do monitor
  * @history 2026-12-28 | 0.19.10 | Matheus Rodrigues | FEAT | Scoped agent authorization / Autorização delimitada do agente
  * @history 2026-12-28 | 0.19.9 | Matheus Rodrigues | TEST | Scoped printing harness / Controle de impressão delimitado
- * @history 2026-12-28 | 0.19.8 | Matheus Rodrigues | FEAT | Persistent print queue / Fila persistente de impressão
  */
 
 import { randomBytes, randomUUID, createHash } from 'node:crypto';
@@ -70,7 +70,7 @@ export async function startLab(webRoot = fileURLToPath(new URL('../../frontend/d
           managedAccount: true,
         });
 
-        for (const name of ['company_settings_v1', 'unit_settings_v1', 'catalogs_v1', 'people_v1', 'people_fields_v1', 'cash_sessions_v1', 'orders_v1', 'print_jobs_v1']) {
+        for (const name of ['company_settings_v1', 'unit_settings_v1', 'catalogs_v1', 'people_v1', 'people_fields_v1', 'cash_sessions_v1', 'orders_v1', 'print_jobs_v1', 'delivery_regions_v1', 'delivery_settings_v1']) {
           await db.collection(name).deleteMany({ ...scope, labUnit: unit });
         }
         await db.collection('product_sequences_v1').deleteOne({_id:JSON.stringify([company,unit]),company,labUnit:unit});

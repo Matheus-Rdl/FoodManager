@@ -8,17 +8,17 @@
  * @created 2026-12-18
  * @lastModified 2026-12-29
  * @modifiedBy Matheus Rodrigues
- * @version 0.21.3
+ * @version 0.21.5
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-29 | 0.21.5 | Matheus Rodrigues | FEAT | Persistent delivery administration / Administração persistente do Delivery
+ * @history 2026-12-29 | 0.21.4 | Matheus Rodrigues | FEAT | Persistent delivery administration / Administração persistente do Delivery
  * @history 2026-12-29 | 0.21.3 | Matheus Rodrigues | FEAT | Manual print intent backend / Backend de solicitações manuais de impressão
  * @history 2026-12-27 | 0.21.2 | Matheus Rodrigues | FEAT | Financial backend and targeted QA / Backend financeiro e QA direcionado
  * @history 2026-12-27 | 0.21.1 | Matheus Rodrigues | FEAT | Explicit job order rights / Direitos de pedidos explícitos por função
  * @history 2026-12-23 | 0.21.0 | Matheus Rodrigues | FEAT | Cash rights in job configuration / Direitos de Caixa na configuração de funções
  * @history 2026-12-22 | 0.20.0 | Matheus Rodrigues | FEAT | Operational menu and availability / Cardápio operacional e disponibilidade
- * @history 2026-12-21 | 0.19.0-rc.1 | ERP Company | FEAT | Team and combined permissions / Equipe e permissões acumuladas
- * @history 2026-12-19 | 0.18.0-rc.2 | Matheus Rodrigues | FIX | Preserve preview compatibility / Preservar compatibilidade da simulação
  */
 
 import { permission } from '../auth/permissions.js';
@@ -33,6 +33,7 @@ const definitions = [
   ['order.dineIn','Vendas / PDV','Criar pedido de salão','Vendas / PDV'],
   ['order.takeaway','Vendas / PDV','Criar pedido para viagem','Vendas / PDV'],
   ['order.delivery','Vendas / PDV','Criar pedido de delivery','Vendas / PDV'],
+  ['delivery.region.read','Delivery','Consultar regiões e taxas','Delivery'],
   ['order.current','Vendas / PDV','Consultar pedidos em andamento','Pedidos'],
   ['order.financial','Vendas / PDV','Consultar valores individuais do pedido',null],
   ['payment.view','Vendas / PDV','Consultar recebimentos individuais',null],

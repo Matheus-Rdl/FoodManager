@@ -6,19 +6,19 @@
  *              PT: Persistência da auditoria.
  * @author Matheus Rodrigues
  * @created 2026-12-17
- * @lastModified 2026-12-27
+ * @lastModified 2026-12-29
  * @modifiedBy Matheus Rodrigues
- * @version 0.16.1
+ * @version 0.16.2
  * @status Development
  * @scope MVP
  * @erpCore Specific
+ * @history 2026-12-29 | 0.16.2 | Matheus Rodrigues | FEAT | Persistent delivery administration / Administração persistente do Delivery
  * @history 2026-12-27 | 0.16.1 | Matheus Rodrigues | FEAT | Recover order audit intents / Recuperar intenções de auditoria de pedidos
  * @history 2026-12-23 | 0.16.0 | Matheus Rodrigues | FEAT | Recover cash audit queue / Recuperar fila de auditoria do Caixa
  * @history 2026-12-18 | 0.15.0 | Matheus Rodrigues | FEAT | People directory / Cadastro de pessoas
  * @history 2026-12-17 | 0.13.0 | Matheus Rodrigues | FEAT | Unit catalogs / Categorias e funções por unidade
  * @history 2026-12-17 | 0.12.0 | Matheus Rodrigues | FEAT | Persistent settings / Configurações persistentes e CEP
  * @history 2026-12-17 | 0.8.2 | Matheus Rodrigues | FEAT | Single-use grants / Autorizações de uso único
- * @history 2026-12-17 | 0.8.1 | Matheus Rodrigues | FEAT | Technical identity and MFA / Identidade técnica e MFA
  */
 
 import { isDeepStrictEqual } from 'node:util';
@@ -28,7 +28,7 @@ import { isDeepStrictEqual } from 'node:util';
 export function mongoAudit(connections, company, unit) {
   const scope = { company, unit };
   const sources = ['auth_accounts_v1', 'auth_devices_v1', 'technical_identities_v1', 'technical_grants_v1',
-    'company_settings_v1', 'unit_settings_v1', 'catalogs_v1', 'people_v1', 'people_fields_v1', 'cash_sessions_v1', 'orders_v1'];
+    'company_settings_v1', 'unit_settings_v1', 'catalogs_v1', 'people_v1', 'people_fields_v1', 'cash_sessions_v1', 'orders_v1', 'delivery_regions_v1', 'delivery_settings_v1'];
   const collection = async name => (await connections.getDatabase(company)).collection(name);
   const journal = () => collection('security_audit_v1');
   async function append(row) {
